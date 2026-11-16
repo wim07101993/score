@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:score/features/scores/widgets/score_detail/details/upload_score_button.dart';
+import 'package:score/features/scores/widgets/score_detail/upload_score_button.dart';
 
-/// A score that is about to be uploaded has nothing to say about itself yet,
-/// and nothing to play: there is only the file to choose.
 class const NewScoreBody({
   super.key,
   required final void Function(String scoreId) onUploaded,

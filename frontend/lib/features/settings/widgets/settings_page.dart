@@ -53,19 +53,19 @@ class _SettingsPageState extends State<SettingsPage> {
       // that change without anything else about the app having changed, and a
       // control that did not move until something else happened to redraw the
       // page would be the app disagreeing with what it had just been told.
-      body: ListenableBuilder(
-        listenable: _settings,
-        builder: (context, _) {
+      body: ValueListenableBuilder(
+        valueListenable: _settings,
+        builder: (context, settings, _) {
           final brightness = Theme.of(context).brightness;
           return Appearance(
-            mode: _settings.themeMode,
+            mode: settings.themeMode,
             onModeChanged: (mode) => GetIt.I<SetThemeMode>()(mode),
             brightness: brightness,
-            look: _dragging[brightness] ?? _settings.pageLook(brightness),
+            look: _dragging[brightness] ?? settings.pageLook(brightness),
             onLookChanged: (look) => _drag(brightness, look),
             onLookCommitted: (look) => _keep(brightness, look),
             onLookReset:
-                _settings.isPageLookDefault(brightness) &&
+                settings.isPageLookDefault(brightness) &&
                     !_dragging.containsKey(brightness)
                 ? null
                 : () => _keep(brightness, null),

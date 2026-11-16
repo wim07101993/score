@@ -97,9 +97,9 @@ class _ScoreAppState extends State<ScoreApp> {
           return _starting();
         }
 
-        return ListenableBuilder(
-          listenable: settings,
-          builder: (context, _) => MaterialApp.router(
+        return ValueListenableBuilder(
+          valueListenable: settings,
+          builder: (context, settings, _) => MaterialApp.router(
             title: 'Score',
             debugShowCheckedModeBanner: false,
             theme: appTheme(Brightness.light),

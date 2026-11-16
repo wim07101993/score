@@ -3,24 +3,25 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:score/features/scores/behaviours/download_score.dart';
 import 'package:score/features/scores/models/score.dart';
-import 'package:score/features/scores/widgets/score_detail/score_view_controller.dart';
 import 'package:score/widgets/exceptions.dart';
+import 'package:songbird_music_notation/songbird_music_notation.dart';
+import 'package:songbird_score/songbird_score.dart' as bird;
 
 class const DownloadScoreButton({
   super.key,
-  required final Score score,
-  required final String musicXml,
-  required final ScoreViewController controller,
+  required final Score metadata,
+  required final bird.Score score,
+  required final ScoreController controller,
 }) extends StatelessWidget {
   Future<void> download(
-    BuildContext context, {
-    required String musicXml,
-  }) async {
+    BuildContext context,
+    ScoreController controller,
+  ) async {
     final result = await GetIt.I<DownloadScore>()(
       DownloadScoreParams(
-        musicXml: musicXml,
-        scoreId: score.id,
-        title: score.title,
+        metadata: metadata,
+        score: score,
+        controller: controller,
       ),
     );
     if (!context.mounted) {
@@ -48,7 +49,7 @@ class const DownloadScoreButton({
       ),
       menuChildren: [
         DownloadButtonMenuItem(
-          onPressed: () => download(context, musicXml: musicXml),
+          onPressed: () => download(context, ScoreController(score: score)),
           icon: Icons.description_outlined,
           title: 'Score file, as written (.musicxml)',
           subtitle:
@@ -57,7 +58,7 @@ class const DownloadScoreButton({
         ),
         DownloadButtonMenuItem(
           onPressed: () {
-            download(context, musicXml: controller.visibleMusicXml);
+            download(context, controller);
           },
           icon: Icons.visibility_outlined,
           title: 'Score file, as on screen (.musicxml)',

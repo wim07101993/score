@@ -4,11 +4,14 @@ import 'dart:convert';
 import 'package:behaviour/behaviour.dart';
 import 'package:score/features/files/file_saver.dart';
 import 'package:score/features/scores/models/score.dart';
+import 'package:songbird_music_notation/songbird_music_notation.dart';
+import 'package:songbird_musicxml/songbird_musicxml.dart';
+import 'package:songbird_score/songbird_score.dart' as bird;
 
 class const DownloadScoreParams({
-  required final String musicXml,
-  required final String scoreId,
-  required final String title,
+  required final Score metadata,
+  required final bird.Score score,
+  required final ScoreController controller,
 }) {}
 
 class DownloadScore({
@@ -22,12 +25,18 @@ class DownloadScore({
     DownloadScoreParams input,
     BehaviourTrack? track,
   ) async {
-    final title = input.title.trim();
+    final title = input.metadata.title.trim();
     final name = title.isEmpty
-        ? input.scoreId
+        ? input.metadata.id
         : title.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), '_');
+
+    // TODO get the actually rendered score
+    final musicxml = const MusicXmlWriter().write(
+      input.score.withParts(input.controller.visibleParts),
+    );
+
     await saveFile(
-      bytes: utf8.encode(input.musicXml),
+      bytes: utf8.encode(musicxml),
       mimeType: Score.mediaType,
       filename: '$name.musicxml',
     );

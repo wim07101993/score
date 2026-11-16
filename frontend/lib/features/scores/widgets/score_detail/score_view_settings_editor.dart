@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:score/features/scores/widgets/score_detail/part_selector.dart';
-import 'package:score/features/scores/widgets/score_detail/reading/show_as_written_button.dart';
-import 'package:score/features/scores/widgets/score_detail/score_view_controller.dart';
+import 'package:score/features/scores/widgets/score_detail/show_as_written_button.dart';
 import 'package:score/features/scores/widgets/score_detail/transpose_buttons.dart';
+import 'package:songbird_music_notation/songbird_music_notation.dart';
 
 class const ScoreViewSettingsEditor({
   super.key,
-  required final ScoreViewController controller,
+  required final ScoreController controller,
   final bool keptAsYourReading = false,
 }) extends StatelessWidget {
   @override
@@ -16,7 +16,7 @@ class const ScoreViewSettingsEditor({
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         TransposeButtons(controller: controller),
-        if (controller.parts.length > 1) ...[
+        if (controller.score.parts.length > 1) ...[
           const SizedBox(height: 8),
           const Text('Instruments on screen'),
           const SizedBox(height: 4),

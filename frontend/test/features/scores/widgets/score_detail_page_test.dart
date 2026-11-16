@@ -41,54 +41,67 @@ ScoreSet _set({
 void main() {
   tearDown(() => GetIt.I.popScope());
 
-  testWidgets('is played on the stand with how it is read here, and back', (
-    tester,
-  ) async {
-    await tester.runAsync(() async {
-      await GetIt.I.registerForTesting(user: _viewer);
-      await GetIt.I<ScoreDocuments>().write(
-        'beethoven',
-        File('../test/example_data/BeetAnGeSample.musicxml').readAsStringSync(),
-      );
-      await GetIt.I<ScoresDatabase>().put(
-        Score(
-          id: 'beethoven',
-          lastChangedAt: DateTime.utc(2026),
-          work: const Work(title: 'Sample'),
-        ),
-      );
-    });
-    final router = AppRouter();
-    await tester.pumpWidget(
-      _app(router, ScoreDetailRoute(scoreId: 'beethoven')),
+  for (final (screen, size) in [
+    ('a tablet upright', const Size(800, 1200)),
+    ('a tablet on its side', const Size(1200, 800)),
+  ]) {
+    testWidgets(
+      'is played on the stand with how it is read here, and back, on $screen',
+      (
+        tester,
+      ) async {
+        tester.view
+          ..physicalSize = size
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.runAsync(() async {
+          await GetIt.I.registerForTesting(user: _viewer);
+          await GetIt.I<ScoreDocuments>().write(
+            'beethoven',
+            File('../test/example_data/BeetAnGeSample.musicxml')
+                .readAsStringSync(),
+          );
+          await GetIt.I<ScoresDatabase>().put(
+            Score(
+              id: 'beethoven',
+              lastChangedAt: DateTime.utc(2026),
+              work: const Work(title: 'Sample'),
+            ),
+          );
+        });
+        final router = AppRouter();
+        await tester.pumpWidget(
+          _app(router, ScoreDetailRoute(scoreId: 'beethoven')),
+        );
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 10));
+          await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        }
+        await tester.pump();
+
+        await tester.tap(find.byTooltip('A semitone higher'));
+        await tester.pump();
+        expect(find.text('+1'), findsOneWidget);
+
+        await tester.tap(find.text('Perform'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ZoomInButton), findsOneWidget);
+        expect(find.byTooltip('Open the details'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Open the details'));
+        await tester.pumpAndSettle();
+        expect(find.text('+1'), findsOneWidget);
+        await tester.tap(find.byTooltip('Close the details'));
+        await tester.pumpAndSettle();
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Close the details'), findsOneWidget);
+        expect(find.text('+1'), findsOneWidget);
+        expect(router.stack, hasLength(1));
+      },
     );
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(const Duration(milliseconds: 10));
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-    }
-    await tester.pump();
-
-    await tester.tap(find.byTooltip('A semitone higher'));
-    await tester.pump();
-    expect(find.text('+1'), findsOneWidget);
-
-    await tester.tap(find.text('Perform'));
-    await tester.pump();
-    expect(find.byType(ZoomInButton), findsOneWidget);
-    expect(find.text('Perform'), findsNothing);
-
-    await tester.tap(find.byTooltip('How you read it'));
-    await tester.pumpAndSettle();
-    expect(find.text('+1'), findsOneWidget);
-    await tester.tap(find.text('Done'));
-    await tester.pumpAndSettle();
-
-    await tester.binding.handlePopRoute();
-    await tester.pump();
-    expect(find.text('Perform'), findsOneWidget);
-    expect(find.text('+1'), findsOneWidget);
-    expect(router.stack, hasLength(1));
-  });
+  }
 
   group('a song of a set on the stand', () {
     late AppRouter router;

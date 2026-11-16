@@ -25,8 +25,12 @@ extension SetsGetItExtensions on GetIt {
       () async => SetsDatabase(client: (await getAsync<Databases>()).data),
     );
 
+    registerFactoryAsync<SetChanges>(
+      () async => await getAsync<SetsDatabase>().then((db) => db.watchAll()),
+    );
+
     registerNotifier(
-      () async => SetsNotifier(store: await getAsync<SetsDatabase>()),
+      () async => SetsNotifier(setChanges: await getAsync<SetChanges>()),
     );
 
     registerLazySingleton(

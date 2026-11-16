@@ -3,6 +3,7 @@ import 'package:score/features/observability/get_it.dart';
 import 'package:score/features/scores/behaviours/download_score.dart';
 import 'package:score/features/scores/behaviours/get_music_xml.dart';
 import 'package:score/features/scores/behaviours/get_score.dart';
+import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
 import 'package:score/features/scores/behaviours/mark_score_viewed.dart';
 import 'package:score/features/scores/behaviours/pick_music_xml_file.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
@@ -24,8 +25,11 @@ extension ScoresGetItExtensions on GetIt {
     registerLazySingletonAsync(
       () async => ScoresDatabase(client: (await getAsync<Databases>()).data),
     );
+    registerFactoryAsync<ScoresChanges>(
+      () => getAsync<ScoresDatabase>().then((db) => db.watchAll()),
+    );
     registerNotifier(
-      () async => ScoresNotifier(store: await getAsync<ScoresDatabase>()),
+      () async => ScoresNotifier(scoreChanges: await getAsync<ScoresChanges>()),
     );
 
     registerFactory(() => CacheScore(monitor: get(), db: get()));
@@ -56,6 +60,13 @@ extension ScoresGetItExtensions on GetIt {
         files: get(),
         api: get(),
         cache: get(),
+      ),
+    );
+    registerFactory(
+      () => GetScoreWithMusicxml(
+        monitor: get(),
+        getScore: get(),
+        getMusicxml: get(),
       ),
     );
     registerFactory(

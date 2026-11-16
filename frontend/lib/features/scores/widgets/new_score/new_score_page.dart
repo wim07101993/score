@@ -19,8 +19,9 @@ class const NewScorePage({
         listenable: user,
         builder: (context, _) => user.value?.isScoreEditor == true
             ? NewScoreBody(
-                onUploaded: (scoreId) =>
-                    context.router.replace(ScoreDetailRoute(scoreId: scoreId)),
+                onUploaded: (scoreId) => context.router.replace(
+                  ScoreDetailRoute(scoreId: scoreId),
+                ),
               )
             : const ScoreUploadIsForEditors(),
       ),

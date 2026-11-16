@@ -19,7 +19,7 @@ class ScoreViewController({
         maxZoom: ScoreViewSettings.maxZoom,
       ),
     );
-    controller.apply(settings);
+    controller.scoreController.applyViewSettings(settings);
     return controller;
   }
 
@@ -45,37 +45,9 @@ class ScoreViewController({
     zoom: scoreController.zoom,
   );
 
-  void apply(ScoreViewSettings settings) {
-    transposeTo(settings.transposition);
-    final parts = scoreController.score.parts;
-    if (parts.any((part) => !settings.isHidden(part.id))) {
-      scoreController.showOnlyParts(
-        parts.where((part) => !settings.isHidden(part.id)),
-      );
-    } else {
-      scoreController.showAllParts();
-    }
-    scoreController.zoom = settings.zoom;
+  void transposeBy(int semitones) {
+    scoreController.transposeTo(transposition + semitones);
   }
-
-  /// Transposing is a step rather than a setting — the score is moved by an
-  /// interval, not told what key to be in — so going from down a tone to up a
-  /// third means putting it back first. The controller knows how far it has
-  /// been moved, which is what makes that one call rather than bookkeeping
-  /// here.
-  void transposeTo(int semitones) {
-    final wanted = semitones.clamp(
-      ScoreViewSettings.minTransposition,
-      ScoreViewSettings.maxTransposition,
-    );
-    if (wanted == transposition) {
-      return;
-    }
-    scoreController.resetTransposition();
-    scoreController.transposeBySemitones(wanted);
-  }
-
-  void transposeBy(int semitones) => transposeTo(transposition + semitones);
 
   /// Hiding the last part that is left is refused rather than obeyed: a score
   /// with nothing on it is not a view of anything, and there would be no part
@@ -92,7 +64,7 @@ class ScoreViewController({
   }
 
   void showAsWritten() {
-    transposeTo(0);
+    scoreController.transposeTo(0);
     scoreController.showAllParts();
   }
 
@@ -103,7 +75,7 @@ class ScoreViewController({
   void replaceScore(Score score) {
     final kept = settings;
     scoreController.replaceScore(_giveEveryPartItsOwnId(score));
-    apply(kept);
+    scoreController.applyViewSettings(kept);
   }
 
   void dispose() => scoreController.dispose();
@@ -140,5 +112,33 @@ class ScoreViewController({
       );
     }
     return score;
+  }
+}
+
+extension ScoreControllerExtensions on ScoreController {
+  void transposeTo(int semitones) {
+    final wanted = semitones.clamp(
+      ScoreViewSettings.minTransposition,
+      ScoreViewSettings.maxTransposition,
+    );
+    if (wanted == transposition.chromaticSemitones) {
+      return;
+    }
+    resetTransposition();
+    transposeBySemitones(wanted);
+  }
+
+  void applyViewSettings(ScoreViewSettings? settings) {
+    final notNullSettings = settings ?? const ScoreViewSettings.defaultView();
+    transposeTo(notNullSettings.transposition);
+    final parts = score.parts;
+    if (parts.any((part) => !notNullSettings.isHidden(part.id))) {
+      showOnlyParts(
+        parts.where((part) => !notNullSettings.isHidden(part.id)),
+      );
+    } else {
+      showAllParts();
+    }
+    zoom = notNullSettings.zoom;
   }
 }

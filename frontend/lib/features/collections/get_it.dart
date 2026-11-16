@@ -27,10 +27,15 @@ extension CollectionsGetItExtensions on GetIt {
       () async =>
           CollectionsDatabase(client: (await getAsync<Databases>()).data),
     );
+    registerFactoryAsync<CollectionsChanges>(
+      () async =>
+          await getAsync<CollectionsDatabase>().then((db) => db.watchAll()),
+    );
 
     registerNotifier(
-      () async =>
-          CollectionsNotifier(store: await getAsync<CollectionsDatabase>()),
+      () async => CollectionsNotifier(
+        collectionsChanges: await getAsync<CollectionsChanges>(),
+      ),
     );
 
     registerLazySingleton(

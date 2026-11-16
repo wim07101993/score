@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart';
@@ -98,7 +99,7 @@ class const ScoresApi({
     final contentType = response.headers[HttpHeaders.contentTypeHeader];
     if (response.statusCode == HttpStatus.ok &&
         contentType == musicxmlContentType) {
-      return response.body;
+      return utf8.decode(response.bodyBytes);
     }
 
     throw response.problem?.toApiException() ??

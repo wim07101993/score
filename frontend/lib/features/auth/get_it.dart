@@ -66,10 +66,13 @@ extension AuthGetItExtensions on GetIt {
         config: get<Config>().oidc,
       ),
     );
+    registerFactoryAsync<UserChanges>(
+      () => getAsync<OidcUserManager>().then((oidc) => oidc.userChanges()),
+    );
     registerNotifier(
       () async => AuthNotifier(
-        manager: await getAsync<OidcUserManager>(),
         config: (await getAsync<Config>()).oidc,
+        userChanges: await getAsync<UserChanges>(),
       ),
     );
   }

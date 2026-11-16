@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Draws the score a little bigger.
 class const ZoomInButton({
   super.key,
   required final VoidCallback? onPressed,

@@ -12,7 +12,7 @@ import 'package:uuid/uuid.dart';
 class const UploadScoreButton({
   super.key,
   required final String? scoreId,
-  required final void Function(String scoreId) onUploaded,
+  final void Function(String scoreId)? onUploaded,
 }) extends StatelessWidget {
   Future<void> uploadScore(BuildContext context) async {
     final pickResult = await GetIt.I<PickMusicXmlFile>()();
@@ -54,7 +54,7 @@ class const UploadScoreButton({
         return;
       case Success():
         unawaited(Future(() => GetIt.I<SyncScores>()()));
-        onUploaded(scoreId);
+        onUploaded?.call(scoreId);
         return;
     }
   }

@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
-import 'package:score/features/scores/widgets/score_detail/score_view_controller.dart';
+import 'package:score/features/scores/score_controller_extensions.dart';
+import 'package:songbird_music_notation/songbird_music_notation.dart';
 
 class const TransposeButtons({
   super.key,
-  required final ScoreViewController controller,
+  required final ScoreController controller,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: controller.scoreController,
+      listenable: controller,
       builder: (context, _) {
-        final semitones = controller.transposition;
+        final semitones = controller.transposition.chromaticSemitones;
         return Row(
           children: [
             const Text('Transpose'),
@@ -21,7 +22,7 @@ class const TransposeButtons({
               icon: const Icon(Icons.remove),
               onPressed: semitones <= ScoreViewSettings.minTransposition
                   ? null
-                  : () => controller.transposeBy(-1),
+                  : () => controller.transposeTo(-1),
             ),
             SizedBox(
               width: 36,
@@ -35,7 +36,7 @@ class const TransposeButtons({
               icon: const Icon(Icons.add),
               onPressed: semitones >= ScoreViewSettings.maxTransposition
                   ? null
-                  : () => controller.transposeBy(1),
+                  : () => controller.transposeTo(1),
             ),
           ],
         );

@@ -1,13 +1,14 @@
 import 'package:score/features/scores/models/score.dart';
-import 'package:score/features/scores/storage/scores_database.dart';
 import 'package:score/notifiers/store_notifier.dart';
 
+typedef ScoresChanges = Stream<List<Score>>;
+
 class ScoresNotifier({
-  required final ScoresDatabase store,
+  required final ScoresChanges scoreChanges,
 }) extends StreamNotifier<Map<String, Score>> {
   this : super(initial: const {}) {
     follow(
-      store.watchAll().map(
+      scoreChanges.map(
         (records) => {for (final score in records) score.id: score},
       ),
     );

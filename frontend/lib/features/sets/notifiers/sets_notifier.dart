@@ -1,12 +1,13 @@
 import 'package:score/features/sets/models.dart';
-import 'package:score/features/sets/storage/sets_database.dart';
 import 'package:score/notifiers/store_notifier.dart';
 
+typedef SetChanges = Stream<List<ScoreSet>>;
+
 class SetsNotifier({
-  required final SetsDatabase store,
+  required final SetChanges setChanges,
 }) extends StreamNotifier<List<ScoreSet>> {
   this : super(initial: []) {
-    follow(store.watchAll());
+    follow(setChanges);
   }
 
   List<ScoreSet> get sets =>

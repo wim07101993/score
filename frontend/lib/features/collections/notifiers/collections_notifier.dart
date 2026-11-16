@@ -1,12 +1,13 @@
 import 'package:score/features/collections/models/collection.dart';
-import 'package:score/features/collections/storage/collections_database.dart';
 import 'package:score/notifiers/store_notifier.dart';
 
+typedef CollectionsChanges = Stream<List<Collection>>;
+
 class CollectionsNotifier({
-  required final CollectionsDatabase store,
+  required final CollectionsChanges collectionsChanges,
 }) extends StreamNotifier<List<Collection>> {
   this : super(initial: const []) {
-    follow(store.watchAll());
+    follow(collectionsChanges);
   }
 
   List<Collection> get collections =>

@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:score/features/notation/parts.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
-import 'package:score/features/scores/widgets/score_detail/score_view_controller.dart';
+import 'package:score/features/scores/score_controller_extensions.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
 
 /// The sheet, asked what colour it is.
