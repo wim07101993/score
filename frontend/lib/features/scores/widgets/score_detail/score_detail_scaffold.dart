@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
@@ -100,19 +102,22 @@ class const ScoreDetailsScaffold({
 }
 
 class _ScoreDetailsScaffoldState extends State<ScoreDetailsScaffold> {
+  static const saveDelay = Duration(milliseconds: 500);
+
   late final AppLifecycleListener lifecycle;
 
   late bool isSidebarOpen = !widget.isPerforming;
 
   ScoreController? scoreController;
+  Timer? scheduledSave;
 
   @override
   void initState() {
     super.initState();
-    recreateScoreController();
+    recreateScoreController(widget.scoreViewSettings);
     lifecycle = AppLifecycleListener(
-      onHide: saveScoreViewSettings,
-      onPause: saveScoreViewSettings,
+      onHide: flushScheduledSave,
+      onPause: flushScheduledSave,
     );
   }
 
@@ -122,36 +127,56 @@ class _ScoreDetailsScaffoldState extends State<ScoreDetailsScaffold> {
     if (oldWidget.isPerforming != widget.isPerforming) {
       isSidebarOpen = !widget.isPerforming;
     }
+    final settingsChanged =
+        oldWidget.scoreViewSettings != widget.scoreViewSettings;
     if (oldWidget.score != widget.score) {
-      recreateScoreController();
-    } else if (oldWidget.scoreViewSettings != widget.scoreViewSettings) {
+      flushScheduledSave();
+      recreateScoreController(
+        settingsChanged
+            ? widget.scoreViewSettings
+            : scoreController?.viewSettings ?? widget.scoreViewSettings,
+      );
+    } else if (settingsChanged && !(scheduledSave?.isActive ?? false)) {
       scoreController?.applyViewSettings(widget.scoreViewSettings);
     }
   }
 
-  void recreateScoreController() {
+  void recreateScoreController(ScoreViewSettings settings) {
     final old = scoreController;
     final score = widget.score;
-    if (score == null) {
-      old?.dispose();
-      scoreController = null;
-      return;
-    }
-    scoreController = ScoreController(score: score.score)
-      ..applyViewSettings(widget.scoreViewSettings)
-      ..addListener(saveScoreViewSettings);
+    scoreController = score == null
+        ? null
+        : (ScoreController(score: score.score)
+            ..applyViewSettings(settings)
+            ..addListener(scheduleSave));
+    old?.removeListener(scheduleSave);
     old?.dispose();
   }
 
-  void saveScoreViewSettings() {
-    if (!mounted) {
+  void scheduleSave() {
+    if (widget.saveViewSettings == null) {
       return;
     }
-    final controller = scoreController;
-    if (controller == null) {
+    scheduledSave?.cancel();
+    scheduledSave = Timer(saveDelay, saveViewSettings);
+  }
+
+  void flushScheduledSave() {
+    if (scheduledSave?.isActive ?? false) {
+      saveViewSettings();
+    }
+  }
+
+  void saveViewSettings() {
+    scheduledSave?.cancel();
+    final save = widget.saveViewSettings;
+    final onScreen = scoreController?.viewSettings;
+    if (save == null || onScreen == null) {
       return;
     }
-    widget.saveViewSettings?.call(controller.viewSettings);
+    if (onScreen != widget.scoreViewSettings) {
+      save(onScreen);
+    }
   }
 
   void startPerforming() => widget.onPerformingChanged(true);
@@ -160,8 +185,9 @@ class _ScoreDetailsScaffoldState extends State<ScoreDetailsScaffold> {
 
   @override
   void dispose() {
-    scoreController?.removeListener(saveScoreViewSettings);
-    saveScoreViewSettings();
+    flushScheduledSave();
+    lifecycle.dispose();
+    scoreController?.removeListener(scheduleSave);
     scoreController?.dispose();
     super.dispose();
   }
