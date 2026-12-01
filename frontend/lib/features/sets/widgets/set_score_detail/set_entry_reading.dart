@@ -18,17 +18,6 @@ class const SetEntryReading({
     zoom: screen.zoom,
   );
 
-  bool isOnScreen(ScoreViewSettings screen, {required List<String> partIds}) {
-    final saved = entry.view;
-    final kept = toSave(screen);
-    final hiddenBefore = saved.hiddenParts.where(partIds.contains).toSet();
-    final hiddenNow = kept.hiddenParts.toSet();
-    return kept.transposition == saved.transposition &&
-        hiddenBefore.length == hiddenNow.length &&
-        hiddenBefore.containsAll(hiddenNow) &&
-        (kept.zoom - saved.zoom).abs() < 0.01;
-  }
-
   /// How far from the key the band plays it in a player reads a score, as
   /// saving what is on screen would store it.
   ///

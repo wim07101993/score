@@ -7,10 +7,9 @@ import 'package:get_it/get_it.dart';
 import 'package:score/features/auth/notifiers/auth_notifier.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
 import 'package:score/features/scores/models/score.dart';
-import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/scores/notifiers/scores_notifier.dart';
 import 'package:score/features/scores/widgets/score_detail/score_detail_scaffold.dart';
-import 'package:score/features/settings/notifiers/settings_notifier.dart';
+import 'package:score/router.dart';
 import 'package:score/widgets/exceptions.dart';
 
 @RoutePage()
@@ -25,7 +24,6 @@ class const ScoreDetailPage({
 
 class _ScoreDetailPageState extends State<ScoreDetailPage> {
   final user = GetIt.I<AuthNotifier>();
-  final settings = GetIt.I<SettingsNotifier>();
 
   StreamSubscription? scoresSubscription;
 
@@ -56,17 +54,13 @@ class _ScoreDetailPageState extends State<ScoreDetailPage> {
 
       switch ((newScore, score)) {
         case (null, null):
-          // score didn't exist, and still doesn't exist
           return;
-        case (null, final ScoreWithMusicxml o):
-          // score was removed
+        case (null, ScoreWithMusicxml()):
           setState(() => score = null);
-        case (final Score _, null):
-          // score was added
+        case (Score(), null):
           await loadScore();
-        case (final Score n, final ScoreWithMusicxml o):
-          // score existed already => check whether it changed
-          if (n.lastChangedAt != o.metadata.lastChangedAt) {
+        case (final Score current, final ScoreWithMusicxml loaded):
+          if (current.lastChangedAt != loaded.metadata.lastChangedAt) {
             await loadScore();
           }
       }
@@ -82,13 +76,13 @@ class _ScoreDetailPageState extends State<ScoreDetailPage> {
   }
 
   Future<void> loadScore() async {
-    if (user.value == null) {
-      return;
-    }
-
-    setState(() => isLoading = true);
-
     try {
+      if (!mounted || user.value == null) {
+        return;
+      }
+
+      setState(() => isLoading = true);
+
       final result = await GetIt.I<GetScoreWithMusicxml>()(widget.scoreId);
       if (!mounted) {
         return;
@@ -106,7 +100,9 @@ class _ScoreDetailPageState extends State<ScoreDetailPage> {
           setState(() => this.score = score);
       }
     } finally {
-      setState(() => isLoading = false);
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
     }
   }
 
@@ -124,7 +120,7 @@ class _ScoreDetailPageState extends State<ScoreDetailPage> {
 
   @override
   void dispose() {
-    user.removeListener(loadScore);
+    user.removeListener(onUserChanged);
     scoresSubscription?.cancel();
     super.dispose();
   }
@@ -135,8 +131,12 @@ class _ScoreDetailPageState extends State<ScoreDetailPage> {
       isLoading: isLoading,
       score: score,
       isPerforming: widget.isPerforming ?? false,
-      scoreViewSettings: const ScoreViewSettings.defaultView(),
-      saveViewSettings: null,
+      onPerformingChanged: (isPerforming) => context.router.navigate(
+        ScoreDetailRoute(
+          scoreId: widget.scoreId,
+          isPerforming: isPerforming ? true : null,
+        ),
+      ),
     );
   }
 }

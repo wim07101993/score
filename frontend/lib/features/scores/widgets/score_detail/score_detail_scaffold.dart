@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
@@ -19,6 +17,7 @@ typedef ScoreDetailAppBarBuilder = PreferredSizeWidget Function(
   double toolbarHeight,
   ScoreWithMusicxml? score,
   ScoreController? scoreController,
+  bool isPerforming,
   bool isSidebarOpen,
   VoidCallback openSidebar,
   VoidCallback closeSidebar,
@@ -29,6 +28,7 @@ typedef ScoreDetailBodyBuilder = Widget Function(
   ScoreWithMusicxml metadata,
   ScoreController viewController,
   bool isSidebarOpen,
+  bool keptAsYourReading,
   VoidCallback startPerforming,
   VoidCallback stopPerforming,
 );
@@ -36,12 +36,14 @@ typedef ScoreDetailBodyBuilder = Widget Function(
 class const ScoreDetailsScaffold({
   required final bool isLoading,
   required final ScoreWithMusicxml? score,
-  required final ScoreViewSettings? scoreViewSettings,
-  required final Future<void> Function(ScoreViewSettings)? saveViewSettings,
+  final ScoreViewSettings scoreViewSettings =
+      const ScoreViewSettings.defaultView(),
+  final void Function(ScoreViewSettings)? saveViewSettings,
   final ScoreDetailAppBarBuilder? appBarBuilder,
   final Widget Function(BuildContext context)? notFoundBuilder,
   final ScoreDetailBodyBuilder? bodyBuilder,
-  final bool isPerforming = false,
+  required final bool isPerforming,
+  required final void Function(bool isPerforming) onPerformingChanged,
   super.key,
 }) extends StatefulWidget {
   static ScoreDetailBodyBuilder defaultBodyBuilder =
@@ -50,6 +52,7 @@ class const ScoreDetailsScaffold({
         ScoreWithMusicxml score,
         ScoreController viewController,
         bool isSidebarOpen,
+        bool keptAsYourReading,
         VoidCallback startPerforming,
         VoidCallback stopPerforming,
       ) {
@@ -59,6 +62,7 @@ class const ScoreDetailsScaffold({
           startPerforming: startPerforming,
           stopPerforming: stopPerforming,
           isSidebarOpen: isSidebarOpen,
+          keptAsYourReading: keptAsYourReading,
         );
       };
 
@@ -68,6 +72,7 @@ class const ScoreDetailsScaffold({
         double toolbarHeight,
         ScoreWithMusicxml? score,
         ScoreController? scoreController,
+        bool isPerforming,
         bool isSidebarOpen,
         VoidCallback openSidebar,
         VoidCallback closeSidebar,
@@ -95,33 +100,70 @@ class const ScoreDetailsScaffold({
 }
 
 class _ScoreDetailsScaffoldState extends State<ScoreDetailsScaffold> {
-  final settings = GetIt.I<SettingsNotifier>();
+  late final AppLifecycleListener lifecycle;
 
-  late bool isPerforming = widget.isPerforming;
-  late bool isSidebarOpen = !isPerforming;
+  late bool isSidebarOpen = !widget.isPerforming;
 
   ScoreController? scoreController;
 
   @override
+  void initState() {
+    super.initState();
+    recreateScoreController();
+    lifecycle = AppLifecycleListener(
+      onHide: saveScoreViewSettings,
+      onPause: saveScoreViewSettings,
+    );
+  }
+
+  @override
   void didUpdateWidget(covariant ScoreDetailsScaffold oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.isPerforming != widget.isPerforming) {
+      isSidebarOpen = !widget.isPerforming;
+    }
     if (oldWidget.score != widget.score) {
-      reloadScoreController();
+      recreateScoreController();
     } else if (oldWidget.scoreViewSettings != widget.scoreViewSettings) {
       scoreController?.applyViewSettings(widget.scoreViewSettings);
     }
   }
 
-  void reloadScoreController() {
-    scoreController?.dispose();
+  void recreateScoreController() {
+    final old = scoreController;
     final score = widget.score;
     if (score == null) {
+      old?.dispose();
       scoreController = null;
-    } else {
-      scoreController = ScoreController(
-        score: score.score,
-      )..applyViewSettings(widget.scoreViewSettings);
+      return;
     }
+    scoreController = ScoreController(score: score.score)
+      ..applyViewSettings(widget.scoreViewSettings)
+      ..addListener(saveScoreViewSettings);
+    old?.dispose();
+  }
+
+  void saveScoreViewSettings() {
+    if (!mounted) {
+      return;
+    }
+    final controller = scoreController;
+    if (controller == null) {
+      return;
+    }
+    widget.saveViewSettings?.call(controller.viewSettings);
+  }
+
+  void startPerforming() => widget.onPerformingChanged(true);
+
+  void stopPerforming() => widget.onPerformingChanged(false);
+
+  @override
+  void dispose() {
+    scoreController?.removeListener(saveScoreViewSettings);
+    saveScoreViewSettings();
+    scoreController?.dispose();
+    super.dispose();
   }
 
   @override
@@ -132,10 +174,10 @@ class _ScoreDetailsScaffoldState extends State<ScoreDetailsScaffold> {
         widget.bodyBuilder ?? ScoreDetailsScaffold.defaultBodyBuilder;
     final appBarBuilder =
         widget.appBarBuilder ?? ScoreDetailsScaffold.defaultAppBarBuilder;
+    final isPerforming = widget.isPerforming;
     return PopScope(
       canPop: !isPerforming,
-      onPopInvokedWithResult: (didPop, _) =>
-          didPop ? null : setState(() => isPerforming = false),
+      onPopInvokedWithResult: (didPop, _) => didPop ? null : stopPerforming(),
       child: TweenAnimationBuilder<double>(
         tween: Tween(end: isPerforming ? 48 : kToolbarHeight),
         curve: Curves.easeOut,
@@ -146,11 +188,13 @@ class _ScoreDetailsScaffoldState extends State<ScoreDetailsScaffold> {
             toolbarHeight,
             score,
             scoreController,
+            isPerforming,
             isSidebarOpen,
             () => setState(() => isSidebarOpen = true),
             () => setState(() => isSidebarOpen = false),
           ),
           body: Stack(
+            fit: StackFit.expand,
             children: [
               if (score != null && scoreController != null)
                 bodyBuilder(
@@ -158,12 +202,13 @@ class _ScoreDetailsScaffoldState extends State<ScoreDetailsScaffold> {
                   score,
                   scoreController,
                   isSidebarOpen,
-                  () => setState(() => isPerforming = true),
-                  () => setState(() => isPerforming = false),
+                  widget.saveViewSettings != null,
+                  startPerforming,
+                  stopPerforming,
                 ),
               if (score == null && !widget.isLoading)
                 widget.notFoundBuilder?.call(context) ?? const ScoreNotFound(),
-              if (!widget.isLoading) _loadingIndicator(),
+              if (widget.isLoading) _loadingIndicator(),
             ],
           ),
         ),
@@ -174,9 +219,11 @@ class _ScoreDetailsScaffoldState extends State<ScoreDetailsScaffold> {
   Widget _loadingIndicator() {
     return const Center(
       child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
         children: [
           CircularProgressIndicator(),
-          Text('Loading score ....'),
+          Text('Loading score ...'),
         ],
       ),
     );
@@ -189,6 +236,7 @@ final class const ScoreDetailBody({
   required final VoidCallback startPerforming,
   required final VoidCallback stopPerforming,
   required final bool isSidebarOpen,
+  final bool keptAsYourReading = false,
   super.key,
 }) extends StatefulWidget {
   @override
@@ -204,10 +252,14 @@ class _ScoreDetailBodyState extends State<ScoreDetailBody> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final about = ScoreAbout(
-      score: widget.score,
-      controller: widget.viewController,
-      onPerform: widget.startPerforming,
+    final about = SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: ScoreAbout(
+        score: widget.score,
+        controller: widget.viewController,
+        onPerform: widget.startPerforming,
+        keptAsYourReading: widget.keptAsYourReading,
+      ),
     );
 
     final sheet = ValueListenableBuilder(

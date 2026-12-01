@@ -52,6 +52,21 @@ class ScoreViewSettings {
 
   bool isHidden(String partId) => hiddenParts.contains(partId);
 
+  @override
+  bool operator ==(Object other) =>
+      other is ScoreViewSettings &&
+      other.transposition == transposition &&
+      other.zoom == zoom &&
+      other.hiddenParts.toSet().length == hiddenParts.toSet().length &&
+      other.hiddenParts.toSet().containsAll(hiddenParts);
+
+  @override
+  int get hashCode => Object.hash(
+    transposition,
+    zoom,
+    Object.hashAllUnordered(hiddenParts.toSet()),
+  );
+
   Map<String, Object?> toJson() => {
     'transposition': transposition,
     'hidden_parts': hiddenParts,

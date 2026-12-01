@@ -39,13 +39,13 @@ void main() {
   Future<void> settle() => Future<void>.delayed(Duration.zero);
 
   test('a device that has never been asked follows the system', () async {
-    expect((await start()).themeMode, ThemeMode.system);
+    expect((await start()).value.themeMode, ThemeMode.system);
   });
 
   test('what was chosen is what is found at the next start', () async {
     await setThemeMode.action(ThemeMode.dark, null);
 
-    expect((await start()).themeMode, ThemeMode.dark);
+    expect((await start()).value.themeMode, ThemeMode.dark);
   });
 
   test(
@@ -55,7 +55,7 @@ void main() {
       await setThemeMode.action(ThemeMode.system, null);
 
       expect(await store.settings.read('theme_mode'), isNull);
-      expect((await start()).themeMode, ThemeMode.system);
+      expect((await start()).value.themeMode, ThemeMode.system);
     },
   );
 
@@ -67,7 +67,7 @@ void main() {
     await setThemeMode.action(ThemeMode.dark, null);
     await settle();
     expect(told, 1);
-    expect(settings.themeMode, ThemeMode.dark);
+    expect(settings.value.themeMode, ThemeMode.dark);
   });
 
   test(
@@ -75,7 +75,7 @@ void main() {
     () async {
       await store.settings.write('theme_mode', 'midnight');
 
-      expect((await start()).themeMode, ThemeMode.system);
+      expect((await start()).value.themeMode, ThemeMode.system);
     },
   );
 
@@ -90,9 +90,15 @@ void main() {
     test('starts full up in the light and turned down in the dark', () async {
       final settings = await start();
 
-      expect(settings.pageLook(Brightness.light).brightness, SheetPalette.full);
-      expect(settings.pageLook(Brightness.dark).brightness, SheetPalette.night);
-      expect(settings.pageLook(Brightness.light).warmth, 0);
+      expect(
+        settings.value.pageLook(Brightness.light).brightness,
+        SheetPalette.full,
+      );
+      expect(
+        settings.value.pageLook(Brightness.dark).brightness,
+        SheetPalette.night,
+      );
+      expect(settings.value.pageLook(Brightness.light).warmth, 0);
     });
 
     test('is set for one page without touching the other', () async {
@@ -105,9 +111,9 @@ void main() {
       );
 
       final settings = await start();
-      expect(settings.pageLook(Brightness.dark).brightness, 0.4);
+      expect(settings.value.pageLook(Brightness.dark).brightness, 0.4);
       expect(
-        settings.pageLook(Brightness.light).brightness,
+        settings.value.pageLook(Brightness.light).brightness,
         SheetPalette.full,
         reason: 'a lit desk and a dark stage are two different rooms',
       );
@@ -124,10 +130,13 @@ void main() {
 
       final reopened = await start();
       expect(
-        reopened.pageLook(Brightness.dark).brightness,
+        reopened.value.pageLook(Brightness.dark).brightness,
         closeTo(0.22, 1e-9),
       );
-      expect(reopened.pageLook(Brightness.dark).warmth, closeTo(0.8, 1e-9));
+      expect(
+        reopened.value.pageLook(Brightness.dark).warmth,
+        closeTo(0.8, 1e-9),
+      );
     });
 
     test('cannot be turned below what can be read off', () async {
@@ -141,10 +150,10 @@ void main() {
 
       final settings = await start();
       expect(
-        settings.pageLook(Brightness.dark).brightness,
+        settings.value.pageLook(Brightness.dark).brightness,
         SheetPalette.dimmest,
       );
-      expect(settings.pageLook(Brightness.dark).warmth, 1);
+      expect(settings.value.pageLook(Brightness.dark).warmth, 1);
     });
 
     test('put back is stored as nothing, the way it started', () async {
@@ -157,7 +166,7 @@ void main() {
         null,
       );
       await settle();
-      expect(settings.isPageLookDefault(Brightness.dark), isFalse);
+      expect(settings.value.isPageLookDefault(Brightness.dark), isFalse);
 
       await setPageLook.action(
         const SetPageLookParams(brightness: Brightness.dark),
@@ -165,7 +174,7 @@ void main() {
       );
       await settle();
 
-      expect(settings.isPageLookDefault(Brightness.dark), isTrue);
+      expect(settings.value.isPageLookDefault(Brightness.dark), isTrue);
       expect(await store.settings.read('page_look_dark'), isNull);
     });
 
@@ -176,7 +185,7 @@ void main() {
 
         final settings = await start();
         expect(
-          settings.pageLook(Brightness.dark).brightness,
+          settings.value.pageLook(Brightness.dark).brightness,
           SheetPalette.night,
         );
       },
@@ -196,7 +205,7 @@ void main() {
       );
       await settle();
       expect(told, 1);
-      expect(settings.pageLook(Brightness.dark).brightness, 0.4);
+      expect(settings.value.pageLook(Brightness.dark).brightness, 0.4);
     });
   });
 }

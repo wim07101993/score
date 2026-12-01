@@ -9,20 +9,27 @@ class const PartSelector({
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: controller,
-      builder: (context, _) => Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        children: controller.score.parts
-            .map(
-              (part) => FilterChip(
-                label: Text(part.name),
-                selected: controller.isPartVisible(part),
-                onSelected: (visible) =>
-                    controller.setPartVisible(part, visible),
-              ),
-            )
-            .toList(growable: false),
-      ),
+      builder: (context, _) {
+        final isLastVisible = controller.visibleParts.length <= 1;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: controller.score.parts
+              .map(
+                (part) {
+                  final isVisible = controller.isPartVisible(part);
+                  return FilterChip(
+                    label: Text(part.name),
+                    selected: isVisible,
+                    onSelected: isVisible && isLastVisible
+                        ? null
+                        : (visible) => controller.setPartVisible(part, visible),
+                  );
+                },
+              )
+              .toList(growable: false),
+        );
+      },
     );
   }
 }

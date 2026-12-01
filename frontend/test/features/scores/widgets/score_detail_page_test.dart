@@ -8,7 +8,7 @@ import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/models/work.dart';
 import 'package:score/features/scores/storage/score_documents.dart';
 import 'package:score/features/scores/storage/scores_database.dart';
-import 'package:score/features/scores/widgets/score_detail/stand/zoom_in_button.dart';
+import 'package:score/features/scores/widgets/score_detail/app_bar/zoom_in_button.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sets/storage/sets_database.dart';
 import 'package:score/router.dart';

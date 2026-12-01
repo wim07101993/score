@@ -29,7 +29,7 @@ class const ScoreAbout({
         if (creators.composers.isNotEmpty)
           _textProperty(theme, 'Composed by', creators.composers.join(', ')),
         if (creators.lyricists.isNotEmpty)
-          _textProperty(theme, 'Composed by', creators.lyricists.join(', ')),
+          _textProperty(theme, 'Lyrics by', creators.lyricists.join(', ')),
         if (metadata.work?.number?.isEmpty == false)
           _textProperty(theme, 'Work Number', metadata.work?.number ?? ''),
         if (metadata.work?.title?.isEmpty == false)
@@ -49,7 +49,7 @@ class const ScoreAbout({
         if (metadata.instruments.isNotEmpty)
           _chipListProperty(theme, 'Instruments', metadata.instruments),
         if (metadata.tags.isNotEmpty)
-          _chipListProperty(theme, 'Tags', metadata.instruments),
+          _chipListProperty(theme, 'Tags', metadata.tags),
         const SizedBox(height: 10),
         Text('How you read it', style: theme.textTheme.titleMedium),
         ScoreViewSettingsEditor(
@@ -109,23 +109,29 @@ class const ScoreAbout({
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.outline,
+        SizedBox(
+          width: 110,
+          child: Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.outline,
+            ),
           ),
         ),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final element in elements)
-              Chip(
-                label: Text(element),
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-          ],
+        Expanded(
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: elements
+                .map(
+                  (element) => Chip(
+                    label: Text(element),
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                )
+                .toList(growable: false),
+          ),
         ),
       ],
     );

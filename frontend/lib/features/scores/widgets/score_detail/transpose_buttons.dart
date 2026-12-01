@@ -22,7 +22,7 @@ class const TransposeButtons({
               icon: const Icon(Icons.remove),
               onPressed: semitones <= ScoreViewSettings.minTransposition
                   ? null
-                  : () => controller.transposeTo(-1),
+                  : () => controller.transposeTo(semitones - 1),
             ),
             SizedBox(
               width: 36,
@@ -36,7 +36,7 @@ class const TransposeButtons({
               icon: const Icon(Icons.add),
               onPressed: semitones >= ScoreViewSettings.maxTransposition
                   ? null
-                  : () => controller.transposeTo(1),
+                  : () => controller.transposeTo(semitones + 1),
             ),
           ],
         );

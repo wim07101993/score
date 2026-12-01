@@ -19,7 +19,7 @@ Future<void> _settle() => Future<void>.delayed(Duration.zero);
 void main() {
   test('follows the store, newest first, without the deleted ones', () async {
     final store = await Stores.inMemory();
-    final sets = SetsNotifier(store: store.sets);
+    final sets = SetsNotifier(setChanges: store.sets.watchAll());
     addTearDown(sets.dispose);
 
     await store.sets.putAll([

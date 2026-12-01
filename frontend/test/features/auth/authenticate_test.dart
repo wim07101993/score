@@ -207,7 +207,10 @@ void main() {
 
   group('who the user is', () {
     Future<AuthNotifier> following(TestOidcUserManager manager) async {
-      final notifier = AuthNotifier(manager: manager, config: _config);
+      final notifier = AuthNotifier(
+        userChanges: manager.userChanges(),
+        config: _config,
+      );
       addTearDown(notifier.dispose);
       await notifier.ready;
       return notifier;

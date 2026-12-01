@@ -31,5 +31,7 @@ class const ExceptionDialog({
 }
 
 Future<void> showExceptionSnackbar(BuildContext context, Exception e) async {
-  // TODO implement
+  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+    SnackBar(content: Text(e.toString())),
+  );
 }

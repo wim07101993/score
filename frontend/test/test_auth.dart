@@ -5,7 +5,7 @@ import 'test_oidc.dart';
 
 Future<AuthNotifier> signedIn() async {
   final notifier = AuthNotifier(
-    manager: TestOidcUserManager(user: await testOidcUser()),
+    userChanges: TestOidcUserManager(user: await testOidcUser()).userChanges(),
     config: OidcConfig.fromJson({
       'discoveryEndpoint':
           'https://auth.invalid/.well-known/openid-configuration',

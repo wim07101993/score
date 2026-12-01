@@ -8,7 +8,9 @@ import 'package:score/features/notation/parts.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/scores/score_controller_extensions.dart';
+import 'package:score/features/scores/widgets/score_detail/part_selector.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
+import 'package:songbird_musicxml/songbird_musicxml.dart';
 
 /// The sheet, asked what colour it is.
 ///
@@ -26,13 +28,12 @@ const _examples = '../test/example_data';
 
 String _read(String name) => File('$_examples/$name').readAsStringSync();
 
-ScoreViewController _controllerFor(
+ScoreController _controllerFor(
   String name, {
   ScoreViewSettings settings = const ScoreViewSettings.defaultView(),
-}) => ScoreViewController.forScore(
-  parseMusicXml(_read(name)),
-  settings: settings,
-);
+}) => ScoreController(
+  score: parseMusicXml(_read(name)),
+)..applyViewSettings(settings);
 
 ThemeData _themeOf(Brightness brightness) => ThemeData(
   colorScheme: ColorScheme.fromSeed(
@@ -66,9 +67,7 @@ Future<SheetPalette> _sheet(
       theme: _themeOf(brightness),
       home: Scaffold(
         body: ScoreSheet(
-          controller: _controllerFor(
-            'BeetAnGeSample.musicxml',
-          ).scoreController,
+          controller: _controllerFor('BeetAnGeSample.musicxml'),
         ),
       ),
     ),
@@ -293,9 +292,7 @@ void _smoke() {
       MaterialApp(
         home: Scaffold(
           body: ScoreSheet(
-            controller: _controllerFor(
-              'BeetAnGeSample.musicxml',
-            ).scoreController,
+            controller: _controllerFor('BeetAnGeSample.musicxml'),
           ),
         ),
       ),
@@ -323,18 +320,25 @@ void _smoke() {
 
     // Hidden, not removed: the score still has both parts, because the
     // document the app holds is the one that was uploaded.
-    expect(view.scoreController.visibleParts, hasLength(1));
-    expect(view.scoreController.score.parts, hasLength(2));
-    expect(view.settings.hiddenParts, [parts.first.id]);
+    expect(view.visibleParts, hasLength(1));
+    expect(view.score.parts, hasLength(2));
+    expect(view.viewSettings.hiddenParts, [parts.first.id]);
   });
 
-  test('will not hide the last part that is left', () {
+  testWidgets('will not hide the last part that is left', (tester) async {
     final view = _controllerFor('BeetAnGeSample.musicxml');
-    for (final part in view.parts) {
-      view.setPartVisible(part.id, false);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: PartSelector(controller: view)),
+      ),
+    );
+
+    for (final chip in tester.widgetList<FilterChip>(find.byType(FilterChip))) {
+      await tester.tap(find.byWidget(chip));
+      await tester.pump();
     }
 
-    expect(view.scoreController.visibleParts, hasLength(1));
+    expect(view.visibleParts, hasLength(1));
   });
 
   test('reads the score in the key the view asks for', () {
@@ -346,17 +350,17 @@ void _smoke() {
         zoom: 1,
       ),
     );
-    expect(view.scoreController.transposition.chromaticSemitones, 3);
+    expect(view.transposition.chromaticSemitones, 3);
 
     // Going from up a third to down a tone is not two transpositions stacked:
     // the score is put back first, which is the thing that goes wrong when
     // a transposition is treated as a setting rather than a step.
     view.transposeTo(-2);
-    expect(view.scoreController.transposition.chromaticSemitones, -2);
-    expect(view.settings.transposition, -2);
+    expect(view.transposition.chromaticSemitones, -2);
+    expect(view.viewSettings.transposition, -2);
 
     view.transposeTo(40);
-    expect(view.settings.transposition, ScoreViewSettings.maxTransposition);
+    expect(view.viewSettings.transposition, ScoreViewSettings.maxTransposition);
   });
 
   test('writes out what is on screen, and it can be read back', () {
@@ -370,17 +374,19 @@ void _smoke() {
       ),
     );
 
-    final written = parseMusicXml(view.visibleMusicXml);
+    final written = parseMusicXml(
+      const MusicXmlWriter().write(view.score.withParts(view.visibleParts)),
+    );
 
     expect(readParts(written).length, parts.length - 1);
-    expect(view.scoreController.score.parts, hasLength(parts.length));
+    expect(view.score.parts, hasLength(parts.length));
   });
 
   testWidgets('a pinch is the size that is kept', (tester) async {
     final view = _controllerFor('BeetAnGeSample.musicxml');
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: ScoreSheet(controller: view.scoreController)),
+        home: Scaffold(body: ScoreSheet(controller: view)),
       ),
     );
     await tester.pump();
@@ -395,6 +401,6 @@ void _smoke() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pump();
 
-    expect(view.settings.zoom, closeTo(1.1, 0.0001));
+    expect(view.viewSettings.zoom, closeTo(1.1, 0.0001));
   });
 }
