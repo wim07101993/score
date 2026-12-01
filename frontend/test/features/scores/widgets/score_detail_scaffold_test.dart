@@ -30,7 +30,7 @@ ScoreWithMusicxml _beethoven() {
 Widget _scaffold({
   required ScoreWithMusicxml score,
   required ScoreViewSettings settings,
-  required void Function(ScoreViewSettings) save,
+  required Future<void> Function(ScoreViewSettings) save,
 }) => MaterialApp(
   home: ScoreDetailsScaffold(
     isLoading: false,
@@ -56,7 +56,11 @@ void main() {
     await tester.runAsync(() => GetIt.I.registerForTesting(user: _viewer));
     final saved = <ScoreViewSettings>[];
     await tester.pumpWidget(
-      _scaffold(score: _beethoven(), settings: settings, save: saved.add),
+      _scaffold(
+        score: _beethoven(),
+        settings: settings,
+        save: (settings) async => saved.add(settings),
+      ),
     );
     await tester.pump();
     return saved;

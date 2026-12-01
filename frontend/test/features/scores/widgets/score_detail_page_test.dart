@@ -4,6 +4,9 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:score/features/collections/models/collection.dart';
+import 'package:score/features/collections/models/collection_entry.dart';
+import 'package:score/features/collections/storage/collections_database.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/models/work.dart';
 import 'package:score/features/scores/storage/score_documents.dart';
@@ -31,6 +34,16 @@ ScoreSet _set({
 }) => ScoreSet(
   id: id,
   title: 'Friday',
+  description: '',
+  entries: entries,
+  sharedWith: const [],
+  isOwner: true,
+  lastChangedAt: DateTime.utc(2026),
+);
+
+Collection _collection({required List<CollectionEntry> entries}) => Collection(
+  id: 'classics',
+  title: 'Classics',
   description: '',
   entries: entries,
   sharedWith: const [],
@@ -191,5 +204,51 @@ void main() {
       expect(router.stack, hasLength(1));
       await tester.pump(const Duration(minutes: 1));
     });
+  });
+
+  testWidgets('a piece taken out of the collection is no longer shown', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await GetIt.I.registerForTesting(user: _viewer);
+      await GetIt.I<ScoreDocuments>().write(
+        'beethoven',
+        File('../test/example_data/BeetAnGeSample.musicxml').readAsStringSync(),
+      );
+      await GetIt.I<ScoresDatabase>().put(
+        Score(
+          id: 'beethoven',
+          lastChangedAt: DateTime.utc(2026),
+          work: const Work(title: 'Sample'),
+        ),
+      );
+      await GetIt.I<CollectionsDatabase>().put(
+        _collection(
+          entries: const [CollectionEntry(id: 'first', scoreId: 'beethoven')],
+        ),
+      );
+    });
+    final router = AppRouter();
+    await tester.pumpWidget(
+      _app(
+        router,
+        CollectionEntryRoute(collectionId: 'classics', entryId: 'first'),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    }
+    await tester.pump();
+    expect(find.byType(ZoomInButton), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await GetIt.I<CollectionsDatabase>().put(_collection(entries: const []));
+      await Future<void>.delayed(Duration.zero);
+    });
+    await tester.pump();
+
+    expect(find.byType(ZoomInButton), findsNothing);
+    expect(find.text('This piece is no longer in there.'), findsOneWidget);
   });
 }

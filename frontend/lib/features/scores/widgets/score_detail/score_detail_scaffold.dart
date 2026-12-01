@@ -1,8 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
+import 'package:score/features/scores/debouncer.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/scores/score_controller_extensions.dart';
@@ -40,7 +39,7 @@ class const ScoreDetailsScaffold({
   required final ScoreWithMusicxml? score,
   final ScoreViewSettings scoreViewSettings =
       const ScoreViewSettings.defaultView(),
-  final void Function(ScoreViewSettings)? saveViewSettings,
+  final Future<void> Function(ScoreViewSettings)? saveViewSettings,
   final ScoreDetailAppBarBuilder? appBarBuilder,
   final Widget Function(BuildContext context)? notFoundBuilder,
   final ScoreDetailBodyBuilder? bodyBuilder,
@@ -109,15 +108,18 @@ class _ScoreDetailsScaffoldState extends State<ScoreDetailsScaffold> {
   late bool isSidebarOpen = !widget.isPerforming;
 
   ScoreController? scoreController;
-  Timer? scheduledSave;
+  late final saveDebouncer = Debouncer<ScoreViewSettings>(
+    delay: saveDelay,
+    func: saveViewSettings,
+  );
 
   @override
   void initState() {
     super.initState();
     recreateScoreController(widget.scoreViewSettings);
     lifecycle = AppLifecycleListener(
-      onHide: flushScheduledSave,
-      onPause: flushScheduledSave,
+      onHide: saveDebouncer.flush,
+      onPause: saveDebouncer.flush,
     );
   }
 
@@ -130,13 +132,13 @@ class _ScoreDetailsScaffoldState extends State<ScoreDetailsScaffold> {
     final settingsChanged =
         oldWidget.scoreViewSettings != widget.scoreViewSettings;
     if (oldWidget.score != widget.score) {
-      flushScheduledSave();
+      saveDebouncer.flush();
       recreateScoreController(
         settingsChanged
             ? widget.scoreViewSettings
             : scoreController?.viewSettings ?? widget.scoreViewSettings,
       );
-    } else if (settingsChanged && !(scheduledSave?.isActive ?? false)) {
+    } else if (settingsChanged && !saveDebouncer.isPending) {
       scoreController?.applyViewSettings(widget.scoreViewSettings);
     }
   }
@@ -154,28 +156,17 @@ class _ScoreDetailsScaffoldState extends State<ScoreDetailsScaffold> {
   }
 
   void scheduleSave() {
-    if (widget.saveViewSettings == null) {
-      return;
-    }
-    scheduledSave?.cancel();
-    scheduledSave = Timer(saveDelay, saveViewSettings);
-  }
-
-  void flushScheduledSave() {
-    if (scheduledSave?.isActive ?? false) {
-      saveViewSettings();
-    }
-  }
-
-  void saveViewSettings() {
-    scheduledSave?.cancel();
-    final save = widget.saveViewSettings;
     final onScreen = scoreController?.viewSettings;
-    if (save == null || onScreen == null) {
+    if (widget.saveViewSettings == null || onScreen == null) {
       return;
     }
-    if (onScreen != widget.scoreViewSettings) {
-      save(onScreen);
+    saveDebouncer.invoke(onScreen);
+  }
+
+  Future<void> saveViewSettings(ScoreViewSettings onScreen) async {
+    final save = widget.saveViewSettings;
+    if (save != null && onScreen != widget.scoreViewSettings) {
+      await save(onScreen);
     }
   }
 
@@ -185,7 +176,7 @@ class _ScoreDetailsScaffoldState extends State<ScoreDetailsScaffold> {
 
   @override
   void dispose() {
-    flushScheduledSave();
+    saveDebouncer.flush();
     lifecycle.dispose();
     scoreController?.removeListener(scheduleSave);
     scoreController?.dispose();

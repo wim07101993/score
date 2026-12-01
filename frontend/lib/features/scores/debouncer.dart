@@ -1,36 +1,35 @@
 import 'dart:async';
 
-class Debouncer<T>(
-  final Future<void> Function(T value) func,
-) {
-  Completer<void> invocationCompleter = Completer()..complete();
-  Completer<void>? nextInvocationCompleter;
+class Debouncer<T>({
+  required final Duration delay,
+  required final Future<void> Function(T value) func,
+}) {
+  Timer? timer;
+  (T,)? waiting;
+  bool isRunning = false;
+
+  bool get isPending => waiting != null || isRunning;
 
   void invoke(T value) {
-    if (nextInvocationCompleter != null) {
+    waiting = (value,);
+    timer?.cancel();
+    timer = Timer(delay, flush);
+  }
+
+  void flush() {
+    timer?.cancel();
+    final value = waiting;
+    if (isRunning || value == null) {
       return;
     }
-    final completer = Completer();
-    nextInvocationCompleter = completer;
+    waiting = null;
+    isRunning = true;
     unawaited(
-      Future(() async {
-        try {
-          await invocationCompleter.future;
-        } catch (_) {
-          // ignore: we do not want to know whether something went wrong, just
-          // whether the previous task finished.
+      func(value.$1).whenComplete(() {
+        isRunning = false;
+        if (!(timer?.isActive ?? false)) {
+          flush();
         }
-
-        invocationCompleter = completer;
-        nextInvocationCompleter = null;
-
-        try {
-          await func(value);
-        } catch (_) {
-          // ignore: we do not want to know whether something went wrong, just
-          // whether the function finished.
-        }
-        completer.complete();
       }),
     );
   }

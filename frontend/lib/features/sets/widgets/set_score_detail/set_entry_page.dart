@@ -4,6 +4,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:behaviour/behaviour.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+import 'package:score/features/auth/notifiers/auth_notifier.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
@@ -38,6 +39,8 @@ class const SetEntryPage({
 }
 
 class _SetEntryPageState extends State<SetEntryPage> {
+  final user = GetIt.I<AuthNotifier>();
+
   StreamSubscription? setsSubscription;
   StreamSubscription? scoresSubscription;
 
@@ -48,97 +51,164 @@ class _SetEntryPageState extends State<SetEntryPage> {
   @override
   void initState() {
     super.initState();
-    unawaited(initAsync());
+    user.addListener(onUserChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => loadEntry());
+    WidgetsBinding.instance.addPostFrameCallback((_) => initAsync());
   }
 
   Future<void> initAsync() async {
-    final set = await _getSet(context, widget.setId);
+    final setsChanges = await GetIt.I.getAsync<SetChanges>();
+    final scoresChanges = await GetIt.I.getAsync<ScoresChanges>();
     if (!mounted) {
       return;
     }
-    await takeSet(set);
 
-    final setChanges = await GetIt.I.getAsync<SetChanges>();
-    final scoreChanges = await GetIt.I.getAsync<ScoresChanges>();
-    if (!mounted) {
-      return;
-    }
-    setsSubscription = setChanges.listen(
-      (sets) =>
-          takeSet(sets.where((set) => set.id == widget.setId).firstOrNull),
-    );
-    scoresSubscription = scoreChanges.listen(takeScores);
+    setsSubscription = setsChanges.listen((sets) async {
+      if (!mounted) {
+        return;
+      }
+
+      final set = sets.where((set) => set.id == widget.setId).firstOrNull;
+      await takeEntryFrom(set);
+    });
+
+    scoresSubscription = scoresChanges.listen((scores) async {
+      final scoreId = setContext?.entry.scoreId;
+      if (!mounted || scoreId == null) {
+        return;
+      }
+
+      final newScore = scores.where((score) => score.id == scoreId).firstOrNull;
+
+      switch ((newScore, score)) {
+        case (null, null):
+          return;
+        case (null, ScoreWithMusicxml()):
+          setState(() => score = null);
+        case (Score(), null):
+          await loadScore();
+        case (final Score current, final ScoreWithMusicxml loaded):
+          if (current.lastChangedAt != loaded.metadata.lastChangedAt) {
+            await loadScore();
+          }
+      }
+    });
   }
 
-  Future<void> takeSet(ScoreSet? set) async {
-    if (!mounted) {
-      return;
+  @override
+  void didUpdateWidget(covariant SetEntryPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.setId != widget.setId ||
+        oldWidget.entryId != widget.entryId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => loadEntry());
     }
+  }
+
+  Future<void> loadEntry() async {
+    try {
+      if (!mounted || user.value == null) {
+        return;
+      }
+
+      setState(() => isLoading = true);
+
+      final result = await GetIt.I<GetSet>()(widget.setId);
+      if (!mounted) {
+        return;
+      }
+
+      switch (result) {
+        case Failed(reason: final reason):
+          await showExceptionDialog(
+            context,
+            title: 'Failed to load set',
+            message: reason.toString(),
+          );
+
+        case Success(value: final set):
+          await takeEntryFrom(set);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
+    }
+  }
+
+  Future<void> takeEntryFrom(ScoreSet? set) async {
     final index =
         set?.entries.indexWhere((entry) => entry.id == widget.entryId) ?? -1;
-    final setContext = set == null || index < 0
+    final newSetContext = set == null || index < 0
         ? null
         : SetContext(set: set, index: index);
-    setState(() => this.setContext = setContext);
+    final hasEntryScore = score?.metadata.id == newSetContext?.entry.scoreId;
 
-    if (setContext == null || setContext.entry.scoreId == score?.metadata.id) {
-      setState(() => isLoading = false);
-      return;
-    }
-    await loadScore(setContext.entry.scoreId);
-  }
-
-  Future<void> takeScores(List<Score> scores) async {
-    final scoreId = setContext?.entry.scoreId ?? score?.metadata.id;
-    if (!mounted || scoreId == null) {
-      return;
-    }
-    final current = scores.where((score) => score.id == scoreId).firstOrNull;
-    final loaded = score;
-    if (current == null) {
-      if (loaded != null) {
-        setState(() => score = null);
-      }
-      return;
-    }
-    if (loaded == null ||
-        current.lastChangedAt != loaded.metadata.lastChangedAt) {
-      await loadScore(scoreId);
-    }
-  }
-
-  Future<void> loadScore(String? scoreId) async {
-    if (scoreId == null) {
-      setState(() {
-        score = null;
-        isLoading = false;
-      });
-      return;
-    }
-
-    setState(() => isLoading = true);
-    final loaded = await _getScore(context, scoreId);
-    final setContext = this.setContext;
-    if (!mounted ||
-        (setContext != null && setContext.entry.scoreId != scoreId)) {
-      return;
-    }
     setState(() {
-      score = loaded;
-      isLoading = false;
+      setContext = newSetContext;
+      if (!hasEntryScore) {
+        score = null;
+      }
     });
+
+    if (!hasEntryScore) {
+      await loadScore();
+    }
+  }
+
+  Future<void> loadScore() async {
+    try {
+      final scoreId = setContext?.entry.scoreId;
+      if (!mounted || user.value == null || scoreId == null) {
+        return;
+      }
+
+      setState(() => isLoading = true);
+
+      final result = await GetIt.I<GetScoreWithMusicxml>()(scoreId);
+      if (!mounted || setContext?.entry.scoreId != scoreId) {
+        return;
+      }
+
+      switch (result) {
+        case Failed(reason: final reason):
+          await showExceptionDialog(
+            context,
+            title: 'Failed to load score',
+            message: reason.toString(),
+          );
+
+        case Success(value: final score):
+          setState(() => this.score = score);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
+    }
+  }
+
+  Future<void> onUserChanged() async {
+    final user = this.user.value;
+    if (user == null || !user.isScoreViewer) {
+      setState(() => score = null);
+      return;
+    }
+
+    if (score == null) {
+      await loadEntry();
+    }
   }
 
   Future<void> saveViewSettings(ScoreViewSettings onScreen) async {
     final setContext = this.setContext;
-    final scoreId = score?.metadata.id;
-    if (setContext == null || setContext.entry.scoreId != scoreId) {
+    if (setContext == null || setContext.entry.scoreId != score?.metadata.id) {
       return;
     }
+
     final toSave = SetEntryReading(entry: setContext.entry).toSave(onScreen);
     final result = await GetIt.I<SaveSetEntryView>()(
       SaveSetEntryViewParams(
-        setId: setContext.set.id,
+        setId: widget.setId,
         entryId: setContext.entry.id,
         transposition: toSave.transposition,
         hiddenParts: toSave.hiddenParts,
@@ -152,8 +222,9 @@ class _SetEntryPageState extends State<SetEntryPage> {
 
   @override
   void dispose() {
-    scoresSubscription?.cancel();
+    user.removeListener(onUserChanged);
     setsSubscription?.cancel();
+    scoresSubscription?.cancel();
     super.dispose();
   }
 
@@ -230,37 +301,5 @@ class _SetEntryPageState extends State<SetEntryPage> {
             ]
           : const [],
     );
-  }
-}
-
-Future<ScoreSet?> _getSet(
-  BuildContext context,
-  String setId,
-) async {
-  final result = await GetIt.I<GetSet>()(setId);
-  switch (result) {
-    case Success(value: final value):
-      return value;
-    case Failed(reason: final reason):
-      if (context.mounted) {
-        await showExceptionSnackbar(context, reason);
-      }
-      return null;
-  }
-}
-
-Future<ScoreWithMusicxml?> _getScore(
-  BuildContext context,
-  String scoreId,
-) async {
-  final result = await GetIt.I<GetScoreWithMusicxml>()(scoreId);
-  switch (result) {
-    case Success(value: final value):
-      return value;
-    case Failed(reason: final reason):
-      if (context.mounted) {
-        await showExceptionSnackbar(context, reason);
-      }
-      return null;
   }
 }

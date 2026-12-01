@@ -4,6 +4,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:behaviour/behaviour.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+import 'package:score/features/auth/notifiers/auth_notifier.dart';
 import 'package:score/features/collections/behaviours/get_collection.dart';
 import 'package:score/features/collections/behaviours/save_collection_entry_view.dart';
 import 'package:score/features/collections/models/collection.dart';
@@ -11,7 +12,6 @@ import 'package:score/features/collections/models/collection_entry.dart';
 import 'package:score/features/collections/notifiers/collections_notifier.dart';
 import 'package:score/features/collections/widgets/collection_score_detail/collection_entry_reading.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
-import 'package:score/features/scores/debouncer.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/scores/notifiers/scores_notifier.dart';
@@ -32,9 +32,8 @@ class const CollectionEntryPage({
 }
 
 class _CollectionEntryPageState extends State<CollectionEntryPage> {
-  late final saveScoreViewSettingsDebouncer = Debouncer<ScoreViewSettings>(
-    saveViewSettings,
-  );
+  final user = GetIt.I<AuthNotifier>();
+
   StreamSubscription? collectionsSubscription;
   StreamSubscription? scoresSubscription;
 
@@ -45,79 +44,152 @@ class _CollectionEntryPageState extends State<CollectionEntryPage> {
   @override
   void initState() {
     super.initState();
-    unawaited(initAsync());
+    user.addListener(onUserChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => loadEntry());
+    WidgetsBinding.instance.addPostFrameCallback((_) => initAsync());
   }
 
   Future<void> initAsync() async {
-    final collection = await _getCollection(context, widget.collectionId);
+    final collectionsChanges = await GetIt.I.getAsync<CollectionsChanges>();
+    final scoresChanges = await GetIt.I.getAsync<ScoresChanges>();
     if (!mounted) {
       return;
     }
-    await loadEntryFromCollection(collection);
 
-    final collectionChanges = await GetIt.I.getAsync<CollectionsChanges>();
-    final scoreChanges = await GetIt.I.getAsync<ScoresChanges>();
-    // SaveCollectionEntryView will be required later on, ensure it can be resolved sync by then
-    await GetIt.I.getAsync<SaveCollectionEntryView>();
-    if (!mounted) {
-      return;
-    }
-    collectionsSubscription = collectionChanges.listen(
-      (collections) => loadEntryFromCollection(
-        collections
-            .where((collection) => collection.id == widget.collectionId)
-            .firstOrNull,
-      ),
-    );
-    scoresSubscription = scoreChanges.listen(onScoresChanged);
-  }
-
-  Future<void> onScoresChanged(List<Score> scores) async {
-    final scoreId = entry?.scoreId ?? score?.metadata.id;
-    if (!mounted || scoreId == null) {
-      return;
-    }
-    final current = scores.where((score) => score.id == scoreId).firstOrNull;
-    final loaded = score;
-    if (current == null) {
-      if (loaded != null) {
-        setState(() => score = null);
+    collectionsSubscription = collectionsChanges.listen((collections) async {
+      if (!mounted) {
+        return;
       }
-      return;
-    }
-    if (loaded == null ||
-        current.lastChangedAt != loaded.metadata.lastChangedAt) {
-      await loadScore(scoreId);
+
+      final collection = collections
+          .where((collection) => collection.id == widget.collectionId)
+          .firstOrNull;
+      await takeEntryFrom(collection);
+    });
+
+    scoresSubscription = scoresChanges.listen((scores) async {
+      final scoreId = entry?.scoreId;
+      if (!mounted || scoreId == null) {
+        return;
+      }
+
+      final newScore = scores.where((score) => score.id == scoreId).firstOrNull;
+
+      switch ((newScore, score)) {
+        case (null, null):
+          return;
+        case (null, ScoreWithMusicxml()):
+          setState(() => score = null);
+        case (Score(), null):
+          await loadScore();
+        case (final Score current, final ScoreWithMusicxml loaded):
+          if (current.lastChangedAt != loaded.metadata.lastChangedAt) {
+            await loadScore();
+          }
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant CollectionEntryPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.collectionId != widget.collectionId ||
+        oldWidget.entryId != widget.entryId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => loadEntry());
     }
   }
 
-  Future<void> loadEntryFromCollection(Collection? collection) async {
-    if (!mounted) {
-      return;
+  Future<void> loadEntry() async {
+    try {
+      if (!mounted || user.value == null) {
+        return;
+      }
+
+      setState(() => isLoading = true);
+
+      final result = await GetIt.I<GetCollection>()(widget.collectionId);
+      if (!mounted) {
+        return;
+      }
+
+      switch (result) {
+        case Failed(reason: final reason):
+          await showExceptionDialog(
+            context,
+            title: 'Failed to load collection',
+            message: reason.toString(),
+          );
+
+        case Success(value: final collection):
+          await takeEntryFrom(collection);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
     }
-    final entry = collection?.entries
+  }
+
+  Future<void> takeEntryFrom(Collection? collection) async {
+    final newEntry = collection?.entries
         .where((entry) => entry.id == widget.entryId)
         .firstOrNull;
-    setState(() => this.entry = entry);
+    final hasEntryScore = score?.metadata.id == newEntry?.scoreId;
 
-    if (entry == null || entry.scoreId == score?.metadata.id) {
-      setState(() => isLoading = false);
-      return;
+    setState(() {
+      entry = newEntry;
+      if (!hasEntryScore) {
+        score = null;
+      }
+    });
+
+    if (!hasEntryScore) {
+      await loadScore();
     }
-    await loadScore(entry.scoreId);
   }
 
-  Future<void> loadScore(String scoreId) async {
-    setState(() => isLoading = true);
-    final score = await _getScore(context, scoreId);
-    final entry = this.entry;
-    if (!mounted || (entry != null && entry.scoreId != scoreId)) {
+  Future<void> loadScore() async {
+    try {
+      final scoreId = entry?.scoreId;
+      if (!mounted || user.value == null || scoreId == null) {
+        return;
+      }
+
+      setState(() => isLoading = true);
+
+      final result = await GetIt.I<GetScoreWithMusicxml>()(scoreId);
+      if (!mounted || entry?.scoreId != scoreId) {
+        return;
+      }
+
+      switch (result) {
+        case Failed(reason: final reason):
+          await showExceptionDialog(
+            context,
+            title: 'Failed to load score',
+            message: reason.toString(),
+          );
+
+        case Success(value: final score):
+          setState(() => this.score = score);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
+    }
+  }
+
+  Future<void> onUserChanged() async {
+    final user = this.user.value;
+    if (user == null || !user.isScoreViewer) {
+      setState(() => score = null);
       return;
     }
-    setState(() {
-      this.score = score;
-      isLoading = false;
-    });
+
+    if (score == null) {
+      await loadEntry();
+    }
   }
 
   Future<void> saveViewSettings(ScoreViewSettings onScreen) async {
@@ -126,39 +198,26 @@ class _CollectionEntryPageState extends State<CollectionEntryPage> {
       return;
     }
 
-    // if what is on screen is equal to what the combined saved setting,
-    // we nothing changed so we need to save the original personal transposition
-    // (clamp makes things wierd otherwise)
-    final personalTransposition =
-        onScreen.transposition == entry.combinedTransposition
-        ? entry.view.transposition
-        : (onScreen.transposition - entry.transposition).clamp(
-            ScoreViewSettings.minTransposition,
-            ScoreViewSettings.maxTransposition,
-          );
-
+    final toSave = CollectionEntryReading(entry: entry).toSave(onScreen);
     final result = await GetIt.I<SaveCollectionEntryView>()(
       SaveCollectionEntryViewParams(
         collectionId: widget.collectionId,
         entryId: entry.id,
-        transposition: personalTransposition,
-        hiddenParts: onScreen.hiddenParts,
-        zoom: onScreen.zoom,
+        transposition: toSave.transposition,
+        hiddenParts: toSave.hiddenParts,
+        zoom: toSave.zoom,
       ),
     );
-    if (!mounted) {
-      return;
-    }
-    if (result case Failed(reason: final reason)) {
-      // TODO: proper error handling
+    if (result case Failed(reason: final reason) when mounted) {
       await showExceptionSnackbar(context, reason);
     }
   }
 
   @override
   void dispose() {
-    scoresSubscription?.cancel();
+    user.removeListener(onUserChanged);
     collectionsSubscription?.cancel();
+    scoresSubscription?.cancel();
     super.dispose();
   }
 
@@ -168,6 +227,13 @@ class _CollectionEntryPageState extends State<CollectionEntryPage> {
     return ScoreDetailsScaffold(
       isLoading: isLoading,
       score: score,
+      scoreViewSettings: entry == null
+          ? const ScoreViewSettings.defaultView()
+          : CollectionEntryReading(entry: entry).onScreen,
+      saveViewSettings: entry == null ? null : saveViewSettings,
+      notFoundBuilder: (context) => entry == null
+          ? const ScoreNotFound(message: 'This piece is no longer in there.')
+          : const ScoreNotFound(),
       isPerforming: widget.isPerforming ?? false,
       onPerformingChanged: (isPerforming) => context.router.navigate(
         CollectionEntryRoute(
@@ -176,45 +242,6 @@ class _CollectionEntryPageState extends State<CollectionEntryPage> {
           isPerforming: isPerforming ? true : null,
         ),
       ),
-      scoreViewSettings: entry == null
-          ? const ScoreViewSettings.defaultView()
-          : CollectionEntryReading(entry: entry).onScreen,
-      saveViewSettings: entry == null ? null : saveViewSettings,
-      notFoundBuilder: (context) => entry == null
-          ? const ScoreNotFound(message: 'This piece is no longer in there.')
-          : const ScoreNotFound(),
     );
-  }
-}
-
-Future<Collection?> _getCollection(
-  BuildContext context,
-  String collectionId,
-) async {
-  final result = await GetIt.I<GetCollection>()(collectionId);
-  switch (result) {
-    case Success(value: final value):
-      return value;
-    case Failed(reason: final reason):
-      if (context.mounted) {
-        await showExceptionSnackbar(context, reason);
-      }
-      return null;
-  }
-}
-
-Future<ScoreWithMusicxml?> _getScore(
-  BuildContext context,
-  String scoreId,
-) async {
-  final result = await GetIt.I<GetScoreWithMusicxml>()(scoreId);
-  switch (result) {
-    case Success(value: final value):
-      return value;
-    case Failed(reason: final reason):
-      if (context.mounted) {
-        await showExceptionSnackbar(context, reason);
-      }
-      return null;
   }
 }
