@@ -10,12 +10,6 @@ import 'package:score/features/settings/notifiers/settings_notifier.dart';
 import 'package:score/features/settings/widgets/look_slider.dart';
 import 'package:score/features/settings/widgets/reset_look_button.dart';
 
-/// What this device prefers.
-///
-/// More than a preference about chrome: the page a score is read off is set
-/// here. A rehearsal room with the lights down and a laptop on a stand is the
-/// case all of this exists for — the machine's own theme is often not what the
-/// room is, and how dim a page wants to be is a question about the room.
 @RoutePage()
 class const SettingsPage({
   super.key,
@@ -27,8 +21,6 @@ class const SettingsPage({
 class _SettingsPageState extends State<SettingsPage> {
   final _settings = GetIt.I<SettingsNotifier>();
 
-  /// Where a drag on the lamp has got to, for the page it is lighting, while
-  /// it has not let go. Shown rather than stored: see [SetPageLook].
   final Map<Brightness, PageLook> _dragging = {};
 
   void _drag(Brightness brightness, PageLook look) =>
@@ -38,7 +30,6 @@ class _SettingsPageState extends State<SettingsPage> {
     await GetIt.I<SetPageLook>()(
       SetPageLookParams(brightness: brightness, look: look),
     );
-    // The store has it by now, and the page follows the store again.
     if (mounted) setState(() => _dragging.remove(brightness));
   }
 
@@ -49,10 +40,6 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('Settings'),
         actions: const [LogsButton()],
       ),
-      // Listening to the settings rather than to the app: these are the things
-      // that change without anything else about the app having changed, and a
-      // control that did not move until something else happened to redraw the
-      // page would be the app disagreeing with what it had just been told.
       body: ValueListenableBuilder(
         valueListenable: _settings,
         builder: (context, settings, _) {
@@ -76,30 +63,19 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 }
 
-/// Choosing between light and dark, and lighting the page.
-///
-/// It is handed the answers and a way to change them rather than reaching for
-/// the app itself, which is what lets it be looked at on its own.
 class const Appearance({
   super.key,
 
-  /// Light, dark, or the machine's own choice.
   required final ThemeMode mode,
   required final ValueChanged<ThemeMode> onModeChanged,
 
-  /// Which page is being lit — the one in force, since that is the one on
-  /// screen to judge it by.
   required final Brightness brightness,
   required final PageLook look,
 
-  /// Called for every step of a drag: what the page should look like now.
   required final ValueChanged<PageLook> onLookChanged,
 
-  /// Called once a drag lets go, with where it was left: what is worth
-  /// keeping. Null when nothing is kept beyond what [onLookChanged] was told.
   final ValueChanged<PageLook>? onLookCommitted,
 
-  /// Null when there is nothing to put back.
   final VoidCallback? onLookReset,
 }) extends StatelessWidget {
   @override
@@ -188,8 +164,6 @@ class const Appearance({
                 const SizedBox(height: 8),
                 _Dial(
                   label: 'Brightness',
-                  // What the page gives off against what a white one does,
-                  // which is the number an eye actually reckons by.
                   value: look.brightness,
                   min: SheetPalette.dimmest,
                   max: SheetPalette.full,
@@ -244,8 +218,6 @@ class const Appearance({
   }
 }
 
-/// One of the three answers, and what it means to a player rather than to a
-/// framework.
 class const _ThemeChoice({
   required final ThemeMode mode,
   required final String title,
@@ -274,7 +246,6 @@ class const _ThemeChoice({
   ];
 }
 
-/// A slider with what it is worth written beside it.
 class const _Dial({
   required final String label,
   required final double value,
@@ -327,8 +298,6 @@ class const _Dial({
   }
 }
 
-/// A scrap of staff in the palette being set, so the lamp can be seen rather
-/// than read about.
 class const _Page({
   required final SheetPalette palette,
 }) extends StatelessWidget {
@@ -348,10 +317,6 @@ class const _Page({
   }
 }
 
-/// Five lines and a note, at about the weight the real thing is drawn at.
-///
-/// Not the engine: a sample that had to lay out a document would be a document
-/// this page had to carry, and what is being shown is a page and the ink on it.
 class const _StaffSample({
   required final SheetPalette palette,
 }) extends CustomPainter {
@@ -360,10 +325,6 @@ class const _StaffSample({
     const space = 7.5;
     final top = (size.height - space * 4) / 2;
 
-    // Whole rows, so that the sample shows the ink rather than a staff line
-    // smeared across two rows of pixels at half cover — which on a dimmed page
-    // is half way to the page, and would be judging the lamp by the wrong
-    // thing.
     for (var i = 0; i < 5; i++) {
       final y = (top + i * space).roundToDouble();
       canvas.drawRect(
@@ -372,8 +333,6 @@ class const _StaffSample({
       );
     }
 
-    // A notehead on the middle line, and a stem — the two things whose weight
-    // tells you whether the ink is right.
     final head = Offset(size.width / 2, top + space * 2);
     canvas.save();
     canvas.translate(head.dx, head.dy);
@@ -393,8 +352,6 @@ class const _StaffSample({
       Paint()..color = palette.ink,
     );
 
-    // A grace note, which is the thing that goes first when a page is dimmed
-    // too far.
     canvas.save();
     canvas.translate(head.dx - space * 3, head.dy + space);
     canvas.rotate(-0.35);

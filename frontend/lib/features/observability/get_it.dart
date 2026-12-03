@@ -37,7 +37,6 @@ extension ObservabilityGetItExtensions on GetIt {
     );
   }
 
-  /// Keeps what is logged in the local store as well: see [StoredLogSink].
   void registerLogStorage() {
     registerLazySingleton(
       () => StoredLogSink(

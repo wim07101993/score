@@ -4,13 +4,6 @@ import 'package:score/features/sets/widgets/set_score_detail/next_score_button.d
 import 'package:score/features/sets/widgets/set_score_detail/previous_score_button.dart';
 import 'package:score/features/sets/widgets/set_score_detail/way_through.dart';
 
-/// The way through the set in the middle of the score's bar: the song before,
-/// which song this is, and the song after.
-///
-/// It is in the same bar rather than a second one under it: a bar is a staff's
-/// worth of height, and on a stand that is a staff of music not shown. The
-/// title says which set it is and where this song comes in it, and opens the
-/// set.
 class const StandTitle({
   super.key,
   required final String title,

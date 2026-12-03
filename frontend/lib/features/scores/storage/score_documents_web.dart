@@ -5,15 +5,9 @@ import 'package:web/web.dart' as web;
 
 Future<ScoreDocuments> openScoreDocuments() async {
   final storage = web.window.navigator.storage;
-  // Asked to keep what is here even when the browser runs short of room: a
-  // score that was downloaded for tonight and is cleared away before the gig
-  // is the very thing this app exists to prevent. The browser may say no, in
-  // which case they are kept the way everything else of the site is.
   try {
     await storage.persist().toDart;
-  } catch (_) {
-    // Not every browser asks, and not asking is not a reason to keep nothing.
-  }
+  } catch (_) {}
   final root = await storage.getDirectory().toDart;
   final directory = await root
       .getDirectoryHandle(
@@ -87,8 +81,6 @@ class OriginScoreDocuments({
   }
 }
 
-/// What `package:web` leaves out of a directory: walking through what is in
-/// it, which the browser hands over as an async iterator.
 extension on web.FileSystemDirectoryHandle {
   @JS('keys')
   external _NameIterator _keys();

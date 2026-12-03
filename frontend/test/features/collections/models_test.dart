@@ -5,11 +5,6 @@ import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/models/collection_entry.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
 
-/// What a collection is, written down and read back.
-///
-/// A collection is kept on this device between visits and handed to and from
-/// the API as JSON, so whatever it says has to come back saying the same thing.
-
 void main() {
   group('a piece of a collection', () {
     test('is called by the title of its score', () {

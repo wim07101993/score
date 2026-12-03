@@ -7,9 +7,6 @@ import 'package:tonik_util/tonik_util.dart';
 final endOfTime = DateTime.now().toUtc().add(const Duration(days: 15340));
 final beginningOfTime = DateTime.utc(1970);
 
-/// Builds the generated clients, and is the http client they send with:
-/// every request goes out over [inner] signed with the token of the moment,
-/// which [authToken] is asked for each time.
 class ApiClientFactory({
   required final ApiConfig config,
   required final http.Client inner,

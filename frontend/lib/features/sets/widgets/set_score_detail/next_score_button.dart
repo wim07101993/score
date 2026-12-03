@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// On one song in the set.
 class const NextScoreButton({
   super.key,
   required final VoidCallback? onPressed,

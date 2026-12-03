@@ -12,10 +12,6 @@ import 'package:score/router.dart';
 import 'package:score/widgets/offline_notice.dart';
 import 'package:score/widgets/sync_button.dart';
 
-/// The collections there are.
-///
-/// A collection is a group of scores that belong together without being played
-/// in any order: a book they are printed in, or the repertoire of a band.
 @RoutePage()
 class const CollectionsPage({
   super.key,
@@ -40,8 +36,6 @@ class _CollectionsPageState extends State<CollectionsPage> {
     if (_auth.value?.isScoreViewer != true) return;
 
     final synced = await GetIt.I<SyncCollections>()();
-    // The scores are what a collection is made of, so one that was written on
-    // another device is only readable here once its scores are.
     await GetIt.I<SyncScores>()();
 
     if (mounted) {
@@ -55,7 +49,6 @@ class _CollectionsPageState extends State<CollectionsPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Who is signed in decides what the page shows.
     return ListenableBuilder(
       listenable: _auth,
       builder: (context, _) => _page(context),
@@ -125,8 +118,6 @@ class _CollectionsPageState extends State<CollectionsPage> {
   }
 }
 
-/// One collection in the list: what the group of pieces is, what it is about,
-/// how much is in it, and whether anybody else has it yet.
 class const _CollectionCard({
   required final Collection collection,
 }) extends StatelessWidget {

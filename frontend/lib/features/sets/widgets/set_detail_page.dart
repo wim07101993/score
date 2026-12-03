@@ -39,18 +39,10 @@ import 'package:score/widgets/show_all_parts_button.dart';
 import 'package:score/widgets/unsaved_changes_guard.dart';
 import 'package:uuid/uuid.dart';
 
-/// One set, written.
-///
-/// What the set *is* — the gig, and who may read it — waits for the save
-/// button. What is *played* in it does not: an entry is a resource of its own,
-/// so adding a song, taking one out, moving one and changing its key each land
-/// as they are made. There is nothing to save afterwards, and nothing to lose
-/// by leaving the page.
 @RoutePage()
 class const SetDetailPage({
   super.key,
 
-  /// `new` for a set that has not been saved yet.
   @PathParam('setId') required final String setId,
 }) extends StatefulWidget {
   @override
@@ -72,17 +64,8 @@ class _SetDetailPageState extends State<SetDetailPage> {
 
   late String _setId;
 
-  /// Whether what has been typed says something the stored set does not.
   bool _dirty = false;
 
-  /// Whether the set is open to be changed, rather than to be read and played
-  /// from. Only ever for its owner.
-  ///
-  /// Read is what a set is opened as: on the day of the gig it is a running
-  /// order to play from, and a page full of fields and arrows is one a thumb
-  /// moves a song with by accident. A new set and an empty one open to be
-  /// changed instead — there is nothing to read in either, and the first
-  /// thing done with one is putting songs in it.
   bool _editing = false;
   bool _loading = true;
 
@@ -111,11 +94,6 @@ class _SetDetailPageState extends State<SetDetailPage> {
   }
 
   Future<void> _load() async {
-    // A set this device has is drawn from what it has, network or no network.
-    // One it has never heard of is asked about first: a link into a set can be
-    // followed on a device that has not synced since it was shared, and drawing
-    // an empty set to type over would be a lie about what is stored under that
-    // id.
     if (widget.setId != 'new' && _sets.getSet(_setId) == null) {
       await GetIt.I<SyncSets>()();
     }
@@ -142,7 +120,6 @@ class _SetDetailPageState extends State<SetDetailPage> {
     }
   }
 
-  /// Asks the server for the set again, for a page that found it was not here.
   Future<void> _retry() async {
     setState(() => _loading = true);
     await GetIt.I<SyncSets>()();
@@ -153,9 +130,6 @@ class _SetDetailPageState extends State<SetDetailPage> {
     });
   }
 
-  /// What a sync or another page stored for this set is what the fields show,
-  /// for as long as nothing is being typed into them: fields that went on
-  /// showing what the set was would be sent back by the next save, over it.
   void _takeStoredChanges() {
     if (!mounted || _dirty) return;
     setState(_readFromStored);
@@ -163,7 +137,6 @@ class _SetDetailPageState extends State<SetDetailPage> {
 
   void _readFromStored() {
     final set = _sets.getSet(_setId);
-    // Only what differs is written: writing a field puts its cursor at the end.
     void show(TextEditingController field, String text) {
       if (field.text != text) field.text = text;
     }
@@ -194,21 +167,12 @@ class _SetDetailPageState extends State<SetDetailPage> {
         ),
       )).orThrow();
       if (!mounted) return;
-      // Only what was sent is saved. Whatever was typed while the write was
-      // out is still to be saved; and when nothing was, the fields show what
-      // is stored now, which after a refused write is what the server has.
       if (_title.text == title &&
           _description.text == description &&
           _sharedWith.text == sharedWith) {
         setState(_readFromStored);
       }
-      // Only once nothing typed is left unsaved: the page at the new address
-      // reads what is stored, and would drop it. What was saved is stored by
-      // now, whether or not this page has heard so yet.
       if (widget.setId == 'new' && !_dirty) {
-        // Saved, it is a set like any other and is at its own address, so that
-        // reloading it or keeping it opens this set rather than a new empty
-        // one.
         context.router.replace(SetDetailRoute(setId: _setId));
       }
     } catch (error) {
@@ -216,16 +180,12 @@ class _SetDetailPageState extends State<SetDetailPage> {
     }
   }
 
-  /// Back to reading the set. What has been typed into its title, its
-  /// description or who it is shared with is saved first; a save that did not
-  /// go through leaves the set open, with what was typed still there.
   Future<void> _stopEditing() async {
     if (_dirty) await _save();
     if (!mounted || _dirty) return;
     setState(() => _editing = false);
   }
 
-  /// Plays the set from its first song.
   void _playFrom(SetEntry entry) {
     context.router.push(
       SetEntryRoute(setId: _setId, entryId: entry.id, isPerforming: true),
@@ -393,8 +353,6 @@ class _SetDetailPageState extends State<SetDetailPage> {
             runSpacing: 8,
             children: [
               for (final score in scores)
-                // It goes at the end, which is where a song being added to a
-                // gig goes.
                 AddScoreChip(
                   title: score.title,
                   onPressed: () => _writeEntry(scoreId: score.id),
@@ -402,8 +360,6 @@ class _SetDetailPageState extends State<SetDetailPage> {
             ],
           ),
         const SizedBox(height: 16),
-        // Not everything a band plays has been scanned, and a set that could
-        // only hold what has is not the gig.
         const Text(
           'Or a song played from paper. What you write is what the band sees'
           ' in the running order; it may be left empty.',
@@ -428,8 +384,6 @@ class _SetDetailPageState extends State<SetDetailPage> {
     );
   }
 
-  /// Puts a song played from paper at the end of the set: named by what was
-  /// typed, or not named at all.
   Future<void> _addPaperEntry() async {
     final description = _paperEntry.text.trim();
     _paperEntry.clear();
@@ -458,7 +412,6 @@ class _SetDetailPageState extends State<SetDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Who is signed in decides what the page shows.
     return ListenableBuilder(
       listenable: _auth,
       builder: (context, _) => _page(context),
@@ -486,10 +439,6 @@ class _SetDetailPageState extends State<SetDetailPage> {
           final owner = _isOwner;
           final editing = owner && _editing;
 
-          // A set asked for by its id that the sync could not bring in — the
-          // device is offline, or the set is not shared with this user — is not
-          // a new set to be written under that id. Saved, it would be sent over
-          // the one the server has, with none of its description or its shares.
           if (!_loading && widget.setId != 'new' && set == null) {
             return Scaffold(
               appBar: AppBar(title: const Text('Set')),
@@ -552,8 +501,6 @@ class _SetDetailPageState extends State<SetDetailPage> {
   }
 }
 
-/// A set to read and play from: what the gig is, and its running order, each
-/// song a tap away from the stand.
 class const _SetOverview({
   required final ScoreSet set,
   required final bool owner,
@@ -618,8 +565,6 @@ class const _SetOverview({
   }
 }
 
-/// One song of the running order, as it is read: which song, what the set
-/// says next to it, and the key the band plays it in.
 class const _OverviewRow({
   required final int position,
   required final SetEntry entry,
@@ -639,9 +584,6 @@ class const _OverviewRow({
       if (band != 0) 'band ${band > 0 ? '+' : ''}$band',
     ].join(' · ');
 
-    // A card of its own, with room inside it, the way a score is in the list
-    // of scores: a row that runs to the edges of the page has nothing to show
-    // where it can be tapped.
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       clipBehavior: Clip.antiAlias,
@@ -667,7 +609,6 @@ class const _OverviewRow({
   }
 }
 
-/// What is shown for a set this device does not have and could not fetch.
 class const _NotOnThisDevice({
   required final VoidCallback onRetry,
 }) extends StatelessWidget {
@@ -693,8 +634,6 @@ class const _NotOnThisDevice({
   }
 }
 
-/// One song of the set: what it is, how the band plays it, and how this player
-/// reads it.
 class const _EntryCard({
   super.key,
   required final SetEntry entry,
@@ -773,8 +712,6 @@ class const _EntryCard({
                     ),
                   },
                 ),
-                // A song with no score opens all the same, as the song it is
-                // in the running order, with the way on to the next.
                 OpenScoreButton(
                   onPressed: () => context.router.push(
                     SetEntryRoute(

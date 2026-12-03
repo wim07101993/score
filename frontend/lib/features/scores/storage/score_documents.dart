@@ -10,7 +10,6 @@ abstract interface class ScoreDocuments {
 
   Future<void> remove(String scoreId);
 
-  /// The scores whose documents are on this device.
   Future<List<String>> ids();
 }
 
@@ -19,8 +18,6 @@ const _documentExtension = '.musicxml';
 String scoreDocumentName(String scoreId) =>
     '${Uri.encodeComponent(scoreId)}$_documentExtension';
 
-/// The score a document of [name] is of, or null for anything that is not a
-/// score's document — one half-written when the app was stopped, say.
 String? scoreIdOfDocument(String name) => name.endsWith(_documentExtension)
     ? Uri.decodeComponent(
         name.substring(0, name.length - _documentExtension.length),

@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Says that the server cannot be reached, above a list drawn from what this
-/// device has — so that a list that is empty, or short, is read as what this
-/// device knows rather than as all there is.
 class const OfflineNotice({
   super.key,
 }) extends StatelessWidget {

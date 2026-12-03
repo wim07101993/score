@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Leaves a set or a collection where it is, from the dialog that asks whether
-/// to delete it.
 class const KeepButton({
   super.key,
   required final VoidCallback? onPressed,

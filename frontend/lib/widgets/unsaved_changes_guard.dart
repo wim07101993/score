@@ -1,16 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:score/widgets/leave_page_warning.dart';
 
-/// Asks before a page with edits that are not saved is left, and lets the
-/// player go back to it rather than lose them.
-///
-/// Going back in the app asks in a dialog of its own. Closing or reloading the
-/// tab on the web is the browser's to ask about, and it does, in its own words:
-/// see [warnBeforeLeavingThePage].
 class const UnsavedChangesGuard({
   super.key,
 
-  /// Whether there is anything that would be lost.
   required final bool unsaved,
   required final Widget child,
 }) extends StatefulWidget {
@@ -19,7 +12,6 @@ class const UnsavedChangesGuard({
 }
 
 class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
-  /// Stops the browser asking, once there is nothing left to ask about.
   VoidCallback? _stopWarning;
 
   @override

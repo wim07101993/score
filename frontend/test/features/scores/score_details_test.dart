@@ -1,8 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:score/features/scores/score_details.dart';
 
-/// What a score is called and by whom, read on this device the way the server
-/// reads it on upload.
 void main() {
   final at = DateTime.utc(2026);
 

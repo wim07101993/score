@@ -53,8 +53,6 @@ class const ScoresApi({
           body: api.ScoresScoreIdGet200ResponseJson(:final body),
         ) =>
           body.toScore(),
-        // Its document rather than its details: asked for with the details'
-        // `Accept`, that is not the API answering.
         api.GetScoreResponse200() => throw ApiException.fromUnexpectedResponse(
           response: result.response,
         ),
@@ -71,13 +69,6 @@ class const ScoresApi({
     };
   }
 
-  /// The document itself. `null` when there is nothing stored under it.
-  ///
-  /// The one call that is not made through the generated client. The server
-  /// answers the address of a score with its document only when that is the
-  /// one thing asked for, and asking is an `Accept` header — which a generated
-  /// client sets itself, to everything the address can answer with, since the
-  /// OpenAPI document cannot describe a header of that name as a parameter.
   Future<String?> getScoreMusicXml(String scoreId) async {
     const musicxmlContentType = 'application/vnd.recordare.musicxml';
     final Response response;

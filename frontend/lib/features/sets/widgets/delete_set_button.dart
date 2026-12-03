@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Asks to delete the set. What is played in it stays where it is.
 class const DeleteSetButton({
   super.key,
   required final VoidCallback? onPressed,

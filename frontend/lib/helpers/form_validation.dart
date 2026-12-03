@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 const int _asciiDigit0 = 48;
-const int _asciiDigit9 = 57; // 48+9
+const int _asciiDigit9 = 57;
 
 FormFieldValidator<TIn> isNotEmpty<TIn>() {
   return (value) {

@@ -8,13 +8,6 @@ import 'package:score/features/settings/notifiers/settings_notifier.dart';
 
 import '../../test_stores.dart';
 
-/// What the device remembers being told.
-///
-/// A player sets this once, in a room, and expects to find it that way at the
-/// next rehearsal. That is the whole of what it has to do — but it is read
-/// before the first frame, so what happens when the stored value is nonsense
-/// matters more than it looks: the answer has to be a running app.
-
 void main() {
   late Stores store;
   late SetThemeMode setThemeMode;
@@ -26,8 +19,6 @@ void main() {
     setPageLook = SetPageLook(store: store.settings);
   });
 
-  /// What the app reads when it starts: a notifier over the store, once it
-  /// holds what the store holds.
   Future<SettingsNotifier> start() async {
     final settings = SettingsNotifier(store: store.settings);
     addTearDown(settings.dispose);
@@ -35,7 +26,6 @@ void main() {
     return settings;
   }
 
-  /// Lets what was just written reach whoever follows the store.
   Future<void> settle() => Future<void>.delayed(Duration.zero);
 
   test('a device that has never been asked follows the system', () async {

@@ -10,7 +10,6 @@ import 'package:score/features/collections/behaviours/save_collection_entry_view
 import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/models/collection_entry.dart';
 import 'package:score/features/collections/notifiers/collections_notifier.dart';
-import 'package:score/features/collections/widgets/collection_score_detail/collection_entry_reading.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
@@ -198,14 +197,19 @@ class _CollectionEntryPageState extends State<CollectionEntryPage> {
       return;
     }
 
-    final toSave = CollectionEntryReading(entry: entry).toSave(onScreen);
+    final transposition = onScreen.transposition == entry.combinedTransposition
+        ? entry.view.transposition
+        : (onScreen.transposition - entry.transposition).clamp(
+            ScoreViewSettings.minTransposition,
+            ScoreViewSettings.maxTransposition,
+          );
     final result = await GetIt.I<SaveCollectionEntryView>()(
       SaveCollectionEntryViewParams(
         collectionId: widget.collectionId,
         entryId: entry.id,
-        transposition: toSave.transposition,
-        hiddenParts: toSave.hiddenParts,
-        zoom: toSave.zoom,
+        transposition: transposition,
+        hiddenParts: onScreen.hiddenParts,
+        zoom: onScreen.zoom,
       ),
     );
     if (result case Failed(reason: final reason) when mounted) {
@@ -229,7 +233,11 @@ class _CollectionEntryPageState extends State<CollectionEntryPage> {
       score: score,
       scoreViewSettings: entry == null
           ? const ScoreViewSettings.defaultView()
-          : CollectionEntryReading(entry: entry).onScreen,
+          : ScoreViewSettings(
+              transposition: entry.combinedTransposition,
+              hiddenParts: entry.view.hiddenParts,
+              zoom: entry.view.zoom,
+            ),
       saveViewSettings: entry == null ? null : saveViewSettings,
       notFoundBuilder: (context) => entry == null
           ? const ScoreNotFound(message: 'This piece is no longer in there.')

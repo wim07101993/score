@@ -104,8 +104,6 @@ class const Score({
     'creators': creators.toJson(),
     'languages': languages,
     'instruments': instruments,
-    // In UTC: a local moment written without an offset is read back in
-    // whatever zone the device is in by then.
     Score.lastChangedAtFieldKey: lastChangedAt.toUtc().toIso8601String(),
     'tags': tags,
     'last_fetched_file_at': lastFetchedFileAt?.toUtc().toIso8601String(),

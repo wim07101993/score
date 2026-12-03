@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:score/features/sets/widgets/entry_description_field.dart';
 
-/// The note next to a song takes on what a sync brings in, as long as nobody
-/// has touched it — and leaving it untouched is not a write.
 void main() {
   Future<void> pumpField(
     WidgetTester tester,
@@ -19,7 +17,6 @@ void main() {
               enabled: true,
               onSubmitted: submitted.add,
             ),
-            // Somewhere for the focus to go when the field is left.
             const TextField(key: Key('elsewhere')),
           ],
         ),

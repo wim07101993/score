@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Asks to delete the collection. The scores in it stay where they are.
 class const DeleteCollectionButton({
   super.key,
   required final VoidCallback? onPressed,

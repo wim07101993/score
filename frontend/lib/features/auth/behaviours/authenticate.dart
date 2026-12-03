@@ -40,9 +40,7 @@ class Authenticate({
       } else if (accessToken != null && user != null) {
         return UserInfo(oidcUser: user, rolesKey: config.rolesKey);
       }
-    } on OidcInteractionRequiredException {
-      // nothing
-    }
+    } on OidcInteractionRequiredException {}
 
     if (!input.mayAskTheUser) {
       throw const SignInRequired();

@@ -32,6 +32,15 @@ class SembastStore<T>({
   Future<void> put(T value) =>
       store.record(idOf(value)).put(client, toJson(value));
 
+  Future<void> update(String id, T Function(T? existing) change) {
+    return client.transaction((transaction) async {
+      final record = store.record(id);
+      final json = await record.get(transaction);
+      final updated = change(json == null ? null : fromJson(json));
+      await record.put(transaction, toJson(updated));
+    });
+  }
+
   Future<void> putAll(List<T> values) async {
     if (values.isEmpty) {
       return;

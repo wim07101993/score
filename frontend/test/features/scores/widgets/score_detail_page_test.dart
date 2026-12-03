@@ -23,7 +23,6 @@ const _viewer = {
   'roles': {'score_viewer': <String, dynamic>{}},
 };
 
-/// The app opened at [route] alone, as [router] has it.
 Widget _app(AppRouter router, PageRouteInfo route) => MaterialApp.router(
   routerConfig: router.config(deepLinkBuilder: (_) => DeepLink([route])),
 );
@@ -147,8 +146,6 @@ void main() {
           SetEntryRoute(setId: setId, entryId: entryId, isPerforming: true),
         ),
       );
-      // The router puts the page up a frame later, and the page reads what it
-      // is of after that.
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 10));
         await tester.runAsync(() => Future<void>.delayed(Duration.zero));

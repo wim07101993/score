@@ -1,11 +1,3 @@
-/// What every part of the API has in common, whichever part of the app talks to
-/// it: how a failure is told apart from an answer, and what it says. How a call
-/// is made, and whether the server is there at all, is in `clients.dart`.
-///
-/// The scores, the sets and the collections each have a client of their own,
-/// because each has its own endpoints. What a failure is — and whether it is
-/// worth trying again — is the same for all three, and is said once, in
-/// [ApiException].
 library;
 
 import 'dart:async';
@@ -44,8 +36,6 @@ extension TonikErrorExtensions<ApiResponse>
       if (isNetworkFailure(error)) {
         return ApiException.fromSendError(error: error);
       }
-      // Not the request failing but something before it — nobody signed in
-      // to send it as — which is not the API's to say anything about.
       Error.throwWithStackTrace(error, stackTrace);
     }
 
@@ -57,9 +47,6 @@ extension TonikErrorExtensions<ApiResponse>
   }
 }
 
-/// Whether [error] is the network failing a request: nothing there, a
-/// connection that dropped, or a request that stopped answering (see
-/// [TimingOutClient]).
 bool isNetworkFailure(Object error) =>
     error is http.ClientException ||
     error is TimeoutException ||

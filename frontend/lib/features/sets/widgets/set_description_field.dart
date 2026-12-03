@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// What there is to say about the gig.
 class const SetDescriptionField({
   super.key,
   required final TextEditingController controller,

@@ -3,12 +3,6 @@ import 'package:score/features/scores/models/creators.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/models/work.dart';
 
-/// What a search looks through.
-///
-/// A score's facts come out of a MusicXML document, which names instruments by
-/// a sound code. The list shows a player the name; a search has to answer to
-/// the same word the list showed.
-
 void main() {
   group('what a score can be found by', () {
     test('an instrument is found by the name the list shows for it', () {

@@ -45,7 +45,6 @@ class Syncer<T extends SyncableModel>({
 
     final lastSync = await syncDates.lastSyncedAt(syncDateKey);
     final changes = await api.listChanges(
-      // avoid rounding errors on fetch timestamps
       since: lastSync.subtract(const Duration(seconds: 2)),
     );
     final changedEntities = changes.changed;
@@ -69,9 +68,6 @@ class Syncer<T extends SyncableModel>({
       changes.deleted.map((entity) => entity.id).toList(growable: false),
     );
 
-    // On the server's clock rather than this device's: a device whose clock
-    // runs ahead would otherwise start the next window after changes the
-    // server has yet to make.
     final moments = [
       ...changedEntities.map((entity) => entity.lastChangedAt),
       ...changes.deleted.map((entity) => entity.deletedAt),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// What the gig is called.
 class const SetTitleField({
   super.key,
   required final TextEditingController controller,

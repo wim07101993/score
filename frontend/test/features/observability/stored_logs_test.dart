@@ -12,8 +12,6 @@ void main() {
 
   setUp(() async => store = await Stores.inMemory());
 
-  /// Logs [records] through a sink over [store], as one run of the app, and
-  /// waits for them to have been written.
   Future<LogsController> run(List<LogRecord> records) async {
     final logs = LogsController();
     final sink = StoredLogSink(store: Future.value(store.logs), logs: logs);

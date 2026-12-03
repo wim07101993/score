@@ -31,7 +31,6 @@ class GetMusicXml({
       return null;
     }
 
-    // saving to the filesystem can happen in the background
     unawaited(Future(() => cache((scoreId, musicXml))));
     return musicXml;
   }

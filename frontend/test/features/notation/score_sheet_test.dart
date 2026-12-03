@@ -12,18 +12,6 @@ import 'package:score/features/scores/widgets/score_detail/part_selector.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
 import 'package:songbird_musicxml/songbird_musicxml.dart';
 
-/// The sheet, asked what colour it is.
-///
-/// The app follows the machine, or whatever the reader chose in the settings.
-/// The page follows the app. What must never follow anything on its own is one
-/// half of the pair: ink that took the theme's word for it while the paper did
-/// not is pale grey notes on white, which is legible in the way a photocopy of
-/// a photocopy is legible — not on a stand, at a gig, in bad light.
-///
-/// So these are about the pair. Not "the ink is black", which was true until a
-/// dark page was wanted, but that whichever page it is, what is drawn on it can
-/// be read.
-
 const _examples = '../test/example_data';
 
 String _read(String name) => File('$_examples/$name').readAsStringSync();
@@ -42,8 +30,6 @@ ThemeData _themeOf(Brightness brightness) => ThemeData(
   ),
 );
 
-/// The contrast between two opaque colours, the way the accessibility
-/// guidelines reckon it: 21 for black on white, 1 for a colour on itself.
 double _contrast(Color a, Color b) {
   final lighter = a.computeLuminance() > b.computeLuminance() ? a : b;
   final darker = identical(lighter, a) ? b : a;
@@ -51,18 +37,12 @@ double _contrast(Color a, Color b) {
       (darker.computeLuminance() + 0.05);
 }
 
-/// The page and the ink the sheet actually drew with, under [brightness].
 Future<SheetPalette> _sheet(
   WidgetTester tester,
   Brightness brightness,
 ) async {
   await tester.pumpWidget(
     MaterialApp(
-      // A fresh tree per brightness. Handed the same one twice, MaterialApp
-      // animates from one theme to the other, and a single pump lands partway
-      // between the two — which is a real and welcome thing for a reader who
-      // flips the setting, and a lie to a test that wants to know what dark
-      // looks like.
       key: ValueKey(brightness),
       theme: _themeOf(brightness),
       home: Scaffold(
@@ -75,9 +55,6 @@ Future<SheetPalette> _sheet(
   await tester.pump();
   await tester.pump();
 
-  // Read off the style the sheet handed the engraver: it is what the notes and
-  // the staff lines are actually drawn with, rather than what was asked for on
-  // the way in.
   final colors = tester
       .widget<MusicScoreView>(
         find.descendant(
@@ -106,19 +83,11 @@ void main() {
       for (final brightness in Brightness.values) {
         final drawn = await _sheet(tester, brightness);
 
-        // Above the 4.5 the accessibility guidelines ask of text, and
-        // deliberately nowhere near as far apart on a dark page as on a white
-        // one — see the group below.
         expect(
           _contrast(drawn.ink, drawn.paper),
           greaterThan(5),
           reason: 'the notes on a $brightness page',
         );
-        // A grace note is drawn lighter, not drawn away. It is a mark that
-        // means "lean on the next one", not something anybody reads at length,
-        // so it is held to being *visible* rather than to what the guidelines
-        // ask of text — and on a page with the lamp turned down there is less
-        // to spend on it than on a white one.
         expect(
           _contrast(
             Color.alphaBlend(drawn.fadedInk, drawn.paper),
@@ -138,8 +107,6 @@ void main() {
 
       expect(light, SheetPalette.light);
       expect(dark, SheetPalette.dark);
-      // The thing that went wrong: a page from one palette carrying ink from
-      // the other.
       expect(light.paper, isNot(dark.paper));
       expect(light.ink, isNot(dark.ink));
     });
@@ -147,12 +114,6 @@ void main() {
 
   group('a dark page', () {
     test('is still ink on paper, not paper on ink', () {
-      // The whole lesson, and what every earlier version of this got wrong. A
-      // screen is not paper: paper gives back a share of the light in the room,
-      // a screen makes its own and pushes it at the reader. In the dark the eye
-      // opens up and anything bright on the screen blooms — and a white
-      // notehead is both the bright thing and the thing being read. Dark marks
-      // have no light to bloom with.
       expect(
         SheetPalette.dark.ink.computeLuminance(),
         lessThan(SheetPalette.dark.paper.computeLuminance()),
@@ -164,8 +125,6 @@ void main() {
     });
 
     test('throws a fraction of the light a white page does', () {
-      // Which is the whole of what "dark" buys, and the thing to keep hold of:
-      // it is a page with the lamp turned down, and it has to stay turned down.
       expect(
         SheetPalette.dark.paper.computeLuminance(),
         lessThan(SheetPalette.light.paper.computeLuminance() / 2),
@@ -181,7 +140,6 @@ void main() {
     });
 
     test('fades a grace note less than paper does', () {
-      // There is less contrast to spend, so less of it is spent.
       expect(
         SheetPalette.dark.fadedInk.a,
         greaterThan(SheetPalette.light.fadedInk.a),
@@ -204,10 +162,6 @@ void main() {
     });
 
     test('is a share of the light a white page gives, not of a number', () {
-      // What it is set to is what the page gives off, because that is what an
-      // eye reckons by. Half way down the scale is a page throwing half the
-      // light — a grey nearer #BCBCBC than the halfway #808080 — and a reader
-      // dragging it feels an even dimming rather than a cliff at one end.
       for (final asked in [0.25, 0.5, 0.75, 1.0]) {
         final given = SheetPalette.lamp(brightness: asked).paper
             .computeLuminance();
@@ -264,8 +218,6 @@ void main() {
 
       expect(warm.paper.b, lessThan(cool.paper.b));
       expect(warm.paper.r, greaterThan(cool.paper.r));
-      // The lamp is still where it was left: warmth is a separate dial, and one
-      // that moved the other would be a dial nobody could set.
       expect(
         warm.paper.computeLuminance(),
         closeTo(cool.paper.computeLuminance(), 0.02),
@@ -273,7 +225,6 @@ void main() {
     });
 
     test('a warm page is not written on in blue-black', () {
-      // Ink that stayed cool on a warm page reads as a hole in it.
       final warm = SheetPalette.lamp(brightness: 0.3, warmth: 1);
 
       expect(warm.ink.r, greaterThan(warm.ink.b));
@@ -281,11 +232,6 @@ void main() {
   });
 }
 
-/// The sheet, asked whether there is any music on it.
-///
-/// The colours above are worth nothing if nothing is drawn in them, and an
-/// engraver handed a score it cannot make sense of lays out an empty page
-/// rather than failing. So: a real file, and something on the page.
 void _smoke() {
   testWidgets('draws the score it was given', (tester) async {
     await tester.pumpWidget(
@@ -318,8 +264,6 @@ void _smoke() {
       ),
     );
 
-    // Hidden, not removed: the score still has both parts, because the
-    // document the app holds is the one that was uploaded.
     expect(view.visibleParts, hasLength(1));
     expect(view.score.parts, hasLength(2));
     expect(view.viewSettings.hiddenParts, [parts.first.id]);
@@ -352,9 +296,6 @@ void _smoke() {
     );
     expect(view.transposition.chromaticSemitones, 3);
 
-    // Going from up a third to down a tone is not two transpositions stacked:
-    // the score is put back first, which is the thing that goes wrong when
-    // a transposition is treated as a setting rather than a step.
     view.transposeTo(-2);
     expect(view.transposition.chromaticSemitones, -2);
     expect(view.viewSettings.transposition, -2);

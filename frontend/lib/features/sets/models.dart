@@ -62,17 +62,6 @@ class const ScoreSet({
   };
 }
 
-/// The score an entry plays, and null for one that has none — a song played
-/// from paper, a page of a book nobody has scanned.
-///
-/// A blank is nothing rather than a score with no name: a form hands over what
-/// was typed into it, and what nobody typed a score into is an entry with no
-/// score. The text `null` is nothing too — it is what a null turns into when it
-/// is written out as text, which this app once did, and read back as an id it
-/// would be sent to the server as a score that does not exist.
-///
-/// It is the one rule for a set's entries and a collection's: they read the
-/// same music, and two copies of the rule had already come to disagree.
 String? scoreIdOf(Object? value) {
   if (value == null) return null;
   final id = '$value'.trim();
@@ -125,12 +114,6 @@ class const SetEntry({
   };
 }
 
-/// The addresses a set is shared with, as the API compares them: in lower case,
-/// each of them once.
-///
-/// Whether they are addresses at all is the server's to say — it refuses
-/// anything that is not one rather than tidying it up, and a share that was
-/// going to go nowhere is better said so than quietly dropped here.
 List<String> addressesOf(Iterable<String> addresses) {
   final seen = <String>[];
   for (final address in addresses) {
@@ -142,8 +125,5 @@ List<String> addressesOf(Iterable<String> addresses) {
   return seen;
 }
 
-/// The addresses typed into a field: one per line, or separated by commas or
-/// semicolons the way an address book pastes them. Kept as [addressesOf] keeps
-/// them.
 List<String> addressesIn(String text) =>
     addressesOf(text.split(RegExp(r'[\n,;]')));

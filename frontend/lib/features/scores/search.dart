@@ -1,25 +1,9 @@
-/// A query as the words [Score.matchesWords] looks for: each put through
-/// [forSearch], and none of them empty, so that a query of nothing but spaces
-/// is no words at all and matches everything.
 List<String> searchWords(String query) =>
     forSearch(query)
         .split(RegExp(r'\s+'))
         .where((word) => word.isNotEmpty)
         .toList();
 
-/// Text as a search compares it: in lower case and without its accents.
-///
-/// Somebody looking for Fauré's Après un rêve types what their keyboard makes
-/// easy, and a search that only matches what the engraver typed is a search that
-/// cannot find half the repertoire. It goes both ways — the query and the score
-/// are put through this — so `apres` finds `Après` and `Après` finds a score
-/// somebody uploaded as `Apres`.
-///
-/// Dart has no Unicode normalisation of its own, so the accented letters are
-/// looked up instead: every Latin letter that decomposes into a plain one and
-/// its marks, plus any mark that already arrives on its own. Letters that are
-/// not an accented anything, such as ø, are left as they are: they are letters,
-/// not decorated ones.
 String forSearch(String text) {
   final out = StringBuffer();
   for (final rune in text.toLowerCase().runes) {
@@ -30,7 +14,6 @@ String forSearch(String text) {
   return out.toString();
 }
 
-// Lower case only: the text is lowered before it is looked up.
 const _unaccented = {
   'à': 'a',
   'á': 'a',

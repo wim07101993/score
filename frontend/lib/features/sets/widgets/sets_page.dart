@@ -12,10 +12,6 @@ import 'package:score/router.dart';
 import 'package:score/widgets/offline_notice.dart';
 import 'package:score/widgets/sync_button.dart';
 
-/// The sets there are.
-///
-/// A set is a playlist for a gig: the scores that are played, in playing order,
-/// each in the key it is played in.
 @RoutePage()
 class const SetsPage({
   super.key,
@@ -40,8 +36,6 @@ class _SetsPageState extends State<SetsPage> {
     if (_auth.value?.isScoreViewer != true) return;
 
     final synced = await GetIt.I<SyncSets>()();
-    // The scores are what a set is built out of, so a set that was written on
-    // another device is only readable here once its scores are.
     await GetIt.I<SyncScores>()();
 
     if (mounted) {
@@ -55,7 +49,6 @@ class _SetsPageState extends State<SetsPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Who is signed in decides what the page shows.
     return ListenableBuilder(
       listenable: _auth,
       builder: (context, _) => _page(context),
@@ -90,9 +83,6 @@ class _SetsPageState extends State<SetsPage> {
                   child: sets.isEmpty
                       ? ListView(
                           children: [
-                            // A device that has never reached the server has
-                            // no sets because it has not been told of any, not
-                            // because there are none.
                             if (_offline) const OfflineNotice(),
                             const SizedBox(height: 80),
                             const Padding(
@@ -127,12 +117,6 @@ class _SetsPageState extends State<SetsPage> {
 class const _SetCard({
   required final ScoreSet set,
 }) extends StatelessWidget {
-  /// What is worth saying about a set beyond what it holds: whose it is, and
-  /// whether the server has heard about it yet.
-  ///
-  /// A set that is still owed to the server is playable all the same, which is
-  /// the point, but saying so is what keeps "I edited that" and "the others can
-  /// see it" apart.
   String get _state {
     if (!set.isOwner) return 'shared with you';
     if (set.sharedWith.isNotEmpty) {

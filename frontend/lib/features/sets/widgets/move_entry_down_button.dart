@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// One place later in the running order.
 class const MoveEntryDownButton({
   super.key,
   required final VoidCallback? onPressed,

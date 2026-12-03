@@ -9,9 +9,6 @@ import 'package:score/features/sets/storage/sets_api.dart';
 import 'package:score/storage/api_exception.dart';
 import 'package:score/storage/clients.dart';
 
-/// What every call to the API has in common: a request that stops answering is
-/// given up on rather than waited for, and whatever comes back that is not the
-/// answer asked for is a failure that says whether it is worth trying again.
 void main() {
   const patience = Duration(milliseconds: 50);
 
@@ -59,7 +56,6 @@ void main() {
   });
 
   group('a failure', () {
-    /// What listing the sets fails with when the server answers [body].
     Future<ApiException> failureOn(
       int status,
       String body, {
@@ -94,11 +90,9 @@ void main() {
     });
 
     test("that is not the API's has nothing of the API's in it", () async {
-      // A proxy's page, or a server halfway through a deploy.
       for (final (body, contentType) in [
         ('<html>Not Found</html>', 'text/html'),
         ('{"message":"nope"}', 'application/json'),
-        // Not the whole of what the API says about a failure.
         ('{"errorCode":"set_not_found"}', 'application/problem+json'),
       ]) {
         final error = await failureOn(404, body, contentType: contentType);
@@ -109,9 +103,6 @@ void main() {
     });
 
     test('from a server without the endpoint says so', () async {
-      // A backend older than the app, during a deploy or after a rollback: its
-      // own router answers, in the API's own words, that there is no such
-      // route.
       for (final (status, code, errorCode) in [
         (404, 'endpoint_not_found', ErrorCode.endpointNotFound),
         (405, 'method_not_allowed', ErrorCode.methodNotAllowed),
@@ -123,8 +114,6 @@ void main() {
     });
 
     test('with an error code newer than the app is its status alone', () async {
-      // The codes only ever grow: a server that has learned a new one still
-      // fails the request by its status, and the app has no code to act on.
       final error = await failureOn(
         409,
         _problem('a_code_from_the_future', 409),
@@ -135,8 +124,6 @@ void main() {
     });
 
     test('of a yes the API does not give is a failure all the same', () async {
-      // A page where the answer was expected: whatever said yes, it was not
-      // the API.
       final error = await failureOn(
         200,
         '<html>Welcome</html>',
@@ -173,7 +160,6 @@ void main() {
   });
 }
 
-/// A failure the way the API words one.
 String _problem(String errorCode, int status, {String? entryId}) => jsonEncode({
   'type': 'about:blank',
   'title': '',

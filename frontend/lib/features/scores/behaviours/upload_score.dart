@@ -35,9 +35,10 @@ class UploadScore({
       musicXml: musicXml,
       lastChangedAt: DateTime.now().toUtc(),
     );
-    if (local != null) {
-      await cacheScore(local);
+    if (local == null) {
+      throw const FormatException('This file is not a MusicXML score.');
     }
+    await cacheScore(local);
     unawaited(Future(() => cacheMusicXml((scoreId, musicXml))));
 
     if (await api.canBeReached()) {

@@ -7,8 +7,6 @@ import 'package:score/features/settings/storage/settings_store.dart';
 import 'package:score/features/sync/storage/sync_dates_store.dart';
 import 'package:score/storage/databases.dart';
 
-/// Every feature's store, over databases that live in memory: what a test
-/// keeps things in.
 class Stores._({
   required final Databases databases,
 }) {

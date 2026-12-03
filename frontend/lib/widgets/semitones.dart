@@ -3,8 +3,6 @@ import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/widgets/semitone_down_button.dart';
 import 'package:score/widgets/semitone_up_button.dart';
 
-/// A number of semitones with a button either side: how far the band plays an
-/// entry from where it is written, or how far one player reads it from there.
 class const Semitones({
   super.key,
   required final String label,

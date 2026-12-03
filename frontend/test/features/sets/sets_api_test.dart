@@ -9,9 +9,6 @@ import 'package:score/features/sets/storage/sets_api.dart';
 import 'package:score/storage/api_exception.dart';
 import 'package:score/storage/clients.dart';
 
-/// What the sets client makes of what the server answers: the generated
-/// client reads it, and every answer it can give is turned into a set, a
-/// nothing, or a failure.
 void main() {
   SetsApi answering(int status, Object body, {String? contentType}) => SetsApi(
     clientFactory: ApiClientFactory(
@@ -144,8 +141,6 @@ void main() {
   });
 
   test('nobody signed in is not the network failing', () async {
-    // The generated client catches whatever goes wrong in a request, and the
-    // token is asked for in the middle of one.
     final api = SetsApi(
       clientFactory: ApiClientFactory(
         config: ApiConfig(baseUrl: Uri.parse('https://api.test/')),
@@ -199,7 +194,6 @@ final _set = {
   'last_changed_at': '2026-02-01T00:00:00Z',
 };
 
-/// A failure the way the API words one.
 Map<String, Object?> _problem(String errorCode, int status) => {
   'type': 'about:blank',
   'title': '',

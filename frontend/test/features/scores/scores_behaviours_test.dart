@@ -17,23 +17,17 @@ import '../../test_api.dart';
 import '../../test_auth.dart';
 import '../../test_stores.dart';
 
-/// An API that lists what it is told to, and hands out scores and documents.
 class _Api() extends ScoresApi {
   this : super(clientFactory: testClientFactory());
 
-  /// What a listing answers with.
   List<Score> answers = [];
 
-  /// What asking for a single score answers with, by id.
   final Map<String, Score> scores = {};
 
-  /// Whether an upload gets through.
   bool uploadsFail = false;
 
-  /// What was uploaded, by id.
   final Map<String, String> uploaded = {};
 
-  /// The change windows that were asked about, in order.
   final List<DateTime> since = [];
 
   @override
@@ -67,7 +61,6 @@ class _Api() extends ScoresApi {
   }
 }
 
-/// The scores behaviours over one store and one API, as the app wires them.
 class _Scores({
   required final Stores store,
   required final _Api api,
@@ -113,8 +106,6 @@ class _Scores({
   ).action((scoreId, musicXml), null);
 }
 
-/// Lets what was left to run in the background — a score or a document being
-/// cached — finish.
 Future<void> _settle() async {
   for (var i = 0; i < 10; i++) {
     await Future<void>.delayed(Duration.zero);
@@ -177,9 +168,6 @@ void main() {
     });
 
     test('is not moved by a score stored on its own', () async {
-      // Opened by a link, or read back after an upload: newer than anything
-      // the last sync saw. Started after it, the next sync would skip whatever
-      // else changed in between.
       final store = await Stores.inMemory();
       final api = _Api()
         ..answers = [Score(id: 'listed', lastChangedAt: DateTime.utc(2026))];
@@ -215,8 +203,6 @@ void main() {
     });
 
     test('keeps when it was opened, however the caching lands', () async {
-      // Marked as viewed before the copy that was fetched is written down:
-      // the copy knows nothing about it.
       final store = await Stores.inMemory();
       final api = _Api()
         ..scores['abc'] = Score(id: 'abc', lastChangedAt: DateTime.utc(2026));

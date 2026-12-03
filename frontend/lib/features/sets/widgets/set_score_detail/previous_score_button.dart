@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Back one song in the set.
 class const PreviousScoreButton({
   super.key,
   required final VoidCallback? onPressed,

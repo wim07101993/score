@@ -151,7 +151,6 @@ class const CollectionsApi({
         switch (value) {
           case api.DeleteCollectionEntryResponse204():
             return;
-          // Gone already: what was asked for is the state it is now in.
           case api.DeleteCollectionEntryResponse404(:final body)
               when body.errorCode == ErrorCode.collectionNotFound ||
                   body.errorCode == ErrorCode.collectionEntryNotFound:
@@ -214,7 +213,6 @@ class const CollectionsApi({
         switch (value) {
           case api.DeleteCollectionResponse204():
             return;
-          // Gone already: what was asked for is the state it is now in.
           case api.DeleteCollectionResponse404(:final body)
               when body.errorCode == ErrorCode.collectionNotFound ||
                   body.errorCode == ErrorCode.collectionEntryNotFound:

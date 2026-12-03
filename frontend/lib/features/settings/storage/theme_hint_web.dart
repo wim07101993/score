@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:web/web.dart' as web;
 
-/// The name web/index.html reads it by.
 const _key = 'score-theme-mode';
 
 ThemeMode platformRememberedThemeMode() {
@@ -12,7 +11,6 @@ ThemeMode platformRememberedThemeMode() {
       _ => ThemeMode.system,
     };
   } catch (_) {
-    // A browser that keeps nothing for this site: it is only a hint.
     return ThemeMode.system;
   }
 }
@@ -24,7 +22,5 @@ void platformRememberThemeMode(ThemeMode mode) {
     } else {
       web.window.localStorage.setItem(_key, mode.name);
     }
-  } catch (_) {
-    // As above.
-  }
+  } catch (_) {}
 }

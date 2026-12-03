@@ -39,18 +39,10 @@ class const CollectionEntry({
 
     return [...entries]..sort((a, b) {
       final byName = keyOf(a).compareTo(keyOf(b));
-      // Two pieces that are called the same are still two pieces, and which of
-      // them comes first must not change every time the list is drawn.
       return byName != 0 ? byName : a.id.compareTo(b.id);
     });
   }
 
-  /// Which piece it is, as somebody looking down the list reads it: the title
-  /// of its score.
-  ///
-  /// The title is in the score rather than in the entry, so it is asked for
-  /// rather than kept: [titleOf] is handed the score's id and says what that
-  /// score is called on this device, or null when it is not on it yet.
   String nameWith(String? Function(String scoreId) titleOf) =>
       titleOf(scoreId) ?? 'Not on this device yet';
 

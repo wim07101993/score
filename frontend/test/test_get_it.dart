@@ -9,12 +9,6 @@ import 'package:score/storage/databases.dart';
 import 'test_oidc.dart';
 
 extension TestGetItExtensions on GetIt {
-  /// The app over a store that lives in memory, signed in as [user], with an
-  /// API and a provider at addresses that go nowhere: for a test that draws
-  /// the pages over what is on the device, without starting the app.
-  ///
-  /// Registered in a scope of its own, which [GetIt.popScope] undoes; the
-  /// loggers registered for every test stay.
   Future<void> registerForTesting({Map<String, Object?>? user}) async {
     pushNewScope();
     registerLazySingletonAsync<Config>(

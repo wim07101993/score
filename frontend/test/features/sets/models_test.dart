@@ -2,9 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/sets/models.dart';
 
-/// A song in a set that the band plays from paper has no score, and stays that
-/// way however often it is read, stored and read again.
-
 void main() {
   group('a song with no score', () {
     test('is stored and read back as having none', () {
@@ -47,8 +44,6 @@ void main() {
   });
 
   test('a moment is written down as one, whatever zone reads it back', () {
-    // Written as this device's local time it would carry no offset, and be
-    // read back in whatever zone the device is in by then.
     final at = DateTime(2026, 6, 1, 20);
     final set = ScoreSet(
       id: 's',

@@ -1,12 +1,6 @@
 import 'package:behaviour/behaviour.dart';
 import 'package:logging/logging.dart';
 
-/// Logs what every behaviour does, under a logger named after it: that it
-/// started, that it finished, and why when it did not.
-///
-/// A behaviour never throws — what went wrong is handed back to whoever called
-/// it — so this is where a failure is heard even when the caller has nothing to
-/// say about it.
 class const LoggingBehaviourMonitor({
   required final Logger Function(String name) logger,
 }) implements BehaviourMonitor {

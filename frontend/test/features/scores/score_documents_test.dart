@@ -6,8 +6,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:score/features/scores/storage/score_documents_io.dart';
 
-/// The documents of the scores, kept as files on a device.
-
 void main() {
   late Directory directory;
   late FileScoreDocuments documents;
@@ -47,7 +45,6 @@ void main() {
   );
 
   test('the scores it holds are listed by their ids', () async {
-    // Half-written ones, left by an app that was stopped, are not a score's.
     await documents.write('abc', '<score-partwise/>');
     await documents.write('a/b c', '<score-partwise/>');
     File('${directory.path}/def.musicxml.writing').writeAsStringSync('<');

@@ -7,7 +7,6 @@ import 'package:score/config.dart';
 import 'package:score/features/collections/storage/collections_api.dart';
 import 'package:score/storage/clients.dart';
 
-/// What the collections client makes of a collection the server hands over.
 void main() {
   CollectionsApi answering(Object body) => CollectionsApi(
     clientFactory: ApiClientFactory(

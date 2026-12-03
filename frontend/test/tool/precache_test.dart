@@ -8,9 +8,6 @@ import 'package:path/path.dart' as p;
 
 import '../../tool/precache.dart';
 
-/// What the web app keeps for use without a network, and how a new release
-/// reaches a browser that already has it.
-
 void main() {
   late Directory build;
 
@@ -92,7 +89,6 @@ void main() {
       versionOf(resources, worker: after),
       isNot(versionOf(resources, worker: before)),
     );
-    // Filling it in does not change what it is a version of.
     expect(
       versionOf(resources, worker: fillIn(before, resources)),
       versionOf(resources, worker: before),

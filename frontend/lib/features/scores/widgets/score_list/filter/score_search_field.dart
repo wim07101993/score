@@ -1,9 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// What is typed to narrow a list of scores down.
-///
-/// The same field wherever scores are picked from, so that what may be typed
-/// into one of them is what may be typed into all of them.
 class const ScoreSearchField({
   super.key,
   required final TextEditingController controller,

@@ -1,5 +1,3 @@
-/// Reading what the API and the store hand over: JSON, which says nothing
-/// about what a value is until it is asked.
 library;
 
 extension JsonMapExtensions on Map {

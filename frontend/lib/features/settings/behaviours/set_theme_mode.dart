@@ -4,7 +4,6 @@ import 'package:score/features/settings/models.dart';
 import 'package:score/features/settings/storage/settings_store.dart';
 import 'package:score/features/settings/storage/theme_hint.dart';
 
-/// Makes the app light, dark, or whatever the machine says, from now on.
 class SetThemeMode({
   super.monitor,
   required final SettingsStore store,
@@ -15,8 +14,6 @@ class SetThemeMode({
   @override
   Future<void> action(ThemeMode input, BehaviourTrack? track) async {
     track?.addAttribute('mode', input.name);
-    // Where the page reads it before the app has loaded: see
-    // [rememberedThemeMode].
     rememberThemeMode(input);
     await store.write(
       themeModeKey,

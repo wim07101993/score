@@ -16,6 +16,9 @@ class MarkScoreViewed({
     if (score == null) {
       return;
     }
-    await store.put(score.copyWith(lastViewedAt: DateTime.now()));
+    await store.update(
+      scoreId,
+      (existing) => (existing ?? score).copyWith(lastViewedAt: DateTime.now()),
+    );
   }
 }

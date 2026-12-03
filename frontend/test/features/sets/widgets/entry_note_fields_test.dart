@@ -4,12 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:score/features/collections/widgets/collection_entry_description_field.dart';
 import 'package:score/features/sets/widgets/entry_description_field.dart';
 
-/// The note next to a song of a set, or a piece of a collection, typed and
-/// then left by tapping "done": on a phone that tap does not take the focus
-/// off the field, and the field is gone before it would hear.
-///
-/// The page is the shape of the set and collection pages: a "done" button
-/// that swaps the list the field is in for an overview without it.
 class const _Page({
   required final List<String> submitted,
   required final bool collection,
@@ -77,7 +71,6 @@ void main() {
           await tester.enterText(find.byType(field), 'capo 2');
           await tester.pump();
 
-          // A finger, which is what does not take the focus with it.
           await tester.tap(find.byTooltip('Done changing it'));
           await tester.pumpAndSettle();
 

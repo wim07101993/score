@@ -3,8 +3,6 @@ import 'package:get_it/get_it.dart';
 import 'package:score/features/sync/notifiers/is_syncing_notifier.dart';
 import 'package:score/features/sync/sync_engine.dart';
 
-/// Syncs everything on this device with the server now, rather than at the
-/// next page that happens to ask for it.
 class const SyncButton({
   super.key,
 }) extends StatelessWidget {

@@ -10,8 +10,6 @@ void main() {
 
   test("a package's details are not logged, its warnings are", () {
     GetIt.I.logger('Ours');
-    // What the sign-in library logs below a warning includes the answers of
-    // the token endpoint, tokens and all.
     final package = Logger('openid_client');
 
     expect(package.isLoggable(Level.FINE), isFalse);

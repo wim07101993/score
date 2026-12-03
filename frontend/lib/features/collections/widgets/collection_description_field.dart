@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// What there is to say about the collection as a whole.
 class const CollectionDescriptionField({
   super.key,
   required final TextEditingController controller,

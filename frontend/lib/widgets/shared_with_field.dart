@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Who may read a set or a collection: one address per line.
 class const SharedWithField({
   super.key,
   required final TextEditingController controller,

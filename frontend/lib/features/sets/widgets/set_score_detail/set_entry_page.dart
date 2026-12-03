@@ -20,7 +20,6 @@ import 'package:score/features/sets/models.dart';
 import 'package:score/features/sets/notifiers/sets_notifier.dart';
 import 'package:score/features/sets/widgets/set_score_detail/paper_entry_body.dart';
 import 'package:score/features/sets/widgets/set_score_detail/set_context.dart';
-import 'package:score/features/sets/widgets/set_score_detail/set_entry_reading.dart';
 import 'package:score/features/sets/widgets/set_score_detail/set_way_through.dart';
 import 'package:score/features/sets/widgets/set_score_detail/stand_title.dart';
 import 'package:score/router.dart';
@@ -205,14 +204,20 @@ class _SetEntryPageState extends State<SetEntryPage> {
       return;
     }
 
-    final toSave = SetEntryReading(entry: setContext.entry).toSave(onScreen);
+    final entry = setContext.entry;
+    final transposition = onScreen.transposition == entry.combinedTransposition
+        ? entry.view.transposition
+        : (onScreen.transposition - entry.transposition).clamp(
+            ScoreViewSettings.minTransposition,
+            ScoreViewSettings.maxTransposition,
+          );
     final result = await GetIt.I<SaveSetEntryView>()(
       SaveSetEntryViewParams(
         setId: widget.setId,
-        entryId: setContext.entry.id,
-        transposition: toSave.transposition,
-        hiddenParts: toSave.hiddenParts,
-        zoom: toSave.zoom,
+        entryId: entry.id,
+        transposition: transposition,
+        hiddenParts: onScreen.hiddenParts,
+        zoom: onScreen.zoom,
       ),
     );
     if (result case Failed(reason: final reason) when mounted) {
@@ -244,7 +249,11 @@ class _SetEntryPageState extends State<SetEntryPage> {
       ),
       scoreViewSettings: setContext == null
           ? const ScoreViewSettings.defaultView()
-          : SetEntryReading(entry: setContext.entry).onScreen,
+          : ScoreViewSettings(
+              transposition: setContext.entry.combinedTransposition,
+              hiddenParts: setContext.entry.view.hiddenParts,
+              zoom: setContext.entry.view.zoom,
+            ),
       saveViewSettings: setContext == null ? null : saveViewSettings,
       appBarBuilder: appBar,
       notFoundBuilder: (context) => switch (setContext?.entry) {
@@ -258,15 +267,15 @@ class _SetEntryPageState extends State<SetEntryPage> {
   }
 
   PreferredSizeWidget appBar(
-    BuildContext context,
-    double toolbarHeight,
-    ScoreWithMusicxml? score,
-    ScoreController? scoreController,
-    bool isPerforming,
-    bool isSidebarOpen,
-    VoidCallback openSidebar,
-    VoidCallback closeSidebar,
-  ) {
+    BuildContext context, {
+    required double toolbarHeight,
+    required ScoreWithMusicxml? score,
+    required ScoreController? scoreController,
+    required bool isPerforming,
+    required bool isSidebarOpen,
+    required VoidCallback openSidebar,
+    required VoidCallback closeSidebar,
+  }) {
     final setContext = this.setContext;
     final paperName = setContext?.entry.description.trim() ?? '';
     final title =

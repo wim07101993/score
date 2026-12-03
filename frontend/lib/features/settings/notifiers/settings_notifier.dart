@@ -15,7 +15,6 @@ class const DeviceSettings({
       pageLook(brightness) == defaultPageLook(brightness);
 }
 
-/// What this device has been told to prefer, as the store has it.
 class SettingsNotifier({
   required final SettingsStore store,
 }) extends StreamNotifier<DeviceSettings> {

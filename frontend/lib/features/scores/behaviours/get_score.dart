@@ -30,7 +30,6 @@ class GetScore({
       return null;
     }
 
-    // saving to the db can happen in the background
     unawaited(Future(() => cache(score)));
 
     return score;
@@ -46,6 +45,10 @@ class CacheScore({
 
   @override
   Future<void> action(Score score, BehaviourTrack? track) async {
-    await db.put(score);
+    await db.update(
+      score.id,
+      (existing) =>
+          existing == null ? score : score.copyLocalOnlyFields(existing),
+    );
   }
 }

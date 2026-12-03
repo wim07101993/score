@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// What the book, or the repertoire, is called.
 class const CollectionTitleField({
   super.key,
   required final TextEditingController controller,

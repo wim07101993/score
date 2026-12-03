@@ -10,7 +10,6 @@ import 'package:tonik_util/tonik_util.dart';
 class const SetsApi({
   required final ApiClientFactory clientFactory,
 }) implements SyncApi<ScoreSet> {
-  /// The generated client, sending the token of the moment.
   api.SetsApi get _api => clientFactory.build(api.SetsApi.new);
 
   @override
@@ -48,8 +47,6 @@ class const SetsApi({
     };
   }
 
-  /// One set, asked for by id. `null` when there is no such set, or when it is
-  /// neither the caller's nor shared with them.
   Future<ScoreSet?> getSet(String setId) async {
     final result = await _api.getSet(setId: setId);
     return switch (result) {
@@ -68,13 +65,6 @@ class const SetsApi({
     };
   }
 
-  /// Stores what the set is — the gig, and who may read it — and hands back the
-  /// set as it now reads.
-  ///
-  /// What is played in it is not written here and is not touched by writing
-  /// here: an entry is a resource of its own, put into the set and taken out
-  /// again one at a time. So a set is created empty and filled afterwards, and
-  /// correcting a title never restates the running order.
   Future<ScoreSet> putSet(
     String setId,
     Map<String, Object?> writeSet,
@@ -97,9 +87,6 @@ class const SetsApi({
     };
   }
 
-  /// Puts one score into a set, or changes how it is played, and hands the
-  /// entry back as it now reads — including where in the running order it
-  /// ended up.
   Future<({SetEntry entry, int? position})> putEntry(
     String setId,
     String entryId,
@@ -129,8 +116,6 @@ class const SetsApi({
     };
   }
 
-  /// Takes one score out of a set. An entry that is already gone is not an
-  /// error: what was asked for is the state it is now in.
   Future<void> deleteEntry(
     String setId,
     String entryId,
@@ -144,7 +129,6 @@ class const SetsApi({
         switch (value) {
           case api.DeleteSetEntryResponse204():
             return;
-          // Gone already: what was asked for is the state it is now in.
           case api.DeleteSetEntryResponse404(:final body)
               when body.errorCode == ErrorCode.setNotFound ||
                   body.errorCode == ErrorCode.setEntryNotFound:
@@ -165,12 +149,6 @@ class const SetsApi({
     }
   }
 
-  /// Stores how the caller looks at one entry of a set.
-  ///
-  /// Anyone who can read the set can write their own view of its entries: it
-  /// says nothing about the set and changes nothing anybody else sees, so a
-  /// player who cannot change a note of the running order can still say how
-  /// they read it.
   Future<ScoreViewSettings> putEntryView(
     String setId,
     String entryId,
@@ -204,7 +182,6 @@ class const SetsApi({
     };
   }
 
-  /// Marks the set as deleted. A set that was already gone is not an error.
   Future<void> deleteSet(String setId) async {
     final result = await _api.deleteSet(setId: setId);
     switch (result) {
@@ -212,7 +189,6 @@ class const SetsApi({
         switch (value) {
           case api.DeleteSetResponse204():
             return;
-          // Gone already: what was asked for is the state it is now in.
           case api.DeleteSetResponse404(:final body)
               when body.errorCode == ErrorCode.setNotFound ||
                   body.errorCode == ErrorCode.setEntryNotFound:

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:score/widgets/unsaved_changes_guard.dart';
 
-/// A page with edits that are not saved asks before it is left.
 void main() {
   Future<void> openPage(WidgetTester tester, {required bool unsaved}) async {
     await tester.pumpWidget(

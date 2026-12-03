@@ -2,19 +2,12 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:score/router.dart';
 
-/// Addresses, and what is behind them.
-///
-/// A browser hands over a whole address at once, and this app has to say what
-/// a player finds when they leave the page it opened.
-
 final _router = AppRouter();
 
-/// The pages [address] opens onto, by their address.
 List<String> _pathsAt(String address) => [
   for (final route in _router.stackAt(address)) _router.pathOf(route),
 ];
 
-/// The page [address] opens.
 PageRouteInfo _at(String address) => _router.stackAt(address).last;
 
 Matcher _route(
@@ -52,7 +45,6 @@ void main() {
     });
 
     test('an address that cannot be read at all is the list of scores', () {
-      // Escapes that are not UTF-8, and one with nothing after the scheme.
       expect(_at('/scores/%E9t%E9'), _route(ScoresRoute.name));
       expect(_at('/sets/abc?isPerforming=%FF'), _route(ScoresRoute.name));
       expect(_router.stackAt('//a:b/'), [_route(ScoresRoute.name)]);
@@ -174,8 +166,6 @@ void main() {
         final stack = _pathsAt(address);
         expect(stack, isNotEmpty, reason: address);
         expect(stack.last, address, reason: address);
-        // Nothing is opened twice: a way back that arrives where it started is
-        // the thing this exists to prevent.
         expect(stack.toSet().length, stack.length, reason: address);
       }
     });

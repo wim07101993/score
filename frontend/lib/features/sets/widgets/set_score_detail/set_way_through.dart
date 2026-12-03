@@ -3,11 +3,6 @@ import 'package:score/features/sets/widgets/set_score_detail/set_context.dart';
 import 'package:score/features/sets/widgets/set_score_detail/way_through.dart';
 import 'package:score/router.dart';
 
-/// The way through a set, in its running order.
-///
-/// The next song either way, one played from paper included. That is not
-/// stepped over: it is what the band is playing, and a player looking at the
-/// song after it is lost when the band starts that one.
 WayThrough setWayThrough({
   required SetContext context,
   required bool performing,
