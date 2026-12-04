@@ -47,9 +47,9 @@ func NormalizeEmail(email string) string {
 // a view they wrote on another device is exactly that — while somebody else
 // writing theirs is not, and does not turn up here.
 const selectCollections = `
-	SELECT id, owner_subject, title, description, last_changed_at, deletedAt
+	SELECT id, owner_subject, title, description, last_changed_at
 	FROM (
-		SELECT c.id, c.owner_subject, c.title, c.description, c.deletedAt,
+		SELECT c.id, c.owner_subject, c.title, c.description,
 		       (sh.email IS NOT NULL) AS shared,
 		       GREATEST(c.lastChangedAt, COALESCE(v.last_changed_at, c.lastChangedAt)) AS last_changed_at
 		FROM collections AS c
@@ -73,9 +73,8 @@ func scanCollections(rows pgx.Rows, user User) ([]*Collection, error) {
 			title         string
 			description   string
 			lastChangedAt time.Time
-			deletedAt     *time.Time
 		)
-		if err := rows.Scan(&id, &ownerSubject, &title, &description, &lastChangedAt, &deletedAt); err != nil {
+		if err := rows.Scan(&id, &ownerSubject, &title, &description, &lastChangedAt); err != nil {
 			return nil, err
 		}
 
@@ -85,10 +84,6 @@ func scanCollections(rows pgx.Rows, user User) ([]*Collection, error) {
 		// deployment to the next, so it is said in UTC and the instant is what
 		// is left.
 		lastChangedAt = lastChangedAt.UTC()
-		if deletedAt != nil {
-			utc := deletedAt.UTC()
-			deletedAt = &utc
-		}
 
 		collections = append(collections, &Collection{
 			Id:            id,
@@ -98,10 +93,33 @@ func scanCollections(rows pgx.Rows, user User) ([]*Collection, error) {
 			SharedWith:    make([]string, 0),
 			IsOwner:       ownerSubject == user.Subject,
 			LastChangedAt: lastChangedAt,
-			DeletedAt:     deletedAt,
 		})
 	}
 	return collections, rows.Err()
+}
+
+func scanDeleted(rows pgx.Rows) ([]*Collection, error) {
+	defer rows.Close()
+
+	deleted := make([]*Collection, 0)
+	for rows.Next() {
+		var (
+			id        string
+			deletedAt time.Time
+		)
+		if err := rows.Scan(&id, &deletedAt); err != nil {
+			return nil, err
+		}
+		deletedAt = deletedAt.UTC()
+		deleted = append(deleted, &Collection{
+			Id:            id,
+			Entries:       make([]Entry, 0),
+			SharedWith:    make([]string, 0),
+			LastChangedAt: deletedAt,
+			DeletedAt:     &deletedAt,
+		})
+	}
+	return deleted, rows.Err()
 }
 
 // fillIn reads the entries and shares of the given collections. It is one query
@@ -128,17 +146,16 @@ func fillIn(ctx context.Context, db *pgxpool.Conn, collections []*Collection, us
 	// The join on scores is only there to sort by. A collection has no order of
 	// its own, and handing one back in whatever order the rows came off the
 	// disk would be a different list every time it was read; by title is the
-	// order somebody looking for a piece in a book reads in. A piece with no
-	// score is filed under what is written next to it, which is the only name
-	// it has. The id breaks the tie, so that two pieces of the same name always
-	// come back the same way round.
+	// order somebody looking for a piece in a book reads in. A score with no
+	// title is filed under what is written next to it. The id breaks the tie,
+	// so that two pieces of the same name always come back the same way round.
 	const entriesQuery = `
 		SELECT e.collection_id, e.id, e.score_id, e.description, e.transposition,
 		       COALESCE(v.transposition, 0), COALESCE(v.hidden_parts, '{}'), COALESCE(v.zoom, 1)
 		FROM collection_entries AS e
 		LEFT JOIN collection_entry_views AS v
 			ON v.entry_id = e.id AND v.user_subject = @subject
-		LEFT JOIN scores AS s ON s.id = e.score_id
+		JOIN scores AS s ON s.id = e.score_id
 		WHERE e.collection_id = ANY(@ids)
 		ORDER BY e.collection_id,
 		         lower(COALESCE(NULLIF(s.work_title, ''), NULLIF(s.movement_title, ''), e.description)),

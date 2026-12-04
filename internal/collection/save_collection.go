@@ -37,7 +37,11 @@ func Save(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	const ownerQuery = `SELECT owner_subject FROM collections WHERE id = @id`
+	const ownerQuery = `
+		SELECT owner_subject FROM collections WHERE id = @id
+		UNION ALL
+		SELECT owner_subject FROM deleted_collections WHERE id = @id
+		LIMIT 1`
 	var owner string
 	err = tx.QueryRow(ctx, ownerQuery, pgx.NamedArgs{"id": collectionId}).Scan(&owner)
 	switch {
@@ -51,25 +55,44 @@ func Save(
 	}
 
 	const upsertQuery = `
-		INSERT INTO collections (id, owner_subject, title, description, lastChangedAt, deletedAt)
-		VALUES (@id, @owner_subject, @title, @description, @lastChangedAt, NULL)
+		INSERT INTO collections (id, owner_subject, title, description, lastChangedAt)
+		VALUES (@id, @owner_subject, @title, @description, @lastChangedAt)
 		ON CONFLICT (id) DO UPDATE SET
 			title = EXCLUDED.title,
 			description = EXCLUDED.description,
-			lastChangedAt = EXCLUDED.lastChangedAt,
-			-- Writing a collection again brings it back: a client that still
-			-- has it and edits it is saying it should exist.
-			deletedAt = NULL`
+			lastChangedAt = EXCLUDED.lastChangedAt`
 
+	now := time.Now().UTC()
 	_, err = tx.Exec(ctx, upsertQuery, pgx.NamedArgs{
 		"id":            collectionId,
 		"owner_subject": owner,
 		"title":         write.Title,
 		"description":   write.Description,
-		"lastChangedAt": time.Now().UTC(),
+		"lastChangedAt": now,
 	})
 	if err != nil {
 		return fmt.Errorf("failed to save the collection: %w", err)
+	}
+
+	shares := normalizedShares(write.SharedWith, user.Email)
+
+	// Writing a collection that had been deleted brings it back, with nothing
+	// in it. Whoever it was shared with before it was deleted and is not
+	// shared with now keeps hearing that it is gone: the headstone that told
+	// them so goes, so the same is written down as their being taken off it.
+	const formerSharesQuery = `
+		INSERT INTO collection_unshares (collection_id, email, unshared_at)
+		SELECT d.id, email, @now
+		FROM deleted_collections AS d, unnest(d.shared_with) AS email
+		WHERE d.id = @id AND NOT (email = ANY(@shares))
+		ON CONFLICT (collection_id, email) DO UPDATE SET unshared_at = EXCLUDED.unshared_at`
+	_, err = tx.Exec(ctx, formerSharesQuery, pgx.NamedArgs{"id": collectionId, "shares": shares, "now": now})
+	if err != nil {
+		return fmt.Errorf("failed to remember who the deleted collection was shared with: %w", err)
+	}
+	_, err = tx.Exec(ctx, `DELETE FROM deleted_collections WHERE id = @id`, pgx.NamedArgs{"id": collectionId})
+	if err != nil {
+		return fmt.Errorf("failed to bring the collection back: %w", err)
 	}
 
 	// The entries are left exactly as they are. What is in the collection is a
@@ -78,13 +101,17 @@ func Save(
 	// correcting a title, and a client that has not looked at the collection in
 	// a while cannot empty it by saying nothing about it.
 
+	if err := rememberUnshares(ctx, tx, collectionId, shares, now); err != nil {
+		return err
+	}
+
 	_, err = tx.Exec(ctx,
 		`DELETE FROM collection_shares WHERE collection_id = @collection_id`,
 		pgx.NamedArgs{"collection_id": collectionId})
 	if err != nil {
 		return fmt.Errorf("failed to clear the shares of the collection: %w", err)
 	}
-	for _, email := range normalizedShares(write.SharedWith, user.Email) {
+	for _, email := range shares {
 		_, err = tx.Exec(ctx,
 			`INSERT INTO collection_shares (collection_id, email)
 				VALUES (@collection_id, @email) ON CONFLICT DO NOTHING`,
@@ -96,6 +123,37 @@ func Save(
 
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("failed to commit the collection: %w", err)
+	}
+	return nil
+}
+
+// rememberUnshares writes down who is being taken off the collection, so that the
+// listing can tell them it is gone, and forgets that about whoever is being put
+// back on. It has to run before the shares are replaced: who is being taken off
+// is whoever is on it now and not in what it is being replaced with.
+//
+// Putting somebody back on forgets the note, so there is never an old one left
+// when they are taken off again; should one be there all the same, the later
+// moment is the one kept, since that is the one their devices have not heard
+// about yet.
+func rememberUnshares(ctx context.Context, tx pgx.Tx, collectionId string, shares []string, now time.Time) error {
+	const unsharedQuery = `
+		INSERT INTO collection_unshares (collection_id, email, unshared_at)
+		SELECT collection_id, email, @now
+		FROM collection_shares
+		WHERE collection_id = @collection_id AND NOT (email = ANY(@shares))
+		ON CONFLICT (collection_id, email) DO UPDATE SET unshared_at = EXCLUDED.unshared_at`
+
+	_, err := tx.Exec(ctx, unsharedQuery, pgx.NamedArgs{"collection_id": collectionId, "shares": shares, "now": now})
+	if err != nil {
+		return fmt.Errorf("failed to remember who the collection is no longer shared with: %w", err)
+	}
+
+	_, err = tx.Exec(ctx,
+		`DELETE FROM collection_unshares WHERE collection_id = @collection_id AND email = ANY(@shares)`,
+		pgx.NamedArgs{"collection_id": collectionId, "shares": shares})
+	if err != nil {
+		return fmt.Errorf("failed to forget that the collection was no longer shared: %w", err)
 	}
 	return nil
 }

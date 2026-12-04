@@ -1,0 +1,325 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:logging/logging.dart';
+import 'package:score/features/scores/behaviours/get_music_xml.dart';
+import 'package:score/features/scores/behaviours/get_score.dart';
+import 'package:score/features/scores/behaviours/mark_score_viewed.dart';
+import 'package:score/features/scores/behaviours/sync_scores.dart';
+import 'package:score/features/scores/behaviours/upload_score.dart';
+import 'package:score/features/scores/models/score.dart';
+import 'package:score/features/scores/models/work.dart';
+import 'package:score/features/scores/notifiers/is_syncing_scores_notifier.dart';
+import 'package:score/features/scores/storage/scores_api.dart';
+import 'package:score/features/sync/behaviours/syncer.dart';
+import 'package:score/features/sync/models/syncable.dart';
+import 'package:score/storage/api_exception.dart';
+import 'package:score/storage/clients.dart';
+import 'package:score/storage/server_unreachable_exception.dart';
+
+import '../../test_api.dart';
+import '../../test_auth.dart';
+import '../../test_stores.dart';
+
+class _Api() extends ScoresApi {
+  this : super(clientFactory: testClientFactory());
+
+  List<Score> answers = [];
+
+  final Map<String, Score> scores = {};
+
+  bool uploadsFail = false;
+
+  final Map<String, String> uploaded = {};
+
+  final List<DateTime> since = [];
+
+  bool reachable = true;
+
+  bool readBackFails = false;
+
+  String document = '<new/>';
+
+  @override
+  Future<bool> canBeReached() async => reachable;
+
+  @override
+  Future<SyncChanges<Score>> listChanges({
+    required DateTime since,
+    DateTime? until,
+  }) async {
+    this.since.add(since);
+    return (changed: answers, deleted: const <DeletedEntity>[]);
+  }
+
+  @override
+  Future<Score?> getScore(String scoreId) async {
+    if (readBackFails) {
+      throw ApiException(message: 'forbidden', statusCode: 403, problem: null);
+    }
+    return scores[scoreId];
+  }
+
+  @override
+  Future<String?> getScoreMusicXml(String scoreId) async => document;
+
+  @override
+  Future<void> putScore(String scoreId, String musicXml) async {
+    if (uploadsFail) {
+      throw ApiException(
+        message: 'nothing answered',
+        statusCode: null,
+        problem: null,
+      );
+    }
+    uploaded[scoreId] = musicXml;
+  }
+}
+
+class _Scores({
+  required final Stores store,
+  required final _Api api,
+}) {
+  late final _cacheScore = CacheScore(db: store.scores);
+  late final _cacheMusicXml = CacheMusicXml(files: store.documents);
+  late final _getScore = GetScore(
+    api: api,
+    db: store.scores,
+    cache: _cacheScore,
+  );
+
+  Future<void> sync() async => SyncScores(
+    logger: Logger('test'),
+    authNotifier: await signedIn(),
+    isSyncing: IsSyncingScoresNotifier(),
+    db: store.scores,
+    api: api,
+    syncDates: store.syncDates,
+  ).action(null);
+
+  Future<Score?> getScore(String scoreId) => _getScore.action(scoreId, null);
+
+  Future<String?> getMusicXml(String scoreId) => GetMusicXml(
+    logger: Logger('test'),
+    files: store.documents,
+    api: api,
+    cache: _cacheMusicXml,
+  ).action(scoreId, null);
+
+  Future<void> markViewed(String scoreId) => MarkScoreViewed(
+    store: store.scores,
+    getScore: _getScore,
+  ).action(scoreId, null);
+
+  Future<void> upload(String scoreId, String musicXml) => UploadScore(
+    logger: Logger('test'),
+    api: api,
+    cacheScore: _cacheScore,
+    cacheMusicXml: _cacheMusicXml,
+  ).action((scoreId, musicXml), null);
+}
+
+Future<void> _settle() async {
+  for (var i = 0; i < 10; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+const _musicXml = '''
+<score-partwise version="4.0">
+  <work><work-title>Après un rêve</work-title></work>
+  <identification><creator type="composer">Gabriel Fauré</creator></identification>
+  <part-list>
+    <score-part id="P1"><part-name>Voice</part-name></score-part>
+  </part-list>
+  <part id="P1"><measure number="1"/></part>
+</score-partwise>
+''';
+
+void main() {
+  group('a sync', () {
+    test('keeps what only this device knows about a score', () async {
+      final store = await Stores.inMemory();
+      final viewed = DateTime.utc(2026, 3);
+      await store.scores.putAll([
+        Score(
+          id: 'abc',
+          lastChangedAt: DateTime.utc(2026),
+          lastViewedAt: viewed,
+        ),
+      ]);
+      final api = _Api()
+        ..answers = [Score(id: 'abc', lastChangedAt: DateTime.utc(2026, 2))];
+
+      await _Scores(store: store, api: api).sync();
+
+      final kept = await store.scores.get('abc');
+      expect(kept!.lastChangedAt, DateTime.utc(2026, 2));
+      expect(kept.lastViewedAt, viewed);
+    });
+
+    test('starts where the newest change the last one heard of was', () async {
+      final store = await Stores.inMemory();
+      final api = _Api()
+        ..answers = [
+          Score(id: 'a', lastChangedAt: DateTime.utc(2026)),
+          Score(id: 'b', lastChangedAt: DateTime.utc(2026, 2)),
+        ];
+      final scores = _Scores(store: store, api: api);
+
+      await scores.sync();
+      api.answers = [];
+      await scores.sync();
+      await scores.sync();
+
+      const overlap = Syncer.overlap;
+      expect(api.since, [
+        beginningOfTime.subtract(overlap),
+        DateTime.utc(2026, 2).subtract(overlap),
+        DateTime.utc(2026, 2).subtract(overlap),
+      ]);
+    });
+
+    test('is not moved by a score stored on its own', () async {
+      final store = await Stores.inMemory();
+      final api = _Api()
+        ..answers = [Score(id: 'listed', lastChangedAt: DateTime.utc(2026))];
+      final scores = _Scores(store: store, api: api);
+      await scores.sync();
+
+      await store.scores.putAll([
+        Score(id: 'opened', lastChangedAt: DateTime.utc(2026, 6)),
+      ]);
+      api.answers = [];
+      await scores.sync();
+
+      expect(
+        api.since.last,
+        DateTime.utc(2026).subtract(Syncer.overlap),
+      );
+    });
+  });
+
+  group('a score that is not on this device', () {
+    test('is fetched, and kept for next time', () async {
+      final store = await Stores.inMemory();
+      final api = _Api()
+        ..scores['abc'] = Score(id: 'abc', lastChangedAt: DateTime.utc(2026));
+
+      expect(
+        (await _Scores(store: store, api: api).getScore('abc'))?.id,
+        'abc',
+      );
+      await _settle();
+
+      expect(await store.scores.get('abc'), isNotNull);
+    });
+
+    test('keeps when it was opened, however the caching lands', () async {
+      final store = await Stores.inMemory();
+      final api = _Api()
+        ..scores['abc'] = Score(id: 'abc', lastChangedAt: DateTime.utc(2026));
+
+      await _Scores(store: store, api: api).markViewed('abc');
+      await _settle();
+
+      expect((await store.scores.get('abc'))!.lastViewedAt, isNotNull);
+    });
+  });
+
+  group('a document', () {
+    test('that is on this device is read from it', () async {
+      final store = await Stores.inMemory();
+      await store.documents.write('abc', '<held/>');
+
+      expect(
+        await _Scores(store: store, api: _Api()).getMusicXml('abc'),
+        '<held/>',
+      );
+    });
+
+    test('that is not is fetched, and kept for next time', () async {
+      final store = await Stores.inMemory();
+
+      expect(
+        await _Scores(store: store, api: _Api()).getMusicXml('abc'),
+        '<new/>',
+      );
+      await _settle();
+
+      expect(await store.documents.read('abc'), '<new/>');
+    });
+  });
+
+  group('an upload', () {
+    test('is read back the way the server has it', () async {
+      final store = await Stores.inMemory();
+      final api = _Api()
+        ..scores['abc'] = Score(
+          id: 'abc',
+          lastChangedAt: DateTime.utc(2026, 5),
+          work: const Work(title: 'As the server read it'),
+        );
+
+      await _Scores(store: store, api: api).upload('abc', _musicXml);
+      await _settle();
+
+      expect(api.uploaded['abc'], _musicXml);
+      expect(await store.documents.read('abc'), _musicXml);
+      expect((await store.scores.get('abc'))!.title, 'As the server read it');
+    });
+
+    test('of a file that is not a score is refused before anything', () async {
+      final store = await Stores.inMemory();
+      final api = _Api();
+
+      await expectLater(
+        _Scores(store: store, api: api).upload('abc', 'not a score'),
+        throwsA(anything),
+      );
+      await _settle();
+
+      expect(api.uploaded, isEmpty);
+      expect(await store.documents.read('abc'), isNull);
+      expect(await store.scores.get('abc'), isNull);
+    });
+
+    test('that does not get through leaves nothing behind', () async {
+      final store = await Stores.inMemory();
+      final api = _Api()..uploadsFail = true;
+
+      await expectLater(
+        _Scores(store: store, api: api).upload('abc', _musicXml),
+        throwsA(isA<ApiException>()),
+      );
+      await _settle();
+
+      expect(await store.scores.get('abc'), isNull);
+      expect(await store.documents.read('abc'), isNull);
+    });
+
+    test('while the server cannot be reached is refused', () async {
+      final store = await Stores.inMemory();
+      final api = _Api()..reachable = false;
+
+      await expectLater(
+        _Scores(store: store, api: api).upload('abc', _musicXml),
+        throwsA(isA<ServerUnreachableException>()),
+      );
+      await _settle();
+
+      expect(api.uploaded, isEmpty);
+      expect(await store.scores.get('abc'), isNull);
+    });
+
+    test('that cannot be read back is kept as the file says', () async {
+      final store = await Stores.inMemory();
+      final api = _Api()..readBackFails = true;
+
+      await _Scores(store: store, api: api).upload('abc', _musicXml);
+      await _settle();
+
+      expect(api.uploaded['abc'], _musicXml);
+      expect((await store.scores.get('abc'))!.title, 'Après un rêve');
+      expect(await store.documents.read('abc'), _musicXml);
+    });
+  });
+}

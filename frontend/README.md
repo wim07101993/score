@@ -36,10 +36,7 @@ app holds stays the one the editor uploaded. The download button takes the same
 two steps on a score of its own (`musicXmlForView`) and writes that out, so the
 score on screen and the file that comes out agree, and a view that changes
 nothing downloads the editor's own file byte for byte. A view is immutable, so
-putting a score back the way it was is a matter of keeping the old view around —
-which is not true of the app this replaces: OSMD rewrites the sheet it holds in
-memory, and asking it for a transposition of zero again does not put the keys
-back.
+putting a score back the way it was is a matter of keeping the old view around.
 
 ### Light and dark
 
@@ -117,55 +114,79 @@ lamp is judged by the ink rather than by the smear.
 
 ```
 lib/
-├── main.dart        starting up, and which page an address leads to
-├── routes.dart      the addresses, the ones the app it replaces used
-├── app.dart         everything wired together once
+├── main.dart        runs the app in a zone that catches what nothing else did
+├── app.dart         starting up, and which page an address leads to
+├── get_it.dart      everything the app is made of, registered on GetIt
+├── router.dart      the addresses, and what is behind a link to one (AutoRoute)
 ├── config.dart      where the API is, and how a user proves who they are
+├── storage/         the databases on the device (sembast), what a feature's store is
+│                    built from, and what every API client shares
+├── behaviours/      what more than one behaviour shares
+├── notifiers/       what every notifier is: the store, followed
 ├── features/        what the app knows, a directory per subject
 │   ├── auth/            proving who the user is
 │   ├── scores/          the scores and the documents behind them
 │   ├── sets/            the playlists a gig is played from
 │   ├── collections/     the scores kept together under a name
+│   ├── sync/            squaring what is on the device with the server
 │   ├── notation/        drawing a score (above)
+│   ├── observability/   logging, kept in the local store across runs, and the logs page
 │   ├── settings/        what this device prefers, which is not the account's
-│   ├── sembast/         where things are kept on the device
 │   ├── files/           how a file leaves the app
 │   └── app_update/      noticing that a newer build is out
 └── widgets/         the pieces more than one page is made of
 ```
 
-A subject is an `api.dart` that speaks to the server, `models.dart` for what it
-holds, and a `repository.dart` that is the only thing a page talks to. **A page
-reads what is stored and asks for a sync; it never waits on the network to
-draw.** A score is read on a stage and a set is edited at a gig, and both of
-those are exactly where there is no network.
+A subject is built in layers, each in a directory of its own:
 
-The rules a set is written under — what is queued, in what order it goes out,
-and what happens when the server refuses — are the ones
-[the project README](../README.md#sets-are-written-offline) describes, and they
-were ported from the app this replaced rather than reinvented. A set owes the
-server three separate things in
-order: what the set is, the songs added or moved, and how this player reads
-them. Each is written against the one before it, so whatever did not get through
-keeps what depends on it queued behind it.
+- `widgets/` — the pages. A page draws what a **notifier** holds, and does
+  what the player asks by calling a **behaviour**. It never talks to the
+  store or the API.
+- `notifiers/` — what a page is drawn from. A notifier follows the store
+  through sembast's snapshot streams, so whatever writes to the store — a
+  behaviour, a sync, another tab of the web app — is on screen without
+  anybody telling the page.
+- `behaviours/` — one class per thing the app does (the
+  [behaviour](https://pub.dev/packages/behaviour) package): `SaveSet`,
+  `SyncScores`, `SignOut`. A behaviour fetches from the API, decides, and
+  writes to the store; it hands back what went wrong rather than throwing,
+  and every one of them is logged on its way through. What two behaviours
+  share — the sync engine of the sets and collections — is here too.
+- `storage/` — what keeps or fetches: the API client, and the feature's own
+  store in the databases on the device (`ScoresStore`, `SetsStore`, …). No
+  feature reads or writes another's.
 
-## Where it differs from the app it replaces
+`models.dart` is what the subject holds, and `get_it.dart` registers the
+rest: notifiers are made the first time they are asked for and handed out
+once they hold what the store holds, and behaviours are made fresh each time.
+So the way through the app is always the same: a button calls a behaviour,
+the behaviour writes to the store, the store tells the notifier, and the
+notifier redraws the page. **A page reads what is stored and asks for a sync;
+it never waits on the network to draw.** A score is read on a stage and a set
+is edited at a gig, and both of those are exactly where there is no network.
 
-- **Tokens survive a restart.** The old app kept them in `sessionStorage`, which
-  lasts as long as a tab. A device that is closed and opened again at the next
-  rehearsal should not ask the player to sign in again, and a refresh token that
-  lives no longer than a tab never gets used.
+Writing is the exception: a set or a collection is written to the server
+first, as [the project README](../README.md#sets-are-written-online-and-read-offline)
+describes, and a write that cannot reach it fails with what was typed kept.
+
+## Things to know
+
+- **Tokens survive a restart.** A device that is closed and opened again at the
+  next rehearsal should not ask the player to sign in again.
 - **A device needs a redirect address of its own.** An app cannot be sent back
-  to a web page, so `nativeRedirectUri` and `desktopRedirectUri` in
-  [assets/config.json](assets/config.json) have to be registered with the
-  provider. Zitadel wants a native application for them rather than the web
-  one: put its client id in `nativeClientId`, which the phone and desktop
-  builds sign in as. Left out, they sign in as `clientId` (and say so in the
-  debug log). [assets/config.prod.json](assets/config.prod.json) must carry
-  `nativeClientId`: the release workflow refuses to build without it.
-- **The score can be written out as MusicXML, but not yet as a picture.** The
-  old app exported the drawn SVG out of OSMD; the equivalent here would be
-  writing what the engraver paints out as SVG, which has not been done.
+  to a web page, so the `redirectUri` of `mobileClient` (default
+  `app.wvl.score://callback`) and `desktopClient` (default
+  `http://localhost:7005`) in [assets/config.json](assets/config.json) have to
+  be registered with the provider. Zitadel wants a native application for them
+  rather than the web one: put its client id in `mobileClient` and
+  `desktopClient`. Left out, a platform signs in as `client`.
+  The production config is not in the repository: a release writes it from
+  the `FRONTEND_PROD_CONFIG` repository variable (Settings → Secrets and
+  variables → Actions → Variables), which holds the whole JSON file. It must
+  carry both: the release workflow refuses to publish without them.
+- **The score can be written out as MusicXML, but not yet as a picture.** That
+  would be writing what the engraver paints out as SVG, which has not been
+  done.
 
 ## Running it
 
@@ -173,6 +194,8 @@ keeps what depends on it queued behind it.
 $ flutter run -d chrome --web-port=3000   # CHROME_EXECUTABLE=/usr/bin/chromium if needed
 $ flutter run -d linux
 $ flutter test
+$ flutter test --platform chrome test/features/score_list/score_documents_web_test.dart   # the browser's file system
+$ dart run build_runner build             # after changing a page's route: writes lib/router.gr.dart
 ```
 
 **The port on the web is not a detail.** A provider compares a redirect address
@@ -224,16 +247,15 @@ The CI's web build (`.github/workflows/flutter-build.yml`) does both steps.
 
 ### What the desktop builds need
 
-**Linux needs WebKitGTK 4.1 installed**, to build and to run. `flutter_web_auth_2`
-depends on `desktop_webview_window`, whose Linux plugin links against it. The
-app never opens that webview — on Linux the sign-in sends the browser to the
-provider and catches the answer on a local port
-([lib/features/auth/authorizer_native.dart](lib/features/auth/authorizer_native.dart))
-— but the library is linked all the same, so without it the app does not even
-start. To run the released bundle, install the runtime package
-(`libwebkit2gtk-4.1-0` on Debian and Ubuntu) next to GTK 3; to build it,
-`libwebkit2gtk-4.1-dev` on top of Flutter's own Linux prerequisites. The
-release notes say the same.
+**Linux needs libsecret, and a keyring to keep the sign-in in.** The tokens
+are kept in the platform's secret store (`flutter_secure_storage`, through
+`package:oidc`'s default store — see
+[lib/features/auth/storage/oidc_user_manager.dart](lib/features/auth/storage/oidc_user_manager.dart)),
+which on Linux is the Secret Service: GNOME Keyring or KWallet, running in the
+user's session. To build, install `libsecret-1-dev` on top of Flutter's own
+Linux prerequisites; to run the released bundle, `libsecret-1-0` and a keyring.
+The sign-in itself sends the browser to the provider and catches the answer on
+a local port, so no webview is linked.
 
 **Windows needs nothing extra.** The Visual C++ runtime the app is built
 against is copied next to `score.exe` by the build
@@ -246,40 +268,29 @@ window that is already open to the front instead.
 
 ### Android is pinned to AGP 8
 
-It builds, and it is pinned to get there. What is pinned is the Android Gradle
-Plugin — [android/settings.gradle.kts](android/settings.gradle.kts) — and not
-Flutter, which stays wherever the machine has it.
+What is pinned is the Android Gradle Plugin —
+[android/settings.gradle.kts](android/settings.gradle.kts) — and not Flutter,
+which stays wherever the machine has it.
 
-AGP 9 compiles Kotlin itself, and a plugin is meant to stop bringing its own
-compiler when it sees one. The two plugins this app uses on Android disagree
-about that:
+The pin was for `flutter_web_auth_2`, which brought its own Kotlin compiler
+under AGP 9 where `file_picker` expected the built-in one, and the two could not
+both build. `flutter_web_auth_2` is gone — signing in is `package:oidc`'s now,
+and on Android its `oidc_android` receives the answer on an activity of its own
+(the `oidcRedirectScheme` placeholder in
+[android/app/build.gradle.kts](android/app/build.gradle.kts)). Whether
+`file_picker` 13 and `oidc_android` build under AGP 9 has not been checked yet;
+until it has, the pin stays.
 
-| | applies its own Kotlin plugin |
-|---|---|
-| `file_picker` 11 | not under AGP 9 — it expects the built-in compiler |
-| `flutter_web_auth_2` 5 | always |
-
-Under AGP 9 there is no setting that suits both. Turn AGP's compiler on and the
-second plugin collides with it; turn it off — which is what Flutter's template
-does — and the first plugin's Kotlin is never compiled at all, so the generated
-plugin registrant cannot find a class that was never built. That is the failure
-this pin exists to avoid, and it is worth recognising by name:
-
-```
-GeneratedPluginRegistrant.java:19: error: cannot find symbol
-  new com.mr.flutter.plugin.filepicker.FilePickerPlugin()
-```
-
-Under AGP 8 there is no built-in compiler to disagree about, both plugins bring
-their own, and both build.
-
-**Undoing the pin**, once `flutter_web_auth_2` learns to stand aside under AGP 9
-the way `file_picker` already does:
+**Undoing the pin:**
 
 1. `com.android.application` back to 9.x and Gradle back to 9.x
 2. `android.builtInKotlin=true` in [android/gradle.properties](android/gradle.properties)
 3. drop `org.jetbrains.kotlin.android` from
    [android/app/build.gradle.kts](android/app/build.gradle.kts) — AGP compiles
    `MainActivity.kt` itself from then on
+
+and build. A failure naming `GeneratedPluginRegistrant` and a plugin class it
+cannot find is a plugin still bringing its own compiler, which is what the pin
+is for.
 
 Nothing in `lib/` is involved either way.

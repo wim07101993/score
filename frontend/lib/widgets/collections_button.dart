@@ -1,19 +1,16 @@
+import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
-import 'package:score/routes.dart';
+import 'package:score/router.dart';
 
-/// The way to the collections from wherever the user is.
-class CollectionsButton extends StatelessWidget {
-  const CollectionsButton({
-    super.key,
-  });
-
+class const CollectionsButton({
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
       tooltip: 'Collections',
       icon: const Icon(Icons.library_music_outlined),
-      onPressed: () =>
-          Navigator.of(context).pushNamed(AppRoute.collections()),
+      onPressed: () => context.router.push(const CollectionsRoute()),
     );
   }
 }

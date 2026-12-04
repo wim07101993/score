@@ -1,0 +1,251 @@
+import 'dart:io';
+
+import 'package:auto_route/auto_route.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
+import 'package:score/features/collections/models/collection.dart';
+import 'package:score/features/collections/models/collection_entry.dart';
+import 'package:score/features/collections/storage/collections_database.dart';
+import 'package:score/features/scores/models/score.dart';
+import 'package:score/features/scores/models/work.dart';
+import 'package:score/features/scores/storage/score_documents.dart';
+import 'package:score/features/scores/storage/scores_database.dart';
+import 'package:score/features/scores/widgets/score_detail/app_bar/zoom_in_button.dart';
+import 'package:score/features/sets/models.dart';
+import 'package:score/features/sets/storage/sets_database.dart';
+import 'package:score/router.dart';
+
+import '../../../test_get_it.dart';
+
+const _viewer = {
+  'sub': 'player',
+  'roles': {'score_viewer': <String, dynamic>{}},
+};
+
+Widget _app(AppRouter router, PageRouteInfo route) => MaterialApp.router(
+  routerConfig: router.config(deepLinkBuilder: (_) => DeepLink([route])),
+);
+
+ScoreSet _set({
+  required String id,
+  required List<SetEntry> entries,
+}) => ScoreSet(
+  id: id,
+  title: 'Friday',
+  description: '',
+  entries: entries,
+  sharedWith: const [],
+  isOwner: true,
+  lastChangedAt: DateTime.utc(2026),
+);
+
+Collection _collection({required List<CollectionEntry> entries}) => Collection(
+  id: 'classics',
+  title: 'Classics',
+  description: '',
+  entries: entries,
+  sharedWith: const [],
+  isOwner: true,
+  lastChangedAt: DateTime.utc(2026),
+);
+
+void main() {
+  tearDown(() => GetIt.I.popScope());
+
+  for (final (screen, size) in [
+    ('a tablet upright', const Size(800, 1200)),
+    ('a tablet on its side', const Size(1200, 800)),
+  ]) {
+    testWidgets(
+      'is played on the stand with how it is read here, and back, on $screen',
+      (
+        tester,
+      ) async {
+        tester.view
+          ..physicalSize = size
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.runAsync(() async {
+          await GetIt.I.registerForTesting(user: _viewer);
+          await GetIt.I<ScoreDocuments>().write(
+            'beethoven',
+            File('../test/example_data/BeetAnGeSample.musicxml')
+                .readAsStringSync(),
+          );
+          await GetIt.I<ScoresDatabase>().put(
+            Score(
+              id: 'beethoven',
+              lastChangedAt: DateTime.utc(2026),
+              work: const Work(title: 'Sample'),
+            ),
+          );
+        });
+        final router = AppRouter();
+        await tester.pumpWidget(
+          _app(router, ScoreDetailRoute(scoreId: 'beethoven')),
+        );
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 10));
+          await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        }
+        await tester.pump();
+
+        await tester.tap(find.byTooltip('A semitone higher'));
+        await tester.pump();
+        expect(find.text('+1'), findsOneWidget);
+
+        await tester.tap(find.text('Perform'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ZoomInButton), findsOneWidget);
+        expect(find.byTooltip('Open the details'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Open the details'));
+        await tester.pumpAndSettle();
+        expect(find.text('+1'), findsOneWidget);
+        await tester.tap(find.byTooltip('Close the details'));
+        await tester.pumpAndSettle();
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Close the details'), findsOneWidget);
+        expect(find.text('+1'), findsOneWidget);
+        expect(router.stack, hasLength(1));
+      },
+    );
+  }
+
+  group('a song of a set on the stand', () {
+    late AppRouter router;
+    late String setId;
+    late String entryId;
+
+    Future<void> openPaperEntry(WidgetTester tester) async {
+      await tester.runAsync(() => GetIt.I.registerForTesting(user: _viewer));
+      setId = 'friday';
+      entryId = 'birthday';
+      await tester.runAsync(
+        () => GetIt.I<SetsDatabase>().put(
+          _set(
+            id: setId,
+            entries: [
+              SetEntry(
+                id: entryId,
+                scoreId: null,
+                description: 'Happy birthday',
+                transposition: 0,
+              ),
+            ],
+          ),
+        ),
+      );
+      router = AppRouter();
+      await tester.pumpWidget(
+        _app(
+          router,
+          SetEntryRoute(setId: setId, entryId: entryId, isPerforming: true),
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      }
+      await tester.pump();
+      expect(find.text('This one is played from paper.'), findsOneWidget);
+    }
+
+    testWidgets('taken out of the set is no longer shown as in it', (
+      tester,
+    ) async {
+      await openPaperEntry(tester);
+
+      await tester.runAsync(() async {
+        await GetIt.I<SetsDatabase>().put(_set(id: setId, entries: const []));
+        await Future<void>.delayed(Duration.zero);
+      });
+      await tester.pump();
+
+      expect(find.text('This song is no longer in there.'), findsOneWidget);
+    });
+
+    testWidgets('scanned while it is open is put up as its score, in place', (
+      tester,
+    ) async {
+      await openPaperEntry(tester);
+
+      await tester.runAsync(() async {
+        await GetIt.I<SetsDatabase>().put(
+          _set(
+            id: setId,
+            entries: [
+              SetEntry(
+                id: entryId,
+                scoreId: 'scanned',
+                description: 'Happy birthday',
+                transposition: 0,
+              ),
+            ],
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+      });
+      await tester.pump();
+
+      expect(find.text('This one is played from paper.'), findsNothing);
+      expect(
+        router.currentUrl,
+        router.pathOf(
+          SetEntryRoute(setId: setId, entryId: entryId, isPerforming: true),
+        ),
+      );
+      expect(router.stack, hasLength(1));
+      await tester.pump(const Duration(minutes: 1));
+    });
+  });
+
+  testWidgets('a piece taken out of the collection is no longer shown', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await GetIt.I.registerForTesting(user: _viewer);
+      await GetIt.I<ScoreDocuments>().write(
+        'beethoven',
+        File('../test/example_data/BeetAnGeSample.musicxml').readAsStringSync(),
+      );
+      await GetIt.I<ScoresDatabase>().put(
+        Score(
+          id: 'beethoven',
+          lastChangedAt: DateTime.utc(2026),
+          work: const Work(title: 'Sample'),
+        ),
+      );
+      await GetIt.I<CollectionsDatabase>().put(
+        _collection(
+          entries: const [CollectionEntry(id: 'first', scoreId: 'beethoven')],
+        ),
+      );
+    });
+    final router = AppRouter();
+    await tester.pumpWidget(
+      _app(
+        router,
+        CollectionEntryRoute(collectionId: 'classics', entryId: 'first'),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    }
+    await tester.pump();
+    expect(find.byType(ZoomInButton), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await GetIt.I<CollectionsDatabase>().put(_collection(entries: const []));
+      await Future<void>.delayed(Duration.zero);
+    });
+    await tester.pump();
+
+    expect(find.byType(ZoomInButton), findsNothing);
+    expect(find.text('This piece is no longer in there.'), findsOneWidget);
+  });
+}

@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   # The openapi document as a document: that it is valid, that every reference
   # lands, and that an operation says who may call it and what it answers. The

@@ -37,8 +37,7 @@ type Collection struct {
 	// The pieces in the collection, by title.
 	//
 	// A collection has no order of its own, so this is not one: it is the order a list somebody is looking
-	// through should be in, and a piece with no score is filed under what is written next to it, which is
-	// the only name it has. Nothing about a collection changes when two of them swap places.
+	// through should be in. Nothing about a collection changes when two of them swap places.
 	Entries []CollectionEntry `json:"entries"`
 	// The addresses the collection is readable by.
 	//
@@ -50,11 +49,6 @@ type Collection struct {
 	IsOwner bool `json:"is_owner"`
 	// When the collection was last written.
 	LastChangedAt time.Time `json:"last_changed_at"`
-	// When the collection was deleted, or null while it still exists.
-	//
-	// A deleted collection is kept rather than removed, and it is still returned by the change window, so
-	// that a client holding a copy learns that it is gone instead of syncing it back.
-	DeletedAt NilDateTime `json:"deleted_at"`
 }
 
 // GetID returns the value of ID.
@@ -92,11 +86,6 @@ func (s *Collection) GetLastChangedAt() time.Time {
 	return s.LastChangedAt
 }
 
-// GetDeletedAt returns the value of DeletedAt.
-func (s *Collection) GetDeletedAt() NilDateTime {
-	return s.DeletedAt
-}
-
 // SetID sets the value of ID.
 func (s *Collection) SetID(val uuid.UUID) {
 	s.ID = val
@@ -132,11 +121,6 @@ func (s *Collection) SetLastChangedAt(val time.Time) {
 	s.LastChangedAt = val
 }
 
-// SetDeletedAt sets the value of DeletedAt.
-func (s *Collection) SetDeletedAt(val NilDateTime) {
-	s.DeletedAt = val
-}
-
 func (*Collection) getCollectionRes() {}
 func (*Collection) putCollectionRes() {}
 
@@ -162,16 +146,12 @@ type CollectionEntry struct {
 	// at the same thing. An id that is already an entry of another collection is refused rather than taken
 	// over.
 	ID uuid.UUID `json:"id"`
-	// The piece, or `null` for one that is in the collection but not in here.
+	// The piece.
 	//
 	// A score is in a collection at most once: that is the whole of what makes a collection a collection
-	// rather than a set. The pieces that have no score are outside that rule — half of what is in a book
-	// is on paper until somebody gets round to scanning it, they are told apart by what is written next to
-	// them, and two lines of a book nobody has scanned are two pieces.
-	ScoreID NilUUID `json:"score_id"`
-	// Whatever is worth remembering about this one, and the only name it has when there is no score to
-	// take a title from. For a piece with no score it is therefore never blank: being told apart by it is
-	// what puts those pieces outside the rule above.
+	// rather than a set.
+	ScoreID uuid.UUID `json:"score_id"`
+	// Whatever is worth remembering about this one.
 	Description string `json:"description"`
 	// How far the group plays this one from where it is written, in semitones, negative for down. It is
 	// the arrangement rather than anyone's own reading of it: everybody the collection is shared with
@@ -187,7 +167,7 @@ func (s *CollectionEntry) GetID() uuid.UUID {
 }
 
 // GetScoreID returns the value of ScoreID.
-func (s *CollectionEntry) GetScoreID() NilUUID {
+func (s *CollectionEntry) GetScoreID() uuid.UUID {
 	return s.ScoreID
 }
 
@@ -212,7 +192,7 @@ func (s *CollectionEntry) SetID(val uuid.UUID) {
 }
 
 // SetScoreID sets the value of ScoreID.
-func (s *CollectionEntry) SetScoreID(val NilUUID) {
+func (s *CollectionEntry) SetScoreID(val uuid.UUID) {
 	s.ScoreID = val
 }
 
@@ -317,6 +297,38 @@ type DeleteSetUnauthorized ProblemDetails
 
 func (*DeleteSetUnauthorized) deleteSetRes() {}
 
+// A set or collection that was deleted, as a listing answers it.
+//
+// Everything about it is gone but its id and when it went, which is all a client holding a copy needs
+// to drop it.
+// Ref: #
+type DeletedResource struct {
+	// The id the resource was stored under.
+	ID uuid.UUID `json:"id"`
+	// When the resource was deleted.
+	DeletedAt time.Time `json:"deleted_at"`
+}
+
+// GetID returns the value of ID.
+func (s *DeletedResource) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetDeletedAt returns the value of DeletedAt.
+func (s *DeletedResource) GetDeletedAt() time.Time {
+	return s.DeletedAt
+}
+
+// SetID sets the value of ID.
+func (s *DeletedResource) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetDeletedAt sets the value of DeletedAt.
+func (s *DeletedResource) SetDeletedAt(val time.Time) {
+	s.DeletedAt = val
+}
+
 // How one player looks at one entry of a set or a collection.
 //
 // A set says what the band plays and a collection says what the group has; a view says what one player
@@ -406,7 +418,7 @@ type GetCollectionUnauthorized ProblemDetails
 
 func (*GetCollectionUnauthorized) getCollectionRes() {}
 
-type GetCollectionsResponse []Collection
+type GetCollectionsResponse []ListedCollection
 
 func (*GetCollectionsResponse) listCollectionsRes() {}
 
@@ -482,7 +494,7 @@ type GetSetUnauthorized ProblemDetails
 
 func (*GetSetUnauthorized) getSetRes() {}
 
-type GetSetsResponse []Set
+type GetSetsResponse []ListedSet
 
 func (*GetSetsResponse) listSetsRes() {}
 
@@ -538,49 +550,140 @@ type ListSetsUnauthorized ProblemDetails
 
 func (*ListSetsUnauthorized) listSetsRes() {}
 
-// NewNilDateTime returns new NilDateTime with value set to v.
-func NewNilDateTime(v time.Time) NilDateTime {
-	return NilDateTime{
-		Value: v,
-	}
+// A collection as the change window lists it: whole while it exists, and as nothing but its id and
+// when it was deleted once it is gone.
+// Ref: #
+// ListedCollection represents sum type.
+type ListedCollection struct {
+	// Type selects the active sum variant, switch on this field.
+	Type            ListedCollectionType
+	Collection      Collection
+	DeletedResource DeletedResource
 }
 
-// NilDateTime is nullable time.Time.
-type NilDateTime struct {
-	Value time.Time
-	Null  bool
+// ListedCollectionType is oneOf type of ListedCollection.
+type ListedCollectionType string
+
+// Possible values for ListedCollectionType.
+const (
+	CollectionListedCollection      ListedCollectionType = "Collection"
+	DeletedResourceListedCollection ListedCollectionType = "DeletedResource"
+)
+
+// IsCollection reports whether ListedCollection is Collection.
+func (s ListedCollection) IsCollection() bool { return s.Type == CollectionListedCollection }
+
+// IsDeletedResource reports whether ListedCollection is DeletedResource.
+func (s ListedCollection) IsDeletedResource() bool { return s.Type == DeletedResourceListedCollection }
+
+// SetCollection sets ListedCollection to Collection.
+func (s *ListedCollection) SetCollection(v Collection) {
+	s.Type = CollectionListedCollection
+	s.Collection = v
 }
 
-// SetTo sets value to v.
-func (o *NilDateTime) SetTo(v time.Time) {
-	o.Null = false
-	o.Value = v
-}
-
-// IsNull returns true if value is Null.
-func (o NilDateTime) IsNull() bool { return o.Null }
-
-// SetToNull sets value to null.
-func (o *NilDateTime) SetToNull() {
-	o.Null = true
-	var v time.Time
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o NilDateTime) Get() (v time.Time, ok bool) {
-	if o.Null {
+// GetCollection returns Collection and true boolean if ListedCollection is Collection.
+func (s ListedCollection) GetCollection() (v Collection, ok bool) {
+	if !s.IsCollection() {
 		return v, false
 	}
-	return o.Value, true
+	return s.Collection, true
 }
 
-// Or returns value if set, or given parameter if does not.
-func (o NilDateTime) Or(d time.Time) time.Time {
-	if v, ok := o.Get(); ok {
-		return v
+// NewCollectionListedCollection returns new ListedCollection from Collection.
+func NewCollectionListedCollection(v Collection) ListedCollection {
+	var s ListedCollection
+	s.SetCollection(v)
+	return s
+}
+
+// SetDeletedResource sets ListedCollection to DeletedResource.
+func (s *ListedCollection) SetDeletedResource(v DeletedResource) {
+	s.Type = DeletedResourceListedCollection
+	s.DeletedResource = v
+}
+
+// GetDeletedResource returns DeletedResource and true boolean if ListedCollection is DeletedResource.
+func (s ListedCollection) GetDeletedResource() (v DeletedResource, ok bool) {
+	if !s.IsDeletedResource() {
+		return v, false
 	}
-	return d
+	return s.DeletedResource, true
+}
+
+// NewDeletedResourceListedCollection returns new ListedCollection from DeletedResource.
+func NewDeletedResourceListedCollection(v DeletedResource) ListedCollection {
+	var s ListedCollection
+	s.SetDeletedResource(v)
+	return s
+}
+
+// A set as the change window lists it: whole while it exists, and as nothing but its id and when it
+// was deleted once it is gone.
+// Ref: #
+// ListedSet represents sum type.
+type ListedSet struct {
+	// Type selects the active sum variant, switch on this field.
+	Type            ListedSetType
+	Set             Set
+	DeletedResource DeletedResource
+}
+
+// ListedSetType is oneOf type of ListedSet.
+type ListedSetType string
+
+// Possible values for ListedSetType.
+const (
+	SetListedSet             ListedSetType = "Set"
+	DeletedResourceListedSet ListedSetType = "DeletedResource"
+)
+
+// IsSet reports whether ListedSet is Set.
+func (s ListedSet) IsSet() bool { return s.Type == SetListedSet }
+
+// IsDeletedResource reports whether ListedSet is DeletedResource.
+func (s ListedSet) IsDeletedResource() bool { return s.Type == DeletedResourceListedSet }
+
+// SetSet sets ListedSet to Set.
+func (s *ListedSet) SetSet(v Set) {
+	s.Type = SetListedSet
+	s.Set = v
+}
+
+// GetSet returns Set and true boolean if ListedSet is Set.
+func (s ListedSet) GetSet() (v Set, ok bool) {
+	if !s.IsSet() {
+		return v, false
+	}
+	return s.Set, true
+}
+
+// NewSetListedSet returns new ListedSet from Set.
+func NewSetListedSet(v Set) ListedSet {
+	var s ListedSet
+	s.SetSet(v)
+	return s
+}
+
+// SetDeletedResource sets ListedSet to DeletedResource.
+func (s *ListedSet) SetDeletedResource(v DeletedResource) {
+	s.Type = DeletedResourceListedSet
+	s.DeletedResource = v
+}
+
+// GetDeletedResource returns DeletedResource and true boolean if ListedSet is DeletedResource.
+func (s ListedSet) GetDeletedResource() (v DeletedResource, ok bool) {
+	if !s.IsDeletedResource() {
+		return v, false
+	}
+	return s.DeletedResource, true
+}
+
+// NewDeletedResourceListedSet returns new ListedSet from DeletedResource.
+func NewDeletedResourceListedSet(v DeletedResource) ListedSet {
+	var s ListedSet
+	s.SetDeletedResource(v)
+	return s
 }
 
 // NewNilUUID returns new NilUUID with value set to v.
@@ -745,6 +848,52 @@ func (o OptString) Or(d string) string {
 	return d
 }
 
+// NewOptUUID returns new OptUUID with value set to v.
+func NewOptUUID(v uuid.UUID) OptUUID {
+	return OptUUID{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptUUID is optional uuid.UUID.
+type OptUUID struct {
+	Value uuid.UUID
+	Set   bool
+}
+
+// IsSet returns true if OptUUID was set.
+func (o OptUUID) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptUUID) Reset() {
+	var v uuid.UUID
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptUUID) SetTo(v uuid.UUID) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptUUID) Get() (v uuid.UUID, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptUUID) Or(d uuid.UUID) uuid.UUID {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // What went wrong, in the shape [RFC 9457] gives a failure.
 //
 // [RFC 9457]: https://www.rfc-editor.org/rfc/rfc9457
@@ -773,7 +922,10 @@ type ProblemDetails struct {
 	// It is what a caller should branch on. `status` says how the request failed in the terms http has,
 	// and `detail` says it in the terms a developer reading a log has; neither is stable enough to switch
 	// on. This is: the set below only ever grows, and a code is never given a new meaning.
-	ErrorCode       ProblemDetailsErrorCode `json:"errorCode"`
+	ErrorCode ProblemDetailsErrorCode `json:"errorCode"`
+	// An extension member, only on `score_already_in_collection`: the entry the collection already holds
+	// the score in, so that a client can point at that one rather than put the score in again.
+	EntryId         OptUUID `json:"entryId"`
 	AdditionalProps ProblemDetailsAdditional
 }
 
@@ -805,6 +957,11 @@ func (s *ProblemDetails) GetInstance() string {
 // GetErrorCode returns the value of ErrorCode.
 func (s *ProblemDetails) GetErrorCode() ProblemDetailsErrorCode {
 	return s.ErrorCode
+}
+
+// GetEntryId returns the value of EntryId.
+func (s *ProblemDetails) GetEntryId() OptUUID {
+	return s.EntryId
 }
 
 // GetAdditionalProps returns the value of AdditionalProps.
@@ -840,6 +997,11 @@ func (s *ProblemDetails) SetInstance(val string) {
 // SetErrorCode sets the value of ErrorCode.
 func (s *ProblemDetails) SetErrorCode(val ProblemDetailsErrorCode) {
 	s.ErrorCode = val
+}
+
+// SetEntryId sets the value of EntryId.
+func (s *ProblemDetails) SetEntryId(val OptUUID) {
+	s.EntryId = val
 }
 
 // SetAdditionalProps sets the value of AdditionalProps.
@@ -1479,11 +1641,6 @@ type Set struct {
 	IsOwner bool `json:"is_owner"`
 	// When the set was last written.
 	LastChangedAt time.Time `json:"last_changed_at"`
-	// When the set was deleted, or null while it still exists.
-	//
-	// A deleted set is kept rather than removed, and it is still returned by the change window, so that a
-	// client holding a copy learns that it is gone instead of syncing it back.
-	DeletedAt NilDateTime `json:"deleted_at"`
 }
 
 // GetID returns the value of ID.
@@ -1521,11 +1678,6 @@ func (s *Set) GetLastChangedAt() time.Time {
 	return s.LastChangedAt
 }
 
-// GetDeletedAt returns the value of DeletedAt.
-func (s *Set) GetDeletedAt() NilDateTime {
-	return s.DeletedAt
-}
-
 // SetID sets the value of ID.
 func (s *Set) SetID(val uuid.UUID) {
 	s.ID = val
@@ -1559,11 +1711,6 @@ func (s *Set) SetIsOwner(val bool) {
 // SetLastChangedAt sets the value of LastChangedAt.
 func (s *Set) SetLastChangedAt(val time.Time) {
 	s.LastChangedAt = val
-}
-
-// SetDeletedAt sets the value of DeletedAt.
-func (s *Set) SetDeletedAt(val NilDateTime) {
-	s.DeletedAt = val
 }
 
 func (*Set) getSetRes() {}
@@ -1730,27 +1877,20 @@ func (s *WriteCollection) SetSharedWith(val []string) {
 // all: a collection has no order to put a piece in.
 // Ref: #
 type WriteCollectionEntry struct {
-	// The piece, or `null` for one that is in the collection but not in here — a page of a book that has
-	// yet to be scanned. Such an entry is called by its `description`, which then cannot be blank.
+	// The piece.
 	//
 	// A score that is already in this collection under another entry is refused; a collection holds a
 	// piece once. Writing the entry the score is already in is not that: it is saying what the group does
 	// with a piece the collection already has, which is what an entry is for.
-	ScoreID NilUUID `json:"score_id"`
+	ScoreID uuid.UUID `json:"score_id"`
 	// Whatever is worth remembering about this one.
-	//
-	// For a piece with no score it is the only name there is, so it cannot be blank and an entry that
-	// leaves it blank is refused. This is where a collection parts company with a set: a blank line in a
-	// running order is a place in the gig, and where it comes is what it means, while a collection has
-	// nowhere for a piece to come — an unnamed one cannot be found, cannot be sorted, and cannot be told
-	// from the next unnamed one.
 	Description string `json:"description"`
 	// How far the group plays this one from where it is written, in semitones, negative for down.
 	Transposition int `json:"transposition"`
 }
 
 // GetScoreID returns the value of ScoreID.
-func (s *WriteCollectionEntry) GetScoreID() NilUUID {
+func (s *WriteCollectionEntry) GetScoreID() uuid.UUID {
 	return s.ScoreID
 }
 
@@ -1765,7 +1905,7 @@ func (s *WriteCollectionEntry) GetTransposition() int {
 }
 
 // SetScoreID sets the value of ScoreID.
-func (s *WriteCollectionEntry) SetScoreID(val NilUUID) {
+func (s *WriteCollectionEntry) SetScoreID(val uuid.UUID) {
 	s.ScoreID = val
 }
 

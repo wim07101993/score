@@ -60,11 +60,11 @@ func (h *Handler) ListCollections(
 
 	page := make(api.GetCollectionsResponse, 0, len(collections))
 	for _, stored := range collections {
-		apiCollection, err := mapCollectionToApi(stored)
+		item, err := mapListedCollectionToApi(stored)
 		if err != nil {
 			return nil, err
 		}
-		page = append(page, *apiCollection)
+		page = append(page, item)
 	}
 	return &page, nil
 }
@@ -134,7 +134,7 @@ func (h *Handler) PutCollectionEntry(
 		params.EntryId.String(),
 		user,
 		collection.WriteEntry{
-			ScoreId:       scoreIdFromApi(req.ScoreID),
+			ScoreId:       req.ScoreID.String(),
 			Description:   req.Description,
 			Transposition: req.Transposition,
 		})
@@ -315,12 +315,30 @@ func saveCollectionEntryFailed(err error) error {
 // caller. It is the same person the sets know, asked for in the terms that
 // package uses: neither of them has to hear about how somebody proved who they
 // are.
+// The same goes for the address as for the sets: only one the provider has
+// verified is passed on.
 func collectionCallerOf(ctx context.Context) (collection.User, error) {
 	user, ok := ctx.Value(internal.UserInfoKey).(*oidc.UserInfo)
 	if !ok {
 		return collection.User{}, ErrNoUserInfo
 	}
-	return collection.NewUser(user.Subject, user.Email), nil
+	return collection.NewUser(user.Subject, user.VerifiedEmail()), nil
+}
+
+func mapListedCollectionToApi(stored *collection.Collection) (api.ListedCollection, error) {
+	if stored.DeletedAt != nil {
+		deleted, err := mapDeletedToApi(stored.Id, *stored.DeletedAt)
+		if err != nil {
+			return api.ListedCollection{}, err
+		}
+		return api.NewDeletedResourceListedCollection(deleted), nil
+	}
+
+	apiCollection, err := mapCollectionToApi(stored)
+	if err != nil {
+		return api.ListedCollection{}, err
+	}
+	return api.NewCollectionListedCollection(*apiCollection), nil
 }
 
 func mapCollectionToApi(stored *collection.Collection) (*api.Collection, error) {
@@ -338,11 +356,6 @@ func mapCollectionToApi(stored *collection.Collection) (*api.Collection, error) 
 		entries = append(entries, *mapped)
 	}
 
-	deletedAt := api.NilDateTime{Null: true}
-	if stored.DeletedAt != nil {
-		deletedAt = api.NewNilDateTime(*stored.DeletedAt)
-	}
-
 	return &api.Collection{
 		ID:            id,
 		Title:         stored.Title,
@@ -351,7 +364,6 @@ func mapCollectionToApi(stored *collection.Collection) (*api.Collection, error) 
 		SharedWith:    stored.SharedWith,
 		IsOwner:       stored.IsOwner,
 		LastChangedAt: stored.LastChangedAt,
-		DeletedAt:     deletedAt,
 	}, nil
 }
 
@@ -361,13 +373,9 @@ func mapCollectionEntryToApi(entry collection.Entry) (*api.CollectionEntry, erro
 		return nil, ErrUnknown.WithParent(err)
 	}
 
-	scoreId := api.NilUUID{Null: true}
-	if entry.ScoreId != nil {
-		parsed, err := uuid.Parse(*entry.ScoreId)
-		if err != nil {
-			return nil, ErrUnknown.WithParent(err)
-		}
-		scoreId = api.NewNilUUID(parsed)
+	scoreId, err := uuid.Parse(entry.ScoreId)
+	if err != nil {
+		return nil, ErrUnknown.WithParent(err)
 	}
 
 	return &api.CollectionEntry{

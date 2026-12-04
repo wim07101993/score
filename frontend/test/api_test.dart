@@ -1,18 +1,20 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:score/api.dart';
+import 'package:score/config.dart';
+import 'package:score/features/sets/storage/sets_api.dart';
+import 'package:score/storage/api_exception.dart';
+import 'package:score/storage/clients.dart';
 
-/// A request that stops answering is given up on rather than waited for: the
-/// health checks passing says nothing about the request after them.
 void main() {
   const patience = Duration(milliseconds: 50);
 
   test('gives up on a server that never answers', () async {
     final hangs = MockClient((_) => Completer<http.Response>().future);
-    final client = TimingOutClient(hangs, patience: patience);
+    final client = TimingOutClient(inner: hangs, patience: patience);
 
     await expectLater(
       client.get(Uri.parse('https://api.test/sets')),
@@ -25,7 +27,7 @@ void main() {
       final body = StreamController<List<int>>()..add([1, 2, 3]);
       return http.StreamedResponse(body.stream, 200, request: request);
     });
-    final client = TimingOutClient(stalls, patience: patience);
+    final client = TimingOutClient(inner: stalls, patience: patience);
 
     await expectLater(
       client.get(Uri.parse('https://api.test/sets')),
@@ -35,77 +37,135 @@ void main() {
 
   test('a failed call through it is one worth trying again', () async {
     final hangs = MockClient((_) => Completer<http.Response>().future);
-    final client = TimingOutClient(hangs, patience: patience);
+    final client = TimingOutClient(inner: hangs, patience: patience);
+
+    final sets = SetsApi(
+      clientFactory: ApiClientFactory(
+        config: ApiConfig(baseUrl: Uri.parse('https://api.test/')),
+        inner: client,
+        authToken: () async => 'a-token',
+      ),
+    );
 
     try {
-      await callTheApi(
-        () => client.get(Uri.parse('https://api.test/sets')),
-        'list the sets',
-        ApiException.new,
-      );
+      await sets.listChanges(since: DateTime.utc(1970));
       fail('it waited');
     } on ApiException catch (error) {
-      expect(error.status, isNull);
-      expect(error.isWorthRetrying, isTrue);
+      expect(error.statusCode, isNull);
     }
   });
 
-  group('a 404', () {
-    http.Response notFound(String body) => http.Response(body, 404);
-
-    test("with the API's own code is the thing not being there", () {
-      expect(
-        isNotThere(
-          notFound('{"errorCode":"set_not_found","detail":"no such set"}'),
-          const {'set_not_found'},
-          'read the set',
-          ApiException.new,
+  group('a failure', () {
+    Future<ApiException> failureOn(
+      int status,
+      String body, {
+      String contentType = 'application/problem+json',
+    }) async {
+      final sets = SetsApi(
+        clientFactory: ApiClientFactory(
+          config: ApiConfig(baseUrl: Uri.parse('https://api.test/')),
+          inner: MockClient(
+            (_) async => http.Response(
+              body,
+              status,
+              headers: {'content-type': contentType},
+            ),
+          ),
+          authToken: () async => 'a-token',
         ),
-        isTrue,
       );
+      try {
+        await sets.listChanges(since: DateTime.utc(1970));
+      } on ApiException catch (error) {
+        return error;
+      }
+      fail('it did not fail');
+    }
+
+    test("in the API's own words is what it says", () async {
+      final error = await failureOn(404, _problem('set_entry_not_found', 404));
+
+      expect(error.statusCode, 404);
+      expect(error.errorCode, ErrorCode.setEntryNotFound);
     });
 
-    test('from anything else is worth trying again', () {
-      for (final body in ['<html>Not Found</html>', '{"message":"nope"}']) {
-        expect(
-          () => isNotThere(
-            notFound(body),
-            const {'set_not_found'},
-            'delete the set',
-            ApiException.new,
-          ),
-          throwsA(isA<ApiException>()
-              .having((error) => error.status, 'status', isNull)
-              .having((error) => error.isWorthRetrying, 'retried', isTrue)),
-        );
+    test("that is not the API's has nothing of the API's in it", () async {
+      for (final (body, contentType) in [
+        ('<html>Not Found</html>', 'text/html'),
+        ('{"message":"nope"}', 'application/json'),
+        ('{"errorCode":"set_not_found"}', 'application/problem+json'),
+      ]) {
+        final error = await failureOn(404, body, contentType: contentType);
+
+        expect(error.statusCode, 404, reason: body);
+        expect(error.problem, isNull, reason: body);
       }
     });
 
-    test('from anything else is not a write refused', () {
-      expect(
-        () => throwUnlessOk(
-            notFound('<html>Not Found</html>'), 'save the set', ApiException.new),
-        throwsA(isA<ApiException>()
-            .having((error) => error.isWorthRetrying, 'retried', isTrue)),
+    test('from a server without the endpoint says so', () async {
+      for (final (status, code, errorCode) in [
+        (404, 'endpoint_not_found', ErrorCode.endpointNotFound),
+        (405, 'method_not_allowed', ErrorCode.methodNotAllowed),
+      ]) {
+        final error = await failureOn(status, _problem(code, status));
+
+        expect(error.errorCode, errorCode, reason: code);
+      }
+    });
+
+    test('with an error code newer than the app is its status alone', () async {
+      final error = await failureOn(
+        409,
+        _problem('a_code_from_the_future', 409),
       );
-      expect(
-        () => throwUnlessOk(
-          notFound('{"errorCode":"set_entry_not_found"}'),
-          'save the view',
-          ApiException.new,
-        ),
-        throwsA(isA<ApiException>()
-            .having((error) => error.status, 'status', 404)
-            .having((error) => error.isWorthRetrying, 'retried', isFalse)),
+
+      expect(error.statusCode, 409);
+      expect(error.problem, isNull);
+    });
+
+    test('of a yes the API does not give is a failure all the same', () async {
+      final error = await failureOn(
+        200,
+        '<html>Welcome</html>',
+        contentType: 'text/html',
       );
+
+      expect(error.statusCode, 200);
+      expect(error.problem, isNull);
+    });
+
+    test("over somebody else's set says whose it is not", () async {
+      final error = await failureOn(403, _problem('not_set_owner', 403));
+
+      expect(error.errorCode, ErrorCode.notSetOwner);
+    });
+
+    test('over a piece already in the collection says where it is', () async {
+      final error = await failureOn(
+        409,
+        _problem('score_already_in_collection', 409, entryId: 'the-entry'),
+      );
+
+      expect(error.errorCode, ErrorCode.scoreAlreadyInCollection);
+      expect(error.problem?.entryId, 'the-entry');
     });
   });
 
   test('passes an answer that comes through', () async {
     final answers = MockClient((request) async => http.Response('[]', 200));
-    final client = TimingOutClient(answers, patience: patience);
+    final client = TimingOutClient(inner: answers, patience: patience);
 
     final response = await client.get(Uri.parse('https://api.test/sets'));
     expect(response.body, '[]');
   });
 }
+
+String _problem(String errorCode, int status, {String? entryId}) => jsonEncode({
+  'type': 'about:blank',
+  'title': '',
+  'status': status,
+  'detail': errorCode.replaceAll('_', ' '),
+  'instance': 'urn:uuid:00000000-0000-0000-0000-000000000000',
+  'errorCode': errorCode,
+  'entryId': ?entryId,
+});

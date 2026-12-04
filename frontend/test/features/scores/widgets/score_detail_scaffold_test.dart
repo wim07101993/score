@@ -1,0 +1,109 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
+import 'package:score/features/notation/parts.dart';
+import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
+import 'package:score/features/scores/models/score.dart';
+import 'package:score/features/scores/models/score_view_settings.dart';
+import 'package:score/features/scores/widgets/score_detail/score_detail_scaffold.dart';
+
+import '../../../test_get_it.dart';
+
+const _viewer = {
+  'sub': 'player',
+  'roles': {'score_viewer': <String, dynamic>{}},
+};
+
+ScoreWithMusicxml _beethoven() {
+  final musicxml = File(
+    '../test/example_data/BeetAnGeSample.musicxml',
+  ).readAsStringSync();
+  return ScoreWithMusicxml(
+    metadata: Score(id: 'beethoven', lastChangedAt: DateTime.utc(2026)),
+    musicxml: musicxml,
+    score: parseMusicXml(musicxml),
+  );
+}
+
+Widget _scaffold({
+  required ScoreWithMusicxml score,
+  required ScoreViewSettings settings,
+  required Future<void> Function(ScoreViewSettings) save,
+}) => MaterialApp(
+  home: ScoreDetailsScaffold(
+    isLoading: false,
+    score: score,
+    scoreViewSettings: settings,
+    saveViewSettings: save,
+    isPerforming: false,
+    onPerformingChanged: (_) {},
+  ),
+);
+
+void main() {
+  tearDown(() => GetIt.I.popScope());
+
+  Future<List<ScoreViewSettings>> opened(
+    WidgetTester tester, {
+    ScoreViewSettings settings = const ScoreViewSettings.defaultView(),
+  }) async {
+    tester.view
+      ..physicalSize = const Size(1200, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() => GetIt.I.registerForTesting(user: _viewer));
+    final saved = <ScoreViewSettings>[];
+    await tester.pumpWidget(
+      _scaffold(
+        score: _beethoven(),
+        settings: settings,
+        save: (settings) async => saved.add(settings),
+      ),
+    );
+    await tester.pump();
+    return saved;
+  }
+
+  testWidgets('keeps how it is read once the reader stops changing it', (
+    tester,
+  ) async {
+    final saved = await opened(tester);
+
+    await tester.tap(find.byTooltip('A semitone higher'));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byTooltip('A semitone higher'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(saved, isEmpty);
+
+    await tester.pump(const Duration(seconds: 1));
+    expect(saved.map((settings) => settings.transposition), [2]);
+  });
+
+  testWidgets('does not keep what it was opened with', (tester) async {
+    final saved = await opened(
+      tester,
+      settings: ScoreViewSettings(
+        transposition: 3,
+        hiddenParts: [],
+        zoom: 1,
+      ),
+    );
+
+    await tester.pump(const Duration(seconds: 1));
+    expect(saved, isEmpty);
+  });
+
+  testWidgets('keeps a change that is still waiting when it is closed', (
+    tester,
+  ) async {
+    final saved = await opened(tester);
+
+    await tester.tap(find.byTooltip('A semitone higher'));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpWidget(const SizedBox());
+
+    expect(saved.map((settings) => settings.transposition), [1]);
+  });
+}

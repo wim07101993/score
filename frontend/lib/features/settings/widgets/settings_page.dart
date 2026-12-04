@@ -1,51 +1,61 @@
+import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
-import 'package:score/app.dart';
+import 'package:get_it/get_it.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
-import 'package:score/features/settings/settings.dart';
-import 'package:score/features/settings/widgets/logs_button.dart';
+import 'package:score/features/observability/widgets/logs_button.dart';
+import 'package:score/features/settings/behaviours/set_page_look.dart';
+import 'package:score/features/settings/behaviours/set_theme_mode.dart';
+import 'package:score/features/settings/models.dart';
+import 'package:score/features/settings/notifiers/settings_notifier.dart';
 import 'package:score/features/settings/widgets/look_slider.dart';
 import 'package:score/features/settings/widgets/reset_look_button.dart';
 
-/// What this device prefers.
-///
-/// More than a preference about chrome: the page a score is read off is set
-/// here. A rehearsal room with the lights down and a laptop on a stand is the
-/// case all of this exists for — the machine's own theme is often not what the
-/// room is, and how dim a page wants to be is a question about the room.
-class SettingsPage extends StatelessWidget {
-  const SettingsPage({
-    super.key,
-  });
+@RoutePage()
+class const SettingsPage({
+  super.key,
+}) extends StatefulWidget {
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  final _settings = GetIt.I<SettingsNotifier>();
+
+  final Map<Brightness, PageLook> _dragging = {};
+
+  void _drag(Brightness brightness, PageLook look) =>
+      setState(() => _dragging[brightness] = readable(look));
+
+  Future<void> _keep(Brightness brightness, PageLook? look) async {
+    await GetIt.I<SetPageLook>()(
+      SetPageLookParams(brightness: brightness, look: look),
+    );
+    if (mounted) setState(() => _dragging.remove(brightness));
+  }
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
         actions: const [LogsButton()],
       ),
-      // Listening to the settings rather than to the app: these are the things
-      // that change without anything else about the app having changed, and a
-      // control that did not move until something else happened to redraw the
-      // page would be the app disagreeing with what it had just been told.
-      body: ListenableBuilder(
-        listenable: app.settings,
-        builder: (context, _) {
+      body: ValueListenableBuilder(
+        valueListenable: _settings,
+        builder: (context, settings, _) {
           final brightness = Theme.of(context).brightness;
           return Appearance(
-            mode: app.settings.themeMode,
-            onModeChanged: app.settings.setThemeMode,
+            mode: settings.themeMode,
+            onModeChanged: (mode) => GetIt.I<SetThemeMode>()(mode),
             brightness: brightness,
-            look: app.settings.pageLook(brightness),
-            onLookChanged: (look) =>
-                app.settings.previewPageLook(brightness, look),
-            onLookCommitted: (look) =>
-                app.settings.setPageLook(brightness, look),
-            onLookReset: app.settings.isPageLookDefault(brightness)
+            look: _dragging[brightness] ?? settings.pageLook(brightness),
+            onLookChanged: (look) => _drag(brightness, look),
+            onLookCommitted: (look) => _keep(brightness, look),
+            onLookReset:
+                settings.isPageLookDefault(brightness) &&
+                    !_dragging.containsKey(brightness)
                 ? null
-                : () => app.settings.resetPageLook(brightness),
+                : () => _keep(brightness, null),
           );
         },
       ),
@@ -53,41 +63,21 @@ class SettingsPage extends StatelessWidget {
   }
 }
 
-/// Choosing between light and dark, and lighting the page.
-///
-/// It is handed the answers and a way to change them rather than reaching for
-/// the app itself, which is what lets it be looked at on its own.
-class Appearance extends StatelessWidget {
-  const Appearance({
-    super.key,
-    required this.mode,
-    required this.onModeChanged,
-    required this.brightness,
-    required this.look,
-    required this.onLookChanged,
-    this.onLookCommitted,
-    this.onLookReset,
-  });
+class const Appearance({
+  super.key,
 
-  /// Light, dark, or the machine's own choice.
-  final ThemeMode mode;
-  final ValueChanged<ThemeMode> onModeChanged;
+  required final ThemeMode mode,
+  required final ValueChanged<ThemeMode> onModeChanged,
 
-  /// Which page is being lit — the one in force, since that is the one on
-  /// screen to judge it by.
-  final Brightness brightness;
+  required final Brightness brightness,
+  required final PageLook look,
 
-  final PageLook look;
-  /// Called for every step of a drag: what the page should look like now.
-  final ValueChanged<PageLook> onLookChanged;
+  required final ValueChanged<PageLook> onLookChanged,
 
-  /// Called once a drag lets go, with where it was left: what is worth
-  /// keeping. Null when nothing is kept beyond what [onLookChanged] was told.
-  final ValueChanged<PageLook>? onLookCommitted;
+  final ValueChanged<PageLook>? onLookCommitted,
 
-  /// Null when there is nothing to put back.
-  final VoidCallback? onLookReset;
-
+  final VoidCallback? onLookReset,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -174,8 +164,6 @@ class Appearance extends StatelessWidget {
                 const SizedBox(height: 8),
                 _Dial(
                   label: 'Brightness',
-                  // What the page gives off against what a white one does,
-                  // which is the number an eye actually reckons by.
                   value: look.brightness,
                   min: SheetPalette.dimmest,
                   max: SheetPalette.full,
@@ -186,8 +174,10 @@ class Appearance extends StatelessWidget {
                       onLookChanged((brightness: value, warmth: look.warmth)),
                   onChangeEnd: onLookCommitted == null
                       ? null
-                      : (value) => onLookCommitted!(
-                          (brightness: value, warmth: look.warmth)),
+                      : (value) => onLookCommitted!((
+                          brightness: value,
+                          warmth: look.warmth,
+                        )),
                 ),
                 _Dial(
                   label: 'Warmth',
@@ -199,20 +189,24 @@ class Appearance extends StatelessWidget {
                       : '${(look.warmth * 100).round()}%',
                   low: Icons.ac_unit_outlined,
                   high: Icons.local_fire_department_outlined,
-                  onChanged: (value) => onLookChanged(
-                      (brightness: look.brightness, warmth: value)),
+                  onChanged: (value) => onLookChanged((
+                    brightness: look.brightness,
+                    warmth: value,
+                  )),
                   onChangeEnd: onLookCommitted == null
                       ? null
-                      : (value) => onLookCommitted!(
-                          (brightness: look.brightness, warmth: value)),
+                      : (value) => onLookCommitted!((
+                          brightness: look.brightness,
+                          warmth: value,
+                        )),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   brightness == Brightness.dark
                       ? 'The light page is set separately — switch to Light'
-                          ' above to set it.'
+                            ' above to set it.'
                       : 'The dark page is set separately — switch to Dark above'
-                          ' to set it.',
+                            ' to set it.',
                   style: theme.textTheme.bodySmall,
                 ),
               ],
@@ -224,67 +218,45 @@ class Appearance extends StatelessWidget {
   }
 }
 
-/// One of the three answers, and what it means to a player rather than to a
-/// framework.
-class _ThemeChoice {
-  const _ThemeChoice(
-    this.mode,
-    this.title,
-    this.explanation,
-    this.icon,
-  );
-
-  final ThemeMode mode;
-  final String title;
-  final String explanation;
-  final IconData icon;
-
+class const _ThemeChoice({
+  required final ThemeMode mode,
+  required final String title,
+  required final String explanation,
+  required final IconData icon,
+}) {
   static const all = [
     _ThemeChoice(
-      ThemeMode.system,
-      'Follow the system',
-      'Whatever this machine is set to.',
-      Icons.brightness_auto_outlined,
+      mode: ThemeMode.system,
+      title: 'Follow the system',
+      explanation: 'Whatever this machine is set to.',
+      icon: Icons.brightness_auto_outlined,
     ),
     _ThemeChoice(
-      ThemeMode.light,
-      'Light',
-      'Black on white, the way a score is printed.',
-      Icons.light_mode_outlined,
+      mode: ThemeMode.light,
+      title: 'Light',
+      explanation: 'Black on white, the way a score is printed.',
+      icon: Icons.light_mode_outlined,
     ),
     _ThemeChoice(
-      ThemeMode.dark,
-      'Dark',
-      'The same page with the lamp turned down.',
-      Icons.dark_mode_outlined,
+      mode: ThemeMode.dark,
+      title: 'Dark',
+      explanation: 'The same page with the lamp turned down.',
+      icon: Icons.dark_mode_outlined,
     ),
   ];
 }
 
-/// A slider with what it is worth written beside it.
-class _Dial extends StatelessWidget {
-  const _Dial({
-    required this.label,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.readout,
-    required this.low,
-    required this.high,
-    required this.onChanged,
-    this.onChangeEnd,
-  });
-
-  final String label;
-  final double value;
-  final double min;
-  final double max;
-  final String readout;
-  final IconData low;
-  final IconData high;
-  final ValueChanged<double> onChanged;
-  final ValueChanged<double>? onChangeEnd;
-
+class const _Dial({
+  required final String label,
+  required final double value,
+  required final double min,
+  required final double max,
+  required final String readout,
+  required final IconData low,
+  required final IconData high,
+  required final ValueChanged<double> onChanged,
+  final ValueChanged<double>? onChangeEnd,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -326,15 +298,9 @@ class _Dial extends StatelessWidget {
   }
 }
 
-/// A scrap of staff in the palette being set, so the lamp can be seen rather
-/// than read about.
-class _Page extends StatelessWidget {
-  const _Page({
-    required this.palette,
-  });
-
-  final SheetPalette palette;
-
+class const _Page({
+  required final SheetPalette palette,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
@@ -344,33 +310,21 @@ class _Page extends StatelessWidget {
         child: SizedBox(
           height: 96,
           width: double.infinity,
-          child: CustomPaint(painter: _StaffSample(palette)),
+          child: CustomPaint(painter: _StaffSample(palette: palette)),
         ),
       ),
     );
   }
 }
 
-/// Five lines and a note, at about the weight the real thing is drawn at.
-///
-/// Not the engine: a sample that had to lay out a document would be a document
-/// this page had to carry, and what is being shown is a page and the ink on it.
-class _StaffSample extends CustomPainter {
-  const _StaffSample(
-    this.palette,
-  );
-
-  final SheetPalette palette;
-
+class const _StaffSample({
+  required final SheetPalette palette,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const space = 7.5;
     final top = (size.height - space * 4) / 2;
 
-    // Whole rows, so that the sample shows the ink rather than a staff line
-    // smeared across two rows of pixels at half cover — which on a dimmed page
-    // is half way to the page, and would be judging the lamp by the wrong
-    // thing.
     for (var i = 0; i < 5; i++) {
       final y = (top + i * space).roundToDouble();
       canvas.drawRect(
@@ -379,8 +333,6 @@ class _StaffSample extends CustomPainter {
       );
     }
 
-    // A notehead on the middle line, and a stem — the two things whose weight
-    // tells you whether the ink is right.
     final head = Offset(size.width / 2, top + space * 2);
     canvas.save();
     canvas.translate(head.dx, head.dy);
@@ -400,8 +352,6 @@ class _StaffSample extends CustomPainter {
       Paint()..color = palette.ink,
     );
 
-    // A grace note, which is the thing that goes first when a page is dimmed
-    // too far.
     canvas.save();
     canvas.translate(head.dx - space * 3, head.dy + space);
     canvas.rotate(-0.35);

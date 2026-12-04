@@ -1,0 +1,19 @@
+import 'package:flutter/material.dart';
+
+class const ScoreSearchField({
+  super.key,
+  required final TextEditingController controller,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      decoration: const InputDecoration(
+        prefixIcon: Icon(Icons.search),
+        hintText: 'title, creator or tag',
+        border: OutlineInputBorder(),
+        isDense: true,
+      ),
+    );
+  }
+}

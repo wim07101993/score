@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"time"
 
+	"score/internal/storage"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	slogctx "github.com/veqryn/slog-context"
@@ -54,7 +56,6 @@ func SaveEntryView(
 			ON sh.collection_id = c.id AND sh.email = @email
 		WHERE e.id = @entry_id
 			AND e.collection_id = @collection_id
-			AND c.deletedAt IS NULL
 			AND (c.owner_subject = @subject OR sh.email IS NOT NULL)`
 
 	var readable int
@@ -95,6 +96,10 @@ func SaveEntryView(
 		"last_changed_at": time.Now().UTC(),
 	})
 	if err != nil {
+		// The entry was taken out after it was looked up above.
+		if storage.IsForeignKeyViolation(err) {
+			return nil, ErrCollectionEntryNotFound
+		}
 		return nil, fmt.Errorf("failed to save the view: %w", err)
 	}
 

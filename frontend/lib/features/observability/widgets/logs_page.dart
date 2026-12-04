@@ -1,0 +1,13 @@
+import 'package:auto_route/auto_route.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_fox_logging/flutter_fox_logging.dart';
+import 'package:get_it/get_it.dart';
+
+@RoutePage()
+class const LogsPage({
+  super.key,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) =>
+      LogsScreen(controller: GetIt.I<LogsController>());
+}

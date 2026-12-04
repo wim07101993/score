@@ -1,24 +1,29 @@
+import 'package:auto_route/auto_route.dart';
+import 'package:behaviour/behaviour.dart';
 import 'package:flutter/material.dart';
-import 'package:score/app.dart';
-import 'package:score/features/collections/models.dart';
-import 'package:score/routes.dart';
+import 'package:get_it/get_it.dart';
+import 'package:score/features/auth/notifiers/auth_notifier.dart';
+import 'package:score/features/collections/behaviours/sync_collections.dart';
+import 'package:score/features/collections/models/collection.dart';
+import 'package:score/features/collections/notifiers/collections_notifier.dart';
+import 'package:score/features/scores/behaviours/sync_scores.dart';
+import 'package:score/features/sync/behaviours/syncer.dart';
+import 'package:score/router.dart';
 import 'package:score/widgets/offline_notice.dart';
 import 'package:score/widgets/sync_button.dart';
 
-/// The collections there are.
-///
-/// A collection is a group of scores that belong together without being played
-/// in any order: a book they are printed in, or the repertoire of a band.
-class CollectionsPage extends StatefulWidget {
-  const CollectionsPage({
-    super.key,
-  });
-
+@RoutePage()
+class const CollectionsPage({
+  super.key,
+}) extends StatefulWidget {
   @override
   State<CollectionsPage> createState() => _CollectionsPageState();
 }
 
 class _CollectionsPageState extends State<CollectionsPage> {
+  final _auth = GetIt.I<AuthNotifier>();
+  final _collections = GetIt.I<CollectionsNotifier>();
+
   bool _offline = false;
 
   @override
@@ -28,24 +33,30 @@ class _CollectionsPageState extends State<CollectionsPage> {
   }
 
   Future<void> _sync() async {
-    final app = AppScope.read(context);
-    if (app.user?.isScoreViewer != true) return;
+    if (_auth.value?.isScoreViewer != true) return;
 
-    await app.updateCollections();
-    // The scores are what a collection is made of, so one that was written on
-    // another device is only readable here once its scores are.
-    await app.updateScores();
+    final synced = await GetIt.I<SyncCollections>()();
+    await GetIt.I<SyncScores>()();
 
-    final reachable = await app.collectionsApi.canBeReached();
     if (mounted) {
-      setState(() => _offline = !reachable);
+      setState(
+        () => _offline =
+            synced is Failed<void> &&
+            synced.reason is NoConnectionSyncerException,
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final mayView = app.user?.isScoreViewer == true;
+    return ListenableBuilder(
+      listenable: _auth,
+      builder: (context, _) => _page(context),
+    );
+  }
+
+  Widget _page(BuildContext context) {
+    final mayView = _auth.value?.isScoreViewer == true;
 
     return Scaffold(
       appBar: AppBar(
@@ -54,8 +65,9 @@ class _CollectionsPageState extends State<CollectionsPage> {
       ),
       floatingActionButton: mayView
           ? FloatingActionButton.extended(
-              onPressed: () =>
-                  Navigator.of(context).pushNamed(AppRoute.newCollection()),
+              onPressed: () => context.router.push(
+                CollectionDetailRoute(collectionId: 'new'),
+              ),
               icon: const Icon(Icons.add),
               label: const Text('New collection'),
             )
@@ -63,9 +75,9 @@ class _CollectionsPageState extends State<CollectionsPage> {
       body: !mayView
           ? const Center(child: Text('Collections are for score viewers.'))
           : ListenableBuilder(
-              listenable: app.collections,
+              listenable: _collections,
               builder: (context, _) {
-                final collections = app.collections.collections;
+                final collections = _collections.collections;
 
                 return RefreshIndicator(
                   onRefresh: _sync,
@@ -106,24 +118,11 @@ class _CollectionsPageState extends State<CollectionsPage> {
   }
 }
 
-/// One collection in the list: what the group of pieces is, what it is about,
-/// how much is in it, and whether anybody else has it yet.
-class _CollectionCard extends StatelessWidget {
-  const _CollectionCard({
-    required this.collection,
-  });
-
-  final Collection collection;
-
-  /// What is worth saying about a collection beyond what it holds: whose it
-  /// is, and whether the server has heard about it yet.
-  ///
-  /// One that is still owed to the server can be read from all the same, which
-  /// is the point, but saying so is what keeps "I added that" and "the others
-  /// can see it" apart.
+class const _CollectionCard({
+  required final Collection collection,
+}) extends StatelessWidget {
   String get _state {
     if (!collection.isOwner) return 'shared with you';
-    if (collection.owesAnything) return 'not synced yet';
     if (collection.sharedWith.isNotEmpty) {
       return 'shared with ${collection.sharedWith.length}';
     }
@@ -139,15 +138,15 @@ class _CollectionCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => Navigator.of(context)
-            .pushNamed(AppRoute.collection(collection.id)),
+        onTap: () => context.router.push(
+          CollectionDetailRoute(collectionId: collection.id),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(collection.displayTitle,
-                  style: theme.textTheme.titleMedium),
+              Text(collection.displayTitle, style: theme.textTheme.titleMedium),
               if (collection.description.trim().isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(collection.description, style: theme.textTheme.bodySmall),
@@ -155,8 +154,10 @@ class _CollectionCard extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Text('$count piece${count == 1 ? '' : 's'}',
-                      style: theme.textTheme.labelMedium),
+                  Text(
+                    '$count piece${count == 1 ? '' : 's'}',
+                    style: theme.textTheme.labelMedium,
+                  ),
                   if (_state.isNotEmpty) ...[
                     const SizedBox(width: 8),
                     Chip(

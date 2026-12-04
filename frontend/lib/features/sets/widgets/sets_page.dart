@@ -1,24 +1,29 @@
+import 'package:auto_route/auto_route.dart';
+import 'package:behaviour/behaviour.dart';
 import 'package:flutter/material.dart';
-import 'package:score/app.dart';
+import 'package:get_it/get_it.dart';
+import 'package:score/features/auth/notifiers/auth_notifier.dart';
+import 'package:score/features/scores/behaviours/sync_scores.dart';
+import 'package:score/features/sets/behaviours/sync_sets.dart';
 import 'package:score/features/sets/models.dart';
-import 'package:score/routes.dart';
+import 'package:score/features/sets/notifiers/sets_notifier.dart';
+import 'package:score/features/sync/behaviours/syncer.dart';
+import 'package:score/router.dart';
 import 'package:score/widgets/offline_notice.dart';
 import 'package:score/widgets/sync_button.dart';
 
-/// The sets there are.
-///
-/// A set is a playlist for a gig: the scores that are played, in playing order,
-/// each in the key it is played in.
-class SetsPage extends StatefulWidget {
-  const SetsPage({
-    super.key,
-  });
-
+@RoutePage()
+class const SetsPage({
+  super.key,
+}) extends StatefulWidget {
   @override
   State<SetsPage> createState() => _SetsPageState();
 }
 
 class _SetsPageState extends State<SetsPage> {
+  final _auth = GetIt.I<AuthNotifier>();
+  final _sets = GetIt.I<SetsNotifier>();
+
   bool _offline = false;
 
   @override
@@ -28,24 +33,30 @@ class _SetsPageState extends State<SetsPage> {
   }
 
   Future<void> _sync() async {
-    final app = AppScope.read(context);
-    if (app.user?.isScoreViewer != true) return;
+    if (_auth.value?.isScoreViewer != true) return;
 
-    await app.updateSets();
-    // The scores are what a set is built out of, so a set that was written on
-    // another device is only readable here once its scores are.
-    await app.updateScores();
+    final synced = await GetIt.I<SyncSets>()();
+    await GetIt.I<SyncScores>()();
 
-    final reachable = await app.setsApi.canBeReached();
     if (mounted) {
-      setState(() => _offline = !reachable);
+      setState(
+        () => _offline =
+            synced is Failed<void> &&
+            synced.reason is NoConnectionSyncerException,
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final mayView = app.user?.isScoreViewer == true;
+    return ListenableBuilder(
+      listenable: _auth,
+      builder: (context, _) => _page(context),
+    );
+  }
+
+  Widget _page(BuildContext context) {
+    final mayView = _auth.value?.isScoreViewer == true;
 
     return Scaffold(
       appBar: AppBar(
@@ -55,7 +66,7 @@ class _SetsPageState extends State<SetsPage> {
       floatingActionButton: mayView
           ? FloatingActionButton.extended(
               onPressed: () =>
-                  Navigator.of(context).pushNamed(AppRoute.newSet()),
+                  context.router.push(SetDetailRoute(setId: 'new')),
               icon: const Icon(Icons.add),
               label: const Text('New set'),
             )
@@ -63,18 +74,15 @@ class _SetsPageState extends State<SetsPage> {
       body: !mayView
           ? const Center(child: Text('Sets are for score viewers.'))
           : ListenableBuilder(
-              listenable: app.sets,
+              listenable: _sets,
               builder: (context, _) {
-                final sets = app.sets.sets;
+                final sets = _sets.sets;
 
                 return RefreshIndicator(
                   onRefresh: _sync,
                   child: sets.isEmpty
                       ? ListView(
                           children: [
-                            // A device that has never reached the server has
-                            // no sets because it has not been told of any, not
-                            // because there are none.
                             if (_offline) const OfflineNotice(),
                             const SizedBox(height: 80),
                             const Padding(
@@ -106,23 +114,14 @@ class _SetsPageState extends State<SetsPage> {
   }
 }
 
-class _SetCard extends StatelessWidget {
-  const _SetCard({
-    required this.set,
-  });
-
-  final ScoreSet set;
-
-  /// What is worth saying about a set beyond what it holds: whose it is, and
-  /// whether the server has heard about it yet.
-  ///
-  /// A set that is still owed to the server is playable all the same, which is
-  /// the point, but saying so is what keeps "I edited that" and "the others can
-  /// see it" apart.
+class const _SetCard({
+  required final ScoreSet set,
+}) extends StatelessWidget {
   String get _state {
     if (!set.isOwner) return 'shared with you';
-    if (set.owesAnything) return 'not synced yet';
-    if (set.sharedWith.isNotEmpty) return 'shared with ${set.sharedWith.length}';
+    if (set.sharedWith.isNotEmpty) {
+      return 'shared with ${set.sharedWith.length}';
+    }
     return '';
   }
 
@@ -135,7 +134,7 @@ class _SetCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => Navigator.of(context).pushNamed(AppRoute.set(set.id)),
+        onTap: () => context.router.push(SetDetailRoute(setId: set.id)),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -149,8 +148,10 @@ class _SetCard extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Text('$count score${count == 1 ? '' : 's'}',
-                      style: theme.textTheme.labelMedium),
+                  Text(
+                    '$count score${count == 1 ? '' : 's'}',
+                    style: theme.textTheme.labelMedium,
+                  ),
                   if (_state.isNotEmpty) ...[
                     const SizedBox(width: 8),
                     Chip(

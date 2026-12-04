@@ -10,14 +10,15 @@ on:
           pubspec.yaml is used as it stands.
         type: string
         default: ''
-      config:
+      production-config:
         description: >-
-          A config file to put in place of `assets/config.json` before
-          building. Named rather than always swapped, because the file in the
-          tree is the development one and that is what a branch build should
-          keep pointing at; a release names the production one instead.
-        type: string
-        default: ''
+          Put the production config in place of `assets/config.json` before
+          building. It is read from the FRONTEND_PROD_CONFIG repository
+          variable, so it never lives in the repository; the file in the tree
+          is the development one, and that is what a branch build keeps
+          pointing at.
+        type: boolean
+        default: false
       web-only:
         description: >-
           Build the web app and nothing else. The development release wants the
@@ -104,8 +105,15 @@ jobs:
       # writes — so pointing a release at the production server is something
       # that has to happen before the build, not to the artifact afterwards.
       - name: Configuration
-        if: ${{ inputs.config != '' }}
-        run: cp "${{ inputs.config }}" assets/config.json
+        if: ${{ inputs.production-config }}
+        env:
+          CONFIG: ${{ vars.FRONTEND_PROD_CONFIG }}
+        run: |
+          if ! printf '%s' "$CONFIG" | jq -e 'type == "object"' > /dev/null; then
+            echo "::error::The FRONTEND_PROD_CONFIG repository variable is missing or is not a JSON object."
+            exit 1
+          fi
+          printf '%s\n' "$CONFIG" > assets/config.json
 
       - name: Dependencies
         run: flutter pub get
@@ -136,21 +144,17 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # libwebkit2gtk is not on Flutter's own list of Linux desktop
-      # prerequisites. It is here because flutter_web_auth_2 depends on
-      # desktop_webview_window, whose Linux plugin links against it. The app
-      # never opens that webview — on Linux the sign-in hands the browser the
-      # address and catches the callback on a local port (see
-      # lib/features/auth/authorizer_native.dart) — but the plugin is linked
-      # all the same, so the bundle will not even start on a machine without
-      # the runtime library, libwebkit2gtk-4.1-0. The README and the release
-      # notes say so.
+      # libsecret is not on Flutter's own list of Linux desktop prerequisites.
+      # It is here because the sign-in keeps its tokens in the platform's
+      # secret store (flutter_secure_storage, through package:oidc's default
+      # store — see lib/features/auth/storage/oidc_user_manager.dart), which on
+      # Linux is the Secret Service. The README and the release notes say so.
       - name: Toolchain
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             clang cmake ninja-build pkg-config \
-            libgtk-3-dev liblzma-dev libwebkit2gtk-4.1-dev
+            libgtk-3-dev liblzma-dev libsecret-1-dev
 
       - uses: subosito/flutter-action@v2
         with:
@@ -163,8 +167,15 @@ jobs:
       # writes — so pointing a release at the production server is something
       # that has to happen before the build, not to the artifact afterwards.
       - name: Configuration
-        if: ${{ inputs.config != '' }}
-        run: cp "${{ inputs.config }}" assets/config.json
+        if: ${{ inputs.production-config }}
+        env:
+          CONFIG: ${{ vars.FRONTEND_PROD_CONFIG }}
+        run: |
+          if ! printf '%s' "$CONFIG" | jq -e 'type == "object"' > /dev/null; then
+            echo "::error::The FRONTEND_PROD_CONFIG repository variable is missing or is not a JSON object."
+            exit 1
+          fi
+          printf '%s\n' "$CONFIG" > assets/config.json
 
       - name: Dependencies
         run: flutter pub get
@@ -208,8 +219,15 @@ jobs:
       # writes — so pointing a release at the production server is something
       # that has to happen before the build, not to the artifact afterwards.
       - name: Configuration
-        if: ${{ inputs.config != '' }}
-        run: cp "${{ inputs.config }}" assets/config.json
+        if: ${{ inputs.production-config }}
+        env:
+          CONFIG: ${{ vars.FRONTEND_PROD_CONFIG }}
+        run: |
+          if ! printf '%s' "$CONFIG" | jq -e 'type == "object"' > /dev/null; then
+            echo "::error::The FRONTEND_PROD_CONFIG repository variable is missing or is not a JSON object."
+            exit 1
+          fi
+          printf '%s\n' "$CONFIG" > assets/config.json
 
       - name: Dependencies
         run: flutter pub get
@@ -250,8 +268,15 @@ jobs:
       # hash the service worker keeps for it (see below) is the hash of the
       # file that is actually served.
       - name: Configuration
-        if: ${{ inputs.config != '' }}
-        run: cp "${{ inputs.config }}" assets/config.json
+        if: ${{ inputs.production-config }}
+        env:
+          CONFIG: ${{ vars.FRONTEND_PROD_CONFIG }}
+        run: |
+          if ! printf '%s' "$CONFIG" | jq -e 'type == "object"' > /dev/null; then
+            echo "::error::The FRONTEND_PROD_CONFIG repository variable is missing or is not a JSON object."
+            exit 1
+          fi
+          printf '%s\n' "$CONFIG" > assets/config.json
 
       - name: Dependencies
         run: flutter pub get

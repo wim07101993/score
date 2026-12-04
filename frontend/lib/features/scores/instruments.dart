@@ -1,10 +1,3 @@
-/// What to call an instrument.
-///
-/// MusicXML names them by a sound code, which is precise and is not what a
-/// player calls the thing they hold. Anything not named here is shown as it was
-/// written: a code a reader has to work out beats a name that is wrong.
-library;
-
 const Map<String, String> _names = {
   'brass.french-horn': 'french horn',
   'brass.trumpet': 'trumpet',

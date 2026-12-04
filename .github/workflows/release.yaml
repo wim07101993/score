@@ -71,40 +71,46 @@ jobs:
             echo "args=" >> "$GITHUB_OUTPUT"
           fi
 
-  # The phone and desktop builds sign in as oidc.nativeClientId, and fall back
-  # to the web client when it is missing — which Zitadel refuses for their
+  # The phone and desktop builds sign in as oidc.mobileClient and
+  # oidc.desktopClient, and fall back to oidc.client when they are missing — which Zitadel refuses for their
   # redirect addresses, so every sign-in from the released APK and zips would
-  # fail. Checked first and on its own, so a tag without one fails in seconds
-  # rather than after four platforms have been built. Only here: a web-only
-  # build (release-dev.yml) never reads the field.
+  # fail. Checked on its own, so a tag without one says so in seconds.
+  #
+  # It holds back only what it is about: the GitHub release, which is where the
+  # APK and the zips are published. The backend and the web app never read the
+  # field, and a missing native client is no reason for their images not to
+  # go out — gating the build on it stopped every tag from shipping anything.
+  # Only here: a web-only build (release-dev.yml) never reads the field.
   native-config:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-
-      - name: config.prod.json names a native client
+      - name: The production config names a mobile and a desktop client
+        env:
+          CONFIG: ${{ vars.FRONTEND_PROD_CONFIG }}
         run: |
-          if ! jq -e '.oidc.nativeClientId | strings | length > 0' \
-              frontend/assets/config.prod.json > /dev/null; then
-            echo "::error file=frontend/assets/config.prod.json::oidc.nativeClientId is missing or empty. The Android, Linux and Windows builds would sign in as the web client (oidc.clientId), which Zitadel refuses for app.wvl.score://callback and http://localhost:7005/. Create a native application in Zitadel with those redirect URIs and put its client id in oidc.nativeClientId."
+          if ! printf '%s' "$CONFIG" | jq -e '[.oidc.mobileClient.clientId, .oidc.desktopClient.clientId] | map(strings | select(length > 0)) | length == 2' \
+              > /dev/null; then
+            echo "::error::FRONTEND_PROD_CONFIG: oidc.mobileClient.clientId or oidc.desktopClient.clientId is missing or empty. The Android, Linux and Windows builds would sign in as the web client (oidc.client), which Zitadel refuses for app.wvl.score://callback and http://localhost:7005/. Create a native application in Zitadel with those redirect URIs and put its client id in oidc.mobileClient and oidc.desktopClient."
             exit 1
           fi
 
   build:
-    needs: [version, native-config]
+    needs: [version]
     uses: ./.github/workflows/flutter-build.yml
     with:
       build-args: ${{ needs.version.outputs.args }}
       # Otherwise every released artifact would ship the development config,
       # which points at localhost: a published web app whose origin is not
       # localhost cannot sign in, and a phone would look for the API on itself.
-      config: assets/config.prod.json
+      # The production config comes from the FRONTEND_PROD_CONFIG repository
+      # variable.
+      production-config: true
     # Without this the keystore secrets do not reach the called workflow and
     # the release would quietly ship an APK signed with the debug key.
     secrets: inherit
 
   # Packages the web build the four-platform build already produced rather than
-  # building it a second time. assets/config.prod.json was put in place there,
+  # building it a second time. The production config was put in place there,
   # before the build, because everything but the web reads that file out of the
   # bundle the build wrote.
   web-image:
@@ -142,9 +148,10 @@ jobs:
   # Only on a tag: a manual run has no tag to make a release of, and would
   # otherwise build everything only to fail here. It waits for both images
   # too, which run on exactly the same condition, so that a release is not
-  # published for a tag whose images failed to go out.
+  # published for a tag whose images failed to go out; and for native-config,
+  # so that it never publishes an APK or a zip that cannot sign in.
   release:
-    needs: [backend-image, build, web-image]
+    needs: [backend-image, build, web-image, native-config]
     if: ${{ github.ref_type == 'tag' }}
     runs-on: ubuntu-latest
     permissions:
@@ -168,13 +175,12 @@ jobs:
           artifacts: "dist/*"
           generateReleaseNotes: true
           # Put in front of the generated notes, which only list what changed.
-          # The Linux bundle links WebKitGTK through a plugin the sign-in never
-          # uses on Linux, but the loader still wants the library there before
-          # the app can start at all.
+          # The sign-in keeps its tokens in the Secret Service on Linux: the
+          # loader wants libsecret, and signing in wants a keyring running.
           body: |
-            **Linux:** the Linux build needs WebKitGTK 4.1 installed to start
-            (`libwebkit2gtk-4.1-0` on Debian and Ubuntu; the WebKitGTK 4.1
-            package on other distributions), in addition to GTK 3.
+            **Linux:** the Linux build needs libsecret (`libsecret-1-0` on
+            Debian and Ubuntu) and a keyring running in the session, such as
+            GNOME Keyring or KWallet, in addition to GTK 3.
           # A re-run of a failed release finds the release the first attempt
           # made, and should finish it rather than fail on it.
           allowUpdates: true

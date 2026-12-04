@@ -52,7 +52,6 @@ func TestCreatingACollectionStoresWhatWasGiven(t *testing.T) {
 	assert.Equal(t, "The Real Book, vol. 1", saved.Title)
 	assert.Equal(t, "what we can be asked for", saved.Description)
 	assert.True(t, saved.IsOwner, "the user who created a collection owns it")
-	assert.True(t, saved.DeletedAt.Null, "a collection that was just created is not deleted")
 	assert.NotNil(t, saved.Entries, "entries should be an empty list, never null")
 	assert.NotNil(t, saved.SharedWith, "shared_with should be an empty list, never null")
 }
@@ -76,7 +75,7 @@ func TestWritingACollectionLeavesWhatIsInItAlone(t *testing.T) {
 	saved := helpers.MustGetCollection(t, owner.ApiClient, collectionId)
 	assert.Equal(t, "After", saved.Title)
 	require.Len(t, saved.Entries, 1, "correcting the title emptied the collection")
-	assert.Equal(t, scoreId, saved.Entries[0].ScoreID.Value)
+	assert.Equal(t, scoreId, saved.Entries[0].ScoreID)
 }
 
 // A collection has no order of its own, so it comes back in the one order that
@@ -86,7 +85,7 @@ func TestACollectionComesBackByTitle(t *testing.T) {
 
 	owner := aPlayer(t)
 	titles := map[uuid.UUID]string{}
-	for _, title := range []string{"Ruby, My Dear", "All The Things You Are", "Misty"} {
+	for _, title := range []string{"Ruby, My Dear", "All The Things You Are", "Blue Bossa", "Misty"} {
 		titles[aTitledScore(t, title)] = title
 	}
 
@@ -97,10 +96,6 @@ func TestACollectionComesBackByTitle(t *testing.T) {
 		helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, uuid.New(),
 			helpers.ACollectionEntry(scoreId))
 	}
-	// A piece nobody has scanned is filed under what is written next to it,
-	// which is the only name it has.
-	helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, uuid.New(),
-		helpers.AnUnscannedEntry("Blue Bossa"))
 
 	saved := helpers.MustGetCollection(t, owner.ApiClient, collectionId)
 
@@ -131,8 +126,7 @@ func TestAScoreCannotBeInACollectionTwice(t *testing.T) {
 	conflict, ok := res.(*api.PutCollectionEntryConflict)
 	require.Truef(t, ok, "a second copy of a piece should be refused, got %#v", res)
 	assert.Equal(t, api.ProblemDetailsErrorCodeScoreAlreadyInCollection, conflict.ErrorCode)
-	assert.Equal(t, `"`+alreadyIn.ID.String()+`"`,
-		string(conflict.AdditionalProps["entryId"]),
+	assert.Equal(t, api.NewOptUUID(alreadyIn.ID), conflict.EntryId,
 		"the refusal should name the entry the piece is already in")
 
 	assert.Len(t, helpers.MustGetCollection(t, owner.ApiClient, collectionId).Entries, 1,
@@ -162,25 +156,6 @@ func TestTheEntryAScoreIsInCanBeWrittenAgain(t *testing.T) {
 	assert.Equal(t, -2, saved.Transposition)
 	assert.Equal(t, "the arrangement we do", saved.Description)
 	assert.Len(t, helpers.MustGetCollection(t, owner.ApiClient, collectionId).Entries, 1)
-}
-
-// They have no score to be the same score, and they are told apart by what is
-// written next to them: two lines of a book nobody has scanned are two pieces.
-func TestTwoPiecesWithNoScoreAreTwoPieces(t *testing.T) {
-	t.Parallel()
-
-	owner := aPlayer(t)
-
-	collectionId := uuid.New()
-	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("The red folder", nil))
-	helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, uuid.New(),
-		helpers.AnUnscannedEntry("page 12"))
-	helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, uuid.New(),
-		helpers.AnUnscannedEntry("page 44"))
-
-	saved := helpers.MustGetCollection(t, owner.ApiClient, collectionId)
-	assert.Len(t, saved.Entries, 2)
 }
 
 // The rule is about one collection, not about the score: a piece belongs to as
@@ -224,34 +199,8 @@ func TestAPieceThatIsTakenOutCanBePutBackIn(t *testing.T) {
 // WHAT IS REFUSED
 // ---------------------------------------------------------------------------
 
-// A collection has nowhere for a piece to come, so an unnamed one could never
-// be found, sorted, or told from the next unnamed one — and being told apart by
-// what is written next to them is the whole reason these are outside the rule
-// that a score is in a collection once.
-//
-// This is where a collection parts company with a set, where a blank line is a
-// place in the gig and where it comes is what it means.
-func TestAPieceWithNoScoreHasToBeCalledSomething(t *testing.T) {
-	t.Parallel()
-
-	owner := aPlayer(t)
-
-	collectionId := uuid.New()
-	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("The red folder", nil))
-
-	res, err := owner.PutCollectionEntry(t.Context(), helpers.AnUnscannedEntry("   "),
-		api.PutCollectionEntryParams{CollectionId: collectionId, EntryId: uuid.New()})
-
-	require.NoError(t, err)
-	badRequest, ok := res.(*api.PutCollectionEntryBadRequest)
-	require.Truef(t, ok, "an unnamed piece should be refused, got %#v", res)
-	assert.Equal(t, api.ProblemDetailsErrorCodeInvalidCollectionEntry, badRequest.ErrorCode)
-	assert.Empty(t, helpers.MustGetCollection(t, owner.ApiClient, collectionId).Entries)
-}
-
-// A piece with a score is called by its score, so there is nothing it has to
-// have written next to it.
+// A piece is called by its score, so there is nothing it has to have written
+// next to it.
 func TestAPieceWithAScoreNeedsNothingWrittenNextToIt(t *testing.T) {
 	t.Parallel()
 
@@ -266,31 +215,6 @@ func TestAPieceWithAScoreNeedsNothingWrittenNextToIt(t *testing.T) {
 		helpers.ACollectionEntry(scoreId))
 
 	assert.Empty(t, saved.Description)
-}
-
-// The name is the only thing a piece with no score has, so it cannot be taken
-// away by writing the entry again without it.
-func TestAPieceWithNoScoreCannotHaveItsNameTakenAway(t *testing.T) {
-	t.Parallel()
-
-	owner := aPlayer(t)
-
-	collectionId := uuid.New()
-	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("The red folder", nil))
-	entryId := uuid.New()
-	helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, entryId,
-		helpers.AnUnscannedEntry("page 12"))
-
-	res, err := owner.PutCollectionEntry(t.Context(), helpers.AnUnscannedEntry(""),
-		api.PutCollectionEntryParams{CollectionId: collectionId, EntryId: entryId})
-
-	require.NoError(t, err)
-	assert.IsTypef(t, &api.PutCollectionEntryBadRequest{}, res, "got %#v", res)
-
-	kept := helpers.MustGetCollection(t, owner.ApiClient, collectionId)
-	require.Len(t, kept.Entries, 1)
-	assert.Equal(t, "page 12", kept.Entries[0].Description)
 }
 
 func TestAnEntryNamingAScoreThatDoesNotExistIsRefused(t *testing.T) {
@@ -399,6 +323,79 @@ func TestACollectionSomebodyElseHasIsNotThere(t *testing.T) {
 	assert.IsTypef(t, &api.GetCollectionNotFound{}, res, "got %#v", res)
 }
 
+// Taking somebody off a collection has to reach their devices, the way a
+// deleted collection does: they are told it is gone, and nothing about what
+// becomes of it afterwards.
+func TestUnsharingACollectionTakesItAway(t *testing.T) {
+	t.Parallel()
+
+	owner, reader := aPlayer(t), aPlayer(t)
+	scoreId := aScore(t)
+
+	collectionId := uuid.New()
+	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
+		helpers.WriteCollectionOf("Shared for now", []string{reader.Email}))
+	helpers.MustFillCollection(t, owner.ApiClient, collectionId, scoreId)
+	require.Equal(t, "Shared for now",
+		helpers.MustGetCollection(t, reader.ApiClient, collectionId).Title)
+
+	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
+		helpers.WriteCollectionOf("Renamed since", nil))
+
+	res, err := reader.GetCollection(t.Context(),
+		api.GetCollectionParams{CollectionId: collectionId})
+	require.NoError(t, err)
+	assert.IsTypef(t, &api.GetCollectionNotFound{}, res,
+		"a collection that is no longer shared should no longer be readable, got %#v", res)
+
+	listed := helpers.MustListCollections(t, reader.ApiClient, api.ListCollectionsParams{
+		ChangesSince: aWhileAgo(),
+		ChangesUntil: soon(),
+	})
+	_, listedWhole := helpers.FindCollection(listed, collectionId)
+	assert.False(t, listedWhole, "what the collection is like since is none of their business")
+	gone, found := helpers.FindDeletedCollection(listed, collectionId)
+	require.True(t, found, "a collection somebody was taken off should be listed to them as deleted, so their devices drop it")
+	assert.False(t, gone.DeletedAt.IsZero(), "it is gone from the moment it was unshared")
+
+	asOwner := helpers.MustListCollections(t, owner.ApiClient, api.ListCollectionsParams{
+		ChangesSince: aWhileAgo(),
+		ChangesUntil: soon(),
+	})
+	kept, found := helpers.FindCollection(asOwner, collectionId)
+	require.True(t, found, "taking somebody off a collection does not delete it for the owner")
+	assert.Equal(t, "Renamed since", kept.Title)
+	assert.Len(t, kept.Entries, 1)
+}
+
+// Sharing with somebody again makes the collection theirs to read once more,
+// and the headstone has to go with it.
+func TestSharingACollectionAgainBringsItBack(t *testing.T) {
+	t.Parallel()
+
+	owner, reader := aPlayer(t), aPlayer(t)
+
+	collectionId := uuid.New()
+	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
+		helpers.WriteCollectionOf("On and off", []string{reader.Email}))
+	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
+		helpers.WriteCollectionOf("On and off", nil))
+	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
+		helpers.WriteCollectionOf("On again", []string{reader.Email}))
+
+	assert.Equal(t, "On again", helpers.MustGetCollection(t, reader.ApiClient, collectionId).Title)
+
+	listed := helpers.MustListCollections(t, reader.ApiClient, api.ListCollectionsParams{
+		ChangesSince: aWhileAgo(),
+		ChangesUntil: soon(),
+	})
+	_, listedAsGone := helpers.FindDeletedCollection(listed, collectionId)
+	assert.False(t, listedAsGone, "a collection shared again should not be listed as gone")
+	again, found := helpers.FindCollection(listed, collectionId)
+	require.True(t, found, "a collection shared again should be listed")
+	assert.Equal(t, "On again", again.Title)
+}
+
 // Who else somebody shares with is not the business of the people they share
 // with.
 func TestSharedWithIsOnlyFilledInForTheOwner(t *testing.T) {
@@ -417,6 +414,44 @@ func TestSharedWithIsOnlyFilledInForTheOwner(t *testing.T) {
 	assert.True(t, asOwner.IsOwner)
 	assert.Empty(t, asReader.SharedWith)
 	assert.False(t, asReader.IsOwner)
+}
+
+// A collection is shared by address the way a set is, and an address is only
+// good for that when the provider vouches it is the caller's.
+func TestACollectionIsNotSharedWithAnAddressNobodyVerified(t *testing.T) {
+	t.Parallel()
+
+	owner, reader := aPlayer(t), aPlayer(t)
+	scoreId := aScore(t)
+
+	collectionId := uuid.New()
+	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
+		helpers.WriteCollectionOf("The band's book", []string{reader.Email}))
+	entry := helpers.MustFillCollection(t, owner.ApiClient, collectionId, scoreId)[0]
+
+	impostor := anImpostor(t, reader.Email)
+
+	res, err := impostor.GetCollection(t.Context(),
+		api.GetCollectionParams{CollectionId: collectionId})
+	require.NoError(t, err)
+	assert.IsTypef(t, &api.GetCollectionNotFound{}, res,
+		"an unverified address should not open a collection shared with it, got %#v", res)
+
+	listed := helpers.MustListCollections(t, impostor.ApiClient, api.ListCollectionsParams{
+		ChangesSince: aWhileAgo(),
+		ChangesUntil: soon(),
+	})
+	_, found := helpers.FindCollection(listed, collectionId)
+	assert.False(t, found, "an unverified address should not list a collection shared with it")
+
+	view, err := impostor.PutCollectionEntryView(t.Context(), helpers.AView(1),
+		api.PutCollectionEntryViewParams{CollectionId: collectionId, EntryId: entry.ID})
+	require.NoError(t, err)
+	assert.IsTypef(t, &api.PutCollectionEntryViewNotFound{}, view,
+		"an unverified address should not write a view on a collection shared with it, got %#v", view)
+
+	assert.Equal(t, "The band's book",
+		helpers.MustGetCollection(t, reader.ApiClient, collectionId).Title)
 }
 
 // ---------------------------------------------------------------------------
@@ -528,9 +563,11 @@ func TestADeletedCollectionKeepsTurningUpInTheWindow(t *testing.T) {
 		ChangesUntil: time.Now().Add(time.Minute),
 	})
 
-	found, ok := helpers.FindCollection(listed, collectionId)
+	_, listedWhole := helpers.FindCollection(listed, collectionId)
+	assert.False(t, listedWhole, "a deleted collection should not be listed as if it were still there")
+	found, ok := helpers.FindDeletedCollection(listed, collectionId)
 	require.True(t, ok, "a deleted collection should still turn up in the window")
-	assert.False(t, found.DeletedAt.Null, "and should say when it was deleted")
+	assert.False(t, found.DeletedAt.IsZero(), "and should say when it was deleted")
 
 	byId, err := owner.GetCollection(t.Context(),
 		api.GetCollectionParams{CollectionId: collectionId})

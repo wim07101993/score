@@ -21,7 +21,6 @@ required:
   - shared_with
   - is_owner
   - last_changed_at
-  - deleted_at
 properties:
   id:
     type: string
@@ -39,9 +38,8 @@ properties:
       The pieces in the collection, by title.
 
       A collection has no order of its own, so this is not one: it is the order
-      a list somebody is looking through should be in, and a piece with no score
-      is filed under what is written next to it, which is the only name it has.
-      Nothing about a collection changes when two of them swap places.
+      a list somebody is looking through should be in. Nothing about a
+      collection changes when two of them swap places.
     items:
       $ref: 'collection_entry.yaml'
   shared_with:
@@ -65,12 +63,3 @@ properties:
     type: string
     format: date-time
     description: When the collection was last written.
-  deleted_at:
-    type: [string, 'null']
-    format: date-time
-    description: |
-      When the collection was deleted, or null while it still exists.
-
-      A deleted collection is kept rather than removed, and it is still returned
-      by the change window, so that a client holding a copy learns that it is
-      gone instead of syncing it back.
