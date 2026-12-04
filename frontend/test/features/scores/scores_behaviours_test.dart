@@ -11,7 +11,9 @@ import 'package:score/features/scores/notifiers/is_syncing_scores_notifier.dart'
 import 'package:score/features/scores/storage/scores_api.dart';
 import 'package:score/features/sync/models/syncable.dart';
 import 'package:score/storage/api_exception.dart';
+import 'package:score/features/sync/behaviours/syncer.dart';
 import 'package:score/storage/clients.dart';
+import 'package:score/storage/server_unreachable_exception.dart';
 
 import '../../test_api.dart';
 import '../../test_auth.dart';
@@ -30,8 +32,14 @@ class _Api() extends ScoresApi {
 
   final List<DateTime> since = [];
 
+  bool reachable = true;
+
+  bool readBackFails = false;
+
+  String document = '<new/>';
+
   @override
-  Future<bool> canBeReached() async => true;
+  Future<bool> canBeReached() async => reachable;
 
   @override
   Future<SyncChanges<Score>> listChanges({
@@ -43,10 +51,15 @@ class _Api() extends ScoresApi {
   }
 
   @override
-  Future<Score?> getScore(String scoreId) async => scores[scoreId];
+  Future<Score?> getScore(String scoreId) async {
+    if (readBackFails) {
+      throw ApiException(message: 'forbidden', statusCode: 403, problem: null);
+    }
+    return scores[scoreId];
+  }
 
   @override
-  Future<String?> getScoreMusicXml(String scoreId) async => '<new/>';
+  Future<String?> getScoreMusicXml(String scoreId) async => document;
 
   @override
   Future<void> putScore(String scoreId, String musicXml) async {
@@ -98,8 +111,6 @@ class _Scores({
 
   Future<void> upload(String scoreId, String musicXml) => UploadScore(
     logger: Logger('test'),
-    documents: store.documents,
-    db: store.scores,
     api: api,
     cacheScore: _cacheScore,
     cacheMusicXml: _cacheMusicXml,
@@ -159,7 +170,7 @@ void main() {
       await scores.sync();
       await scores.sync();
 
-      const overlap = Duration(seconds: 2);
+      const overlap = Syncer.overlap;
       expect(api.since, [
         beginningOfTime.subtract(overlap),
         DateTime.utc(2026, 2).subtract(overlap),
@@ -182,7 +193,7 @@ void main() {
 
       expect(
         api.since.last,
-        DateTime.utc(2026).subtract(const Duration(seconds: 2)),
+        DateTime.utc(2026).subtract(Syncer.overlap),
       );
     });
   });
@@ -271,7 +282,7 @@ void main() {
       expect(await store.scores.get('abc'), isNull);
     });
 
-    test('that does not get through is still on this device', () async {
+    test('that does not get through leaves nothing behind', () async {
       final store = await Stores.inMemory();
       final api = _Api()..uploadsFail = true;
 
@@ -281,6 +292,32 @@ void main() {
       );
       await _settle();
 
+      expect(await store.scores.get('abc'), isNull);
+      expect(await store.documents.read('abc'), isNull);
+    });
+
+    test('while the server cannot be reached is refused', () async {
+      final store = await Stores.inMemory();
+      final api = _Api()..reachable = false;
+
+      await expectLater(
+        _Scores(store: store, api: api).upload('abc', _musicXml),
+        throwsA(isA<ServerUnreachableException>()),
+      );
+      await _settle();
+
+      expect(api.uploaded, isEmpty);
+      expect(await store.scores.get('abc'), isNull);
+    });
+
+    test('that cannot be read back is kept as the file says', () async {
+      final store = await Stores.inMemory();
+      final api = _Api()..readBackFails = true;
+
+      await _Scores(store: store, api: api).upload('abc', _musicXml);
+      await _settle();
+
+      expect(api.uploaded['abc'], _musicXml);
       expect((await store.scores.get('abc'))!.title, 'Après un rêve');
       expect(await store.documents.read('abc'), _musicXml);
     });

@@ -5,6 +5,7 @@ import 'package:score/features/auth/notifiers/auth_notifier.dart';
 import 'package:score/features/auth/widgets/account_header_card.dart';
 import 'package:score/features/auth/widgets/authentication_details.dart';
 import 'package:score/features/auth/widgets/permissions_card.dart';
+import 'package:score/features/auth/widgets/sign_out_button.dart';
 import 'package:score/features/auth/widgets/signed_out_card.dart';
 
 @RoutePage()
@@ -26,6 +27,11 @@ class const ProfilePage({
               AccountHeaderCard(user: user),
               const SizedBox(height: 16),
               PermissionsCard(user: user),
+              const SizedBox(height: 16),
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: SignOutButton(),
+              ),
             ],
             const SizedBox(height: 16),
             Card(

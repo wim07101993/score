@@ -46,19 +46,20 @@ class SaveSetEntryView({
       ).toJson(),
     );
 
-    if (set == null) {
-      return await fetch.action(input.setId, track) ??
-          (throw Exception('failed to read back the set which was just read'));
-    }
-    final updated = set.copyWith(
-      entries: set.entries
-          .map(
-            (entry) =>
-                entry.id == input.entryId ? entry.copyWith(view: saved) : entry,
-          )
-          .toList(growable: false),
+    final updated = await db.updateExisting(
+      input.setId,
+      (latest) => latest.copyWith(
+        entries: latest.entries
+            .map(
+              (entry) => entry.id == input.entryId
+                  ? entry.copyWith(view: saved)
+                  : entry,
+            )
+            .toList(growable: false),
+      ),
     );
-    await db.put(updated);
-    return updated;
+    return updated ??
+        await fetch.action(input.setId, track) ??
+        (throw Exception('failed to read back the set which was just read'));
   }
 }

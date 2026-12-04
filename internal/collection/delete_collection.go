@@ -2,6 +2,7 @@ package collection
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -20,6 +21,32 @@ func Delete(ctx context.Context, db *pgxpool.Conn, collectionId string, user Use
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	args := pgx.NamedArgs{
+		"id":            collectionId,
+		"owner_subject": user.Subject,
+		"now":           time.Now().UTC(),
+	}
+
+	// Locked on its own, before its shares are read: a Save that is sharing
+	// it right now has to either finish first, so its share is read below, or
+	// wait until the collection is gone. Read in the same statement as the move,
+	// a share added in between would never hear that the collection was deleted.
+	const lockQuery = `
+		SELECT 1 FROM collections
+		WHERE id = @id AND owner_subject = @owner_subject
+		FOR UPDATE`
+	var locked int
+	err = tx.QueryRow(ctx, lockQuery, args).Scan(&locked)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		// Either it is not there, already gone, or not theirs. Telling the
+		// three apart would say more about other people's collections than it
+		// should.
+		return ErrCollectionNotFound
+	case err != nil:
+		return fmt.Errorf("failed to lock the collection: %w", err)
+	}
+
 	const moveQuery = `
 		INSERT INTO deleted_collections (id, owner_subject, shared_with, deleted_at)
 		SELECT id, owner_subject,
@@ -34,20 +61,8 @@ func Delete(ctx context.Context, db *pgxpool.Conn, collectionId string, user Use
 			shared_with = EXCLUDED.shared_with,
 			deleted_at = EXCLUDED.deleted_at`
 
-	args := pgx.NamedArgs{
-		"id":            collectionId,
-		"owner_subject": user.Subject,
-		"now":           time.Now().UTC(),
-	}
-	tag, err := tx.Exec(ctx, moveQuery, args)
-	if err != nil {
+	if _, err := tx.Exec(ctx, moveQuery, args); err != nil {
 		return fmt.Errorf("failed to delete the collection: %w", err)
-	}
-	if tag.RowsAffected() == 0 {
-		// Either it is not there, already gone, or not theirs. Telling the
-		// three apart would say more about other people's collections than it
-		// should.
-		return ErrCollectionNotFound
 	}
 
 	if _, err := tx.Exec(ctx, `DELETE FROM collections WHERE id = @id`, args); err != nil {

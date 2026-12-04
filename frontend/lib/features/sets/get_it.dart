@@ -54,10 +54,20 @@ extension SetsGetItExtensions on GetIt {
     );
     registerFactory(() => SaveSet(monitor: get(), api: get(), db: get()));
     registerFactory(
-      () => SaveSetEntry(monitor: get(), api: get(), db: get(), fetch: get()),
+      () => SaveSetEntry(
+        monitor: get(),
+        api: get(),
+        db: get(),
+        fetch: get(),
+      ),
     );
     registerFactory(
-      () => DeleteSetEntry(monitor: get(), api: get(), fetch: get()),
+      () => DeleteSetEntry(
+        monitor: get(),
+        api: get(),
+        db: get(),
+        fetch: get(),
+      ),
     );
     registerFactory(
       () => SaveSetEntryView(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:auto_route/auto_route.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_fox_logging/flutter_fox_logging.dart';
@@ -14,6 +15,7 @@ import 'package:score/get_it.dart';
 import 'package:score/router.dart';
 import 'package:score/theme.dart';
 import 'package:score/widgets/starting.dart';
+import 'package:score/widgets/unsaved_changes_guards.dart';
 
 void run() {
   usePathUrlStrategy();
@@ -61,9 +63,14 @@ class _ScoreAppState extends State<ScoreApp> {
 
   late final _routerConfig = _router.config(
     deepLinkTransformer: (uri) => SynchronousFuture(AppRouter.readable(uri)),
-    deepLinkBuilder: (link) => _router.deepLinkTo(
-      link.initial ? widget.initialRoute ?? link.path : '${link.uri}',
-    ),
+    deepLinkBuilder: (link) async {
+      if (!link.initial && !await GetIt.I<UnsavedChangesGuards>().mayLeave()) {
+        return DeepLink.none;
+      }
+      return _router.deepLinkTo(
+        link.initial ? widget.initialRoute ?? link.path : '${link.uri}',
+      );
+    },
   );
 
   @override

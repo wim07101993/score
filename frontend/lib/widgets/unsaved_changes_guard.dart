@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
 import 'package:score/widgets/leave_page_warning.dart';
+import 'package:score/widgets/unsaved_changes_guards.dart';
 
 class const UnsavedChangesGuard({
   super.key,
@@ -13,6 +15,11 @@ class const UnsavedChangesGuard({
 
 class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
   VoidCallback? _stopWarning;
+
+  late final UnsavedChangesGuards? _guards =
+      GetIt.I.isRegistered<UnsavedChangesGuards>()
+      ? GetIt.I<UnsavedChangesGuards>()
+      : null;
 
   @override
   void initState() {
@@ -29,15 +36,23 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
   @override
   void dispose() {
     _stopWarning?.call();
+    _guards?.remove(_confirmLeaving);
     super.dispose();
   }
 
   void _warnWhileUnsaved() {
     _stopWarning?.call();
     _stopWarning = widget.unsaved ? warnBeforeLeavingThePage() : null;
+    _guards?.remove(_confirmLeaving);
+    if (widget.unsaved) {
+      _guards?.add(_confirmLeaving);
+    }
   }
 
-  Future<void> _askBeforeLeaving() async {
+  Future<bool> _confirmLeaving() async {
+    if (!mounted || !widget.unsaved) {
+      return true;
+    }
     final leave = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -55,9 +70,17 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
         ],
       ),
     );
-    if (leave == true && mounted) {
-      _stopWarning?.call();
-      _stopWarning = null;
+    if (leave != true) {
+      return false;
+    }
+    _stopWarning?.call();
+    _stopWarning = null;
+    _guards?.remove(_confirmLeaving);
+    return true;
+  }
+
+  Future<void> _askBeforeLeaving() async {
+    if (await _confirmLeaving() && mounted) {
       Navigator.of(context).pop();
     }
   }

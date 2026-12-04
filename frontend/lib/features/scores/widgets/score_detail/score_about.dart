@@ -67,7 +67,7 @@ class const ScoreAbout({
             children: [
               DownloadScoreButton(
                 metadata: metadata,
-                score: score.score,
+                musicxml: score.musicxml,
                 controller: controller,
               ),
               ValueListenableBuilder(

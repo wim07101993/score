@@ -58,3 +58,16 @@ class ApiException({
   @override
   String toString() => message;
 }
+
+class ScoreAlreadyInCollectionException({
+  required final String entryId,
+  ProblemDetails? problem,
+}) extends ApiException {
+  this
+    : super(
+        message:
+            "The score is already in this collection, as entry '$entryId'.",
+        statusCode: problem?.status ?? 409,
+        problem: problem,
+      );
+}

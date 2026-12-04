@@ -1,9 +1,12 @@
+import 'package:auto_route/auto_route.dart';
 import 'package:behaviour/behaviour.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+import 'package:score/features/collections/behaviours/save_collection.dart';
 import 'package:score/features/collections/behaviours/save_collection_entry.dart';
 import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/notifiers/collections_notifier.dart';
+import 'package:score/router.dart';
 import 'package:score/widgets/exceptions.dart';
 
 class const AddScoreToCollectionButton({
@@ -20,13 +23,37 @@ class const AddScoreToCollectionButton({
     }
     switch (selected) {
       case _NewCollection():
-        break;
+        await addScoreToNewCollection(context);
       case _ExistingCollection(collectionId: final collectionId):
         await addScoreToCollection(context, collectionId);
     }
   }
 
-  Future<void> addScoreToCollection(
+  Future<void> addScoreToNewCollection(BuildContext context) async {
+    final created = await GetIt.I<SaveCollection>()(
+      const SaveCollectionParams(title: ''),
+    );
+    if (!context.mounted) {
+      return;
+    }
+    switch (created) {
+      case Failed<Collection>(reason: final exception):
+        await showExceptionDialog(
+          context,
+          title: 'Failed to create a collection',
+          message: exception.toString(),
+        );
+      case Success<Collection>(value: final collection):
+        if (await addScoreToCollection(context, collection.id) &&
+            context.mounted) {
+          await context.router.push(
+            CollectionDetailRoute(collectionId: collection.id),
+          );
+        }
+    }
+  }
+
+  Future<bool> addScoreToCollection(
     BuildContext context,
     String collectionId,
   ) async {
@@ -37,22 +64,19 @@ class const AddScoreToCollectionButton({
       ),
     );
     if (!context.mounted) {
-      return;
+      return false;
     }
     switch (result) {
       case Success<Collection>():
-        return;
+        return true;
       case Failed(reason: final exception):
         await showExceptionDialog(
           context,
           title: 'Failed to add the score to the collection',
           message: exception.toString(),
         );
+        return false;
     }
-  }
-
-  Future<void> createNewCollection(BuildContext context) async {
-    // TODO navigate to create set page with one initial score
   }
 
   @override

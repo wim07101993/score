@@ -11,6 +11,7 @@ import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/models/collection_entry.dart';
 import 'package:score/features/collections/notifiers/collections_notifier.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
+import 'package:score/features/scores/behaviours/mark_score_viewed.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/scores/notifiers/scores_notifier.dart';
@@ -171,6 +172,11 @@ class _CollectionEntryPageState extends State<CollectionEntryPage> {
 
         case Success(value: final score):
           setState(() => this.score = score);
+          if (score != null) {
+            unawaited(
+              Future(() => GetIt.I<MarkScoreViewed>()(score.metadata.id)),
+            );
+          }
       }
     } finally {
       if (mounted) {

@@ -30,13 +30,15 @@ class StoredLogSink({
   @override
   Future<void> write(LogRecord logRecord) {
     final json = _toJson(logRecord);
-    return _written = _written.then((_) async {
-      await _store.write(json);
-      if (++_writtenSinceTrimmed >= keptCount) {
-        _writtenSinceTrimmed = 0;
-        await _store.keepLast(keptCount);
-      }
-    });
+    return _written = _written
+        .then((_) async {
+          await _store.write(json);
+          if (++_writtenSinceTrimmed >= keptCount) {
+            _writtenSinceTrimmed = 0;
+            await _store.keepLast(keptCount);
+          }
+        })
+        .catchError((Object _) {});
   }
 
   static Map<String, Object?> _toJson(LogRecord record) => {

@@ -74,7 +74,22 @@ func Save(
 		return fmt.Errorf("failed to save the collection: %w", err)
 	}
 
-	// Writing a collection that had been deleted brings it back, with nothing in it.
+	shares := normalizedShares(write.SharedWith, user.Email)
+
+	// Writing a collection that had been deleted brings it back, with nothing
+	// in it. Whoever it was shared with before it was deleted and is not
+	// shared with now keeps hearing that it is gone: the headstone that told
+	// them so goes, so the same is written down as their being taken off it.
+	const formerSharesQuery = `
+		INSERT INTO collection_unshares (collection_id, email, unshared_at)
+		SELECT d.id, email, @now
+		FROM deleted_collections AS d, unnest(d.shared_with) AS email
+		WHERE d.id = @id AND NOT (email = ANY(@shares))
+		ON CONFLICT (collection_id, email) DO UPDATE SET unshared_at = EXCLUDED.unshared_at`
+	_, err = tx.Exec(ctx, formerSharesQuery, pgx.NamedArgs{"id": collectionId, "shares": shares, "now": now})
+	if err != nil {
+		return fmt.Errorf("failed to remember who the deleted collection was shared with: %w", err)
+	}
 	_, err = tx.Exec(ctx, `DELETE FROM deleted_collections WHERE id = @id`, pgx.NamedArgs{"id": collectionId})
 	if err != nil {
 		return fmt.Errorf("failed to bring the collection back: %w", err)
@@ -86,7 +101,6 @@ func Save(
 	// correcting a title, and a client that has not looked at the collection in
 	// a while cannot empty it by saying nothing about it.
 
-	shares := normalizedShares(write.SharedWith, user.Email)
 	if err := rememberUnshares(ctx, tx, collectionId, shares, now); err != nil {
 		return err
 	}

@@ -63,6 +63,8 @@ class _SetDetailPageState extends State<SetDetailPage> {
   final _paperEntryFocus = FocusNode();
 
   late String _setId;
+  final Set<String> _adding = {};
+  static const _paperEntryKey = '';
 
   bool _dirty = false;
 
@@ -216,7 +218,7 @@ class _SetDetailPageState extends State<SetDetailPage> {
     }
   }
 
-  Future<void> _writeEntry({
+  Future<bool> _writeEntry({
     String? id,
     String? scoreId,
     String? description,
@@ -234,10 +236,23 @@ class _SetDetailPageState extends State<SetDetailPage> {
           position: position,
         ),
       )).orThrow();
+      return true;
     } catch (error) {
       if (mounted) {
         _say('That song could not be written into the set: $error');
       }
+      return false;
+    }
+  }
+
+  Future<void> _addScore(String scoreId) async {
+    if (!_adding.add(scoreId)) {
+      return;
+    }
+    try {
+      await _writeEntry(scoreId: scoreId);
+    } finally {
+      _adding.remove(scoreId);
     }
   }
 
@@ -355,7 +370,7 @@ class _SetDetailPageState extends State<SetDetailPage> {
               for (final score in scores)
                 AddScoreChip(
                   title: score.title,
-                  onPressed: () => _writeEntry(scoreId: score.id),
+                  onPressed: () => _addScore(score.id),
                 ),
             ],
           ),
@@ -385,10 +400,20 @@ class _SetDetailPageState extends State<SetDetailPage> {
   }
 
   Future<void> _addPaperEntry() async {
-    final description = _paperEntry.text.trim();
-    _paperEntry.clear();
-    await _writeEntry(description: description);
-    if (mounted) _paperEntryFocus.requestFocus();
+    if (!_adding.add(_paperEntryKey)) {
+      return;
+    }
+    try {
+      final description = _paperEntry.text.trim();
+      final written = await _writeEntry(description: description);
+      if (!mounted) return;
+      if (written && _paperEntry.text.trim() == description) {
+        _paperEntry.clear();
+      }
+      _paperEntryFocus.requestFocus();
+    } finally {
+      _adding.remove(_paperEntryKey);
+    }
   }
 
   Widget _sharing() {

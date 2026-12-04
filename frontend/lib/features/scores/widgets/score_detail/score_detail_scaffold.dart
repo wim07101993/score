@@ -148,7 +148,11 @@ class _ScoreDetailsScaffoldState extends State<ScoreDetailsScaffold> {
     final score = widget.score;
     scoreController = score == null
         ? null
-        : (ScoreController(score: score.score)
+        : (ScoreController(
+              score: score.score,
+              minZoom: ScoreViewSettings.minZoom,
+              maxZoom: ScoreViewSettings.maxZoom,
+            )
             ..applyViewSettings(settings)
             ..addListener(scheduleSave));
     old?.removeListener(scheduleSave);

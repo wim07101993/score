@@ -170,7 +170,11 @@ class _Collections({
       ).action(params, null);
 
   Future<Collection> deleteEntry(String collectionId, String entryId) =>
-      DeleteCollectionEntry(api: api, fetch: _fetch).action(
+      DeleteCollectionEntry(
+        api: api,
+        db: store.collections,
+        fetch: _fetch,
+      ).action(
         DeleteCollectionEntryParams(
           collectionId: collectionId,
           entryId: entryId,

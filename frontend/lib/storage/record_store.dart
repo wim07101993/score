@@ -41,6 +41,19 @@ class SembastStore<T>({
     });
   }
 
+  Future<T?> updateExisting(String id, T Function(T existing) change) {
+    return client.transaction((transaction) async {
+      final record = store.record(id);
+      final json = await record.get(transaction);
+      if (json == null) {
+        return null;
+      }
+      final updated = change(fromJson(json));
+      await record.put(transaction, toJson(updated));
+      return updated;
+    });
+  }
+
   Future<void> putAll(List<T> values) async {
     if (values.isEmpty) {
       return;
@@ -53,6 +66,8 @@ class SembastStore<T>({
   }
 
   Future<void> remove(String id) => store.record(id).delete(client);
+
+  Future<void> clear() => store.delete(client);
 
   Future<void> removeWithIds(List<String> ids) async {
     if (ids.isEmpty) {

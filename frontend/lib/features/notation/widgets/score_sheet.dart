@@ -34,10 +34,12 @@ class _ScoreSheetState extends State<ScoreSheet> {
     _applyPalette();
   }
 
+  SheetPalette get _palette =>
+      widget.palette ??
+      SheetPalette.forBrightness(Theme.of(context).brightness);
+
   void _applyPalette() {
-    final palette =
-        widget.palette ??
-        SheetPalette.forBrightness(Theme.of(context).brightness);
+    final palette = _palette;
     final controller = widget.controller;
     if (palette == _applied && identical(controller, _appliedTo)) {
       return;
@@ -66,6 +68,7 @@ class _ScoreSheetState extends State<ScoreSheet> {
     return MusicScoreView(
       controller: widget.controller,
       padding: widget.padding,
+      backgroundColor: _palette.paper,
     );
   }
 }

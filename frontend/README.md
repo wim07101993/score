@@ -184,8 +184,10 @@ behind it.
   be registered with the provider. Zitadel wants a native application for them
   rather than the web one: put its client id in `mobileClient` and
   `desktopClient`. Left out, a platform signs in as `client`.
-  [assets/config.prod.json](assets/config.prod.json) must carry both: the
-  release workflow refuses to publish without them.
+  The production config is not in the repository: a release writes it from
+  the `FRONTEND_PROD_CONFIG` repository variable (Settings → Secrets and
+  variables → Actions → Variables), which holds the whole JSON file. It must
+  carry both: the release workflow refuses to publish without them.
 - **The score can be written out as MusicXML, but not yet as a picture.** That
   would be writing what the engraver paints out as SVG, which has not been
   done.

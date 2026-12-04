@@ -165,6 +165,7 @@ class _Sets({
 
   Future<ScoreSet> deleteEntry(String setId, String entryId) => DeleteSetEntry(
     api: api,
+    db: store.sets,
     fetch: _fetch,
   ).action(DeleteSetEntryParams(setId: setId, entryId: entryId), null);
 
@@ -268,6 +269,21 @@ void main() {
       );
 
       expect(set.entries.map((entry) => entry.id), ['c', 'a', 'b']);
+    });
+
+    test('that was deleted meanwhile is not written back', () async {
+      await sets.saveEntry(
+        const SaveSetEntryParams(setId: 'gig', id: 'a', scoreId: 'score-a'),
+      );
+      await sets.deleteEntry('gig', 'a');
+      api.entryWrites.clear();
+
+      final set = await sets.saveEntry(
+        const SaveSetEntryParams(setId: 'gig', id: 'a', description: 'late'),
+      );
+
+      expect(api.entryWrites, isEmpty);
+      expect(set.entries, isEmpty);
     });
 
     test('is taken out on the server and here', () async {

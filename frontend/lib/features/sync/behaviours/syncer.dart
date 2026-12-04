@@ -18,6 +18,8 @@ class Syncer<T extends SyncableModel>({
 }) extends BehaviourWithoutInput<void> {
   static final Map<String, Future<void>> _running = {};
 
+  static const overlap = Duration(minutes: 15);
+
   @override
   String get description => 'syncing the $syncDateKey';
 
@@ -36,7 +38,8 @@ class Syncer<T extends SyncableModel>({
   }
 
   Future<void> sync() async {
-    if (authNotifier.value?.accessToken == null) {
+    final user = authNotifier.value;
+    if (user?.accessToken == null) {
       throw const NotAuthenticatedSyncerException();
     }
     if (!await api.canBeReached()) {
@@ -45,8 +48,11 @@ class Syncer<T extends SyncableModel>({
 
     final lastSync = await syncDates.lastSyncedAt(syncDateKey);
     final changes = await api.listChanges(
-      since: lastSync.subtract(const Duration(seconds: 2)),
+      since: lastSync.subtract(overlap),
     );
+    if (authNotifier.value?.id != user?.id) {
+      return;
+    }
     final changedEntities = changes.changed;
 
     final existingEntities = await db.getElementsWithIds(
@@ -58,9 +64,11 @@ class Syncer<T extends SyncableModel>({
       final existing = existingEntities
           .where((e) => e.id == entity.id)
           .firstOrNull;
-      entitiesToSave.add(
-        existing == null ? entity : copyUpdate(existing, entity),
-      );
+      if (existing == null) {
+        entitiesToSave.add(entity);
+      } else if (!entity.lastChangedAt.isBefore(existing.lastChangedAt)) {
+        entitiesToSave.add(copyUpdate(existing, entity));
+      }
     }
 
     await db.putAll(entitiesToSave);

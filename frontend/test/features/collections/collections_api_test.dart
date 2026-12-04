@@ -5,22 +5,54 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:score/config.dart';
 import 'package:score/features/collections/storage/collections_api.dart';
+import 'package:score/storage/api_exception.dart';
 import 'package:score/storage/clients.dart';
 
 void main() {
-  CollectionsApi answering(Object body) => CollectionsApi(
+  CollectionsApi answering(Object body, {int status = 200}) => CollectionsApi(
     clientFactory: ApiClientFactory(
       config: ApiConfig(baseUrl: Uri.parse('https://api.test/')),
       inner: MockClient(
         (_) async => http.Response(
           jsonEncode(body),
-          200,
-          headers: {'content-type': 'application/json'},
+          status,
+          headers: {
+            'content-type': status < 300
+                ? 'application/json'
+                : 'application/problem+json',
+          },
         ),
       ),
       authToken: () async => 'a-token',
     ),
   );
+
+  test('a piece already in the collection says which entry has it', () async {
+    final api = answering(status: 409, {
+      'type': 'about:blank',
+      'title': 'Conflict',
+      'status': 409,
+      'detail': 'already in the collection',
+      'instance': 'urn:uuid:00000000-0000-0000-0000-000000000000',
+      'errorCode': 'score_already_in_collection',
+      'entryId': 'the-entry',
+    });
+
+    await expectLater(
+      api.putEntry('the-collection', 'new-entry', {
+        'score_id': 'the-score',
+        'description': '',
+        'transposition': 0,
+      }),
+      throwsA(
+        isA<ScoreAlreadyInCollectionException>().having(
+          (error) => error.entryId,
+          'entryId',
+          'the-entry',
+        ),
+      ),
+    );
+  });
 
   test('a collection handed over is not ours', () async {
     final api = answering({

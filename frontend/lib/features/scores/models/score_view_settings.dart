@@ -39,9 +39,8 @@ class ScoreViewSettings {
   static const int defaultTransposition = 0;
   static const double defaultZoom = 1;
 
-  // TODO remove these consts once songbird publishes them
-  static const double minZoom = 0.25;
-  static const double maxZoom = 6;
+  static const double minZoom = 0.5;
+  static const double maxZoom = 4;
 
   static const int maxTransposition = 12;
   static const int minTransposition = -12;

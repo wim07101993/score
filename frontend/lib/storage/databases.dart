@@ -4,11 +4,18 @@ import 'package:sembast/sembast_memory.dart';
 
 class Databases._({
   required final Database data,
+  required final Future<Database> Function() openPreviousDocuments,
 }) {
-  static Future<Databases> open() async =>
-      Databases._(data: await openDatabase('score'));
-
-  static Future<Databases> inMemory() async => Databases._(
-    data: await newDatabaseFactoryMemory().openDatabase('score'),
+  static Future<Databases> open() async => Databases._(
+    data: await openDatabase('score'),
+    openPreviousDocuments: () => openDatabase('score_documents'),
   );
+
+  static Future<Databases> inMemory() async {
+    final factory = newDatabaseFactoryMemory();
+    return Databases._(
+      data: await factory.openDatabase('score'),
+      openPreviousDocuments: () => factory.openDatabase('score_documents'),
+    );
+  }
 }

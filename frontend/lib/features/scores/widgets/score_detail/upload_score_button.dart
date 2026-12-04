@@ -13,7 +13,14 @@ class const UploadScoreButton({
   super.key,
   required final String? scoreId,
   final void Function(String scoreId)? onUploaded,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
+  @override
+  State<UploadScoreButton> createState() => _UploadScoreButtonState();
+}
+
+class _UploadScoreButtonState extends State<UploadScoreButton> {
+  late final String scoreId = widget.scoreId ?? const Uuid().v4();
+
   Future<void> uploadScore(BuildContext context) async {
     final pickResult = await GetIt.I<PickMusicXmlFile>()();
     if (!context.mounted) {
@@ -37,7 +44,6 @@ class const UploadScoreButton({
         musicxml = value;
     }
 
-    final scoreId = this.scoreId ?? const Uuid().v4();
     final uploadResult = await GetIt.I<UploadScore>()((scoreId, musicxml));
     if (!context.mounted) {
       return;
@@ -54,7 +60,7 @@ class const UploadScoreButton({
         return;
       case Success():
         unawaited(Future(() => GetIt.I<SyncScores>()()));
-        onUploaded?.call(scoreId);
+        widget.onUploaded?.call(scoreId);
         return;
     }
   }
@@ -63,7 +69,9 @@ class const UploadScoreButton({
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
       icon: const Icon(Icons.upload_file),
-      label: Text(scoreId != null ? 'Replace this score' : 'Upload a score'),
+      label: Text(
+        widget.scoreId != null ? 'Replace this score' : 'Upload a score',
+      ),
       onPressed: () => uploadScore(context),
     );
   }

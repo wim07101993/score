@@ -2,6 +2,7 @@ import 'package:behaviour/behaviour.dart';
 import 'package:score/features/collections/behaviours/get_collection.dart';
 import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/storage/collections_api.dart';
+import 'package:score/features/collections/storage/collections_database.dart';
 
 class const DeleteCollectionEntryParams({
   required final String collectionId,
@@ -11,6 +12,7 @@ class const DeleteCollectionEntryParams({
 class DeleteCollectionEntry({
   super.monitor,
   required final CollectionsApi api,
+  required final CollectionsDatabase db,
   required final FetchCollection fetch,
 }) extends Behaviour<DeleteCollectionEntryParams, Collection> {
   @override
@@ -23,7 +25,16 @@ class DeleteCollectionEntry({
   ) async {
     track?.addAttribute('collection', input.collectionId);
     await api.deleteEntry(input.collectionId, input.entryId);
-    return await fetch.action(input.collectionId, track) ??
+    final updated = await db.updateExisting(
+      input.collectionId,
+      (current) => current.copyWith(
+        entries: current.entries
+            .where((entry) => entry.id != input.entryId)
+            .toList(growable: false),
+      ),
+    );
+    return updated ??
+        await fetch.action(input.collectionId, track) ??
         (throw Exception(
           'failed to read back the collection which was just changed',
         ));

@@ -11,7 +11,6 @@ import 'package:score/features/collections/behaviours/save_collection.dart';
 import 'package:score/features/collections/behaviours/save_collection_entry.dart';
 import 'package:score/features/collections/behaviours/save_collection_entry_view.dart';
 import 'package:score/features/collections/behaviours/sync_collections.dart';
-import 'package:score/features/collections/models.dart';
 import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/models/collection_entry.dart';
 import 'package:score/features/collections/notifiers/collections_notifier.dart';
@@ -29,6 +28,7 @@ import 'package:score/features/scores/widgets/score_list/filter/score_search_fie
 import 'package:score/features/scores/widgets/score_list/score_library.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/router.dart';
+import 'package:score/storage/api_exception.dart';
 import 'package:score/widgets/confirm_delete_button.dart';
 import 'package:score/widgets/error_snack_bar.dart';
 import 'package:score/widgets/keep_button.dart';

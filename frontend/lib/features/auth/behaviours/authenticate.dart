@@ -30,6 +30,7 @@ class Authenticate({
     AuthenticateParams input,
     BehaviourTrack? track,
   ) async {
+    await manager.init();
     try {
       final accessToken = await manager.getAccessToken(
         forceRefresh: input.forceRefresh,

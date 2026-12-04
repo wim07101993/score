@@ -55,6 +55,63 @@ void main() {
       expect(_at('/collections/'), _route(CollectionsRoute.name));
     });
 
+    test(
+      'the addresses of the app this replaced still lead where they did',
+      () {
+        expect(
+          _at('/scores/detail.html?id=abc'),
+          _route(ScoreDetailRoute.name, path: {'scoreId': 'abc'}),
+        );
+        expect(_at('/scores/detail.html'), _route(NewScoreRoute.name));
+        expect(
+          _at('/scores/abc?set=def&entry=ghi'),
+          _route(SetEntryRoute.name, path: {'setId': 'def', 'entryId': 'ghi'}),
+        );
+        expect(
+          _at('/scores/abc?collection=def&entry=ghi'),
+          _route(
+            CollectionEntryRoute.name,
+            path: {'collectionId': 'def', 'entryId': 'ghi'},
+          ),
+        );
+        expect(
+          _at('/scores/perform.html?id=abc&set=def&entry=ghi'),
+          _route(
+            SetEntryRoute.name,
+            path: {'setId': 'def', 'entryId': 'ghi'},
+            query: {'isPerforming': 'true'},
+          ),
+        );
+        expect(
+          _at('/scores/perform.html?id=abc'),
+          _route(
+            ScoreDetailRoute.name,
+            path: {'scoreId': 'abc'},
+            query: {'isPerforming': 'true'},
+          ),
+        );
+        expect(
+          _at('/sets/detail.html?id=def'),
+          _route(SetDetailRoute.name, path: {'setId': 'def'}),
+        );
+        expect(
+          _at('/collections/detail.html?id=def'),
+          _route(CollectionDetailRoute.name, path: {'collectionId': 'def'}),
+        );
+        expect(_at('/profile.html'), _route(ProfileRoute.name));
+        expect(_at('/settings.html'), _route(SettingsRoute.name));
+      },
+    );
+
+    test('a score of a set opened from an old link goes back through it', () {
+      expect(_pathsAt('/scores/abc?set=def&entry=ghi'), [
+        '/scores',
+        '/sets',
+        '/sets/def',
+        '/sets/def/ghi',
+      ]);
+    });
+
     test('a new score is not a score called new', () {
       expect(_at('/scores/new'), _route(NewScoreRoute.name));
     });

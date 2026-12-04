@@ -1,9 +1,12 @@
+import 'package:auto_route/auto_route.dart';
 import 'package:behaviour/behaviour.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+import 'package:score/features/sets/behaviours/save_set.dart';
 import 'package:score/features/sets/behaviours/save_set_entry.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sets/notifiers/sets_notifier.dart';
+import 'package:score/router.dart';
 import 'package:score/widgets/exceptions.dart';
 
 class const AddScoreToSetButton({
@@ -20,33 +23,49 @@ class const AddScoreToSetButton({
     }
     switch (selected) {
       case _NewSet():
-        break;
+        await addScoreToNewSet(context);
       case _ExistingSet(setId: final setId):
         await addScoreToSet(context, setId);
     }
   }
 
-  Future<void> addScoreToSet(BuildContext context, String setId) async {
+  Future<void> addScoreToNewSet(BuildContext context) async {
+    final created = await GetIt.I<SaveSet>()(const SaveSetParams(title: ''));
+    if (!context.mounted) {
+      return;
+    }
+    switch (created) {
+      case Failed<ScoreSet>(reason: final exception):
+        await showExceptionDialog(
+          context,
+          title: 'Failed to create a set',
+          message: exception.toString(),
+        );
+      case Success<ScoreSet>(value: final set):
+        if (await addScoreToSet(context, set.id) && context.mounted) {
+          await context.router.push(SetDetailRoute(setId: set.id));
+        }
+    }
+  }
+
+  Future<bool> addScoreToSet(BuildContext context, String setId) async {
     final result = await GetIt.I<SaveSetEntry>()(
       SaveSetEntryParams(setId: setId, scoreId: scoreId),
     );
     if (!context.mounted) {
-      return;
+      return false;
     }
     switch (result) {
       case Success():
-        return;
+        return true;
       case Failed<ScoreSet>(reason: final exception):
         await showExceptionDialog(
           context,
           title: 'Failed to add the score to the set',
           message: exception.toString(),
         );
+        return false;
     }
-  }
-
-  Future<void> createNewSet(BuildContext context) async {
-    // TODO navigate to create set page with one initial score
   }
 
   @override

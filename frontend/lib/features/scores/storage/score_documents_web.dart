@@ -4,18 +4,18 @@ import 'package:score/features/scores/storage/score_documents.dart';
 import 'package:web/web.dart' as web;
 
 Future<ScoreDocuments> openScoreDocuments() async {
-  final storage = web.window.navigator.storage;
   try {
-    await storage.persist().toDart;
-  } catch (_) {}
-  final root = await storage.getDirectory().toDart;
-  final directory = await root
-      .getDirectoryHandle(
-        'scores',
-        web.FileSystemGetDirectoryOptions(create: true),
-      )
-      .toDart;
-  return OriginScoreDocuments(directory: directory);
+    final root = await web.window.navigator.storage.getDirectory().toDart;
+    final directory = await root
+        .getDirectoryHandle(
+          'scores',
+          web.FileSystemGetDirectoryOptions(create: true),
+        )
+        .toDart;
+    return OriginScoreDocuments(directory: directory);
+  } catch (_) {
+    return InMemoryScoreDocuments();
+  }
 }
 
 class OriginScoreDocuments({
@@ -36,27 +36,42 @@ class OriginScoreDocuments({
       return null;
     }
     final file = await handle.getFile().toDart;
-    return (await file.text().toDart).toDart;
+    final text = (await file.text().toDart).toDart;
+    return text.isEmpty ? null : text;
   }
 
   @override
   Future<void> write(String scoreId, String musicXml) async {
-    final handle = await directory
-        .getFileHandle(
-          scoreDocumentName(scoreId),
-          web.FileSystemGetFileOptions(create: true),
-        )
-        .toDart;
-    final writable = await handle
-        .createWritable(
-          web.FileSystemCreateWritableOptions(keepExistingData: false),
-        )
-        .toDart;
+    final name = scoreDocumentName(scoreId);
+    final writingName = '$name.writing';
     try {
-      await writable.write(musicXml.toJS).toDart;
-    } finally {
-      await writable.close().toDart;
+      final writing = await directory
+          .getFileHandle(
+            writingName,
+            web.FileSystemGetFileOptions(create: true),
+          )
+          .toDart;
+      final writable = await writing
+          .createWritable(
+            web.FileSystemCreateWritableOptions(keepExistingData: false),
+          )
+          .toDart;
+      try {
+        await writable.write(musicXml.toJS).toDart;
+      } finally {
+        await writable.close().toDart;
+      }
+      await writing._moveTo(directory, name.toJS).toDart;
+    } catch (_) {
+      await _removeIfThere(writingName);
+      rethrow;
     }
+  }
+
+  Future<void> _removeIfThere(String name) async {
+    try {
+      await directory.removeEntry(name).toDart;
+    } catch (_) {}
   }
 
   @override
@@ -79,6 +94,14 @@ class OriginScoreDocuments({
     }
     return ids;
   }
+}
+
+extension on web.FileSystemFileHandle {
+  @JS('move')
+  external JSPromise<JSAny?> _moveTo(
+    web.FileSystemDirectoryHandle directory,
+    JSString name,
+  );
 }
 
 extension on web.FileSystemDirectoryHandle {

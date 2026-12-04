@@ -206,7 +206,8 @@ func requireOwnedCollection(ctx context.Context, tx pgx.Tx, collectionId string,
 		FROM collections AS c
 		LEFT JOIN collection_shares AS sh
 			ON sh.collection_id = c.id AND sh.email = @email
-		WHERE c.id = @id`
+		WHERE c.id = @id
+		FOR NO KEY UPDATE OF c`
 
 	var (
 		owner  string

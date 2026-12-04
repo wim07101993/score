@@ -46,21 +46,22 @@ class SaveCollectionEntryView({
       ).toJson(),
     );
 
-    if (collection == null) {
-      return await fetch.action(input.collectionId, track) ??
-          (throw Exception(
-            'failed to read back the collection which was just read',
-          ));
-    }
-    final updated = collection.copyWith(
-      entries: collection.entries
-          .map(
-            (entry) =>
-                entry.id == input.entryId ? entry.copyWith(view: saved) : entry,
-          )
-          .toList(growable: false),
+    final updated = await db.updateExisting(
+      input.collectionId,
+      (latest) => latest.copyWith(
+        entries: latest.entries
+            .map(
+              (entry) => entry.id == input.entryId
+                  ? entry.copyWith(view: saved)
+                  : entry,
+            )
+            .toList(growable: false),
+      ),
     );
-    await db.put(updated);
-    return updated;
+    return updated ??
+        await fetch.action(input.collectionId, track) ??
+        (throw Exception(
+          'failed to read back the collection which was just read',
+        ));
   }
 }

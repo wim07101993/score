@@ -5,25 +5,19 @@ import 'package:score/features/scores/behaviours/download_score.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/widgets/exceptions.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
-import 'package:songbird_score/songbird_score.dart' as bird;
+import 'package:songbird_musicxml/songbird_musicxml.dart';
 
 class const DownloadScoreButton({
   super.key,
   required final Score metadata,
-  required final bird.Score score,
+  required final String musicxml,
   required final ScoreController controller,
 }) extends StatelessWidget {
   Future<void> download(
     BuildContext context,
-    ScoreController controller,
+    DownloadScoreParams params,
   ) async {
-    final result = await GetIt.I<DownloadScore>()(
-      DownloadScoreParams(
-        metadata: metadata,
-        score: score,
-        controller: controller,
-      ),
-    );
+    final result = await GetIt.I<DownloadScore>()(params);
     if (!context.mounted) {
       return;
     }
@@ -49,7 +43,10 @@ class const DownloadScoreButton({
       ),
       menuChildren: [
         DownloadButtonMenuItem(
-          onPressed: () => download(context, ScoreController(score: score)),
+          onPressed: () => download(
+            context,
+            DownloadScoreParams(metadata: metadata, musicxml: musicxml),
+          ),
           icon: Icons.description_outlined,
           title: 'Score file, as written (.musicxml)',
           subtitle:
@@ -57,9 +54,16 @@ class const DownloadScoreButton({
               ' music software and can be uploaded here again.',
         ),
         DownloadButtonMenuItem(
-          onPressed: () {
-            download(context, controller);
-          },
+          onPressed: () => download(
+            context,
+            DownloadScoreParams(
+              metadata: metadata,
+              musicxml: const MusicXmlWriter().write(
+                controller.score.withParts(controller.visibleParts),
+              ),
+              nameSuffix: ' (as on screen)',
+            ),
+          ),
           icon: Icons.visibility_outlined,
           title: 'Score file, as on screen (.musicxml)',
           subtitle:

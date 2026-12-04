@@ -45,7 +45,7 @@ class AppRouter extends RootStackRouter {
 
   List<PageRouteInfo> stackAt(String address) {
     final uri = Uri.tryParse(address) ?? _scores;
-    final match = matcher.matchUri(readable(uri))?.lastOrNull;
+    final match = matcher.matchUri(currentAddressOf(readable(uri)))?.lastOrNull;
     return match == null
         ? const [ScoresRoute()]
         : stackFor(match.toPageRouteInfo());
@@ -66,6 +66,55 @@ class AppRouter extends RootStackRouter {
   }
 
   static final _scores = Uri(path: '/scores');
+
+  static Uri currentAddressOf(Uri address) {
+    final query = address.queryParameters;
+    final segments = address.pathSegments
+        .where((segment) => segment.isNotEmpty && segment != 'index.html')
+        .toList(growable: false);
+    final setId = query['set'];
+    final collectionId = query['collection'];
+    final entryId = query['entry'];
+    final scoreId = query['id'];
+    const performing = {'isPerforming': 'true'};
+
+    Uri? entryAddress({Map<String, String>? query}) {
+      if (entryId == null) {
+        return null;
+      }
+      if (setId != null) {
+        return Uri(path: '/sets/$setId/$entryId', queryParameters: query);
+      }
+      if (collectionId != null) {
+        return Uri(
+          path: '/collections/$collectionId/$entryId',
+          queryParameters: query,
+        );
+      }
+      return null;
+    }
+
+    return switch (segments) {
+      ['scores', 'detail.html'] => Uri(path: '/scores/${scoreId ?? 'new'}'),
+      ['scores', 'perform.html'] =>
+        entryAddress(query: performing) ??
+            (scoreId != null
+                ? Uri(path: '/scores/$scoreId', queryParameters: performing)
+                : setId != null
+                ? Uri(path: '/sets/$setId')
+                : collectionId != null
+                ? Uri(path: '/collections/$collectionId')
+                : _scores),
+      ['scores', _] => entryAddress() ?? address,
+      ['sets', 'detail.html'] => Uri(path: '/sets/${scoreId ?? 'new'}'),
+      ['collections', 'detail.html'] => Uri(
+        path: '/collections/${scoreId ?? 'new'}',
+      ),
+      ['profile.html'] => Uri(path: '/profile'),
+      ['settings.html'] => Uri(path: '/settings'),
+      _ => address,
+    };
+  }
 
   @visibleForTesting
   static List<PageRouteInfo> stackFor(PageRouteInfo target) {

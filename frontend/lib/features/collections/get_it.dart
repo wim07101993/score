@@ -71,7 +71,12 @@ extension CollectionsGetItExtensions on GetIt {
       ),
     );
     registerFactory(
-      () => DeleteCollectionEntry(monitor: get(), api: get(), fetch: get()),
+      () => DeleteCollectionEntry(
+        monitor: get(),
+        api: get(),
+        db: get(),
+        fetch: get(),
+      ),
     );
     registerFactory(
       () => SaveCollectionEntryView(

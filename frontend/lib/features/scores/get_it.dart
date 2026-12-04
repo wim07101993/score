@@ -73,8 +73,6 @@ extension ScoresGetItExtensions on GetIt {
       () => UploadScore(
         monitor: get(),
         logger: logger('Scores'),
-        documents: get(),
-        db: get(),
         api: get(),
         cacheScore: get(),
         cacheMusicXml: get(),

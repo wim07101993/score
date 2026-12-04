@@ -24,6 +24,10 @@ extension ProblemDetailsExtensions on ProblemDetails {
   ApiException toApiException() => switch (errorCode) {
     ErrorCode.endpointNotFound || ErrorCode.methodNotAllowed =>
       ApiException.fromUnexpectedProblemDetails(problem: this),
+    ErrorCode.scoreAlreadyInCollection => ScoreAlreadyInCollectionException(
+      entryId: entryId ?? '',
+      problem: this,
+    ),
     _ => ApiException.fromProblemDetails(problem: this),
   };
 }

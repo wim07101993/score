@@ -2,6 +2,7 @@ import 'package:behaviour/behaviour.dart';
 import 'package:score/features/sets/behaviours/get_set.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sets/storage/sets_api.dart';
+import 'package:score/features/sets/storage/sets_database.dart';
 
 class const DeleteSetEntryParams({
   required final String setId,
@@ -11,6 +12,7 @@ class const DeleteSetEntryParams({
 class DeleteSetEntry({
   super.monitor,
   required final SetsApi api,
+  required final SetsDatabase db,
   required final FetchSet fetch,
 }) extends Behaviour<DeleteSetEntryParams, ScoreSet> {
   @override
@@ -23,7 +25,18 @@ class DeleteSetEntry({
   ) async {
     track?.addAttribute('set', input.setId);
     await api.deleteEntry(input.setId, input.entryId);
-    return await fetch.action(input.setId, track) ??
-        (throw Exception('failed to read back the set which was just changed'));
+    final updated = await db.updateExisting(
+      input.setId,
+      (current) => current.copyWith(
+        entries: current.entries
+            .where((entry) => entry.id != input.entryId)
+            .toList(growable: false),
+      ),
+    );
+    return updated ??
+        await fetch.action(input.setId, track) ??
+        (throw Exception(
+          'failed to read back the set which was just changed',
+        ));
   }
 }

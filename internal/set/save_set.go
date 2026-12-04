@@ -67,7 +67,22 @@ func Save(ctx context.Context, db *pgxpool.Conn, setId string, user User, write 
 		return fmt.Errorf("failed to save the set: %w", err)
 	}
 
+	shares := normalizedShares(write.SharedWith, user.Email)
+
 	// Writing a set that had been deleted brings it back, with nothing in it.
+	// Whoever it was shared with before it was deleted and is not shared with
+	// now keeps hearing that it is gone: the headstone that told them so goes,
+	// so the same is written down as their being taken off it.
+	const formerSharesQuery = `
+		INSERT INTO set_unshares (set_id, email, unshared_at)
+		SELECT d.id, email, @now
+		FROM deleted_sets AS d, unnest(d.shared_with) AS email
+		WHERE d.id = @id AND NOT (email = ANY(@shares))
+		ON CONFLICT (set_id, email) DO UPDATE SET unshared_at = EXCLUDED.unshared_at`
+	_, err = tx.Exec(ctx, formerSharesQuery, pgx.NamedArgs{"id": setId, "shares": shares, "now": now})
+	if err != nil {
+		return fmt.Errorf("failed to remember who the deleted set was shared with: %w", err)
+	}
 	_, err = tx.Exec(ctx, `DELETE FROM deleted_sets WHERE id = @id`, pgx.NamedArgs{"id": setId})
 	if err != nil {
 		return fmt.Errorf("failed to bring the set back: %w", err)
@@ -79,7 +94,6 @@ func Save(ctx context.Context, db *pgxpool.Conn, setId string, user User, write 
 	// looked at the running order in a while cannot undo it by saying nothing
 	// about it.
 
-	shares := normalizedShares(write.SharedWith, user.Email)
 	if err := rememberUnshares(ctx, tx, setId, shares, now); err != nil {
 		return err
 	}

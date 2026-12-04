@@ -126,8 +126,7 @@ func TestAScoreCannotBeInACollectionTwice(t *testing.T) {
 	conflict, ok := res.(*api.PutCollectionEntryConflict)
 	require.Truef(t, ok, "a second copy of a piece should be refused, got %#v", res)
 	assert.Equal(t, api.ProblemDetailsErrorCodeScoreAlreadyInCollection, conflict.ErrorCode)
-	assert.Equal(t, `"`+alreadyIn.ID.String()+`"`,
-		string(conflict.AdditionalProps["entryId"]),
+	assert.Equal(t, api.NewOptUUID(alreadyIn.ID), conflict.EntryId,
 		"the refusal should name the entry the piece is already in")
 
 	assert.Len(t, helpers.MustGetCollection(t, owner.ApiClient, collectionId).Entries, 1,

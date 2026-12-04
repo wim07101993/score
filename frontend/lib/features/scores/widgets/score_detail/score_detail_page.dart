@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:score/features/auth/notifiers/auth_notifier.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
+import 'package:score/features/scores/behaviours/mark_score_viewed.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/notifiers/scores_notifier.dart';
 import 'package:score/features/scores/widgets/score_detail/score_detail_scaffold.dart';
@@ -98,6 +99,11 @@ class _ScoreDetailPageState extends State<ScoreDetailPage> {
 
         case Success(value: final score):
           setState(() => this.score = score);
+          if (score != null) {
+            unawaited(
+              Future(() => GetIt.I<MarkScoreViewed>()(score.metadata.id)),
+            );
+          }
       }
     } finally {
       if (mounted) {

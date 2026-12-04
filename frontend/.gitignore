@@ -53,3 +53,5 @@ app.*.map.json
 # The generated API client is a package of its own only to keep it apart; the
 # app's pubspec.lock decides what it is built with.
 packages/score_api/pubspec.lock
+
+/assets/config.prod.json
