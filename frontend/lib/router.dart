@@ -105,6 +105,9 @@ class AppRouter extends RootStackRouter {
                 : collectionId != null
                 ? Uri(path: '/collections/$collectionId')
                 : _scores),
+      ['scores', final id, 'perform'] =>
+        entryAddress(query: performing) ??
+            Uri(path: '/scores/$id', queryParameters: performing),
       ['scores', _] => entryAddress() ?? address,
       ['sets', 'detail.html'] => Uri(path: '/sets/${scoreId ?? 'new'}'),
       ['collections', 'detail.html'] => Uri(

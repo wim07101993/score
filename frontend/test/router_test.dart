@@ -98,6 +98,30 @@ void main() {
           _at('/collections/detail.html?id=def'),
           _route(CollectionDetailRoute.name, path: {'collectionId': 'def'}),
         );
+        expect(
+          _at('/scores/abc/perform'),
+          _route(
+            ScoreDetailRoute.name,
+            path: {'scoreId': 'abc'},
+            query: {'isPerforming': 'true'},
+          ),
+        );
+        expect(
+          _at('/scores/abc/perform?set=def&entry=ghi'),
+          _route(
+            SetEntryRoute.name,
+            path: {'setId': 'def', 'entryId': 'ghi'},
+            query: {'isPerforming': 'true'},
+          ),
+        );
+        expect(
+          _at('/scores/abc/perform?collection=def&entry=ghi'),
+          _route(
+            CollectionEntryRoute.name,
+            path: {'collectionId': 'def', 'entryId': 'ghi'},
+            query: {'isPerforming': 'true'},
+          ),
+        );
         expect(_at('/profile.html'), _route(ProfileRoute.name));
         expect(_at('/settings.html'), _route(SettingsRoute.name));
       },
