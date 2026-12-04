@@ -165,13 +165,9 @@ notifier redraws the page. **A page reads what is stored and asks for a sync;
 it never waits on the network to draw.** A score is read on a stage and a set
 is edited at a gig, and both of those are exactly where there is no network.
 
-The rules a set is written under — what is queued, in what order it goes out,
-and what happens when the server refuses — are the ones
-[the project README](../README.md#sets-are-written-offline) describes. A set
-owes the server three separate things in order: what the set is, the songs
-added or moved, and how this player reads them. Each is written against the
-one before it, so whatever did not get through keeps what depends on it queued
-behind it.
+Writing is the exception: a set or a collection is written to the server
+first, as [the project README](../README.md#sets-are-written-online-and-read-offline)
+describes, and a write that cannot reach it fails with what was typed kept.
 
 ## Things to know
 

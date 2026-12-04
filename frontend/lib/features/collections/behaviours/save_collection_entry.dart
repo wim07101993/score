@@ -62,7 +62,10 @@ class SaveCollectionEntry({
           )
           .firstOrNull;
       if (alreadyIn != null) {
-        throw ScoreAlreadyInCollectionException(entryId: alreadyIn.id);
+        throw ScoreAlreadyInCollectionException(
+          entryId: alreadyIn.id,
+          problem: null,
+        );
       }
     }
 

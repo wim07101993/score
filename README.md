@@ -132,28 +132,18 @@ It replaced a frontend of plain ES modules that drew sheet music with
 ever ran in a browser. That one is gone; the git history has it if something it
 decided needs looking up.
 
-### Sets are written offline
+### Sets are written online, and read offline
 
-A set is a playlist for a gig, and a gig is exactly where there is no network,
-so a set that could only be written online is a set that could not be written
-when it was needed. Every edit is therefore stored on the device first and
-marked as owed to the server, and pushed the moment the server can be reached —
-at the end of the edit when that is right away, and at the next sync otherwise.
-Every page that syncs pushes what is queued, so an edit made at a gig goes out
-as soon as the app is opened anywhere with a network.
+A set or a collection is written to the server first and kept on the device
+once the server has taken it. There is no queue of edits waiting to be sent: a
+write that cannot reach the server fails there and then, says so, and leaves
+what was typed where it was, so that it can be tried again once there is a
+network. What the device has is still there to read offline — every set, every
+collection and every score it has synced — so a gig without a network is a gig
+where the running order can be played, not changed.
 
-Two rules keep that from losing anything:
-
-- **What was written here wins until it has been pushed.** A set with an edit
-  still owed is never overwritten by what a sync brings in: it was written after
-  the last thing the server said, so it is the newer of the two by definition.
-- **A refusal is either worth retrying or it is not**, and
-  `SetsApiError.isWorthRetrying` is where that is decided. A network that is
-  down, a server that is unwell, a token that ran out — none of them say
-  anything about what was written, so the edit stays queued. A set naming a
-  score that does not exist is refused just as firmly next time, so the edit is
-  given up on, the set is read back the way the server has it, and the player is
-  told. An edit dropped quietly is worse than one dropped loudly.
+A sync only ever brings in what is newer than what the device has, so it never
+overwrites an edit the server has already taken with an older copy of it.
 
 A deleted set is kept as a headstone rather than dropped, the same way the
 server keeps it: a sync only asks about what changed since the last one, so a

@@ -48,7 +48,10 @@ void _keepOneRevisionChannel() {
   final prototype = native['prototype'];
   try {
     replacement['prototype'] = prototype;
-  } on Object {}
+  } on Object {
+    globalContext['BroadcastChannel'] = native;
+    return;
+  }
   if (!replacement['prototype'].strictEquals(prototype).toDart) {
     globalContext['BroadcastChannel'] = native;
     return;

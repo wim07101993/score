@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
-import 'package:score/features/scores/debouncer.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
+import 'package:score/features/scores/debouncer.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/scores/score_controller_extensions.dart';
 import 'package:score/features/scores/widgets/score_detail/app_bar/side_bar_button.dart';

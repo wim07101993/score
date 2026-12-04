@@ -61,13 +61,12 @@ class ApiException({
 
 class ScoreAlreadyInCollectionException({
   required final String entryId,
-  ProblemDetails? problem,
+  required super.problem,
 }) extends ApiException {
   this
     : super(
         message:
             "The score is already in this collection, as entry '$entryId'.",
         statusCode: problem?.status ?? 409,
-        problem: problem,
       );
 }

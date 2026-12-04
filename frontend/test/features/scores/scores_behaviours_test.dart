@@ -9,9 +9,9 @@ import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/models/work.dart';
 import 'package:score/features/scores/notifiers/is_syncing_scores_notifier.dart';
 import 'package:score/features/scores/storage/scores_api.dart';
+import 'package:score/features/sync/behaviours/syncer.dart';
 import 'package:score/features/sync/models/syncable.dart';
 import 'package:score/storage/api_exception.dart';
-import 'package:score/features/sync/behaviours/syncer.dart';
 import 'package:score/storage/clients.dart';
 import 'package:score/storage/server_unreachable_exception.dart';
 

@@ -41,7 +41,9 @@ class Authenticate({
       } else if (accessToken != null && user != null) {
         return UserInfo(oidcUser: user, rolesKey: config.rolesKey);
       }
-    } on OidcInteractionRequiredException {}
+    } on OidcInteractionRequiredException {
+      logger.info('the session can only be renewed by signing in again');
+    }
 
     if (!input.mayAskTheUser) {
       throw const SignInRequired();

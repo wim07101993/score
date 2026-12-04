@@ -1,5 +1,3 @@
-library;
-
 extension JsonMapExtensions on Map {
   T? get<T>(dynamic key, {T? Function(String)? parser}) {
     final value = this[key];

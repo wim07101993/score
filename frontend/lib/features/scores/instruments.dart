@@ -1,5 +1,3 @@
-library;
-
 const Map<String, String> _names = {
   'brass.french-horn': 'french horn',
   'brass.trumpet': 'trumpet',

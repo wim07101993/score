@@ -254,7 +254,18 @@
                     console.warn("it's preferred that original_uri is used when webLaunchMode is samePage.");
                     return false;
                 }
-                window.location.assign(original_uri);
+                let target;
+                try {
+                    target = new URL(original_uri, window.location.href);
+                } catch (e) {
+                    console.error('original_uri is not an address');
+                    return false;
+                }
+                if (target.origin !== window.location.origin) {
+                    console.error('original_uri is not on this site');
+                    return false;
+                }
+                window.location.assign(target.href);
                 return true;
             }
 
@@ -308,22 +319,10 @@
                 if (!errUriEl) {
                     return;
                 }
-                // Only render http(s) error_uri values, and as text/link only.
-                if (errorUri && /^https?:\/\//i.test(errorUri)) {
-                    errUriEl.textContent = '';
-                    const a = document.createElement('a');
-                    a.href = errorUri;
-                    a.textContent = errorUri;
-                    a.rel = 'noopener noreferrer';
-                    errUriEl.appendChild(a);
-                    errUriEl.hidden = false;
-                } else if (errorUri) {
-                    errUriEl.textContent = errorUri;
-                    errUriEl.hidden = false;
-                } else {
-                    errUriEl.textContent = '';
-                    errUriEl.hidden = true;
-                }
+                // Shown as text only: error_uri comes from the address, and a
+                // link built from it would let anyone send the user anywhere.
+                errUriEl.textContent = errorUri || '';
+                errUriEl.hidden = !errorUri;
             }
 
             function getLocalStorage(namespace, key) {

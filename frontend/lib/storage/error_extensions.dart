@@ -1,12 +1,9 @@
-library;
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:score/storage/api_exception.dart';
-import 'package:score/storage/clients.dart';
 import 'package:score_api/score_api.dart' show ProblemDetails;
 import 'package:tonik_util/tonik_util.dart';
 
