@@ -2,9 +2,6 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    // Applied here rather than left to AGP: under AGP 8 there is no built-in
-    // Kotlin compiler, and this module has Kotlin of its own in MainActivity.
-    id("org.jetbrains.kotlin.android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }

@@ -17,23 +17,14 @@ pluginManagement {
     }
 }
 
-// Pinned to the 8 line of the Android Gradle Plugin, and not because anything
-// here needs an older one.
-//
-// AGP 9 compiles Kotlin itself, and a plugin is meant to stop bringing its own
-// compiler when it sees one. `file_picker` does that; `flutter_web_auth_2` does
-// not, and applies the Kotlin plugin whatever it is built against. Under AGP 9
-// there is no arrangement that suits both: turn the built-in compiler on and
-// the second plugin collides with it, turn it off and the first one's Kotlin is
-// never compiled at all.
-//
-// Under AGP 8 there is no built-in compiler to disagree about, both plugins
-// bring their own, and both build. This goes back to 9 when
-// `flutter_web_auth_2` learns to stand aside — see the README.
+// No Kotlin plugin here: AGP 9 compiles the app's Kotlin itself
+// (android.builtInKotlin in gradle.properties). Flutter refuses an AGP or a
+// Gradle older than its minimum, so a Flutter upgrade can mean raising these
+// two; its own template (packages/flutter_tools/templates/app/android.tmpl in
+// the SDK) has versions it is known to build with.
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
-    id("com.android.application") version "8.13.0" apply false
-    id("org.jetbrains.kotlin.android") version "2.2.20" apply false
+    id("com.android.application") version "9.3.1" apply false
 }
 
 include(":app")

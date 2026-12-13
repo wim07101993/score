@@ -266,31 +266,19 @@ On both, **one copy of the app runs at a time**. Two would share one store
 file and overwrite each other's unsent edits, so starting it again brings the
 window that is already open to the front instead.
 
-### Android is pinned to AGP 8
+### Android Gradle versions
 
-What is pinned is the Android Gradle Plugin —
-[android/settings.gradle.kts](android/settings.gradle.kts) — and not Flutter,
-which stays wherever the machine has it.
+Flutter refuses to build with an Android Gradle Plugin or a Gradle older than
+its minimum, so a Flutter upgrade can mean raising them:
+`com.android.application` in
+[android/settings.gradle.kts](android/settings.gradle.kts) and the
+distribution in
+[android/gradle/wrapper/gradle-wrapper.properties](android/gradle/wrapper/gradle-wrapper.properties).
+Flutter's own app template (`packages/flutter_tools/templates/app/android.tmpl`
+in the SDK) has versions it is known to build with.
 
-The pin was for `flutter_web_auth_2`, which brought its own Kotlin compiler
-under AGP 9 where `file_picker` expected the built-in one, and the two could not
-both build. `flutter_web_auth_2` is gone — signing in is `package:oidc`'s now,
-and on Android its `oidc_android` receives the answer on an activity of its own
-(the `oidcRedirectScheme` placeholder in
-[android/app/build.gradle.kts](android/app/build.gradle.kts)). Whether
-`file_picker` 13 and `oidc_android` build under AGP 9 has not been checked yet;
-until it has, the pin stays.
-
-**Undoing the pin:**
-
-1. `com.android.application` back to 9.x and Gradle back to 9.x
-2. `android.builtInKotlin=true` in [android/gradle.properties](android/gradle.properties)
-3. drop `org.jetbrains.kotlin.android` from
-   [android/app/build.gradle.kts](android/app/build.gradle.kts) — AGP compiles
-   `MainActivity.kt` itself from then on
-
-and build. A failure naming `GeneratedPluginRegistrant` and a plugin class it
-cannot find is a plugin still bringing its own compiler, which is what the pin
-is for.
-
-Nothing in `lib/` is involved either way.
+The app's Kotlin (`MainActivity.kt`) is compiled by AGP itself —
+`android.builtInKotlin=true` in [android/gradle.properties](android/gradle.properties)
+— so the Kotlin Gradle Plugin is applied nowhere. A failure naming
+`GeneratedPluginRegistrant` and a plugin class it cannot find is a plugin that
+does not build under that arrangement.
