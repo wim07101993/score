@@ -75,8 +75,10 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          # 17, to match the sourceCompatibility the app module asks for.
-          java-version: '17'
+          # The JDK Gradle runs on, not the Java the app is compiled for (17,
+          # set in android/app/build.gradle.kts). The Android Gradle Plugin's
+          # lint calls Java 21 APIs and crashes on anything older.
+          java-version: '21'
 
       - uses: subosito/flutter-action@v2
         with:
