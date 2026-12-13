@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/app_update/app_update.dart';
 
 class const NewVersionBar({

@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:auto_route/auto_route.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/models/collection_entry.dart';
 import 'package:score/features/collections/storage/collections_database.dart';
@@ -247,5 +247,40 @@ void main() {
 
     expect(find.byType(ZoomInButton), findsNothing);
     expect(find.text('This piece is no longer in there.'), findsOneWidget);
+  });
+  testWidgets('names the instruments it is for, as the library does', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(800, 1200)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      await GetIt.I.registerForTesting(user: _viewer);
+      await GetIt.I<ScoreDocuments>().write(
+        'beethoven',
+        File('../test/example_data/BeetAnGeSample.musicxml').readAsStringSync(),
+      );
+      await GetIt.I<ScoresDatabase>().put(
+        Score(
+          id: 'beethoven',
+          lastChangedAt: DateTime.utc(2026),
+          work: const Work(title: 'Sample'),
+          instruments: const ['voice.vocals', 'keyboard.piano'],
+        ),
+      );
+    });
+    await tester.pumpWidget(
+      _app(AppRouter(), ScoreDetailRoute(scoreId: 'beethoven')),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    }
+    await tester.pump();
+
+    expect(find.text('vocals'), findsOneWidget);
+    expect(find.text('piano'), findsOneWidget);
+    expect(find.text('keyboard.piano'), findsNothing);
   });
 }

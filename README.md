@@ -363,7 +363,7 @@ the two is worse than being told.
   - Tool for running software containers
   - `$ go install github.com/golang-migrate/migrate/v4/cmd/migrate@latest`
 - Flutter, for the frontend
-  - CI is pinned to 3.47.1 (see `.github/workflows/flutter-test.yml`); the SDK
+  - CI is pinned to 3.50.3 (see `.github/workflows/flutter-test.yml`); the SDK
     decides what the analyzer complains about and what the engraving code
     renders, so it is worth matching
   - https://docs.flutter.dev/get-started/install
@@ -495,7 +495,9 @@ which packages the build the release already produced behind nginx
 builds are attached to the GitHub release as files
 ([.github/workflows/release-github.yml](.github/workflows/release-github.yml)),
 and the Android app bundle is sent to Google Play
-([.github/workflows/release-google-play.yml](.github/workflows/release-google-play.yml)).
+([.github/workflows/release-google-play.yml](.github/workflows/release-google-play.yml))
+together with the store listing in
+[frontend/android/fastlane/metadata](frontend/android/fastlane/metadata/android).
 [.github/workflows/release.yml](.github/workflows/release.yml) builds every
 platform from the tag and calls each of them. A web build made by hand has to be
 made the same way for it to work offline —

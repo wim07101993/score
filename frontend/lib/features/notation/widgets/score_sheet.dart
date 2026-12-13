@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/notation/sheet_palette.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
 
@@ -61,6 +61,11 @@ class _ScoreSheetState extends State<ScoreSheet> {
       background: palette.paper,
       honourSourceColors: false,
     ),
+    // The words of a score — title, part names, lyrics — in the font the rest
+    // of the app is set in and ships with, rather than in whatever the
+    // platform falls back to: on a phone that was Roboto already, on a desktop
+    // it was the system's font, so the same score read differently there.
+    fonts: const NotationFonts.all('Roboto'),
   );
 
   @override

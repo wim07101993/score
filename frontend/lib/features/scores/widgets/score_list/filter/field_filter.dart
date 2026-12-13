@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/notifiers/set_notifier.dart';
 
 class const _ValueCount(final String name, final int count);

@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/auth/notifiers/auth_notifier.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
+import 'package:score/features/scores/instruments.dart';
 import 'package:score/features/scores/widgets/score_detail/download_score_button.dart';
 import 'package:score/features/scores/widgets/score_detail/perform_button.dart';
 import 'package:score/features/scores/widgets/score_detail/score_view_settings_editor.dart';
@@ -47,7 +48,11 @@ class const ScoreAbout({
             metadata.movement?.title ?? '',
           ),
         if (metadata.instruments.isNotEmpty)
-          _chipListProperty(theme, 'Instruments', metadata.instruments),
+          _chipListProperty(
+            theme,
+            'Instruments',
+            metadata.instruments.map(instrumentName).toList(growable: false),
+          ),
         if (metadata.tags.isNotEmpty)
           _chipListProperty(theme, 'Tags', metadata.tags),
         const SizedBox(height: 10),

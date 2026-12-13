@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/notation/parts.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';

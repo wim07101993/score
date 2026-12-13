@@ -1,16 +1,24 @@
 name: Release to google play
 
-# The app bundle build-android.yml signed, sent to Google Play. Called by
-# release.yml only, and not by hand: it uploads the bundle built from the tag
-# earlier in the same run, which a run of its own would not have.
-# wim07101993/qr_code_generator uploads every main-branch build to alpha and
-# promotes it on a tag; here a branch build carries the development config,
-# which points at localhost, so only a tag's build is sent at all.
+# The app bundle build-android.yml signed, sent to Google Play together with the
+# store listing, in one edit. Called by release.yml only, and not by hand: it
+# uploads the bundle built from the tag earlier in the same run, which a run of
+# its own would not have. wim07101993/qr_code_generator uploads every
+# main-branch build to alpha and promotes it on a tag; here a branch build
+# carries the development config, which points at localhost, so only a tag's
+# build is sent at all.
+#
+# The listing is frontend/android/fastlane/metadata/android: text per
+# language, release notes (changelogs/default.txt, since the version code is
+# the run number and not known in advance), and images, which
+# frontend/tool/store_listing/images_test.dart draws from the app itself. A
+# text file or image that is not there is left as it is in the Play Console
+# rather than cleared.
 #
 # Off until PLAY_STORE_CONFIG_JSON is set (a service account with release access
 # to app.wvl.score in the Play Console): a job-level `if` cannot read secrets,
 # so each step checks for it. Google wants the first bundle of a new app
-# uploaded by hand; this takes over from the second.
+# uploaded and rolled out by hand: until then the API only takes draft releases.
 #
 # The track is GOOGLE_PLAY_TRACK, a repository variable, and internal testing
 # when that is not set, so a tag does not reach the store's users before anyone
@@ -21,9 +29,10 @@ on:
       PLAY_STORE_CONFIG_JSON:
         required: false
 
-# Downloading an artifact of its own run takes no token, and Google is talked
-# to with the service account's credentials.
-permissions: {}
+# The checkout is for the listing. Downloading an artifact of its own run takes
+# no token, and Google is talked to with the service account's credentials.
+permissions:
+  contents: read
 
 jobs:
   upload:
@@ -35,19 +44,40 @@ jobs:
         if: ${{ env.PLAY_STORE_CONFIG_JSON == '' }}
         run: echo "::warning::PLAY_STORE_CONFIG_JSON is not set; nothing is sent to Google Play."
 
+      - uses: actions/checkout@v6
+        if: ${{ env.PLAY_STORE_CONFIG_JSON != '' }}
+
       - uses: actions/download-artifact@v4
         if: ${{ env.PLAY_STORE_CONFIG_JSON != '' }}
         with:
           name: dist-android
           path: dist
 
-      # The JSON is handed over as text rather than written to a file with
-      # `echo`, which a quote in the key would break.
-      - uses: r0adkll/upload-google-play@v1
+      - uses: ruby/setup-ruby@v1
         if: ${{ env.PLAY_STORE_CONFIG_JSON != '' }}
         with:
-          serviceAccountJsonPlainText: ${{ env.PLAY_STORE_CONFIG_JSON }}
-          packageName: app.wvl.score
-          releaseFiles: dist/*.aab
-          track: ${{ vars.GOOGLE_PLAY_TRACK || 'internal' }}
-          status: completed
+          ruby-version: '3.4'
+
+      # Pinned: a new fastlane changes what an upload does, and the day that
+      # happens should be a day somebody chose.
+      - name: fastlane
+        if: ${{ env.PLAY_STORE_CONFIG_JSON != '' }}
+        run: gem install fastlane --version 2.243.0 --no-document
+
+      # Everything is handed over in the environment rather than as flags, so
+      # the key is not on a command line. sync_image_upload skips an image
+      # whose checksum Google already has, rather than uploading it anew on
+      # every tag.
+      - name: Upload
+        if: ${{ env.PLAY_STORE_CONFIG_JSON != '' }}
+        env:
+          SUPPLY_JSON_KEY_DATA: ${{ env.PLAY_STORE_CONFIG_JSON }}
+          SUPPLY_PACKAGE_NAME: app.wvl.score
+          SUPPLY_TRACK: ${{ vars.GOOGLE_PLAY_TRACK || 'internal' }}
+          SUPPLY_RELEASE_STATUS: completed
+          SUPPLY_METADATA_PATH: frontend/android/fastlane/metadata/android
+          SUPPLY_SYNC_IMAGE_UPLOAD: 'true'
+        run: |
+          SUPPLY_AAB=$(ls dist/*.aab)
+          export SUPPLY_AAB
+          fastlane supply

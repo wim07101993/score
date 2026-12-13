@@ -23,8 +23,10 @@ void main(List<String> arguments) {
   final root = Directory(arguments.isEmpty ? 'build/web' : arguments.single);
   final worker = File(p.join(root.path, 'service-worker.js'));
   if (!worker.existsSync()) {
-    stderr.writeln('There is no ${worker.path}. Build the web app first:'
-        ' flutter build web --release --no-web-resources-cdn');
+    stderr.writeln(
+      'There is no ${worker.path}. Build the web app first:'
+      ' flutter build web --release --no-web-resources-cdn',
+    );
     exitCode = 1;
     return;
   }
@@ -38,8 +40,10 @@ void main(List<String> arguments) {
 
   final resources = resourcesOf(root);
   worker.writeAsStringSync(fillIn(worker.readAsStringSync(), resources));
-  stdout.writeln('${resources.length} files are kept for use without a'
-      ' network.');
+  stdout.writeln(
+    '${resources.length} files are kept for use without a'
+    ' network.',
+  );
 }
 
 /// Why the build in [root] cannot be kept for use without a network, or null
@@ -66,9 +70,7 @@ String? problemWith(Directory root) {
 Map<String, String> resourcesOf(Directory root) {
   final files = <String, String>{};
   for (final file in root.listSync(recursive: true).whereType<File>()) {
-    final path = p
-        .split(p.relative(file.path, from: root.path))
-        .join('/');
+    final path = p.split(p.relative(file.path, from: root.path)).join('/');
     if (isKept(path)) {
       files[path] = sha256.convert(file.readAsBytesSync()).toString();
     }
@@ -131,7 +133,10 @@ String fillIn(String worker, Map<String, String> resources) {
     );
   }
   return worker
-      .replaceFirst(_resourcesLine, 'const RESOURCES = ${jsonEncode(resources)};')
+      .replaceFirst(
+        _resourcesLine,
+        'const RESOURCES = ${jsonEncode(resources)};',
+      )
       .replaceFirst(
         _versionLine,
         'const VERSION = ${jsonEncode(versionOf(resources, worker: worker))};',

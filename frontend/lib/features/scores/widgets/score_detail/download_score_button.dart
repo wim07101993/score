@@ -1,6 +1,6 @@
 import 'package:behaviour/behaviour.dart';
-import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/scores/behaviours/download_score.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/widgets/exceptions.dart';

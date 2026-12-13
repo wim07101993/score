@@ -28,7 +28,7 @@ permissions:
 # The one place the version is written down; the build-*.yml workflows take it
 # from this workflow's output rather than repeating it.
 env:
-  FLUTTER_VERSION: '3.47.1'
+  FLUTTER_VERSION: '3.50.3'
 
 defaults:
   run:

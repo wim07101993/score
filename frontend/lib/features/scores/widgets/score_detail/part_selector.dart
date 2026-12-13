@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
 
 class const PartSelector({

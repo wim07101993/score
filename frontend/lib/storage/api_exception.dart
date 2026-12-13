@@ -1,4 +1,5 @@
 import 'package:http/http.dart' as http;
+import 'package:score/storage/server_unreachable_exception.dart';
 import 'package:score_api/score_api.dart'
     show ProblemDetails, ProblemDetailsErrorCodeModel;
 
@@ -8,6 +9,10 @@ class ApiException({
   required final String message,
   required final int? statusCode,
   required final ProblemDetails? problem,
+
+  /// What went wrong underneath, when it was not the server that said no:
+  /// the logs record this rather than the message, which is for a person.
+  final Object? cause,
 }) implements Exception {
   factory ApiException.fromProblemDetails({
     required ProblemDetails problem,
@@ -44,10 +49,14 @@ class ApiException({
   factory ApiException.fromSendError({
     required Object error,
   }) {
+    // A request that never reached the server is what every write tried
+    // without a network ends in, and the message is what the page shows: said
+    // the way the upload says it, rather than as the exception underneath.
     return ApiException(
-      message: 'failed to send api request: $error',
+      message: const ServerUnreachableException().toString(),
       statusCode: null,
       problem: null,
+      cause: error,
     );
   }
 

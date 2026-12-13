@@ -2,10 +2,17 @@ import 'dart:async';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+// Only for the localizations of the logs screen, which is built on the
+// Material inside Flutter rather than on material_ui; see
+// features/observability/widgets/logs_page.dart.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart'
+    as flutter
+    show DefaultMaterialLocalizations;
 import 'package:flutter_fox_logging/flutter_fox_logging.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:get_it/get_it.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/app_update/new_version_bar.dart';
 import 'package:score/features/observability/errors.dart';
 import 'package:score/features/observability/get_it.dart';
@@ -95,6 +102,9 @@ class _ScoreAppState extends State<ScoreApp> {
             darkTheme: appTheme(Brightness.dark),
             themeMode: settings.themeMode,
             routerConfig: _routerConfig,
+            localizationsDelegates: const [
+              flutter.DefaultMaterialLocalizations.delegate,
+            ],
             builder: (context, child) => NewVersionBar(child: child!),
           ),
         );

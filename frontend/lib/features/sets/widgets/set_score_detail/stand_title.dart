@@ -1,5 +1,5 @@
 import 'package:auto_route/auto_route.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/sets/widgets/set_score_detail/next_score_button.dart';
 import 'package:score/features/sets/widgets/set_score_detail/previous_score_button.dart';
 import 'package:score/features/sets/widgets/set_score_detail/way_through.dart';

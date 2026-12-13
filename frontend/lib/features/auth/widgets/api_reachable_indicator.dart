@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:behaviour/behaviour.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class const ApiReachableIndicator({
   super.key,

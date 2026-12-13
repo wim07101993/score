@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/config.dart';
 import 'package:score/features/auth/behaviours/can_connect_to_api.dart';
 import 'package:score/features/auth/behaviours/can_connect_to_oidc_provider.dart';

@@ -1,0 +1,11 @@
+Score keeps a band's sheet music in one place and puts it on the stand: on a phone, a tablet, a desktop or in a browser, drawn the same way everywhere.
+
+• Library: every score the band has, searchable and filterable.
+• Sets: the setlist a gig is played from, in order.
+• Collections: scores kept together under a name, like a book.
+• Works offline: whatever is downloaded opens without a network, on stage or in a rehearsal room.
+• A page you can read in the dark: dim the page and warm it towards candlelight instead of inverting it.
+• Your view, not the file: hide parts or transpose without touching the original.
+• MusicXML: scores are uploaded and downloaded as MusicXML.
+
+Score needs an account on a Score server to sign in.
