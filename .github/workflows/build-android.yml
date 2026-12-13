@@ -20,15 +20,17 @@ on:
         type: boolean
         default: false
     # Optional: without them the build is signed with the debug key (see the
-    # keystore step below).
+    # keystore step below). Named as in wim07101993/qr_code_generator.
+    # PLAY_STORE_UPLOAD_KEY is the keystore, base64-encoded; KEYSTORE_PASSWORD
+    # is the store's password and KEYSTORE_KEY_PASSWORD the key's.
     secrets:
-      ANDROID_KEYSTORE_BASE64:
+      PLAY_STORE_UPLOAD_KEY:
         required: false
-      ANDROID_KEYSTORE_PASSWORD:
+      KEYSTORE_PASSWORD:
         required: false
-      ANDROID_KEY_ALIAS:
+      KEYSTORE_KEY_ALIAS:
         required: false
-      ANDROID_KEY_PASSWORD:
+      KEYSTORE_KEY_PASSWORD:
         required: false
   workflow_dispatch:
   push:
@@ -87,13 +89,13 @@ jobs:
       # APK it can install — just not one the Play Store will take.
       - name: Release keystore
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.PLAY_STORE_UPLOAD_KEY }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set; signing the release with the debug key."
+            echo "::warning::PLAY_STORE_UPLOAD_KEY is not set; signing the release with the debug key."
             exit 0
           fi
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
