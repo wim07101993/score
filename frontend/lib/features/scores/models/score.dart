@@ -19,7 +19,7 @@ class const Score({
   final DateTime? lastFetchedFileAt,
   final DateTime? lastViewedAt,
 }) implements SyncableModel {
-  factory Score.fromJson(Map json) {
+  factory fromJson(Map json) {
     return Score(
       id: json.get(idFieldKey) ?? (throw Exception('no id provided for score')),
       work: json.getObject('work', Work.fromJson),

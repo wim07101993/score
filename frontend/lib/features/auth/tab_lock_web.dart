@@ -9,7 +9,7 @@ Future<T> platformUnderTabLock<T>(
   Future<T> Function() body,
 ) async {
   if (!web.window.navigator.has('locks')) {
-    return body();
+    return await body();
   }
 
   final done = Completer<T>();
@@ -24,8 +24,8 @@ Future<T> platformUnderTabLock<T>(
     await web.window.navigator.locks.request(name, granted.toJS).toDart;
   } catch (_) {
     if (!done.isCompleted) {
-      return body();
+      return await body();
     }
   }
-  return done.future;
+  return await done.future;
 }

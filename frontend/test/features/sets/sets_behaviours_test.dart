@@ -142,7 +142,7 @@ class _Sets({
 }) {
   late final _fetch = FetchSet(api: api, db: store.sets);
 
-  Future<void> sync() async => SyncSets(
+  Future<void> sync() async => await SyncSets(
     logger: Logger('test'),
     authNotifier: await signedIn(),
     isSyncing: IsSyncingSetsNotifier(),

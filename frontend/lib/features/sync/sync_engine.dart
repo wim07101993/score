@@ -22,7 +22,7 @@ class SyncEngine({
     isSyncing.value = true;
     try {
       await sendOwedChanges();
-      await Future.wait(syncers().map((syncer) async => syncer()));
+      await Future.wait(syncers().map((syncer) async => await syncer()));
     } finally {
       isSyncing.value = false;
     }

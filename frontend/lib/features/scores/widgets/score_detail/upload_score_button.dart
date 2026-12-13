@@ -18,7 +18,7 @@ class const UploadScoreButton({
   State<UploadScoreButton> createState() => _UploadScoreButtonState();
 }
 
-class _UploadScoreButtonState extends State<UploadScoreButton> {
+class _UploadScoreButtonState() extends State<UploadScoreButton> {
   late final String scoreId = widget.scoreId ?? const Uuid().v4();
 
   Future<void> uploadScore(BuildContext context) async {
@@ -37,7 +37,7 @@ class _UploadScoreButtonState extends State<UploadScoreButton> {
           message: exception.toString(),
         );
         return;
-      case Success(value: final value):
+      case Success(:final value):
         if (value == null) {
           return;
         }

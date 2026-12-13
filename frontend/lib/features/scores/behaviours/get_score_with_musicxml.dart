@@ -11,7 +11,7 @@ class const ScoreWithMusicxml({
   required final Score metadata,
   required final String musicxml,
   required final bird.Score score,
-}) {}
+});
 
 class GetScoreWithMusicxml({
   required super.monitor,

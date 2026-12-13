@@ -21,7 +21,7 @@ class GetCollection({
     if (!await api.canBeReached()) {
       return null;
     }
-    return fetch.action(collectionId, track);
+    return await fetch.action(collectionId, track);
   }
 }
 

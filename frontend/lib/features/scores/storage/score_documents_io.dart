@@ -22,7 +22,7 @@ class FileScoreDocuments({
   @override
   Future<String?> read(String scoreId) async {
     final file = _file(scoreId);
-    return await file.exists() ? file.readAsString() : null;
+    return await file.exists() ? await file.readAsString() : null;
   }
 
   @override

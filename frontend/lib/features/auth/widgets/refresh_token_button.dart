@@ -11,7 +11,7 @@ class const RefreshTokenButton({
   State<RefreshTokenButton> createState() => _RefreshTokenButtonState();
 }
 
-class _RefreshTokenButtonState extends State<RefreshTokenButton> {
+class _RefreshTokenButtonState() extends State<RefreshTokenButton> {
   bool _busy = false;
 
   Future<void> _refresh() async {

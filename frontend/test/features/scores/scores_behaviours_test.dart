@@ -86,7 +86,7 @@ class _Scores({
     cache: _cacheScore,
   );
 
-  Future<void> sync() async => SyncScores(
+  Future<void> sync() async => await SyncScores(
     logger: Logger('test'),
     authNotifier: await signedIn(),
     isSyncing: IsSyncingScoresNotifier(),

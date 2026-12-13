@@ -22,7 +22,7 @@ class ApiClientFactory({
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     request.headers['Authorization'] = 'Bearer ${await authToken()}';
-    return inner.send(request);
+    return await inner.send(request);
   }
 
   Future<bool> canBeReached() => apiCanBeReached(inner, config);

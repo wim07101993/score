@@ -9,7 +9,7 @@ class const OwedChange({
   final List<Map<String, Object?>> entryWrites = const [],
   final List<Map<String, Object?>> views = const [],
 }) {
-  factory OwedChange.fromJson(Map json) {
+  factory fromJson(Map json) {
     return OwedChange(
       kind: '${json['kind']}',
       id: '${json['id']}',

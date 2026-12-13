@@ -13,7 +13,7 @@ class const FieldFilter({
   State<FieldFilter> createState() => _FieldFilterState();
 }
 
-class _FieldFilterState extends State<FieldFilter> {
+class _FieldFilterState() extends State<FieldFilter> {
   final showAll = ValueNotifier<bool>(false);
 
   @override

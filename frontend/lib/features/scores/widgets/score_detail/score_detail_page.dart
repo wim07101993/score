@@ -23,7 +23,7 @@ class const ScoreDetailPage({
   State<ScoreDetailPage> createState() => _ScoreDetailPageState();
 }
 
-class _ScoreDetailPageState extends State<ScoreDetailPage> {
+class _ScoreDetailPageState() extends State<ScoreDetailPage> {
   final user = GetIt.I<AuthNotifier>();
 
   StreamSubscription? scoresSubscription;
@@ -90,7 +90,7 @@ class _ScoreDetailPageState extends State<ScoreDetailPage> {
       }
 
       switch (result) {
-        case Failed(reason: final reason):
+        case Failed(:final reason):
           await showExceptionDialog(
             context,
             title: 'Failed to load score',

@@ -10,7 +10,7 @@ class const EntryDescriptionField({
   State<EntryDescriptionField> createState() => _EntryDescriptionFieldState();
 }
 
-class _EntryDescriptionFieldState extends State<EntryDescriptionField> {
+class _EntryDescriptionFieldState() extends State<EntryDescriptionField> {
   late final TextEditingController _controller = TextEditingController(
     text: widget.initialValue,
   );

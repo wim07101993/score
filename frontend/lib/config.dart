@@ -10,7 +10,7 @@ class const Config({
   required final OidcConfig oidc,
   required final ApiConfig api,
 }) {
-  factory Config.fromJson(Map json) {
+  factory fromJson(Map json) {
     return Config(
       oidc:
           json.getObject('oidc', OidcConfig.fromJson) ??
@@ -29,12 +29,12 @@ class const Config({
   }
 }
 
-class const ConfigInvalidException(final String message) implements Exception {}
+class const ConfigInvalidException(final String message) implements Exception;
 
 class const ApiConfig({
   required final Uri baseUrl,
 }) {
-  factory ApiConfig.fromJson(Map json) {
+  factory fromJson(Map json) {
     return ApiConfig(
       baseUrl:
           json.get('baseUrl', parser: Uri.parse) ??
@@ -51,25 +51,19 @@ class const ApiConfig({
 }
 
 class const ApiConfigInvalidException(final String message)
-    implements Exception {}
+    implements Exception;
 
-class OidcConfig {
-  OidcConfig({
-    required this.discoveryEndpoint,
-    required this.healthzEndpoint,
-    required this.rolesKey,
-    required this.client,
-    required this.webClient,
-    required this.mobileClient,
-    required this.desktopClient,
-    required List<String> scopes,
-  }) : scopes = <String>{
-         'openid',
-         'email',
-         'profile',
-         'offline_access',
-         ...scopes,
-       }.toList(growable: false) {
+class OidcConfig({
+  required final Uri discoveryEndpoint,
+  required final Uri healthzEndpoint,
+  required final String rolesKey,
+  required final OidcClientConfig? client,
+  required final OidcClientConfig? webClient,
+  required final OidcClientConfig? mobileClient,
+  required final OidcClientConfig? desktopClient,
+  required List<String> scopes,
+}) {
+  this {
     if (client == null &&
         (webClient == null || mobileClient == null || desktopClient == null)) {
       throw const OidcConfigInvalidException(
@@ -88,16 +82,15 @@ class OidcConfig {
     }
   }
 
-  final Uri discoveryEndpoint;
-  final Uri healthzEndpoint;
-  final String rolesKey;
-  final OidcClientConfig? client;
-  final OidcClientConfig? webClient;
-  final OidcClientConfig? mobileClient;
-  final OidcClientConfig? desktopClient;
-  final List<String> scopes;
+  final List<String> scopes = <String>{
+    'openid',
+    'email',
+    'profile',
+    'offline_access',
+    ...scopes,
+  }.toList(growable: false);
 
-  factory OidcConfig.fromJson(Map json) {
+  factory fromJson(Map json) {
     return OidcConfig(
       discoveryEndpoint:
           json.get('discoveryEndpoint', parser: Uri.parse) ??
@@ -148,20 +141,17 @@ class OidcConfig {
 }
 
 class const OidcConfigInvalidException(final String message)
-    implements Exception {}
+    implements Exception;
 
-class OidcClientConfig {
-  OidcClientConfig({
-    required this.clientId,
-    required this.redirectUri,
-  }) {
+class OidcClientConfig({
+  required final String clientId,
+  required final Uri redirectUri,
+}) {
+  this {
     if (clientId.isEmpty) {
       throw const OidcClientConfigInvalidException('No clientId specified');
     }
   }
-
-  final String clientId;
-  final Uri redirectUri;
 
   factory fromJson({
     required Map json,
@@ -180,4 +170,4 @@ class OidcClientConfig {
 }
 
 class const OidcClientConfigInvalidException(final String message)
-    implements Exception {}
+    implements Exception;

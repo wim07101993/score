@@ -5,7 +5,7 @@ class const DeletedEntity({
 
 typedef SyncChanges<T> = ({List<T> changed, List<DeletedEntity> deleted});
 
-abstract class SyncApi<T> {
+abstract class SyncApi<T>() {
   Future<SyncChanges<T>> listChanges({
     required DateTime since,
     DateTime? until,
@@ -14,13 +14,13 @@ abstract class SyncApi<T> {
   Future<bool> canBeReached();
 }
 
-abstract class SyncEntityDatabase<T> {
+abstract class SyncEntityDatabase<T>() {
   Future<List<T>> getElementsWithIds(List<String> ids);
   Future<void> putAll(List<T> entities);
   Future<void> removeWithIds(List<String> ids);
 }
 
-abstract class SyncableModel {
+abstract class SyncableModel() {
   String get id;
   DateTime get lastChangedAt;
 }

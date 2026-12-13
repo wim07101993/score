@@ -18,7 +18,7 @@ class const SettingsPage({
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _SettingsPageState extends State<SettingsPage> {
+class _SettingsPageState() extends State<SettingsPage> {
   final _settings = GetIt.I<SettingsNotifier>();
 
   final Map<Brightness, PageLook> _dragging = {};

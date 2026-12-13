@@ -26,7 +26,7 @@ class const ScoresPage({
   State<ScoresPage> createState() => _ScoresPageState();
 }
 
-class _ScoresPageState extends State<ScoresPage> {
+class _ScoresPageState() extends State<ScoresPage> {
   final _auth = GetIt.I<AuthNotifier>();
   final _scores = GetIt.I<ScoresNotifier>();
 

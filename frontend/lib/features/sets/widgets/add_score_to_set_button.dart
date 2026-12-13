@@ -24,7 +24,7 @@ class const AddScoreToSetButton({
     switch (selected) {
       case _NewSet():
         await addScoreToNewSet(context);
-      case _ExistingSet(setId: final setId):
+      case _ExistingSet(:final setId):
         await addScoreToSet(context, setId);
     }
   }
@@ -114,8 +114,8 @@ class const SelectSetDialog({
   }
 }
 
-sealed class const _SetSelection() {}
+sealed class const _SetSelection();
 
-class const _ExistingSet(final String setId) extends _SetSelection {}
+class const _ExistingSet(final String setId) extends _SetSelection;
 
-class const _NewSet() extends _SetSelection {}
+class const _NewSet() extends _SetSelection;

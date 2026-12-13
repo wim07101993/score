@@ -10,7 +10,7 @@ class const SheetPalette({
 
   required final Color fadedInk,
 }) {
-  factory SheetPalette.lamp({
+  factory lamp({
     required double brightness,
     double warmth = 0,
   }) {

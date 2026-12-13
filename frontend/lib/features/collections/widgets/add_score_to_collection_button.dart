@@ -24,7 +24,7 @@ class const AddScoreToCollectionButton({
     switch (selected) {
       case _NewCollection():
         await addScoreToNewCollection(context);
-      case _ExistingCollection(collectionId: final collectionId):
+      case _ExistingCollection(:final collectionId):
         await addScoreToCollection(context, collectionId);
     }
   }
@@ -132,9 +132,9 @@ class const SelectCollectionDialog({
   }
 }
 
-sealed class const _CollectionSelection() {}
+sealed class const _CollectionSelection();
 
 class const _ExistingCollection(final String collectionId)
-    extends _CollectionSelection {}
+    extends _CollectionSelection;
 
-class const _NewCollection() extends _CollectionSelection {}
+class const _NewCollection() extends _CollectionSelection;

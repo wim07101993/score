@@ -1,12 +1,9 @@
 import 'package:flutter/foundation.dart';
 
-class SetNotifier<T> extends ChangeNotifier
-    implements ValueListenable<Set<T>>, Set<T> {
-  SetNotifier(
-    Set<T> value,
-  ) : _value = value.toSet();
-
-  final Set<T> _value;
+class SetNotifier<T>(
+  Set<T> value,
+) extends ChangeNotifier implements ValueListenable<Set<T>>, Set<T> {
+  final Set<T> _value = value.toSet();
 
   @override
   bool add(T value) {

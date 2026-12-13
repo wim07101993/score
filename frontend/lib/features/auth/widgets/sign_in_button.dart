@@ -12,7 +12,7 @@ class const SignInButton({
   State<SignInButton> createState() => _SignInButtonState();
 }
 
-class _SignInButtonState extends State<SignInButton> {
+class _SignInButtonState() extends State<SignInButton> {
   bool _busy = false;
 
   Future<void> _signIn() async {

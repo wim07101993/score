@@ -18,7 +18,7 @@ class const ScoreLibrary({
   State<ScoreLibrary> createState() => _ScoreLibraryState();
 }
 
-class _ScoreLibraryState extends State<ScoreLibrary> {
+class _ScoreLibraryState() extends State<ScoreLibrary> {
   final filter = ScoreFilter();
 
   @override

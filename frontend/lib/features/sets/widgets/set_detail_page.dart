@@ -49,7 +49,7 @@ class const SetDetailPage({
   State<SetDetailPage> createState() => _SetDetailPageState();
 }
 
-class _SetDetailPageState extends State<SetDetailPage> {
+class _SetDetailPageState() extends State<SetDetailPage> {
   final _auth = GetIt.I<AuthNotifier>();
   final _scores = GetIt.I<ScoresNotifier>();
   final _sets = GetIt.I<SetsNotifier>();

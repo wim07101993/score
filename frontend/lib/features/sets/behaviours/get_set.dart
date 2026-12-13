@@ -21,7 +21,7 @@ class GetSet({
     if (!await api.canBeReached()) {
       return null;
     }
-    return fetch.action(setId, track);
+    return await fetch.action(setId, track);
   }
 }
 

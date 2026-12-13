@@ -2,13 +2,10 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
-class ListNotifier<T> extends ChangeNotifier
-    implements ValueListenable<List<T>>, List<T> {
-  ListNotifier(
-    List<T> value,
-  ) : _value = value.toList(growable: true);
-
-  List<T> _value;
+class ListNotifier<T>(
+  List<T> value,
+) extends ChangeNotifier implements ValueListenable<List<T>>, List<T> {
+  List<T> _value = value.toList(growable: true);
 
   @override
   T get first => _value.first;

@@ -12,7 +12,7 @@ class const ScoreSet({
   required final List<String> sharedWith,
   required final bool isOwner,
 }) implements SyncableModel {
-  factory ScoreSet.fromJson(Map json) {
+  factory fromJson(Map json) {
     return ScoreSet(
       id: json.get(idFieldKey) ?? (throw Exception('no id provided for set')),
       title: json.get<String>('title') ?? '',
@@ -75,7 +75,7 @@ class const SetEntry({
   required final int transposition,
   final ScoreViewSettings view = const ScoreViewSettings.defaultView(),
 }) {
-  factory SetEntry.fromJson(Map json) {
+  factory fromJson(Map json) {
     return SetEntry(
       id: '${json['id']}',
       scoreId: scoreIdOf(json['score_id']),

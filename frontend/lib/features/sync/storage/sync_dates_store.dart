@@ -26,7 +26,7 @@ class const SyncDate({
 
   required final DateTime lastSyncedAt,
 }) {
-  factory SyncDate.fromJson(Map json) {
+  factory fromJson(Map json) {
     return SyncDate(
       what: '${json['what']}',
       lastSyncedAt:
