@@ -1,4 +1,4 @@
-name: Build Docker image
+name: Build backend
 
 on:
   workflow_call:

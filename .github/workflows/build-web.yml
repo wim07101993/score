@@ -1,0 +1,117 @@
+name: Build web
+
+on:
+  workflow_call:
+    inputs:
+      build-args:
+        description: >-
+          Extra flags handed to `flutter build`. The release workflow uses this
+          to stamp the tag as the version; left empty the version in
+          pubspec.yaml is used as it stands.
+        type: string
+        default: ''
+      production-config:
+        description: >-
+          Put the production config in place of `assets/config.json` before
+          building. It is read from the FRONTEND_PROD_CONFIG repository
+          variable, so it never lives in the repository; the file in the tree
+          is the development one, and that is what a branch build keeps
+          pointing at.
+        type: boolean
+        default: false
+  workflow_dispatch:
+  push:
+    branches: [ "master" ]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/build-web.yml'
+      - '.github/workflows/flutter-test.yml'
+
+# A second push to a branch makes the build already going pointless. A tag is
+# left alone: a release that gets cancelled halfway leaves half a release
+# behind.
+concurrency:
+  group: build-web-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+# Building is reading: the code comes out of the checkout and the results leave
+# as artifacts, which upload-artifact does without the token.
+permissions:
+  contents: read
+
+env:
+  BUILD_ARGS: ${{ inputs.build-args }}
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  # Also where the Flutter version comes from: flutter-test.yml pins it and
+  # hands it out, so the build below uses the SDK the tests ran on and the
+  # version is written down in one place.
+  test:
+    uses: ./.github/workflows/flutter-test.yml
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ needs.test.outputs.flutter-version }}
+          channel: stable
+          cache: true
+
+      # The web app fetches assets/config.json from the server when it starts,
+      # so here, unlike on the other platforms, the file could be swapped after
+      # the build. It is put in place before it anyway, so that the zip and the
+      # image built from web-build both carry the same one, and so that the
+      # hash the service worker keeps for it (see below) is the hash of the
+      # file that is actually served.
+      - name: Configuration
+        if: ${{ inputs.production-config }}
+        env:
+          CONFIG: ${{ vars.FRONTEND_PROD_CONFIG }}
+        run: |
+          if ! printf '%s' "$CONFIG" | jq -e 'type == "object"' > /dev/null; then
+            echo "::error::The FRONTEND_PROD_CONFIG repository variable is missing or is not a JSON object."
+            exit 1
+          fi
+          printf '%s\n' "$CONFIG" > assets/config.json
+
+      - name: Dependencies
+        run: flutter pub get
+
+      # --no-web-resources-cdn: CanvasKit is served with the app rather than
+      # fetched from Google's CDN, which is what lets the app start where there
+      # is no network. The service worker is then told which files to keep; see
+      # web/service-worker.js and tool/precache.dart.
+      - name: Build
+        run: flutter build web --release --no-web-resources-cdn $BUILD_ARGS
+
+      - name: Keep the app for use without a network
+        run: dart run tool/precache.dart build/web
+
+      - name: Collect
+        run: |
+          version="${GITHUB_REF_NAME//\//-}"
+          mkdir -p dist
+          (cd build/web && zip -qr \
+            "$GITHUB_WORKSPACE/frontend/dist/score-$version-web.zip" .)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-web
+          path: frontend/dist/
+          if-no-files-found: error
+
+      # Unpacked as well as zipped: the DockerHub release builds the nginx image
+      # straight from this rather than running the web build a second time.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-build
+          path: frontend/build/web/
+          if-no-files-found: error

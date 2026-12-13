@@ -43,9 +43,7 @@ jobs:
   # the repository. Web only — a development push has no use for the installers.
   frontend:
     needs: test
-    uses: ./.github/workflows/flutter-build.yml
-    with:
-      web-only: true
+    uses: ./.github/workflows/build-web.yml
 
   frontend-image:
     needs: frontend

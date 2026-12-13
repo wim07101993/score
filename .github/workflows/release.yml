@@ -1,0 +1,168 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+    - 'v*'
+
+# Read-only unless a job says otherwise, which only `github` does — it is the
+# one that puts something back on the repository.
+permissions:
+  contents: read
+
+# Laid out like wim07101993/qr_code_generator: a build workflow per platform
+# (build-*.yml) and a release workflow per place a release goes to
+# (release-*.yml), with this one tying them together. Unlike there, the
+# platforms are built here, from the tag and with the production config, and
+# each release workflow publishes what was built in this run: a branch build
+# carries the development config, which points at localhost.
+#
+# Exactly one job creates the GitHub release, and it waits for everything that
+# goes into it. The backend and the apps used to be released by two workflows
+# off the same tag, and both created it: whichever lost the race either failed
+# or overwrote the other.
+#
+# Every build workflow runs the Flutter tests before it builds, so a release
+# runs them once per platform. That is the price of each build standing on its
+# own when master is pushed.
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  # The tag is the version. Split out because `with:` below cannot strip the
+  # leading v on its own, and because a manual run is not on a tag at all — in
+  # that case nothing is stamped and pubspec.yaml's version stands.
+  version:
+    runs-on: ubuntu-latest
+    # It reads an environment variable and writes an output. It never even
+    # checks the code out.
+    permissions: {}
+    outputs:
+      args: ${{ steps.v.outputs.args }}
+    steps:
+      - id: v
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            # The build number has to climb for Android to accept an upgrade,
+            # and the run number is the one counter here that only goes up.
+            echo "args=--build-name=${GITHUB_REF_NAME#v} --build-number=$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+          else
+            echo "args=" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The phone and desktop builds sign in as oidc.mobileClient and
+  # oidc.desktopClient, and fall back to oidc.client when they are missing —
+  # which Zitadel refuses for their redirect addresses, so every sign-in from
+  # the released APK and zips would fail. Checked on its own, so a tag without
+  # one says so in seconds.
+  #
+  # It holds back only what it is about: the GitHub release and Google Play,
+  # which is where the APK and the zips are published. The backend and the web
+  # app never read the field, and a missing native client is no reason for
+  # their images not to go out — gating the builds on it stopped every tag from
+  # shipping anything. Only here: a web-only build (release-dev.yml) never reads
+  # the field.
+  native-config:
+    runs-on: ubuntu-latest
+    steps:
+      - name: The production config names a mobile and a desktop client
+        env:
+          CONFIG: ${{ vars.FRONTEND_PROD_CONFIG }}
+        run: |
+          if ! printf '%s' "$CONFIG" | jq -e '[.oidc.mobileClient.clientId, .oidc.desktopClient.clientId] | map(strings | select(length > 0)) | length == 2' \
+              > /dev/null; then
+            echo "::error::FRONTEND_PROD_CONFIG: oidc.mobileClient.clientId or oidc.desktopClient.clientId is missing or empty. The Android, Linux and Windows builds would sign in as the web client (oidc.client), which Zitadel refuses for app.wvl.score://callback and http://localhost:7005/. Create a native application in Zitadel with those redirect URIs and put its client id in oidc.mobileClient and oidc.desktopClient."
+            exit 1
+          fi
+
+  # Every build is given the production config: otherwise every released
+  # artifact would ship the development one, which points at localhost — a
+  # published web app whose origin is not localhost cannot sign in, and a phone
+  # would look for the API on itself. It comes from the FRONTEND_PROD_CONFIG
+  # repository variable.
+  build-android:
+    needs: version
+    uses: ./.github/workflows/build-android.yml
+    with:
+      build-args: ${{ needs.version.outputs.args }}
+      production-config: true
+    # Without these the release would quietly ship an APK signed with the
+    # debug key.
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+  build-linux:
+    needs: version
+    uses: ./.github/workflows/build-linux.yml
+    with:
+      build-args: ${{ needs.version.outputs.args }}
+      production-config: true
+
+  build-windows:
+    needs: version
+    uses: ./.github/workflows/build-windows.yml
+    with:
+      build-args: ${{ needs.version.outputs.args }}
+      production-config: true
+
+  build-web:
+    needs: version
+    uses: ./.github/workflows/build-web.yml
+    with:
+      build-args: ${{ needs.version.outputs.args }}
+      production-config: true
+
+  # Both images wait for both test runs, the Go one (test) and the Flutter one
+  # (inside build-web, the same tests every build workflow runs): a tag whose
+  # tests fail pushes no image at all, rather than the half that happened not
+  # to be tested by the job it waited for.
+  #
+  # Only on a tag. A manual run of this workflow is not on a tag, and would
+  # otherwise push score:latest from whatever branch it was started on.
+  dockerhub-backend:
+    needs: [test, build-web]
+    if: ${{ github.ref_type == 'tag' }}
+    uses: ./.github/workflows/release-dockerhub-backend.yml
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PAT: ${{ secrets.DOCKER_PAT }}
+
+  dockerhub-web:
+    needs: [test, build-web]
+    if: ${{ github.ref_type == 'tag' }}
+    uses: ./.github/workflows/release-dockerhub-web.yml
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PAT: ${{ secrets.DOCKER_PAT }}
+
+  # Only on a tag: a manual run has no tag to make a release of. It waits for
+  # both images too, so that a release is not published for a tag whose images
+  # failed to go out; and for native-config, so that it never publishes an APK
+  # or a zip that cannot sign in.
+  github:
+    needs:
+      - native-config
+      - build-android
+      - build-linux
+      - build-windows
+      - build-web
+      - dockerhub-backend
+      - dockerhub-web
+    if: ${{ github.ref_type == 'tag' }}
+    uses: ./.github/workflows/release-github.yml
+    permissions:
+      contents: write
+
+  # Waits for native-config for the same reason the GitHub release does. It
+  # does not wait for the GitHub release, nor that for it: neither is a reason
+  # to hold the other back.
+  google-play:
+    needs: [native-config, build-android]
+    if: ${{ github.ref_type == 'tag' }}
+    uses: ./.github/workflows/release-google-play.yml
+    secrets:
+      PLAY_STORE_CONFIG_JSON: ${{ secrets.PLAY_STORE_CONFIG_JSON }}

@@ -5,14 +5,18 @@ on:
     outputs:
       flutter-version:
         description: >-
-          The Flutter version the tests ran on. flutter-build.yml builds with
-          it, so that the version is pinned here and nowhere else.
+          The Flutter version the tests ran on. The build-*.yml workflows
+          build with it, so that the version is pinned here and nowhere else.
         value: ${{ jobs.test.outputs.flutter-version }}
   workflow_dispatch:
   pull_request:
     paths:
       - 'frontend/**'
-      - '.github/workflows/flutter-*.yml'
+      - '.github/workflows/flutter-test.yml'
+      - '.github/workflows/build-android.yml'
+      - '.github/workflows/build-linux.yml'
+      - '.github/workflows/build-windows.yml'
+      - '.github/workflows/build-web.yml'
 
 # Nothing here writes anything back: it reads the checkout and runs the
 # analyzer and the tests. Said out loud so the token cannot do more than that.
@@ -21,8 +25,8 @@ permissions:
 
 # Pinned: the SDK decides what the analyzer complains about and what the
 # engraving code renders, and neither should change on a day nobody chose it.
-# The one place the version is written down; flutter-build.yml takes it from
-# this workflow's output rather than repeating it.
+# The one place the version is written down; the build-*.yml workflows take it
+# from this workflow's output rather than repeating it.
 env:
   FLUTTER_VERSION: '3.47.1'
 

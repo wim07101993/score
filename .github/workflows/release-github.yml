@@ -1,0 +1,68 @@
+name: Release on github
+
+# Called by release.yml only, and not by hand: it publishes the files the build
+# workflows produced earlier in the same run, which a run of its own would not
+# have. That is where this differs from wim07101993/qr_code_generator, which
+# picks up the last build of the main branch instead: here a branch build
+# carries the development config, which points at localhost, and is not
+# something to hand out.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  github-release:
+    runs-on: ubuntu-latest
+    # The one job in any release that puts something back on the repository.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          # Only the packaged ones; web-build is the unpacked tree, which is
+          # for the web image rather than for anyone to download.
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+
+      - name: What is being released
+        run: ls -lh dist
+
+      - uses: ncipollo/release-action@v1
+        with:
+          artifacts: "dist/*"
+          generateReleaseNotes: true
+          # Put in front of the generated notes, which only list what changed.
+          # The sign-in keeps its tokens in the Secret Service on Linux: the
+          # loader wants libsecret, and signing in wants a keyring running.
+          body: |
+            **Linux:** the Linux build needs libsecret (`libsecret-1-0` on
+            Debian and Ubuntu) and a keyring running in the session, such as
+            GNOME Keyring or KWallet, in addition to GTK 3.
+          # A re-run of a failed release finds the release the first attempt
+          # made, and should finish it rather than fail on it.
+          allowUpdates: true
+          # The repository has immutable releases turned on, and a published
+          # release takes no more files: without this the release is published
+          # first and every upload after it is refused. The action reports
+          # that as a warning, not a failure, which is how v0.8.0 went out
+          # green and empty. A draft takes files; it is published once they
+          # are on it.
+          immutableCreate: true
+
+      # The action above only warns when a file does not make it onto the
+      # release. Counted here, so that a release missing any of them fails.
+      - name: Every file is on the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          expected=$(ls dist | sort)
+          actual=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --json assets -q '.assets[].name' | sort)
+          if [ "$expected" != "$actual" ]; then
+            echo "::error::The release does not carry every file that was built."
+            diff <(echo "$expected") <(echo "$actual") || true
+            exit 1
+          fi

@@ -363,7 +363,7 @@ the two is worse than being told.
   - Tool for running software containers
   - `$ go install github.com/golang-migrate/migrate/v4/cmd/migrate@latest`
 - Flutter, for the frontend
-  - CI is pinned to 3.47.1 (see `.github/workflows/flutter-*.yml`); the SDK
+  - CI is pinned to 3.47.1 (see `.github/workflows/flutter-test.yml`); the SDK
     decides what the analyzer complains about and what the engraving code
     renders, so it is worth matching
   - https://docs.flutter.dev/get-started/install
@@ -489,10 +489,15 @@ device and a desktop each need one of their own — `nativeRedirectUri` and
 `desktopRedirectUri` — because an app cannot be sent back to a web page.
 
 The web build is published as a docker image by
-[.github/workflows/release.yaml](.github/workflows/release.yaml),
+[.github/workflows/release-dockerhub-web.yml](.github/workflows/release-dockerhub-web.yml),
 which packages the build the release already produced behind nginx
 ([frontend/web.nginx.conf](frontend/web.nginx.conf)); the desktop and Android
-builds are attached to the release as files. A web build made by hand has to be
+builds are attached to the GitHub release as files
+([.github/workflows/release-github.yml](.github/workflows/release-github.yml)),
+and the Android app bundle is sent to Google Play
+([.github/workflows/release-google-play.yml](.github/workflows/release-google-play.yml)).
+[.github/workflows/release.yml](.github/workflows/release.yml) builds every
+platform from the tag and calls each of them. A web build made by hand has to be
 made the same way for it to work offline —
 `flutter build web --release --no-web-resources-cdn`, then
 `dart run tool/precache.dart` — see

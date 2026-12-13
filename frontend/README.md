@@ -243,7 +243,7 @@ $ dart run tool/precache.dart
   persistently, so that downloaded scores and unsent edits are not what a full
   phone throws away first.
 
-The CI's web build (`.github/workflows/flutter-build.yml`) does both steps.
+The CI's web build (`.github/workflows/build-web.yml`) does both steps.
 
 ### What the desktop builds need
 

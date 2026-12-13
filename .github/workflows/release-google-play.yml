@@ -1,0 +1,53 @@
+name: Release to google play
+
+# The app bundle build-android.yml signed, sent to Google Play. Called by
+# release.yml only, and not by hand: it uploads the bundle built from the tag
+# earlier in the same run, which a run of its own would not have.
+# wim07101993/qr_code_generator uploads every main-branch build to alpha and
+# promotes it on a tag; here a branch build carries the development config,
+# which points at localhost, so only a tag's build is sent at all.
+#
+# Off until PLAY_STORE_CONFIG_JSON is set (a service account with release access
+# to app.wvl.score in the Play Console): a job-level `if` cannot read secrets,
+# so each step checks for it. Google wants the first bundle of a new app
+# uploaded by hand; this takes over from the second.
+#
+# The track is GOOGLE_PLAY_TRACK, a repository variable, and internal testing
+# when that is not set, so a tag does not reach the store's users before anyone
+# chose that it should.
+on:
+  workflow_call:
+    secrets:
+      PLAY_STORE_CONFIG_JSON:
+        required: false
+
+# Downloading an artifact of its own run takes no token, and Google is talked
+# to with the service account's credentials.
+permissions: {}
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    env:
+      PLAY_STORE_CONFIG_JSON: ${{ secrets.PLAY_STORE_CONFIG_JSON }}
+    steps:
+      - name: Google Play credentials
+        if: ${{ env.PLAY_STORE_CONFIG_JSON == '' }}
+        run: echo "::warning::PLAY_STORE_CONFIG_JSON is not set; nothing is sent to Google Play."
+
+      - uses: actions/download-artifact@v4
+        if: ${{ env.PLAY_STORE_CONFIG_JSON != '' }}
+        with:
+          name: dist-android
+          path: dist
+
+      # The JSON is handed over as text rather than written to a file with
+      # `echo`, which a quote in the key would break.
+      - uses: r0adkll/upload-google-play@v1
+        if: ${{ env.PLAY_STORE_CONFIG_JSON != '' }}
+        with:
+          serviceAccountJsonPlainText: ${{ env.PLAY_STORE_CONFIG_JSON }}
+          packageName: app.wvl.score
+          releaseFiles: dist/*.aab
+          track: ${{ vars.GOOGLE_PLAY_TRACK || 'internal' }}
+          status: completed
