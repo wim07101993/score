@@ -44,10 +44,10 @@ jobs:
         if: ${{ env.PLAY_STORE_CONFIG_JSON == '' }}
         run: echo "::warning::PLAY_STORE_CONFIG_JSON is not set; nothing is sent to Google Play."
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         if: ${{ env.PLAY_STORE_CONFIG_JSON != '' }}
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: ${{ env.PLAY_STORE_CONFIG_JSON != '' }}
         with:
           name: dist-android

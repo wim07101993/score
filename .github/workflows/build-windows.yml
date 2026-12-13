@@ -62,7 +62,7 @@ jobs:
         shell: bash
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       # The Windows runner image no longer has unzip, which the action's setup
       # script extracts the SDK with: subosito/flutter-action#408. Drop this
@@ -105,7 +105,7 @@ jobs:
           7z a -tzip \
             "$GITHUB_WORKSPACE/frontend/dist/score-$version-windows-x64.zip" ./*
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist-windows
           path: frontend/dist/

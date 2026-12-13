@@ -57,7 +57,7 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       # libsecret is not on Flutter's own list of Linux desktop prerequisites.
       # It is here because the sign-in keeps its tokens in the platform's
@@ -105,7 +105,7 @@ jobs:
           tar -czf "dist/score-$version-linux-x64.tar.gz" \
             -C build/linux/x64/release/bundle .
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist-linux
           path: frontend/dist/

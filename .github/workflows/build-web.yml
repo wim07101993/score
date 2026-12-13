@@ -57,7 +57,7 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: subosito/flutter-action@v2
         with:
@@ -102,7 +102,7 @@ jobs:
           (cd build/web && zip -qr \
             "$GITHUB_WORKSPACE/frontend/dist/score-$version-web.zip" .)
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist-web
           path: frontend/dist/
@@ -110,7 +110,7 @@ jobs:
 
       # Unpacked as well as zipped: the DockerHub release builds the nginx image
       # straight from this rather than running the web build a second time.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: web-build
           path: frontend/build/web/
