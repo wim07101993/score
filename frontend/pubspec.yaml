@@ -30,6 +30,7 @@ dependencies:
   # Signing in with OpenID Connect on every platform — the flow, the refresh —
   # and keeping the tokens, encrypted where the platform can
   # (lib/features/auth/storage/oidc_user_manager.dart).
+  material_ui: ^1.13.0
   oidc: ^5.0.2
   oidc_default_store: ^2.0.0
   # Where the database and the score files are kept on a device.

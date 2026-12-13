@@ -8,6 +8,7 @@ import 'package:score/config.dart';
 import 'package:score/features/sets/storage/sets_api.dart';
 import 'package:score/storage/api_exception.dart';
 import 'package:score/storage/clients.dart';
+import 'package:score/storage/server_unreachable_exception.dart';
 
 void main() {
   const patience = Duration(milliseconds: 50);
@@ -52,6 +53,26 @@ void main() {
       fail('it waited');
     } on ApiException catch (error) {
       expect(error.statusCode, isNull);
+    }
+  });
+
+  test('a call that never reaches the server says so, and keeps why', () async {
+    final sets = SetsApi(
+      clientFactory: ApiClientFactory(
+        config: ApiConfig(baseUrl: Uri.parse('https://api.test/')),
+        inner: MockClient(
+          (_) async => throw http.ClientException('Failed host lookup'),
+        ),
+        authToken: () async => 'a-token',
+      ),
+    );
+
+    try {
+      await sets.listChanges(since: DateTime.utc(1970));
+      fail('it reached the server');
+    } on ApiException catch (error) {
+      expect('$error', const ServerUnreachableException().toString());
+      expect(error.cause, isA<http.ClientException>());
     }
   });
 

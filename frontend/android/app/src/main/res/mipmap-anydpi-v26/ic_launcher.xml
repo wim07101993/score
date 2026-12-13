@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher icon from Android 8 on: the mark on the app's blue, cut to
+     whatever shape the launcher uses. The monochrome layer is the same mark,
+     which a launcher that themes its icons tints by its alpha. The pictures are
+     drawn by tool/store_listing/images_test.dart. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+    <monochrome android:drawable="@mipmap/ic_launcher_foreground"/>
+</adaptive-icon>

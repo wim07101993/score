@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/auth/user_info.dart';
 
 class const PermissionsCard({

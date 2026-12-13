@@ -1,5 +1,5 @@
 import 'package:behaviour/behaviour.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/settings/models.dart';
 import 'package:score/features/settings/storage/settings_store.dart';
 

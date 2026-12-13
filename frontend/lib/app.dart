@@ -2,10 +2,19 @@ import 'dart:async';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+// The logs screen comes from flutter_fox_logging, which is still built on the
+// Material inside Flutter rather than on material_ui, the one the rest of the
+// app is built on. The two are separate libraries, so its widgets see neither
+// the app's theme nor its localizations unless they are given in that
+// library's terms, which is all this import is for. Given above the
+// navigator, so the detail screens it pushes as routes of their own get them
+// too. Both go once the package moves to material_ui.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' as flutter;
 import 'package:flutter_fox_logging/flutter_fox_logging.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:get_it/get_it.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/app_update/new_version_bar.dart';
 import 'package:score/features/observability/errors.dart';
 import 'package:score/features/observability/get_it.dart';
@@ -95,7 +104,26 @@ class _ScoreAppState extends State<ScoreApp> {
             darkTheme: appTheme(Brightness.dark),
             themeMode: settings.themeMode,
             routerConfig: _routerConfig,
-            builder: (context, child) => NewVersionBar(child: child!),
+            localizationsDelegates: const [
+              flutter.DefaultMaterialLocalizations.delegate,
+            ],
+            builder: (context, child) => flutter.Theme(
+              data: flutter.ThemeData(
+                colorScheme: flutter.ColorScheme.fromSeed(
+                  seedColor: appSeedColor,
+                  brightness: Theme.of(context).brightness,
+                ),
+                useMaterial3: true,
+              ),
+              // That theme also sets the icon theme and the selection style,
+              // which belong to the widgets both libraries share: the app's
+              // own are put back underneath, so it reaches the logs and
+              // nothing else.
+              child: Theme(
+                data: Theme.of(context),
+                child: NewVersionBar(child: child!),
+              ),
+            ),
           ),
         );
       },

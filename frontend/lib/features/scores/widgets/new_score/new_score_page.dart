@@ -1,6 +1,6 @@
 import 'package:auto_route/auto_route.dart';
-import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/auth/notifiers/auth_notifier.dart';
 import 'package:score/features/scores/widgets/new_score/new_score_body.dart';
 import 'package:score/features/scores/widgets/new_score/score_upload_is_for_editors.dart';

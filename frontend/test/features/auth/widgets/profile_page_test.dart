@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/auth/widgets/profile_page.dart';
 import 'package:score/features/auth/widgets/refresh_token_button.dart';
 import 'package:score/features/auth/widgets/sign_in_button.dart';

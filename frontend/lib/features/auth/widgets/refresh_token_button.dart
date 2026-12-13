@@ -1,6 +1,6 @@
 import 'package:behaviour/behaviour.dart';
-import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/auth/behaviours/authenticate.dart';
 import 'package:score/widgets/error_snack_bar.dart';
 

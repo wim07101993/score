@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/settings/models.dart';
 import 'package:score/features/settings/storage/settings_store.dart';
 import 'package:score/notifiers/store_notifier.dart';

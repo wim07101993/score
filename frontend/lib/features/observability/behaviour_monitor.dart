@@ -1,5 +1,6 @@
 import 'package:behaviour/behaviour.dart';
 import 'package:logging/logging.dart';
+import 'package:score/storage/api_exception.dart';
 
 class const LoggingBehaviourMonitor({
   required final Logger Function(String name) logger,
@@ -26,11 +27,16 @@ class _LoggingTrack({
   @override
   void end() => log.finer('done ${behaviour.description}');
 
+  // A request that did not reach the server says so for a person; what the
+  // logs want is why it did not.
   @override
   void stopWithException(Exception exception, StackTrace stackTrace) =>
       log.warning(
         'failed ${behaviour.description}$_withAttributes',
-        exception,
+        switch (exception) {
+          ApiException(:final cause?) => cause,
+          _ => exception,
+        },
         stackTrace,
       );
 

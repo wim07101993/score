@@ -1,7 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:behaviour/behaviour.dart';
-import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/sets/behaviours/save_set.dart';
 import 'package:score/features/sets/behaviours/save_set_entry.dart';
 import 'package:score/features/sets/models.dart';

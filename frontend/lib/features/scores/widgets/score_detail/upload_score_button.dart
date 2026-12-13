@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:behaviour/behaviour.dart';
-import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/scores/behaviours/pick_music_xml_file.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
 import 'package:score/features/scores/behaviours/upload_score.dart';

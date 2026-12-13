@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/widgets/semitone_down_button.dart';
 import 'package:score/widgets/semitone_up_button.dart';

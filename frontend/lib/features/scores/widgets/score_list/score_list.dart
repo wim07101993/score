@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/scores/filters.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/widgets/score_list/score_card.dart';

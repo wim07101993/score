@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:score/features/scores/widgets/score_detail/part_selector.dart';
 import 'package:score/features/scores/widgets/score_detail/show_as_written_button.dart';
 import 'package:score/features/scores/widgets/score_detail/transpose_buttons.dart';
