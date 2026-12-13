@@ -41,7 +41,7 @@ Everything between the app and the server is sent encrypted (HTTPS).
 
 Sets and collections you delete in the app are deleted on the server. To have
 a score deleted, or your account and everything kept for it, ask at
-CONTACT_EMAIL.
+privacy@wvl.app.
 
 ## Changes
 
