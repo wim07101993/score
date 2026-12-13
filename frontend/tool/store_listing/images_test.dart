@@ -1,11 +1,12 @@
-// The images of the Play Store listing, and the app's launcher icon.
+// The images of the Play Store listing, and the app's icon on every platform.
 //
 //   flutter test tool/store_listing/images_test.dart
 //
 // writes the phone screenshots, the icon and the feature graphic into
 // android/fastlane/metadata/android/en-US/images, where
-// .github/workflows/release-google-play.yml picks them up, and the launcher
-// icon into android/app/src/main/res. It is a test only because a test can
+// .github/workflows/release-google-play.yml picks them up, and the app's icon
+// into android/app/src/main/res, web/, windows/runner/resources and
+// linux/runner/resources: one mark, drawn once. It is a test only because a test can
 // start the whole app signed in, with what it shows put straight into the
 // stores, and draw it the way it looks on Android; it lives outside test/ so
 // that `flutter test` does not rewrite them on every run.
@@ -14,6 +15,7 @@
 // The scores are in scores/: public-domain music, engraved for this.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -42,6 +44,7 @@ import '../../test/test_get_it.dart';
 const _images = 'android/fastlane/metadata/android/en-US/images';
 const _out = '$_images/phoneScreenshots';
 const _res = 'android/app/src/main/res';
+const _web = 'web';
 
 // 1080 × 1920, the size Google asks of a phone screenshot, at the density of
 // a common phone: 411 × 731 logical pixels.
@@ -320,19 +323,67 @@ Future<void> _shoot(
   await _write(tester, boundary, '$_out/$name.png', pixelRatio: _density);
 }
 
+Future<Uint8List> _png(
+  WidgetTester tester,
+  GlobalKey boundary, {
+  double pixelRatio = 1,
+}) async {
+  final png = await tester.runAsync(() async {
+    final render =
+        boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = await render.toImage(pixelRatio: pixelRatio);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    return data!.buffer.asUint8List();
+  });
+  return png!;
+}
+
+void _save(String path, List<int> bytes) =>
+    (File(path)..parent.createSync(recursive: true)).writeAsBytesSync(bytes);
+
 Future<void> _write(
   WidgetTester tester,
   GlobalKey boundary,
   String path, {
   double pixelRatio = 1,
-}) => tester.runAsync(() async {
-  final render =
-      boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  final image = await render.toImage(pixelRatio: pixelRatio);
-  final png = await image.toByteData(format: ui.ImageByteFormat.png);
-  final file = File(path)..parent.createSync(recursive: true);
-  file.writeAsBytesSync(png!.buffer.asUint8List());
-});
+}) async => _save(path, await _png(tester, boundary, pixelRatio: pixelRatio));
+
+/// A Windows icon holding [pngs], square PNGs by their size, each stored as it
+/// is: Windows has read PNG entries since Vista.
+Uint8List _icoOf(Map<int, Uint8List> pngs) {
+  const header = 6;
+  const entry = 16;
+  final out = BytesBuilder()..add(_uint16s([0, 1, pngs.length]));
+  var offset = header + entry * pngs.length;
+  for (final MapEntry(key: size, value: png) in pngs.entries) {
+    // A size of 256 is written as 0, which is what a byte of it wraps to.
+    out
+      ..add([size % 256, size % 256, 0, 0])
+      ..add(_uint16s([1, 32]))
+      ..add(_uint32s([png.length, offset]));
+    offset += png.length;
+  }
+  for (final png in pngs.values) {
+    out.add(png);
+  }
+  return out.toBytes();
+}
+
+Uint8List _uint16s(List<int> values) {
+  final data = ByteData(values.length * 2);
+  for (var i = 0; i < values.length; i++) {
+    data.setUint16(i * 2, values[i], Endian.little);
+  }
+  return data.buffer.asUint8List();
+}
+
+Uint8List _uint32s(List<int> values) {
+  final data = ByteData(values.length * 4);
+  for (var i = 0; i < values.length; i++) {
+    data.setUint32(i * 4, values[i], Endian.little);
+  }
+  return data.buffer.asUint8List();
+}
 
 // The mark: a treble clef on a staff, in the colour of paper on the app's
 // blue. The clef is Bravura's, the font the engraver draws every score in.
@@ -417,6 +468,12 @@ Future<void> _draw(
   Size size,
   Widget picture,
   String path,
+) async => _save(path, await _drawn(tester, size, picture));
+
+Future<Uint8List> _drawn(
+  WidgetTester tester,
+  Size size,
+  Widget picture,
 ) async {
   tester.view
     ..physicalSize = size
@@ -435,7 +492,7 @@ Future<void> _draw(
     ),
   );
   await tester.pump();
-  await _write(tester, boundary, path);
+  return _png(tester, boundary);
 }
 
 Future<ui.Image> _decode(WidgetTester tester, String path) async {
@@ -527,7 +584,7 @@ void main() {
     );
   });
 
-  testWidgets('the launcher icon', (tester) async {
+  testWidgets('the android launcher icon', (tester) async {
     await tester.runAsync(_loadFonts);
     for (final (density, scale) in [
       ('mdpi', 1.0),
@@ -555,6 +612,45 @@ void main() {
         '$_res/mipmap-$density/ic_launcher.png',
       );
     }
+  });
+
+  // The icon as most places show it: the mark on a rounded square, as Android
+  // 7 shows it too.
+  const shaped = CustomPaint(
+    painter: _Mark(space: 0.1, background: _blue, corner: 0.2),
+  );
+
+  testWidgets('the web app icons', (tester) async {
+    await tester.runAsync(_loadFonts);
+    await _draw(tester, const Size.square(32), shaped, '$_web/favicon.png');
+    for (final size in [192.0, 512.0]) {
+      await _draw(
+        tester,
+        Size.square(size),
+        shaped,
+        '$_web/icons/Icon-${size.toInt()}.png',
+      );
+      // Cut to whatever shape the device uses, of which the middle 80% is
+      // sure to be seen: so square, with the mark kept inside that.
+      await _draw(
+        tester,
+        Size.square(size),
+        const CustomPaint(painter: _Mark(space: 0.085, background: _blue)),
+        '$_web/icons/Icon-maskable-${size.toInt()}.png',
+      );
+    }
+  });
+
+  testWidgets('the desktop icons', (tester) async {
+    await tester.runAsync(_loadFonts);
+    final pngs = <int, Uint8List>{};
+    for (final size in [16, 24, 32, 48, 64, 128, 256]) {
+      pngs[size] = await _drawn(tester, Size.square(size.toDouble()), shaped);
+    }
+    _save('windows/runner/resources/app_icon.ico', _icoOf(pngs));
+    // Copied into the bundle by linux/CMakeLists.txt and put on the window by
+    // linux/runner/my_application.cc.
+    _save('linux/runner/resources/app_icon.png', pngs[256]!);
   });
 
   testWidgets('the feature graphic', (tester) async {
