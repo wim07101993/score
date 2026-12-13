@@ -20,7 +20,7 @@ class TabAwareOidcUserManager({
   }) {
     return underTabLock(_sessionLock, () async {
       await _takeOverSessionOfOtherTabs();
-      return super.getAccessToken(
+      return await super.getAccessToken(
         minValidity: minValidity,
         forceRefresh: forceRefresh,
       );

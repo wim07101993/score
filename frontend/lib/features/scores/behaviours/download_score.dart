@@ -9,7 +9,7 @@ class const DownloadScoreParams({
   required final Score metadata,
   required final String musicxml,
   final String nameSuffix = '',
-}) {}
+});
 
 class DownloadScore({
   required super.monitor,

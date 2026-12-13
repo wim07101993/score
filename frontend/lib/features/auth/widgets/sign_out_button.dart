@@ -11,7 +11,7 @@ class const SignOutButton({
   State<SignOutButton> createState() => _SignOutButtonState();
 }
 
-class _SignOutButtonState extends State<SignOutButton> {
+class _SignOutButtonState() extends State<SignOutButton> {
   bool _busy = false;
 
   Future<bool> _confirm() async {

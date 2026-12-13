@@ -31,7 +31,7 @@ class const CollectionEntryPage({
   State<CollectionEntryPage> createState() => _CollectionEntryPageState();
 }
 
-class _CollectionEntryPageState extends State<CollectionEntryPage> {
+class _CollectionEntryPageState() extends State<CollectionEntryPage> {
   final user = GetIt.I<AuthNotifier>();
 
   StreamSubscription? collectionsSubscription;
@@ -113,7 +113,7 @@ class _CollectionEntryPageState extends State<CollectionEntryPage> {
       }
 
       switch (result) {
-        case Failed(reason: final reason):
+        case Failed(:final reason):
           await showExceptionDialog(
             context,
             title: 'Failed to load collection',
@@ -163,7 +163,7 @@ class _CollectionEntryPageState extends State<CollectionEntryPage> {
       }
 
       switch (result) {
-        case Failed(reason: final reason):
+        case Failed(:final reason):
           await showExceptionDialog(
             context,
             title: 'Failed to load score',
@@ -218,7 +218,7 @@ class _CollectionEntryPageState extends State<CollectionEntryPage> {
         zoom: onScreen.zoom,
       ),
     );
-    if (result case Failed(reason: final reason) when mounted) {
+    if (result case Failed(:final reason) when mounted) {
       await showExceptionSnackbar(context, reason);
     }
   }

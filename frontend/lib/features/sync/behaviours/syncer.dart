@@ -26,7 +26,7 @@ class Syncer<T extends SyncableModel>({
   @override
   Future<void> action(BehaviourTrack? track) async {
     if (_running[syncDateKey] case final running?) {
-      return running;
+      return await running;
     }
     isSyncing.value = true;
     try {
@@ -88,8 +88,8 @@ class Syncer<T extends SyncableModel>({
   }
 }
 
-sealed class const SyncerException() implements Exception {}
+sealed class const SyncerException() implements Exception;
 
-class const NotAuthenticatedSyncerException() extends SyncerException {}
+class const NotAuthenticatedSyncerException() extends SyncerException;
 
-class const NoConnectionSyncerException() extends SyncerException {}
+class const NoConnectionSyncerException() extends SyncerException;

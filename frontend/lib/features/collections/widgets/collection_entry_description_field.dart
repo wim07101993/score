@@ -12,7 +12,7 @@ class const CollectionEntryDescriptionField({
       _CollectionEntryDescriptionFieldState();
 }
 
-class _CollectionEntryDescriptionFieldState
+class _CollectionEntryDescriptionFieldState()
     extends State<CollectionEntryDescriptionField> {
   late final _controller = TextEditingController(text: widget.initialValue);
 

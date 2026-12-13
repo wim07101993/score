@@ -13,7 +13,7 @@ class const UnsavedChangesGuard({
   State<UnsavedChangesGuard> createState() => _UnsavedChangesGuardState();
 }
 
-class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
+class _UnsavedChangesGuardState() extends State<UnsavedChangesGuard> {
   VoidCallback? _stopWarning;
 
   late final UnsavedChangesGuards? _guards =

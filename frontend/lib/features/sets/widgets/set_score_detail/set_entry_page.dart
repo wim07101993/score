@@ -38,7 +38,7 @@ class const SetEntryPage({
   State<SetEntryPage> createState() => _SetEntryPageState();
 }
 
-class _SetEntryPageState extends State<SetEntryPage> {
+class _SetEntryPageState() extends State<SetEntryPage> {
   final user = GetIt.I<AuthNotifier>();
 
   StreamSubscription? setsSubscription;
@@ -118,7 +118,7 @@ class _SetEntryPageState extends State<SetEntryPage> {
       }
 
       switch (result) {
-        case Failed(reason: final reason):
+        case Failed(:final reason):
           await showExceptionDialog(
             context,
             title: 'Failed to load set',
@@ -170,7 +170,7 @@ class _SetEntryPageState extends State<SetEntryPage> {
       }
 
       switch (result) {
-        case Failed(reason: final reason):
+        case Failed(:final reason):
           await showExceptionDialog(
             context,
             title: 'Failed to load score',
@@ -226,7 +226,7 @@ class _SetEntryPageState extends State<SetEntryPage> {
         zoom: onScreen.zoom,
       ),
     );
-    if (result case Failed(reason: final reason) when mounted) {
+    if (result case Failed(:final reason) when mounted) {
       await showExceptionSnackbar(context, reason);
     }
   }

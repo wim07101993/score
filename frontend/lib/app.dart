@@ -52,7 +52,7 @@ class const ScoreApp({
   State<ScoreApp> createState() => _ScoreAppState();
 }
 
-class _ScoreAppState extends State<ScoreApp> {
+class _ScoreAppState() extends State<ScoreApp> {
   late final Future<SettingsNotifier> _started = _start();
 
   Future<SettingsNotifier> _start() async {

@@ -14,7 +14,7 @@ class ApiException({
   /// the logs record this rather than the message, which is for a person.
   final Object? cause,
 }) implements Exception {
-  factory ApiException.fromProblemDetails({
+  factory fromProblemDetails({
     required ProblemDetails problem,
   }) {
     return ApiException(
@@ -24,7 +24,7 @@ class ApiException({
     );
   }
 
-  factory ApiException.fromUnexpectedProblemDetails({
+  factory fromUnexpectedProblemDetails({
     required ProblemDetails problem,
   }) {
     return ApiException(
@@ -35,7 +35,7 @@ class ApiException({
     );
   }
 
-  factory ApiException.fromUnexpectedResponse({
+  factory fromUnexpectedResponse({
     required http.Response response,
   }) {
     return ApiException(
@@ -46,7 +46,7 @@ class ApiException({
     );
   }
 
-  factory ApiException.fromSendError({
+  factory fromSendError({
     required Object error,
   }) {
     // A request that never reached the server is what every write tried

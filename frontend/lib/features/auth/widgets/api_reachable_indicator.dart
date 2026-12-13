@@ -11,7 +11,7 @@ class const ApiReachableIndicator({
   State<ApiReachableIndicator> createState() => _ApiReachableIndicatorState();
 }
 
-class _ApiReachableIndicatorState extends State<ApiReachableIndicator> {
+class _ApiReachableIndicatorState() extends State<ApiReachableIndicator> {
   bool isRefreshing = false;
   bool? value;
 

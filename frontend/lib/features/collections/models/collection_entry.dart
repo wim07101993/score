@@ -9,7 +9,7 @@ class const CollectionEntry({
   final int transposition = 0,
   final ScoreViewSettings view = const ScoreViewSettings.defaultView(),
 }) {
-  factory CollectionEntry.fromJson(Map json) {
+  factory fromJson(Map json) {
     return CollectionEntry(
       id:
           json.get('id') ??

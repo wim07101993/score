@@ -17,7 +17,7 @@ class const ScoreList({
   State<ScoreList> createState() => _ScoreListState();
 }
 
-class _ScoreListState extends State<ScoreList> {
+class _ScoreListState() extends State<ScoreList> {
   List<Score> filteredScores = [];
 
   @override

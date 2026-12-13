@@ -100,7 +100,7 @@ class const ScoreDetailsScaffold({
   State<ScoreDetailsScaffold> createState() => _ScoreDetailsScaffoldState();
 }
 
-class _ScoreDetailsScaffoldState extends State<ScoreDetailsScaffold> {
+class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
   static const saveDelay = Duration(milliseconds: 500);
 
   late final AppLifecycleListener lifecycle;

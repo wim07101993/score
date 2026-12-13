@@ -13,7 +13,7 @@ class const Collection({
   required final List<String> sharedWith,
   required final bool isOwner,
 }) implements SyncableModel {
-  factory Collection.fromJson(Map json) {
+  factory fromJson(Map json) {
     return Collection(
       id:
           json.get(idFieldKey) ??

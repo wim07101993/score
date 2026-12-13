@@ -144,7 +144,7 @@ class _Collections({
 }) {
   late final _fetch = FetchCollection(api: api, db: store.collections);
 
-  Future<void> sync() async => SyncCollections(
+  Future<void> sync() async => await SyncCollections(
     logger: Logger('test'),
     authNotifier: await signedIn(),
     isSyncing: IsSyncingCollectionsNotifier(),

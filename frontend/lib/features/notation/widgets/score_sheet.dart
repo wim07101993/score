@@ -18,7 +18,7 @@ class const ScoreSheet({
   State<ScoreSheet> createState() => _ScoreSheetState();
 }
 
-class _ScoreSheetState extends State<ScoreSheet> {
+class _ScoreSheetState() extends State<ScoreSheet> {
   SheetPalette? _applied;
   ScoreController? _appliedTo;
 

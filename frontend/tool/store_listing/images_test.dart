@@ -235,13 +235,13 @@ Future<void> _loadFonts() async {
 // Every request fails the way it does without a network, which the app takes
 // quietly, rather than with the 400 a test answers by default, which it puts
 // on screen.
-class _Offline implements HttpClient {
+class _Offline() implements HttpClient {
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw const SocketException('drawing the store listing, offline');
 }
 
-class _OfflineOverrides extends HttpOverrides {
+class _OfflineOverrides() extends HttpOverrides {
   @override
   HttpClient createHttpClient(SecurityContext? context) => _Offline();
 }
@@ -391,23 +391,17 @@ const _blue = Color(0xFF3B5BA5);
 const _deepBlue = Color(0xFF2B4580);
 const _paper = Color(0xFFF7F2E6);
 
-class _Mark extends CustomPainter {
-  const _Mark({
-    required this.space,
-    this.background,
-    this.corner = 0,
-  });
-
+class const _Mark({
   /// A staff space, as a share of the shorter side.
-  final double space;
+  required final double space,
 
   /// Left out for the foreground of an adaptive icon, which Android puts on a
   /// background of its own.
-  final Color? background;
+  final Color? background,
 
   /// The rounding of the corners, as a share of the shorter side.
-  final double corner;
-
+  final double corner = 0,
+}) extends CustomPainter {
   // Bravura's gClef, in staff spaces from the G line it sits on: 2.632 below
   // it, 4.392 above, 2.684 wide.
   static const _below = 2.632;
@@ -492,7 +486,7 @@ Future<Uint8List> _drawn(
     ),
   );
   await tester.pump();
-  return _png(tester, boundary);
+  return await _png(tester, boundary);
 }
 
 Future<ui.Image> _decode(WidgetTester tester, String path) async {
@@ -506,12 +500,7 @@ Future<ui.Image> _decode(WidgetTester tester, String path) async {
 }
 
 // A piece of a picture: the part of [image] inside [from], scaled to fill.
-class _Crop extends CustomPainter {
-  const _Crop(this.image, this.from);
-
-  final ui.Image image;
-  final Rect from;
-
+class const _Crop(final ui.Image image, final Rect from) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) => canvas.drawImageRect(
     image,

@@ -3,8 +3,8 @@ import 'package:score/features/scores/instruments.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/notifiers/set_notifier.dart';
 
-class ScoreFilter extends ChangeNotifier {
-  ScoreFilter()
+class ScoreFilter() extends ChangeNotifier {
+  this
     : query = TextEditingController(),
       composers = SetNotifier({}),
       lyricists = SetNotifier({}),

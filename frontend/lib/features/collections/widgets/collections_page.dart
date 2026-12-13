@@ -20,7 +20,7 @@ class const CollectionsPage({
   State<CollectionsPage> createState() => _CollectionsPageState();
 }
 
-class _CollectionsPageState extends State<CollectionsPage> {
+class _CollectionsPageState() extends State<CollectionsPage> {
   final _auth = GetIt.I<AuthNotifier>();
   final _collections = GetIt.I<CollectionsNotifier>();
 

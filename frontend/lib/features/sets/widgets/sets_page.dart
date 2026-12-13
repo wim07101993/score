@@ -20,7 +20,7 @@ class const SetsPage({
   State<SetsPage> createState() => _SetsPageState();
 }
 
-class _SetsPageState extends State<SetsPage> {
+class _SetsPageState() extends State<SetsPage> {
   final _auth = GetIt.I<AuthNotifier>();
   final _sets = GetIt.I<SetsNotifier>();
 

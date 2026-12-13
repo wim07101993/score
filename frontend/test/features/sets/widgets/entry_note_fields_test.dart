@@ -12,7 +12,7 @@ class const _Page({
   State<_Page> createState() => _PageState();
 }
 
-class _PageState extends State<_Page> {
+class _PageState() extends State<_Page> {
   bool _editing = true;
 
   @override

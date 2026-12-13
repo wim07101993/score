@@ -1,7 +1,11 @@
 import 'package:score/helpers/json_map_extensions.dart';
 
-class ScoreViewSettings {
-  ScoreViewSettings({
+class const ScoreViewSettings._({
+  required final int transposition,
+  required final List<String> hiddenParts,
+  required final double zoom,
+}) {
+  new({
     required int transposition,
     required List<String> hiddenParts,
     required double zoom,
@@ -11,20 +15,14 @@ class ScoreViewSettings {
          zoom: zoom.clamp(minZoom, maxZoom),
        );
 
-  const ScoreViewSettings._({
-    required this.transposition,
-    required this.hiddenParts,
-    required this.zoom,
-  });
-
-  const ScoreViewSettings.defaultView()
+  const new defaultView()
     : this._(
         transposition: 0,
         hiddenParts: const [],
         zoom: 1,
       );
 
-  factory ScoreViewSettings.fromJson(Map json) {
+  factory fromJson(Map json) {
     return ScoreViewSettings(
       transposition:
           json.get('transposition', parser: int.tryParse) ??
@@ -44,10 +42,6 @@ class ScoreViewSettings {
 
   static const int maxTransposition = 12;
   static const int minTransposition = -12;
-
-  final int transposition;
-  final List<String> hiddenParts;
-  final double zoom;
 
   bool isHidden(String partId) => hiddenParts.contains(partId);
 

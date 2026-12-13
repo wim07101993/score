@@ -49,7 +49,7 @@ class const CollectionDetailPage({
   State<CollectionDetailPage> createState() => _CollectionDetailPageState();
 }
 
-class _CollectionDetailPageState extends State<CollectionDetailPage> {
+class _CollectionDetailPageState() extends State<CollectionDetailPage> {
   final _auth = GetIt.I<AuthNotifier>();
   final _scores = GetIt.I<ScoresNotifier>();
   final _collections = GetIt.I<CollectionsNotifier>();

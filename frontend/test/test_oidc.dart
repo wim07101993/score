@@ -21,8 +21,8 @@ Future<OidcUser> testOidcUser({
   ),
 );
 
-class TestOidcUserManager extends OidcUserManager {
-  TestOidcUserManager({this.user})
+class TestOidcUserManager({var OidcUser? user}) extends OidcUserManager {
+  this
     : super(
         discoveryDocument: OidcProviderMetadata.fromJson({
           'issuer': 'https://auth.invalid',
@@ -39,7 +39,6 @@ class TestOidcUserManager extends OidcUserManager {
         ),
       );
 
-  OidcUser? user;
   final _changes = StreamController<OidcUser?>.broadcast();
 
   Object? accessTokenFailure;

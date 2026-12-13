@@ -18,7 +18,7 @@ class const AuthenticationDetails({
   State<AuthenticationDetails> createState() => _AuthenticationDetailsState();
 }
 
-class _AuthenticationDetailsState extends State<AuthenticationDetails> {
+class _AuthenticationDetailsState() extends State<AuthenticationDetails> {
   @override
   Widget build(BuildContext context) {
     final config = GetIt.I<Config>();

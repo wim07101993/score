@@ -1,6 +1,4 @@
-sealed class AuthenticationException implements Exception {
-  const AuthenticationException();
-}
+sealed class const AuthenticationException() implements Exception;
 
 class const SignInRequired() extends AuthenticationException {
   @override
