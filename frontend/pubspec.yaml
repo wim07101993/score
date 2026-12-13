@@ -12,7 +12,7 @@ dependencies:
   behaviour: ^3.0.2
   # Hashing the files of a web build, so that the service worker fetches only
   # what changed (tool/precache.dart).
-  crypto: ^3.0.5
+  crypto: ^3.0.8
   # Reading a score off the device and writing one back to it.
   file_picker: ^13.1.0
   flutter:
@@ -48,7 +48,7 @@ dependencies:
   # recognises sembast_web's cross-tab channel by a name that is private to
   # the package, read from this version. Moving to another one is a choice to
   # check that name again, not something `pub upgrade` should do on its own.
-  sembast_web: 2.4.5+1
+  sembast_web: 2.4.7
   # The score engine. Reading a MusicXML file, engraving what it says, and
   # writing it back out — the model, the layout and the painter all come from
   # here, so nothing in this app knows what a beam or a ledger line is.
@@ -56,18 +56,18 @@ dependencies:
   songbird_musicxml: ^0.1.1
   songbird_score: ^0.1.0
   tonik_util: ^0.10.0
-  uuid: ^4.5.1
-  web: ^1.1.0
+  uuid: ^4.7.0
+  web: ^1.1.2
   # Bringing the app back in front of the browser a desktop signed in in
   # (lib/features/auth/behaviours/authenticate.dart).
   window_to_front: ^0.0.3
 
 dev_dependencies:
-  auto_route_generator: ^10.6.0
-  build_runner: ^2.16.1
+  auto_route_generator: ^10.7.0
+  build_runner: ^2.16.2
   flutter_test:
     sdk: flutter
-  lint: ^2.8.0
+  lint: ^2.14.0
   tonik: ^0.10.0
 
 flutter:
