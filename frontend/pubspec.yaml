@@ -25,7 +25,7 @@ dependencies:
   fox_logging: ^1.1.0
   get_it: ^9.3.0
   # Talking to the API and to the identity provider.
-  http: ^1.2.2
+  http: ^1.7.0
   logging: ^1.3.0
   # Signing in with OpenID Connect on every platform — the flow, the refresh —
   # and keeping the tokens, encrypted where the platform can
