@@ -9,8 +9,8 @@ name: Release to google play
 # build is sent at all.
 #
 # The listing is frontend/android/fastlane/metadata/android: text per
-# language, release notes (changelogs/default.txt, since the version code is
-# the run number and not known in advance), and images, which
+# language, release notes (changelogs/default.txt, so a release needs no file
+# named after its version code), and images, which
 # frontend/tool/store_listing/images_test.dart draws from the app itself. A
 # text file or image that is not there is left as it is in the Play Console
 # rather than cleared.

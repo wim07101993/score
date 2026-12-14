@@ -33,6 +33,14 @@ jobs:
   # The tag is the version. Split out because `with:` below cannot strip the
   # leading v on its own, and because a manual run is not on a tag at all — in
   # that case nothing is stamped and pubspec.yaml's version stands.
+  #
+  # Android also gets a build number, its version code, which has to climb for
+  # Google Play to take a release: MAJOR·1 000 000 + MINOR·1 000 + PATCH, made
+  # from the tag, so it climbs with the version and a run of its own, or a
+  # renamed workflow, cannot set it back (the run number did that once already;
+  # Google Play has 1 and 2, for 0.9.0 and 0.9.1). The other platforms keep
+  # pubspec.yaml's: Windows stamps it into a version field of 16 bits, which
+  # 1.0.0's 1 000 000 would not fit.
   version:
     runs-on: ubuntu-latest
     # It reads an environment variable and writes an output. It never even
@@ -40,16 +48,28 @@ jobs:
     permissions: {}
     outputs:
       args: ${{ steps.v.outputs.args }}
+      android-args: ${{ steps.v.outputs.android-args }}
     steps:
       - id: v
         run: |
-          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            # The build number has to climb for Android to accept an upgrade,
-            # and the run number is the one counter here that only goes up.
-            echo "args=--build-name=${GITHUB_REF_NAME#v} --build-number=$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
-          else
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
             echo "args=" >> "$GITHUB_OUTPUT"
+            echo "android-args=" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          if ! [[ "$GITHUB_REF_NAME" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::$GITHUB_REF_NAME is not vMAJOR.MINOR.PATCH, which Android's version code is made from."
+            exit 1
+          fi
+          major=$((10#${BASH_REMATCH[1]})) minor=$((10#${BASH_REMATCH[2]})) patch=$((10#${BASH_REMATCH[3]}))
+          # Each number keeps to its own digits, and Google Play takes no
+          # version code above 2 100 000 000.
+          if [ "$minor" -gt 999 ] || [ "$patch" -gt 999 ] || [ "$major" -gt 2099 ]; then
+            echo "::error::$GITHUB_REF_NAME does not fit Android's version code: MINOR and PATCH go up to 999, MAJOR to 2099."
+            exit 1
+          fi
+          echo "args=--build-name=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          echo "android-args=--build-name=${GITHUB_REF_NAME#v} --build-number=$(( major * 1000000 + minor * 1000 + patch ))" >> "$GITHUB_OUTPUT"
 
   # The phone and desktop builds sign in as oidc.mobileClient and
   # oidc.desktopClient, and fall back to oidc.client when they are missing —
@@ -85,7 +105,7 @@ jobs:
     needs: version
     uses: ./.github/workflows/build-android.yml
     with:
-      build-args: ${{ needs.version.outputs.args }}
+      build-args: ${{ needs.version.outputs.android-args }}
       production-config: true
     # Without these the release would quietly ship an APK signed with the
     # debug key.
