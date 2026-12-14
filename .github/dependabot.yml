@@ -33,12 +33,17 @@ updates:
       # in test/integration_test). Lift this once NewError can tell.
       - dependency-name: github.com/ogen-go/ogen
         versions: [">= 1.24.0"]
-      # The CA bundle main.go embeds. It is a module of its own inside the
-      # golang.org/x/crypto repository, with only pseudo-versions, and
-      # Dependabot looks for it in a release of x/crypto instead and fails.
-      # Updated by hand:
-      #   go get golang.org/x/crypto/x509roots/fallback@latest
-      - dependency-name: golang.org/x/crypto/x509roots/fallback
+
+  # The images backend.Dockerfile and frontend/web.Dockerfile build from. The
+  # backend's CA bundle comes from its build image, so this is also what keeps
+  # that up to date.
+  - package-ecosystem: docker
+    directories: [/, /frontend]
+    schedule:
+      interval: weekly
+    groups:
+      docker:
+        update-types: [minor, patch]
 
   - package-ecosystem: github-actions
     directory: /

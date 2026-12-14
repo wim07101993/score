@@ -18,7 +18,6 @@ import (
 	"github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
 	slogctx "github.com/veqryn/slog-context"
-	_ "golang.org/x/crypto/x509roots/fallback" // CA bundle for FROM Scratch
 )
 
 // The API is described in api/openapi-spec.yaml; the server that serves it is
