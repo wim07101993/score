@@ -14,7 +14,7 @@ dependencies:
   # what changed (tool/precache.dart).
   crypto: ^3.0.8
   # Reading a score off the device and writing one back to it.
-  file_picker: ^13.1.0
+  file_picker: ^13.6.3
   flutter:
     sdk: flutter
   flutter_fox_logging: ^2.2.0
