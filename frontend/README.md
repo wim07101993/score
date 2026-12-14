@@ -254,6 +254,10 @@ are kept in the platform's secret store (`flutter_secure_storage`, through
 which on Linux is the Secret Service: GNOME Keyring or KWallet, running in the
 user's session. To build, install `libsecret-1-dev` on top of Flutter's own
 Linux prerequisites; to run the released bundle, `libsecret-1-0` and a keyring.
+The release also packs the same bundle into an AppImage, which leaves GTK and
+libsecret to the system the same way (see `.github/workflows/build-linux.yml`);
+how to install either one is in
+[the project README](../README.md#linux).
 The sign-in itself sends the browser to the provider and catches the answer on
 a local port, so no webview is linked.
 

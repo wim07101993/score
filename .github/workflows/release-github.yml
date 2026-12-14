@@ -40,7 +40,10 @@ jobs:
           body: |
             **Linux:** the Linux build needs libsecret (`libsecret-1-0` on
             Debian and Ubuntu) and a keyring running in the session, such as
-            GNOME Keyring or KWallet, in addition to GTK 3.
+            GNOME Keyring or KWallet, in addition to GTK 3. The AppImage also
+            needs FUSE (`fusermount`, from `fuse3`). How to install either
+            download is in the
+            [README](https://github.com/${{ github.repository }}#linux).
           # A re-run of a failed release finds the release the first attempt
           # made, and should finish it rather than fail on it.
           allowUpdates: true

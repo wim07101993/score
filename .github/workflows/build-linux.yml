@@ -105,6 +105,46 @@ jobs:
           tar -czf "dist/score-$version-linux-x64.tar.gz" \
             -C build/linux/x64/release/bundle .
 
+      # The same bundle as the tarball, as one file that runs where it is put.
+      # The bundle goes in as it is, at the top of the AppDir, because the
+      # binary finds lib/ and data/ beside itself; AppRun is the binary. GTK 3
+      # and libsecret are left to the system, as they are for the tarball: they
+      # are on every desktop the app runs on, and libsecret only works with the
+      # keyring of the session anyway.
+      #
+      # appimagetool and the runtime it puts in front of the image are pinned
+      # by version and checksum. Left to itself appimagetool downloads the
+      # latest runtime on every run, so what a release ships would change
+      # without anything in this repository changing.
+      - name: AppImage
+        env:
+          APPIMAGETOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+          RUNTIME_URL: https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+          RUNTIME_SHA256: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+        run: |
+          version="${GITHUB_REF_NAME//\//-}"
+          tools="$RUNNER_TEMP/appimage-tools"
+          mkdir -p "$tools"
+          curl -fsSL -o "$tools/appimagetool" "$APPIMAGETOOL_URL"
+          curl -fsSL -o "$tools/runtime" "$RUNTIME_URL"
+          echo "$APPIMAGETOOL_SHA256  $tools/appimagetool" | sha256sum -c -
+          echo "$RUNTIME_SHA256  $tools/runtime" | sha256sum -c -
+          chmod +x "$tools/appimagetool"
+
+          appdir="$RUNNER_TEMP/Score.AppDir"
+          cp -r build/linux/x64/release/bundle "$appdir"
+          ln -s score "$appdir/AppRun"
+          cp linux/packaging/app.wvl.score.desktop "$appdir/"
+          cp linux/runner/resources/app_icon.png "$appdir/app.wvl.score.png"
+
+          # The runner has no FUSE to mount appimagetool's own image with, so
+          # it is unpacked and run instead.
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$tools/appimagetool" \
+            --no-appstream \
+            --runtime-file "$tools/runtime" \
+            "$appdir" "dist/score-$version-linux-x64.AppImage"
+
       - uses: actions/upload-artifact@v7
         with:
           name: dist-linux

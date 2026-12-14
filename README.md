@@ -2,6 +2,101 @@
 
 Application to manage sheet-music.
 
+## Installing
+
+Every release on the
+[releases page](https://github.com/wim07101993/score/releases) carries the
+app for each platform it is built for. `VERSION` below stands for the
+release's tag, such as `v1.2.3`.
+
+### Linux
+
+There are two downloads, holding the same build: an AppImage
+(`score-VERSION-linux-x64.AppImage`), one file that runs from wherever it is
+put, and a tarball (`score-VERSION-linux-x64.tar.gz`) to unpack yourself.
+
+Both need these from the system, which most desktops already have:
+
+- **GTK 3.**
+- **libsecret and a keyring running in the session**, such as GNOME Keyring or
+  KWallet. The sign-in is kept there, so that the app does not ask for it again
+  at every start. On Debian and Ubuntu libsecret is `libsecret-1-0`, on Fedora
+  `libsecret`, on Arch `libsecret`.
+- **FUSE, for the AppImage only**: `fusermount`, from the `fuse3` package on
+  most distributions. Where there is none, start the AppImage with
+  `--appimage-extract-and-run`, which unpacks it to a temporary directory
+  first.
+
+#### The AppImage
+
+```bash
+$ mkdir -p ~/.local/bin
+$ mv ~/Downloads/score-VERSION-linux-x64.AppImage ~/.local/bin/score.AppImage
+$ chmod +x ~/.local/bin/score.AppImage
+$ ~/.local/bin/score.AppImage
+```
+
+An AppImage does not add itself to the application menu. A tool such as
+[Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) or
+[AppImageLauncher](https://github.com/TheAssassin/AppImageLauncher) does that
+for you; by hand, take the entry and the icon out of the AppImage and point the
+entry at where the AppImage is:
+
+```bash
+$ cd "$(mktemp -d)"
+$ ~/.local/bin/score.AppImage --appimage-extract app.wvl.score.desktop
+$ ~/.local/bin/score.AppImage --appimage-extract app.wvl.score.png
+$ install -Dm644 squashfs-root/app.wvl.score.png \
+    ~/.local/share/icons/hicolor/256x256/apps/app.wvl.score.png
+$ mkdir -p ~/.local/share/applications
+$ sed "s|^Exec=.*|Exec=$HOME/.local/bin/score.AppImage|" \
+    squashfs-root/app.wvl.score.desktop \
+    > ~/.local/share/applications/app.wvl.score.desktop
+```
+
+The entry is named after the app's id, which is what the desktop matches the
+running window to, so the dock and the task switcher show its icon too.
+
+To update, replace `~/.local/bin/score.AppImage` with the new release's. The
+entry keeps pointing at it. To remove the app, delete that file and, if you
+added them, the entry and the icon.
+
+#### The tarball
+
+```bash
+$ mkdir -p ~/.local/opt/score
+$ tar -xzf ~/Downloads/score-VERSION-linux-x64.tar.gz -C ~/.local/opt/score
+$ ~/.local/opt/score/score
+```
+
+The `score` binary has to stay next to the `lib/` and `data/` directories it
+was unpacked with. To start it from anywhere, link it onto your `PATH` rather
+than moving it:
+`ln -s ~/.local/opt/score/score ~/.local/bin/score`. A menu entry is made the
+same way as for the AppImage, with
+[frontend/linux/packaging/app.wvl.score.desktop](frontend/linux/packaging/app.wvl.score.desktop)
+and `~/.local/opt/score/data/app_icon.png`, and with `Exec=` pointing at the
+binary.
+
+### Windows
+
+Unzip `score-VERSION-windows-x64.zip` anywhere, and start `score.exe` from
+there. It needs nothing else installed.
+
+### Android
+
+Install `score-VERSION-android.apk` from the release. Android asks once to
+allow installing apps from the browser or file manager you open it with.
+
+### The web
+
+The web app needs nothing installed. It can be installed from the browser
+(the install button in the address bar, or *Add to Home Screen* on a phone),
+and it works offline after it has been opened once with a network.
+
+On every platform, only one copy of the app runs at a time: starting it again
+brings the open window to the front.
+
 ## The API
 
 The API is described in [api/openapi-spec.yaml](api/openapi-spec.yaml), and the

@@ -1,0 +1,15 @@
+# Named after the application id (APPLICATION_ID in linux/CMakeLists.txt),
+# which the runner sets as the program name: that is the window class on X and
+# the app id on Wayland, and what a desktop matches a window to its entry by,
+# for the icon in the dock and the task switcher. Packed into the AppImage by
+# .github/workflows/build-linux.yml, and installed by hand as the README says.
+[Desktop Entry]
+Type=Application
+Name=Score
+Comment=Manage and read sheet music
+Exec=score
+Icon=app.wvl.score
+Categories=AudioVideo;Audio;
+Terminal=false
+StartupNotify=true
+StartupWMClass=app.wvl.score
