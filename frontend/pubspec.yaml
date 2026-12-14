@@ -43,7 +43,7 @@ dependencies:
   # scripts/generate-api-client.sh.
   score_api:
     path: packages/score_api
-  sembast: ^3.7.4
+  sembast: ^3.10.2
   # Exact, not a range: in debug builds lib/storage/database_factory_web.dart
   # recognises sembast_web's cross-tab channel by a name that is private to
   # the package, read from this version. Moving to another one is a choice to
