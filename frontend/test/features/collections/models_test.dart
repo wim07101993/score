@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:score/features/collections/models/collection.dart';
+import 'package:score/features/collections/models/collection_cover.dart';
 import 'package:score/features/collections/models/collection_entry.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
 
@@ -166,5 +167,66 @@ void main() {
     );
 
     expect(entry.combinedTransposition, 12, reason: 'as far as it goes');
+  });
+
+  group('the cover of a collection', () {
+    const digest =
+        '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08';
+
+    test('is kept on this device with the collection', () {
+      final collection = Collection(
+        id: 'c1',
+        title: 'The Real Book',
+        description: '',
+        entries: const [],
+        sharedWith: const [],
+        isOwner: true,
+        lastChangedAt: DateTime.utc(2026, 9),
+        cover: const CollectionCover(
+          digest: digest,
+          mediaType: CollectionCover.jpeg,
+        ),
+      );
+
+      final stored = jsonDecode(jsonEncode(collection.toJson()));
+      final back = Collection.fromJson((stored as Map).cast<String, Object?>());
+
+      expect(back.cover, collection.cover);
+      expect(
+        back.copyWith(title: 'Another').cover,
+        collection.cover,
+        reason: 'changing something else about it keeps the cover',
+      );
+    });
+
+    test('is nothing for a collection without one', () {
+      expect(Collection.fromJson({'id': 'c1'}).cover, isNull);
+    });
+
+    test('that does not say which image it is, is not one', () {
+      Collection withDigest(String digest) => Collection.fromJson({
+        'id': 'c1',
+        'cover': {'digest': digest, 'media_type': CollectionCover.png},
+      });
+
+      expect(withDigest('../../somewhere-else').cover, isNull);
+      expect(withDigest(digest.toUpperCase()).cover, isNull);
+      expect(withDigest(digest).cover?.digest, digest);
+    });
+
+    test('is told apart by the bytes it starts with', () {
+      expect(
+        CollectionCover.mediaTypeOf(const [
+          0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, //
+        ]),
+        CollectionCover.png,
+      );
+      expect(
+        CollectionCover.mediaTypeOf(const [0xFF, 0xD8, 0xFF, 0xE0]),
+        CollectionCover.jpeg,
+      );
+      expect(CollectionCover.mediaTypeOf('GIF89a'.codeUnits), isNull);
+      expect(CollectionCover.mediaTypeOf(const []), isNull);
+    });
   });
 }

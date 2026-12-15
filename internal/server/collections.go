@@ -356,6 +356,14 @@ func mapCollectionToApi(stored *collection.Collection) (*api.Collection, error) 
 		entries = append(entries, *mapped)
 	}
 
+	var cover api.OptCollectionCover
+	if stored.Cover != nil {
+		cover = api.NewOptCollectionCover(api.CollectionCover{
+			MediaType: api.CollectionCoverMediaType(stored.Cover.MediaType),
+			Digest:    stored.Cover.Digest,
+		})
+	}
+
 	return &api.Collection{
 		ID:            id,
 		Title:         stored.Title,
@@ -364,6 +372,7 @@ func mapCollectionToApi(stored *collection.Collection) (*api.Collection, error) 
 		SharedWith:    stored.SharedWith,
 		IsOwner:       stored.IsOwner,
 		LastChangedAt: stored.LastChangedAt,
+		Cover:         cover,
 	}, nil
 }
 

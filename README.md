@@ -141,8 +141,12 @@ api/
 │       ├── collection.yaml
 │       ├── listed_collection.yaml
 │       ├── collection_entry.yaml
+│       ├── collection_cover.yaml    which cover a collection has, not the image
 │       └── by_id/
 │           ├── methods.yaml
+│           ├── cover/
+│           │   ├── methods.yaml     the image itself
+│           │   └── cover_image.yaml
 │           └── entries/
 │               └── by_id/
 │                   ├── methods.yaml
@@ -359,6 +363,44 @@ can be written to play another score; the page follows the entry. A set's page
 also steps along the running order of the gig. Either is put on the stand with
 `?isPerforming=true`, as a score on its own is at
 `/scores/<id>?isPerforming=true`.
+
+### A collection can have a cover
+
+A list of books is easier to look through by their covers than by their
+titles, so a collection can have cover art: an image its owner uploads —
+the front of the book, a photo of the band — that everyone who can read the
+collection sees with it in the list and on its page.
+
+It is a resource of its own rather than a field of the collection, for the same
+reason a score's MusicXML is not part of its metadata:
+
+```
+GET    /collections/{id}/cover                    the image      everyone
+PUT    /collections/{id}/cover                                   the owner
+DELETE /collections/{id}/cover
+```
+
+A cover is a PNG or a JPEG, at most 8 MiB and at most 8192 pixels on either
+side. The server reads as much of the image as it takes to know that — that it
+is an image at all, and the kind it was sent as — and stores it in PostgreSQL
+next to the collection, byte for byte as it was sent, the way a score's
+MusicXML is. Giving a collection a cover, replacing it and taking it off are
+changes to the collection, so everyone it is shared with hears about them at
+their next sync.
+
+What the collection carries is which cover it is, not the image: `cover` is the
+media type and the SHA-256 of the image, and absent for a collection without
+one. A device keeps every cover it has under that digest, next to the scores it
+keeps (a directory of files on a device, the origin's private file system in a
+browser), and after every sync of the collections it fetches the covers whose
+digest it does not have yet and lets go of the ones no collection points at any
+more. A collection is read at every sync and its cover changes about once in its
+life, so a cover is downloaded once per device, not once per sync — and the
+device that uploaded it never downloads it at all.
+
+There is nothing to save afterwards: picking an image uploads it there and
+then, and like everything else about a collection it is written to the server
+first, so without a network the owner is told so and the cover stays as it was.
 
 ### Three resources, not one
 

@@ -15,6 +15,8 @@ import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/models/collection_entry.dart';
 import 'package:score/features/collections/notifiers/collections_notifier.dart';
 import 'package:score/features/collections/widgets/add_score_to_collection_chip.dart';
+import 'package:score/features/collections/widgets/collection_cover_field.dart';
+import 'package:score/features/collections/widgets/collection_cover_image.dart';
 import 'package:score/features/collections/widgets/collection_description_field.dart';
 import 'package:score/features/collections/widgets/collection_entry_description_field.dart';
 import 'package:score/features/collections/widgets/collection_title_field.dart';
@@ -503,6 +505,10 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (owner && collection != null) ...[
+                          CollectionCoverField(collection: collection),
+                          const SizedBox(height: 24),
+                        ],
                         _about(owner),
                         const SizedBox(height: 24),
                         _entries(collection, owner),
@@ -564,6 +570,21 @@ class const _CollectionOverview({
                 ' pieces, or add them from the list of scores.'
           : 'Nothing in this collection yet.',
       header: [
+        if (collection.cover != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: CollectionCoverImage(
+                  collection: collection,
+                  width: 150,
+                  height: 200,
+                ),
+              ),
+            ),
+          ),
         if (description.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),

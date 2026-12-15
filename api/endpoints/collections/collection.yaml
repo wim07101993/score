@@ -63,3 +63,11 @@ properties:
     type: string
     format: date-time
     description: When the collection was last written.
+  cover:
+    description: |
+      The cover art of the collection, when it has any: which image it is, not
+      the image. The image is at `/collections/{collectionId}/cover`, for
+      everyone who can read the collection.
+
+      Absent for a collection without a cover.
+    $ref: 'collection_cover.yaml'

@@ -1,10 +1,15 @@
 import 'package:get_it/get_it.dart';
 import 'package:score/features/collections/behaviours/delete_collection.dart';
+import 'package:score/features/collections/behaviours/delete_collection_cover.dart';
 import 'package:score/features/collections/behaviours/delete_collection_entry.dart';
 import 'package:score/features/collections/behaviours/get_collection.dart';
+import 'package:score/features/collections/behaviours/get_collection_cover.dart';
+import 'package:score/features/collections/behaviours/pick_cover_image.dart';
 import 'package:score/features/collections/behaviours/save_collection.dart';
+import 'package:score/features/collections/behaviours/save_collection_cover.dart';
 import 'package:score/features/collections/behaviours/save_collection_entry.dart';
 import 'package:score/features/collections/behaviours/save_collection_entry_view.dart';
+import 'package:score/features/collections/behaviours/sync_collection_covers.dart';
 import 'package:score/features/collections/behaviours/sync_collections.dart';
 import 'package:score/features/collections/notifiers/collections_notifier.dart';
 import 'package:score/features/collections/notifiers/is_syncing_collections_notifier.dart';
@@ -51,6 +56,15 @@ extension CollectionsGetItExtensions on GetIt {
         syncDates: get(),
         authNotifier: get(),
         isSyncing: get(),
+        covers: get(),
+      ),
+    );
+    registerFactory(
+      () => SyncCollectionCovers(
+        monitor: get(),
+        db: get(),
+        covers: get(),
+        api: get(),
       ),
     );
     registerFactory(
@@ -89,5 +103,20 @@ extension CollectionsGetItExtensions on GetIt {
     registerFactory(
       () => DeleteCollection(monitor: get(), api: get(), db: get()),
     );
+    registerFactory(
+      () => GetCollectionCover(monitor: get(), covers: get(), api: get()),
+    );
+    registerFactory(
+      () => SaveCollectionCover(
+        monitor: get(),
+        api: get(),
+        db: get(),
+        covers: get(),
+      ),
+    );
+    registerFactory(
+      () => DeleteCollectionCover(monitor: get(), api: get(), db: get()),
+    );
+    registerFactory(() => PickCoverImage(monitor: get()));
   }
 }

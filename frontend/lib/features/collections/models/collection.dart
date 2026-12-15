@@ -1,3 +1,4 @@
+import 'package:score/features/collections/models/collection_cover.dart';
 import 'package:score/features/collections/models/collection_entry.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sync/models/syncable.dart';
@@ -12,6 +13,7 @@ class const Collection({
   required final List<CollectionEntry> entries,
   required final List<String> sharedWith,
   required final bool isOwner,
+  final CollectionCover? cover,
 }) implements SyncableModel {
   factory fromJson(Map json) {
     return Collection(
@@ -27,6 +29,7 @@ class const Collection({
           .toList(growable: false),
       sharedWith: json.getList('shared_with'),
       isOwner: json.get<bool>('is_owner') ?? true,
+      cover: json.getObject('cover', CollectionCover.fromJson),
       lastChangedAt:
           json.get(lastChangedAtFieldKey, parser: DateTime.tryParse) ??
           beginningOfTime,
@@ -54,6 +57,7 @@ class const Collection({
     sharedWith: sharedWith ?? this.sharedWith,
     isOwner: isOwner ?? this.isOwner,
     lastChangedAt: lastChangedAt ?? this.lastChangedAt,
+    cover: cover,
   );
 
   Map<String, Object?> toJson() => {
@@ -63,6 +67,7 @@ class const Collection({
     'entries': entries.map((entry) => entry.toJson()).toList(growable: false),
     'shared_with': sharedWith,
     'is_owner': isOwner,
+    if (cover case final cover?) 'cover': cover.toJson(),
     lastChangedAtFieldKey: lastChangedAt.toUtc().toIso8601String(),
   };
 }

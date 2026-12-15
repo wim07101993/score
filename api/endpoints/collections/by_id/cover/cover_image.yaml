@@ -1,0 +1,11 @@
+# The image itself.
+#
+# This file is not a document of its own. It is what a cover is uploaded as and
+# handed back as — the one representation the get and the put of a cover share
+# — and it is read through the references they make into it.
+
+type: string
+# Not a format JSON Schema knows; it is how ogen is told to hand the body over
+# as a stream rather than decode it, the same as a score's MusicXML.
+format: binary
+description: A PNG or JPEG image.

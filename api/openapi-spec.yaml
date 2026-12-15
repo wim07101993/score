@@ -57,6 +57,8 @@ paths:
     $ref: './endpoints/collections/methods.yaml'
   /collections/{collectionId}:
     $ref: './endpoints/collections/by_id/methods.yaml'
+  /collections/{collectionId}/cover:
+    $ref: './endpoints/collections/by_id/cover/methods.yaml'
   /collections/{collectionId}/entries/{entryId}:
     $ref: './endpoints/collections/by_id/entries/by_id/methods.yaml'
   /collections/{collectionId}/entries/{entryId}/view:

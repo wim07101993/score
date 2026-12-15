@@ -6,6 +6,7 @@ import 'package:score/features/auth/notifiers/auth_notifier.dart';
 import 'package:score/features/collections/behaviours/sync_collections.dart';
 import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/notifiers/collections_notifier.dart';
+import 'package:score/features/collections/widgets/collection_cover_image.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
 import 'package:score/features/sync/behaviours/syncer.dart';
 import 'package:score/router.dart';
@@ -143,30 +144,53 @@ class const _CollectionCard({
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Column(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(collection.displayTitle, style: theme.textTheme.titleMedium),
-              if (collection.description.trim().isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(collection.description, style: theme.textTheme.bodySmall),
-              ],
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Text(
-                    '$count piece${count == 1 ? '' : 's'}',
-                    style: theme.textTheme.labelMedium,
-                  ),
-                  if (_state.isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    Chip(
-                      label: Text(_state),
-                      visualDensity: VisualDensity.compact,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: CollectionCoverImage(
+                  collection: collection,
+                  width: 56,
+                  height: 72,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      collection.displayTitle,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    if (collection.description.trim().isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        collection.description,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Text(
+                          '$count piece${count == 1 ? '' : 's'}',
+                          style: theme.textTheme.labelMedium,
+                        ),
+                        if (_state.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          Chip(
+                            label: Text(_state),
+                            visualDensity: VisualDensity.compact,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        ],
+                      ],
                     ),
                   ],
-                ],
+                ),
               ),
             ],
           ),
