@@ -2,13 +2,19 @@ import 'package:get_it/get_it.dart';
 import 'package:score/features/observability/get_it.dart';
 import 'package:score/features/sets/behaviours/delete_set.dart';
 import 'package:score/features/sets/behaviours/delete_set_entry.dart';
+import 'package:score/features/sets/behaviours/delete_set_poster.dart';
 import 'package:score/features/sets/behaviours/get_set.dart';
+import 'package:score/features/sets/behaviours/get_set_poster.dart';
+import 'package:score/features/sets/behaviours/pick_poster_image.dart';
 import 'package:score/features/sets/behaviours/save_set.dart';
 import 'package:score/features/sets/behaviours/save_set_entry.dart';
 import 'package:score/features/sets/behaviours/save_set_entry_view.dart';
+import 'package:score/features/sets/behaviours/save_set_poster.dart';
+import 'package:score/features/sets/behaviours/sync_set_posters.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
 import 'package:score/features/sets/notifiers/is_syncing_sets_notifier.dart';
 import 'package:score/features/sets/notifiers/sets_notifier.dart';
+import 'package:score/features/sets/storage/set_posters.dart';
 import 'package:score/features/sets/storage/sets_api.dart';
 import 'package:score/features/sets/storage/sets_database.dart';
 import 'package:score/notifiers/get_it.dart';
@@ -24,6 +30,8 @@ extension SetsGetItExtensions on GetIt {
     registerLazySingletonAsync(
       () async => SetsDatabase(client: (await getAsync<Databases>()).data),
     );
+
+    registerLazySingletonAsync(() => SetPosters.open());
 
     registerFactoryAsync<SetChanges>(
       () async => await getAsync<SetsDatabase>().then((db) => db.watchAll()),
@@ -46,6 +54,16 @@ extension SetsGetItExtensions on GetIt {
         syncDates: get(),
         authNotifier: get(),
         isSyncing: get(),
+        syncPosters: get(),
+      ),
+    );
+    registerFactory(
+      () => SyncSetPosters(
+        monitor: get(),
+        logger: logger('Sets'),
+        db: get(),
+        posters: get(),
+        getPoster: get(),
       ),
     );
     registerFactory(() => FetchSet(monitor: get(), api: get(), db: get()));
@@ -77,6 +95,30 @@ extension SetsGetItExtensions on GetIt {
         fetch: get(),
       ),
     );
-    registerFactory(() => DeleteSet(monitor: get(), api: get(), db: get()));
+    registerFactory(
+      () => DeleteSet(monitor: get(), api: get(), db: get(), posters: get()),
+    );
+    registerFactory(
+      () => GetSetPoster(monitor: get(), posters: get(), api: get()),
+    );
+    registerFactory(
+      () => SaveSetPoster(
+        monitor: get(),
+        api: get(),
+        db: get(),
+        posters: get(),
+        fetch: get(),
+      ),
+    );
+    registerFactory(
+      () => DeleteSetPoster(
+        monitor: get(),
+        api: get(),
+        db: get(),
+        posters: get(),
+        fetch: get(),
+      ),
+    );
+    registerFactory(() => PickPosterImage(monitor: get()));
   }
 }

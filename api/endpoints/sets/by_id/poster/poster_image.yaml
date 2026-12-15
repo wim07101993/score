@@ -1,0 +1,12 @@
+# The picture itself.
+#
+# This file is not a document of its own. It is what a poster is uploaded as and
+# handed back as — the one representation the get and the put share, whichever
+# of the image types it is — and it is read through the references they make
+# into it.
+
+type: string
+# Not a format JSON Schema knows; it is how ogen is told to hand the body over
+# as a stream rather than decode it, the same way a score's document is.
+format: binary
+description: A JPEG, PNG or WebP picture.

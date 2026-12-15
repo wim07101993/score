@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -182,6 +183,67 @@ void main() {
       failure(status: null),
     );
   });
+
+  test('a set with a poster says what the poster is', () async {
+    final api = answering(200, {
+      ..._set,
+      'poster': {
+        'media_type': 'image/webp',
+        'width': 1240,
+        'height': 1754,
+        'digest': 'abc',
+      },
+    });
+
+    final poster = (await api.getSet('the-set'))!.poster!;
+
+    expect(poster.mediaType, 'image/webp');
+    expect(poster.aspectRatio, 1240 / 1754);
+    expect(poster.digest, 'abc');
+  });
+
+  test('a set without a poster has none', () async {
+    final api = answering(200, {..._set, 'poster': null});
+
+    expect((await api.getSet('the-set'))!.poster, isNull);
+  });
+
+  test('a poster comes back as the picture it is', () async {
+    final picture = [0x89, 0x50, 0x4E, 0x47, 1, 2, 3];
+    final api = SetsApi(
+      clientFactory: ApiClientFactory(
+        config: ApiConfig(baseUrl: Uri.parse('https://api.test/')),
+        inner: MockClient(
+          (_) async => http.Response.bytes(
+            picture,
+            200,
+            headers: {'content-type': 'image/png'},
+          ),
+        ),
+        authToken: () async => 'a-token',
+      ),
+    );
+
+    expect(await api.getPoster('the-set'), picture);
+  });
+
+  test('a set without a poster has no picture to fetch', () async {
+    final api = answering(404, _problem('set_poster_not_found', 404));
+
+    expect(await api.getPoster('the-set'), isNull);
+  });
+
+  test(
+    'a poster the server will not take is a failure by its status',
+    () async {
+      final api = answering(413, _problem('request_body_too_large', 413));
+
+      await expectLater(
+        api.putPoster('the-set', 'image/png', Uint8List(1)),
+        failure(status: 413),
+      );
+    },
+  );
 }
 
 final _set = {

@@ -1,0 +1,148 @@
+# /sets/{setId}/poster: the poster of a gig.
+#
+# This file is not a document of its own. It is what the poster of one set
+# answers to, and it is read through the reference openapi-spec.yaml makes into
+# it. The picture it reads and writes is in the file next to this one; what the
+# set says about it is set_poster.yaml, next to the set.
+
+parameters:
+  - $ref: '../../../../parameters/set_id.yaml'
+  - $ref: '../../../../parameters/correlation_id.yaml'
+
+get:
+  operationId: getSetPoster
+  summary: Fetch the poster of a set.
+  description: |
+    Returns the picture, in the media type it was uploaded in. Which one that
+    is, and the digest that tells this picture from any other, are in the
+    `poster` of the set; a client that has the picture with that digest
+    already has nothing to fetch.
+
+    Everyone who can read the set can read its poster: it is what the gig
+    looks like on the wall, and the band is playing it.
+
+    A set that is not there, or that the caller cannot read, is
+    `set_not_found`; a set that has no poster is `set_poster_not_found`.
+
+    Requires the `score_viewer` role.
+  tags: [sets]
+  security:
+    - oauth2: [score_viewer]
+  responses:
+    '200':
+      description: The picture.
+      content:
+        image/jpeg:
+          schema:
+            $ref: 'poster_image.yaml'
+        image/png:
+          schema:
+            $ref: 'poster_image.yaml'
+        image/webp:
+          schema:
+            $ref: 'poster_image.yaml'
+    '400':
+      $ref: '../../../../responses/400_bad_request.yaml'
+    '401':
+      $ref: '../../../../responses/401_unauthorized.yaml'
+    '403':
+      $ref: '../../../../responses/403_forbidden.yaml'
+    '404':
+      $ref: '../../../../responses/404_not_found.yaml'
+    default:
+      $ref: '../../../../responses/xxx_unknown_error.yaml'
+
+put:
+  operationId: putSetPoster
+  summary: Put up a poster for a set, or replace it.
+  description: |
+    Stores the picture as the poster of the set, replacing the one it had, and
+    returns what the set now says about it. The set counts as changed, so that
+    everyone it is shared with hears about the new poster at their next sync.
+
+    A poster is a JPEG, a PNG or a WebP, sent as what it is: the body has to be
+    a picture of the type its `Content-Type` names, and it has to be one that
+    can be read, or it is refused as `invalid_set_poster` with a `reason`.
+    Anything else — a GIF, a PDF, a HEIC straight off a phone — is
+    `unsupported_media_type`.
+
+    There are two bounds, and both are there for whoever opens the set rather
+    than for the server. A poster is at most 10 MiB, which is more than any
+    photo a phone takes or any poster exported for print at a sensible
+    resolution needs, and larger is `request_body_too_large` with `maxBytes`.
+    It is at most 8192 pixels on either side, since a picture is drawn from
+    every pixel it has, whatever its file size: a small file can unpack into
+    more memory than a phone on a stand has to spare.
+
+    Only the owner of a set can put up its poster: what the gig is, is the
+    set, and the set is theirs. A set has to exist before it can have a
+    poster; writing one for a set that is not there is `set_not_found`.
+
+    Requires the `score_viewer` role.
+  tags: [sets]
+  security:
+    - oauth2: [score_viewer]
+  requestBody:
+    required: true
+    description: The picture.
+    content:
+      image/jpeg:
+        schema:
+          $ref: 'poster_image.yaml'
+      image/png:
+        schema:
+          $ref: 'poster_image.yaml'
+      image/webp:
+        schema:
+          $ref: 'poster_image.yaml'
+  responses:
+    '200':
+      description: What the set now says about its poster.
+      content:
+        application/json:
+          schema:
+            $ref: '../../set_poster.yaml'
+    '400':
+      $ref: '../../../../responses/400_bad_request.yaml'
+    '401':
+      $ref: '../../../../responses/401_unauthorized.yaml'
+    '403':
+      $ref: '../../../../responses/403_forbidden.yaml'
+    '404':
+      $ref: '../../../../responses/404_not_found.yaml'
+    '413':
+      $ref: '../../../../responses/413_content_too_large.yaml'
+    '415':
+      $ref: '../../../../responses/415_unsupported_media_type.yaml'
+    default:
+      $ref: '../../../../responses/xxx_unknown_error.yaml'
+
+delete:
+  operationId: deleteSetPoster
+  summary: Take the poster of a set down.
+  description: |
+    Removes the poster, so that the set has none. The set counts as changed,
+    so that everyone it is shared with stops seeing it at their next sync.
+
+    A set that already has no poster is answered the same way: what the caller
+    wanted is a set without a poster, and that is what there is.
+
+    Only the owner of a set can take its poster down.
+
+    Requires the `score_viewer` role.
+  tags: [sets]
+  security:
+    - oauth2: [score_viewer]
+  responses:
+    '204':
+      description: The set has no poster.
+    '400':
+      $ref: '../../../../responses/400_bad_request.yaml'
+    '401':
+      $ref: '../../../../responses/401_unauthorized.yaml'
+    '403':
+      $ref: '../../../../responses/403_forbidden.yaml'
+    '404':
+      $ref: '../../../../responses/404_not_found.yaml'
+    default:
+      $ref: '../../../../responses/xxx_unknown_error.yaml'

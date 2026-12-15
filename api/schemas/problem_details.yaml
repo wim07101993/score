@@ -76,6 +76,8 @@ properties:
       - invalid_set_entry
       - unknown_score
       - not_set_owner
+      - set_poster_not_found
+      - invalid_set_poster
       - collection_not_found
       - collection_entry_not_found
       - invalid_collection

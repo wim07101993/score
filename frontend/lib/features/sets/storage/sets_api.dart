@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sync/models/syncable.dart';
@@ -182,6 +184,97 @@ class const SetsApi({
     };
   }
 
+  /// The picture of the poster of [setId], or `null` when the set has none —
+  /// or is not there, or is not one this user can read, which to a device that
+  /// is asking after a poster comes to the same thing.
+  Future<Uint8List?> getPoster(String setId) async {
+    final result = await _api.getSetPoster(setId: setId);
+    return switch (result) {
+      TonikSuccess(:final value) => switch (value) {
+        api.GetSetPosterResponse200(:final body) => switch (body) {
+          api.SetsSetIdPosterGet200ResponseJpeg(:final body) ||
+          api.SetsSetIdPosterGet200ResponsePng(:final body) ||
+          api.SetsSetIdPosterGet200ResponseWebp(
+            :final body,
+          ) => Uint8List.fromList(
+            body.toBytes(),
+          ),
+        },
+        api.GetSetPosterResponse404(:final body)
+            when body.errorCode == ErrorCode.setPosterNotFound ||
+                body.errorCode == ErrorCode.setNotFound =>
+          null,
+        api.GetSetPosterResponse400(:final body) => throw body.toApiException(),
+        api.GetSetPosterResponse401(:final body) => throw body.toApiException(),
+        api.GetSetPosterResponse403(:final body) => throw body.toApiException(),
+        api.GetSetPosterResponse404(:final body) => throw body.toApiException(),
+        api.GetSetPosterResponseDefault(:final body) =>
+          throw body.toApiException(),
+      },
+      TonikError() => throw result.toApiException(),
+    };
+  }
+
+  /// Puts [picture] up as the poster of [setId], sent as [mediaType], which is
+  /// one of [SetPoster.mediaTypes].
+  Future<SetPoster> putPoster(
+    String setId,
+    String mediaType,
+    Uint8List picture,
+  ) async {
+    final file = TonikFileBytes(picture);
+    final result = await _api.putSetPoster(
+      setId: setId,
+      body: switch (mediaType) {
+        'image/jpeg' => api.SetsSetIdPosterPutBodyRequestBodyJpeg(file),
+        'image/png' => api.SetsSetIdPosterPutBodyRequestBodyPng(file),
+        'image/webp' => api.SetsSetIdPosterPutBodyRequestBodyWebp(file),
+        _ => throw ArgumentError.value(
+          mediaType,
+          'mediaType',
+          'not a kind of picture a poster can be',
+        ),
+      },
+    );
+    return switch (result) {
+      TonikSuccess(:final value) => switch (value) {
+        api.PutSetPosterResponse200(:final body) => body.toSetPoster(),
+        api.PutSetPosterResponse400(:final body) => throw body.toApiException(),
+        api.PutSetPosterResponse401(:final body) => throw body.toApiException(),
+        api.PutSetPosterResponse403(:final body) => throw body.toApiException(),
+        api.PutSetPosterResponse404(:final body) => throw body.toApiException(),
+        api.PutSetPosterResponse413(:final body) => throw body.toApiException(),
+        api.PutSetPosterResponse415(:final body) => throw body.toApiException(),
+        api.PutSetPosterResponseDefault(:final body) =>
+          throw body.toApiException(),
+      },
+      TonikError() => throw result.toApiException(),
+    };
+  }
+
+  Future<void> deletePoster(String setId) async {
+    final result = await _api.deleteSetPoster(setId: setId);
+    switch (result) {
+      case TonikSuccess(:final value):
+        switch (value) {
+          case api.DeleteSetPosterResponse204():
+            return;
+          case api.DeleteSetPosterResponse400(:final body):
+            throw body.toApiException();
+          case api.DeleteSetPosterResponse401(:final body):
+            throw body.toApiException();
+          case api.DeleteSetPosterResponse403(:final body):
+            throw body.toApiException();
+          case api.DeleteSetPosterResponse404(:final body):
+            throw body.toApiException();
+          case api.DeleteSetPosterResponseDefault(:final body):
+            throw body.toApiException();
+        }
+      case TonikError():
+        throw result.toApiException();
+    }
+  }
+
   Future<void> deleteSet(String setId) async {
     final result = await _api.deleteSet(setId: setId);
     switch (result) {
@@ -221,7 +314,20 @@ extension on api.Set {
     entries: entries.map((el) => el.toSetEntry()).toList(growable: false),
     sharedWith: sharedWith,
     isOwner: isOwner,
+    poster: switch (poster) {
+      api.$RawSetPosterOneOfModelSetPoster(:final value) => value.toSetPoster(),
+      null => null,
+    },
     lastChangedAt: lastChangedAt,
+  );
+}
+
+extension on api.SetPoster {
+  SetPoster toSetPoster() => SetPoster(
+    mediaType: mediaType.toJson(),
+    width: width,
+    height: height,
+    digest: digest,
   );
 }
 

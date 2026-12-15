@@ -129,8 +129,12 @@ api/
 │   │   ├── set.yaml             what more than one of these is written in
 │   │   ├── listed_set.yaml      a set, or what is left of a deleted one
 │   │   ├── set_entry.yaml
+│   │   ├── set_poster.yaml      what a set says about its poster
 │   │   └── by_id/               a resource under a resource is a directory
 │   │       ├── methods.yaml         under a directory: the path is the path
+│   │       ├── poster/
+│   │       │   ├── methods.yaml
+│   │       │   └── poster_image.yaml
 │   │       └── entries/
 │   │           └── by_id/
 │   │               ├── methods.yaml
@@ -359,6 +363,41 @@ can be written to play another score; the page follows the entry. A set's page
 also steps along the running order of the gig. Either is put on the stand with
 `?isPerforming=true`, as a score on its own is at
 `/scores/<id>?isPerforming=true`.
+
+### A gig has a poster
+
+The owner of a set can put up a picture as its poster — the gig poster, the
+one on the wall of the bar — replace it, and take it down. Everyone the set is
+shared with sees it: on the list of sets, beside or above the running order,
+and on the whole screen with a tap.
+
+```
+GET    /sets/{setId}/poster                       the picture    everyone
+PUT    /sets/{setId}/poster                                      the owner
+DELETE /sets/{setId}/poster
+```
+
+The picture is kept in the database, as a score's document is, in a table of
+its own so that listing the sets never drags one along. A set says what its
+poster is rather than carrying it: the media type, the size in pixels, and the
+SHA-256 of the picture. That digest is what keeps a sync cheap. A set changes
+every time a song is moved and its poster about once per gig, so the device
+keeps the picture under the digest it has and fetches it only when a set names
+one it has not kept — after the sync that brought the set in, so that it is
+there before the gig rather than when the set is opened at it. Putting up or
+taking down a poster is a change to the set, which is how everybody hears
+about it.
+
+A poster is a JPEG, a PNG or a WebP, the kinds every platform the app runs on
+draws without help, and the server reads the picture to make sure it is the
+kind it says it is. It is at most 10 MiB, and at most 8192 pixels on either
+side: a picture is drawn from every pixel it has rather than from its file, and
+a phone on a stand has only so much memory to unpack one into. The device
+decodes it no larger than it is drawn for the same reason.
+
+Like everything else about a set, it is written as it is picked: there is no
+save button for it, and it needs a network, since the server has to take it
+before the device keeps it.
 
 ### Three resources, not one
 

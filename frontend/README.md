@@ -195,6 +195,7 @@ $ flutter run -d chrome --web-port=3000   # CHROME_EXECUTABLE=/usr/bin/chromium 
 $ flutter run -d linux
 $ flutter test
 $ flutter test --platform chrome test/features/score_list/score_documents_web_test.dart   # the browser's file system
+$ flutter test --platform chrome test/features/sets/set_posters_web_test.dart              # and the posters kept in it
 $ dart run build_runner build             # after changing a page's route: writes lib/router.gr.dart
 ```
 

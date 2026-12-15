@@ -7,6 +7,7 @@ import 'package:score/features/scores/behaviours/sync_scores.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sets/notifiers/sets_notifier.dart';
+import 'package:score/features/sets/widgets/set_poster_image.dart';
 import 'package:score/features/sync/behaviours/syncer.dart';
 import 'package:score/router.dart';
 import 'package:score/widgets/offline_notice.dart';
@@ -129,42 +130,62 @@ class const _SetCard({
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final count = set.entries.length;
+    final about = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(set.displayTitle, style: theme.textTheme.titleMedium),
+        if (set.description.trim().isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(set.description, style: theme.textTheme.bodySmall),
+        ],
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Text(
+              '$count score${count == 1 ? '' : 's'}',
+              style: theme.textTheme.labelMedium,
+            ),
+            if (_state.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              Chip(
+                label: Text(_state),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => context.router.push(SetDetailRoute(setId: set.id)),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(set.displayTitle, style: theme.textTheme.titleMedium),
-              if (set.description.trim().isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(set.description, style: theme.textTheme.bodySmall),
-              ],
-              const SizedBox(height: 8),
-              Row(
+        // A poster is upright, so it stands at the side of the card rather
+        // than across the top of it: as tall as an A-size sheet is for its
+        // width, and cut to that shape when it is not one, so that every card
+        // with a poster is the same height and the list reads as a list.
+        child: set.poster == null
+            ? Padding(padding: const EdgeInsets.all(16), child: about)
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '$count score${count == 1 ? '' : 's'}',
-                    style: theme.textTheme.labelMedium,
+                  SizedBox(
+                    width: 72,
+                    height: 102,
+                    child: SetPosterImage(set: set),
                   ),
-                  if (_state.isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    Chip(
-                      label: Text(_state),
-                      visualDensity: VisualDensity.compact,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: about,
                     ),
-                  ],
+                  ),
                 ],
               ),
-            ],
-          ),
-        ),
       ),
     );
   }

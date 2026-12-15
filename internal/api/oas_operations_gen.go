@@ -10,9 +10,11 @@ const (
 	DeleteCollectionEntryOperation  OperationName = "DeleteCollectionEntry"
 	DeleteSetOperation              OperationName = "DeleteSet"
 	DeleteSetEntryOperation         OperationName = "DeleteSetEntry"
+	DeleteSetPosterOperation        OperationName = "DeleteSetPoster"
 	GetCollectionOperation          OperationName = "GetCollection"
 	GetScoreOperation               OperationName = "GetScore"
 	GetSetOperation                 OperationName = "GetSet"
+	GetSetPosterOperation           OperationName = "GetSetPoster"
 	HealthzOperation                OperationName = "Healthz"
 	ListCollectionsOperation        OperationName = "ListCollections"
 	ListScoresOperation             OperationName = "ListScores"
@@ -24,4 +26,5 @@ const (
 	PutSetOperation                 OperationName = "PutSet"
 	PutSetEntryOperation            OperationName = "PutSetEntry"
 	PutSetEntryViewOperation        OperationName = "PutSetEntryView"
+	PutSetPosterOperation           OperationName = "PutSetPoster"
 )

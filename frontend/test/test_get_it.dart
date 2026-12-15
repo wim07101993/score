@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:oidc/oidc.dart';
 import 'package:score/config.dart';
 import 'package:score/features/scores/storage/score_documents.dart';
+import 'package:score/features/sets/storage/set_posters.dart';
 import 'package:score/get_it.dart';
 import 'package:score/storage/databases.dart';
 
@@ -32,6 +33,8 @@ extension TestGetItExtensions on GetIt {
     );
     registerLazySingleton(() => http.Client());
     registerFeatures();
+    unregister<SetPosters>();
+    registerLazySingletonAsync<SetPosters>(() async => InMemorySetPosters());
     unregister<OidcUserManager>();
     registerLazySingletonAsync<OidcUserManager>(
       () async => TestOidcUserManager(

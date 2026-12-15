@@ -15,6 +15,10 @@ var ErrSetEntryNotFound = errors.New("no entry found with the given id in the gi
 
 var ErrNotSetOwner = errors.New("only the owner of a set can change it")
 
+// ErrSetPosterNotFound is a set the caller can read that has no poster. A set
+// they cannot read is ErrSetNotFound, whether it has a poster or not.
+var ErrSetPosterNotFound = errors.New("the set has no poster")
+
 type ErrInvalidSet struct {
 	Reason string
 }
@@ -39,4 +43,14 @@ type ErrUnknownScore struct {
 
 func (err *ErrUnknownScore) Error() string {
 	return fmt.Sprintf("no score exists with id %s", err.ScoreId)
+}
+
+// ErrInvalidSetPoster is a picture that cannot be a poster: it is not the kind
+// of picture it was sent as, it cannot be read, or it is too large to draw.
+type ErrInvalidSetPoster struct {
+	Reason string
+}
+
+func (err *ErrInvalidSetPoster) Error() string {
+	return fmt.Sprintf("invalid set poster: %s", err.Reason)
 }

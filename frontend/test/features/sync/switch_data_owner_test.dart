@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:score/features/auth/storage/data_owner_store.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
@@ -19,6 +21,7 @@ void main() {
       owners: owners,
       forget: ForgetSetsAndCollections(
         sets: stores.sets,
+        posters: stores.posters,
         collections: stores.collections,
         syncDates: stores.syncDates,
       ),
@@ -34,6 +37,7 @@ void main() {
         lastChangedAt: DateTime.utc(2026),
       ),
     );
+    await stores.posters.write('set', 'digest', Uint8List.fromList([1]));
     await stores.syncDates.keepLastSyncedAt(SyncSets.key, DateTime.utc(2026));
   });
 
@@ -63,6 +67,7 @@ void main() {
 
     expect(await owners.owner(), 'bob');
     expect(await stores.sets.getAll(), isEmpty);
+    expect(await stores.posters.kept(), isEmpty);
     expect(
       (await stores.syncDates.lastSyncedAt(SyncSets.key)).isBefore(
         DateTime.utc(2026),

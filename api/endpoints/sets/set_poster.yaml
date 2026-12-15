@@ -1,0 +1,50 @@
+type: object
+description: |
+  The poster of a gig, as the set says it has one: what it is and how big it is,
+  never the picture itself.
+
+  The picture is at `/sets/{setId}/poster`, and it is fetched on its own because
+  it is a thousand times the size of everything else about the set. A set is
+  synced every time it changes, which is every time a song is moved; the poster
+  changes about once per gig. So a set carries enough to tell whether the
+  picture a client already has is the one that is up, and nothing more.
+required:
+  - media_type
+  - width
+  - height
+  - digest
+properties:
+  media_type:
+    type: string
+    description: |
+      What the picture is stored as, which is what it was uploaded as and what
+      `/sets/{setId}/poster` answers in.
+    enum:
+      - image/jpeg
+      - image/png
+      - image/webp
+    examples: [image/jpeg]
+  width:
+    type: integer
+    minimum: 1
+    description: |
+      How wide the picture is, in pixels. Together with `height` it is the
+      shape of the poster, which a client can lay out before it has the
+      picture: a poster is usually portrait, but not always.
+    examples: [1240]
+  height:
+    type: integer
+    minimum: 1
+    description: How high the picture is, in pixels.
+    examples: [1754]
+  digest:
+    type: string
+    description: |
+      The SHA-256 of the picture, in lower-case hex.
+
+      It names this picture and no other, so a client that has kept the
+      picture under its digest knows it still has the right one without asking,
+      and one that sees a digest it has not kept knows the poster was replaced.
+      Uploading the same picture again leaves it the same.
+    pattern: '^[0-9a-f]{64}$'
+    examples: ['9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08']
