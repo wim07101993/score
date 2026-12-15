@@ -34,3 +34,17 @@ properties:
       format: email
     examples:
       - [bas@example.com]
+  is_public:
+    type: boolean
+    description: |
+      Whether every signed-in user should be able to read the collection, rather
+      than only the addresses in `shared_with`. It is still the owner's alone to
+      change.
+
+      Left out, the collection stays as public or as private as it is, and one
+      that is being created is private. That is what lets a client that does
+      not know about it correct a title without making a public collection
+      private behind the owner's back.
+
+      Making a collection private again is told to everybody who could read it
+      only because it was public, the way taking an address off it is.

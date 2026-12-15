@@ -216,6 +216,22 @@ class ProfileRoute extends PageRouteInfo<void> {
 }
 
 /// generated route for
+/// [PublicCollectionsPage]
+class PublicCollectionsRoute extends PageRouteInfo<void> {
+  const PublicCollectionsRoute({List<PageRouteInfo>? children})
+    : super(PublicCollectionsRoute.name, initialChildren: children);
+
+  static const String name = 'PublicCollectionsRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const PublicCollectionsPage();
+    },
+  );
+}
+
+/// generated route for
 /// [ScoreDetailPage]
 class ScoreDetailRoute extends PageRouteInfo<ScoreDetailRouteArgs> {
   ScoreDetailRoute({

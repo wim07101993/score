@@ -44,9 +44,21 @@ type Collection struct {
 	// Only filled in for the owner; for everyone else it is empty. Who else someone shares with is not the
 	// business of the people they share with.
 	SharedWith []string `json:"shared_with"`
-	// Whether this collection is the caller's to change. A collection that is only shared with the caller
-	// can be read but not written or deleted.
+	// Whether this collection is the caller's to change. A collection that is only shared with the caller,
+	// or that is public, can be read but not written or deleted.
 	IsOwner bool `json:"is_owner"`
+	// Whether every signed-in user can read the collection, rather than only its owner and the addresses
+	// it is shared with.
+	//
+	// Unlike `shared_with` this is told to everybody who can read it: there is nothing private about the
+	// answer, since everybody it applies to can read the collection anyway.
+	IsPublic bool `json:"is_public"`
+	// Whether the caller's own address is one the collection is shared with. Always false for the owner,
+	// who is never on their own list.
+	//
+	// A collection the caller neither owns nor is shared with is one they can read because it is public. A
+	// client tells those apart so that what somebody keeps and what everybody can find are not one list.
+	IsSharedWithCaller bool `json:"is_shared_with_caller"`
 	// When the collection was last written.
 	LastChangedAt time.Time `json:"last_changed_at"`
 }
@@ -79,6 +91,16 @@ func (s *Collection) GetSharedWith() []string {
 // GetIsOwner returns the value of IsOwner.
 func (s *Collection) GetIsOwner() bool {
 	return s.IsOwner
+}
+
+// GetIsPublic returns the value of IsPublic.
+func (s *Collection) GetIsPublic() bool {
+	return s.IsPublic
+}
+
+// GetIsSharedWithCaller returns the value of IsSharedWithCaller.
+func (s *Collection) GetIsSharedWithCaller() bool {
+	return s.IsSharedWithCaller
 }
 
 // GetLastChangedAt returns the value of LastChangedAt.
@@ -114,6 +136,16 @@ func (s *Collection) SetSharedWith(val []string) {
 // SetIsOwner sets the value of IsOwner.
 func (s *Collection) SetIsOwner(val bool) {
 	s.IsOwner = val
+}
+
+// SetIsPublic sets the value of IsPublic.
+func (s *Collection) SetIsPublic(val bool) {
+	s.IsPublic = val
+}
+
+// SetIsSharedWithCaller sets the value of IsSharedWithCaller.
+func (s *Collection) SetIsSharedWithCaller(val bool) {
+	s.IsSharedWithCaller = val
 }
 
 // SetLastChangedAt sets the value of LastChangedAt.
@@ -754,6 +786,52 @@ func (s *OAuth2) SetToken(val string) {
 // SetScopes sets the value of Scopes.
 func (s *OAuth2) SetScopes(val []string) {
 	s.Scopes = val
+}
+
+// NewOptBool returns new OptBool with value set to v.
+func NewOptBool(v bool) OptBool {
+	return OptBool{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptBool is optional bool.
+type OptBool struct {
+	Value bool
+	Set   bool
+}
+
+// IsSet returns true if OptBool was set.
+func (o OptBool) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptBool) Reset() {
+	var v bool
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptBool) SetTo(v bool) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptBool) Get() (v bool, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptBool) Or(d bool) bool {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
 }
 
 // NewOptFloat64 returns new OptFloat64 with value set to v.
@@ -1834,6 +1912,16 @@ type WriteCollection struct {
 	// was going to go nowhere is said so at the time it is written. The owner's own address is ignored:
 	// they already have the collection.
 	SharedWith []string `json:"shared_with"`
+	// Whether every signed-in user should be able to read the collection, rather than only the addresses
+	// in `shared_with`. It is still the owner's alone to change.
+	//
+	// Left out, the collection stays as public or as private as it is, and one that is being created is
+	// private. That is what lets a client that does not know about it correct a title without making a
+	// public collection private behind the owner's back.
+	//
+	// Making a collection private again is told to everybody who could read it only because it was public,
+	// the way taking an address off it is.
+	IsPublic OptBool `json:"is_public"`
 }
 
 // GetTitle returns the value of Title.
@@ -1851,6 +1939,11 @@ func (s *WriteCollection) GetSharedWith() []string {
 	return s.SharedWith
 }
 
+// GetIsPublic returns the value of IsPublic.
+func (s *WriteCollection) GetIsPublic() OptBool {
+	return s.IsPublic
+}
+
 // SetTitle sets the value of Title.
 func (s *WriteCollection) SetTitle(val string) {
 	s.Title = val
@@ -1864,6 +1957,11 @@ func (s *WriteCollection) SetDescription(val string) {
 // SetSharedWith sets the value of SharedWith.
 func (s *WriteCollection) SetSharedWith(val []string) {
 	s.SharedWith = val
+}
+
+// SetIsPublic sets the value of IsPublic.
+func (s *WriteCollection) SetIsPublic(val OptBool) {
+	s.IsPublic = val
 }
 
 // One piece of a collection as the owner of the collection states it.

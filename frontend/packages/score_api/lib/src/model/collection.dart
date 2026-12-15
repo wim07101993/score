@@ -34,6 +34,8 @@ class Collection extends _i1.ObjectParameterEncodable
     required this.entries,
     required this.sharedWith,
     required this.isOwner,
+    required this.isPublic,
+    required this.isSharedWithCaller,
     required this.lastChangedAt,
   });
 
@@ -63,6 +65,12 @@ class Collection extends _i1.ObjectParameterEncodable
       ),
       isOwner: _$map[r'is_owner'].decodeJsonBool(
         context: r'Collection.is_owner',
+      ),
+      isPublic: _$map[r'is_public'].decodeJsonBool(
+        context: r'Collection.is_public',
+      ),
+      isSharedWithCaller: _$map[r'is_shared_with_caller'].decodeJsonBool(
+        context: r'Collection.is_shared_with_caller',
       ),
       lastChangedAt: _$map[r'last_changed_at'].decodeJsonDateTime(
         context: r'Collection.last_changed_at',
@@ -116,9 +124,28 @@ class Collection extends _i1.ObjectParameterEncodable
   final _i3.List<_i3.String> sharedWith;
 
   /// Whether this collection is the caller's to change. A collection that is
-  /// only shared with the caller can be read but not written or deleted.
+  /// only shared with the caller, or that is public, can be read but not
+  /// written or deleted.
   ///
   final _i3.bool isOwner;
+
+  /// Whether every signed-in user can read the collection, rather than only
+  /// its owner and the addresses it is shared with.
+  ///
+  /// Unlike `shared_with` this is told to everybody who can read it: there is
+  /// nothing private about the answer, since everybody it applies to can read
+  /// the collection anyway.
+  ///
+  final _i3.bool isPublic;
+
+  /// Whether the caller's own address is one the collection is shared with.
+  /// Always false for the owner, who is never on their own list.
+  ///
+  /// A collection the caller neither owns nor is shared with is one they can
+  /// read because it is public. A client tells those apart so that what
+  /// somebody keeps and what everybody can find are not one list.
+  ///
+  final _i3.bool isSharedWithCaller;
 
   /// When the collection was last written.
   final _i3.DateTime lastChangedAt;
@@ -131,6 +158,8 @@ class Collection extends _i1.ObjectParameterEncodable
     r'entries': entries.map((e) => e.toJson()).toList(),
     r'shared_with': sharedWith,
     r'is_owner': isOwner,
+    r'is_public': isPublic,
+    r'is_shared_with_caller': isSharedWithCaller,
     r'last_changed_at': lastChangedAt.toTimeZonedIso8601String(),
   };
 
@@ -147,6 +176,8 @@ class Collection extends _i1.ObjectParameterEncodable
         _$deepEquals.equals(other.entries, this.entries) &&
         _$deepEquals.equals(other.sharedWith, this.sharedWith) &&
         other.isOwner == this.isOwner &&
+        other.isPublic == this.isPublic &&
+        other.isSharedWithCaller == this.isSharedWithCaller &&
         other.lastChangedAt == this.lastChangedAt;
   }
 
@@ -160,6 +191,8 @@ class Collection extends _i1.ObjectParameterEncodable
       deepEquals.hash(entries),
       deepEquals.hash(sharedWith),
       isOwner,
+      isPublic,
+      isSharedWithCaller,
       lastChangedAt,
     ]);
   }
@@ -196,6 +229,8 @@ abstract class $$CollectionCopyWith<$Res> {
     _i3.List<_i4.CollectionEntry>? entries,
     _i3.List<_i3.String>? sharedWith,
     _i3.bool? isOwner,
+    _i3.bool? isPublic,
+    _i3.bool? isSharedWithCaller,
     _i3.DateTime? lastChangedAt,
   });
   _i3.String get id;
@@ -204,6 +239,8 @@ abstract class $$CollectionCopyWith<$Res> {
   _i3.List<_i4.CollectionEntry> get entries;
   _i3.List<_i3.String> get sharedWith;
   _i3.bool get isOwner;
+  _i3.bool get isPublic;
+  _i3.bool get isSharedWithCaller;
   _i3.DateTime get lastChangedAt;
 }
 
@@ -233,6 +270,12 @@ class _CollectionCopyWith<$Res> implements $$CollectionCopyWith<$Res> {
   _i3.bool get isOwner => _value.isOwner;
 
   @_i3.override
+  _i3.bool get isPublic => _value.isPublic;
+
+  @_i3.override
+  _i3.bool get isSharedWithCaller => _value.isSharedWithCaller;
+
+  @_i3.override
   _i3.DateTime get lastChangedAt => _value.lastChangedAt;
 
   @_i3.override
@@ -243,6 +286,8 @@ class _CollectionCopyWith<$Res> implements $$CollectionCopyWith<$Res> {
     _i3.Object? entries = _sentinel,
     _i3.Object? sharedWith = _sentinel,
     _i3.Object? isOwner = _sentinel,
+    _i3.Object? isPublic = _sentinel,
+    _i3.Object? isSharedWithCaller = _sentinel,
     _i3.Object? lastChangedAt = _sentinel,
   }) {
     return (Collection(
@@ -262,6 +307,12 @@ class _CollectionCopyWith<$Res> implements $$CollectionCopyWith<$Res> {
       isOwner: _i3.identical(isOwner, _sentinel)
           ? this.isOwner
           : (isOwner as _i3.bool),
+      isPublic: _i3.identical(isPublic, _sentinel)
+          ? this.isPublic
+          : (isPublic as _i3.bool),
+      isSharedWithCaller: _i3.identical(isSharedWithCaller, _sentinel)
+          ? this.isSharedWithCaller
+          : (isSharedWithCaller as _i3.bool),
       lastChangedAt: _i3.identical(lastChangedAt, _sentinel)
           ? this.lastChangedAt
           : (lastChangedAt as _i3.DateTime),

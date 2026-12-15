@@ -17,6 +17,7 @@ import 'package:score/features/collections/notifiers/collections_notifier.dart';
 import 'package:score/features/collections/widgets/add_score_to_collection_chip.dart';
 import 'package:score/features/collections/widgets/collection_description_field.dart';
 import 'package:score/features/collections/widgets/collection_entry_description_field.dart';
+import 'package:score/features/collections/widgets/collection_is_public_switch.dart';
 import 'package:score/features/collections/widgets/collection_title_field.dart';
 import 'package:score/features/collections/widgets/delete_collection_button.dart';
 import 'package:score/features/collections/widgets/open_collection_entry_button.dart';
@@ -68,6 +69,8 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
   bool _loading = true;
 
   bool _editing = false;
+
+  bool _publishing = false;
 
   String? _pointedAt;
   Timer? _pointing;
@@ -187,6 +190,40 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
     }
   }
 
+  // Whether the collection is public is written the moment it is flipped,
+  // the way a piece is put in or taken out, rather than waiting for the save
+  // button: it is one decision, and there is nothing half-typed about it to
+  // wait for. It sends what the server already has for the rest, so that
+  // flipping it neither saves a title that is still being typed nor takes it
+  // away — the title is saved, or not, by the button that is for it.
+  Future<void> _setPublic(bool isPublic) async {
+    final stored = _stored;
+    if (stored == null) return;
+
+    setState(() => _publishing = true);
+    try {
+      (await GetIt.I<SaveCollection>()(
+        SaveCollectionParams(
+          id: _collectionId,
+          title: stored.title,
+          description: stored.description,
+          sharedWith: stored.sharedWith,
+          isPublic: isPublic,
+        ),
+      )).orThrow();
+    } catch (error) {
+      if (mounted) {
+        _say(
+          isPublic
+              ? 'The collection could not be made public: $error'
+              : 'The collection could not be made private: $error',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _publishing = false);
+    }
+  }
+
   Future<void> _stopEditing() async {
     if (_dirty) await _save();
     if (!mounted || _dirty) return;
@@ -280,7 +317,9 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
 
   String _stateOf(Collection? collection) {
     if (!_isOwner) {
-      return 'shared with you';
+      return collection?.isSharedWithCaller == false
+          ? 'public'
+          : 'shared with you';
     }
     if (_dirty) return 'not saved';
     if (collection == null) return 'new collection';
@@ -414,6 +453,11 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        CollectionIsPublicSwitch(
+          value: _stored?.isPublic ?? false,
+          onChanged: _isStored && !_publishing ? _setPublic : null,
+        ),
+        const SizedBox(height: 16),
         Text('Shared with', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 4),
         const Text(
@@ -578,6 +622,11 @@ class const _CollectionOverview({
         ),
       ],
       footer: [
+        if (owner && collection.isPublic)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(4, 16, 4, 4),
+            child: Text('Public: everyone who signs in can read it.'),
+          ),
         if (owner && collection.sharedWith.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
@@ -657,7 +706,8 @@ class const _NotOnThisDevice({
           children: [
             const Text(
               'This collection is not on this device, and the server could not'
-              ' be asked for it — or it has not been shared with you.',
+              ' be asked for it — or it has not been shared with you, and is'
+              ' not public.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),

@@ -10,6 +10,10 @@ class const SaveCollectionParams({
   required final String title,
   final String description = '',
   final List<String> sharedWith = const [],
+
+  /// Left null, the collection stays as public or as private as it is, and a
+  /// new one is private: correcting a title says nothing about who may read it.
+  final bool? isPublic,
 });
 
 class SaveCollection({
@@ -33,6 +37,7 @@ class SaveCollection({
       'title': input.title,
       'description': input.description,
       'shared_with': addressesOf(input.sharedWith),
+      'is_public': ?input.isPublic,
     });
     await db.put(saved);
     return saved;

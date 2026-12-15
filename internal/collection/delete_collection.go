@@ -47,18 +47,24 @@ func Delete(ctx context.Context, db *pgxpool.Conn, collectionId string, user Use
 		return fmt.Errorf("failed to lock the collection: %w", err)
 	}
 
+	// Who has to hear that it is gone is whoever could be holding a copy: who
+	// it is shared with, who was taken off it and has not heard since, and —
+	// when it is public, or was made private and the note saying so goes with
+	// it now — everybody.
 	const moveQuery = `
-		INSERT INTO deleted_collections (id, owner_subject, shared_with, deleted_at)
+		INSERT INTO deleted_collections (id, owner_subject, shared_with, was_public, deleted_at)
 		SELECT id, owner_subject,
 		       ARRAY(SELECT email FROM collection_shares WHERE collection_id = @id
 		             UNION
 		             SELECT email FROM collection_unshares WHERE collection_id = @id),
+		       is_public OR made_private_at IS NOT NULL,
 		       @now
 		FROM collections
 		WHERE id = @id AND owner_subject = @owner_subject
 		ON CONFLICT (id) DO UPDATE SET
 			owner_subject = EXCLUDED.owner_subject,
 			shared_with = EXCLUDED.shared_with,
+			was_public = EXCLUDED.was_public,
 			deleted_at = EXCLUDED.deleted_at`
 
 	if _, err := tx.Exec(ctx, moveQuery, args); err != nil {

@@ -27,6 +27,7 @@ class _Api() extends CollectionsApi {
   bool writesFail = false;
   final Map<String, Collection> collections = {};
   final Map<String, DateTime> deleted = {};
+  final List<Map<String, Object?>> collectionWrites = [];
   final List<Map<String, Object?>> entryWrites = [];
   final List<Map<String, Object?>> viewWrites = [];
 
@@ -68,6 +69,7 @@ class _Api() extends CollectionsApi {
     Map<String, Object?> writeCollection,
   ) async {
     _failIfAsked();
+    collectionWrites.add(writeCollection);
     final existing = collections[collectionId];
     return collections[collectionId] = Collection(
       id: collectionId,
@@ -76,6 +78,8 @@ class _Api() extends CollectionsApi {
       entries: existing?.entries ?? const [],
       sharedWith: (writeCollection['shared_with']! as List).cast<String>(),
       isOwner: true,
+      isPublic:
+          writeCollection['is_public'] as bool? ?? existing?.isPublic ?? false,
       lastChangedAt: DateTime.utc(2026, 10),
     );
   }
@@ -214,6 +218,36 @@ void main() {
 
       expect(api.collections['book']!.title, 'The Real Book');
       expect((await store.collections.get('book'))!.title, 'The Real Book');
+    });
+
+    test('says nothing about being public unless asked to', () async {
+      await collections.saveCollection(
+        const SaveCollectionParams(id: 'book', title: 'The Real Book'),
+      );
+
+      expect(api.collectionWrites.single.containsKey('is_public'), isFalse);
+    });
+
+    test('makes it public, and private again', () async {
+      await collections.saveCollection(
+        const SaveCollectionParams(
+          id: 'book',
+          title: 'The Real Book',
+          isPublic: true,
+        ),
+      );
+      expect(api.collectionWrites.last['is_public'], isTrue);
+      expect((await store.collections.get('book'))!.isPublic, isTrue);
+
+      await collections.saveCollection(
+        const SaveCollectionParams(
+          id: 'book',
+          title: 'The Real Book',
+          isPublic: false,
+        ),
+      );
+      expect(api.collectionWrites.last['is_public'], isFalse);
+      expect((await store.collections.get('book'))!.isPublic, isFalse);
     });
 
     test('keeps nothing when the server does not take it', () async {

@@ -29,6 +29,35 @@ void main() {
   });
 
   group('a collection kept on this device', () {
+    test('from before a collection could be public was shared with us', () {
+      final ours = Collection.fromJson({'id': 'c1', 'is_owner': true});
+      final theirs = Collection.fromJson({'id': 'c2', 'is_owner': false});
+
+      expect(ours.isPublic, isFalse);
+      expect(ours.isSharedWithCaller, isFalse);
+      expect(theirs.isPublic, isFalse);
+      expect(theirs.isSharedWithCaller, isTrue);
+    });
+
+    test('says whether it is public, and whether it is shared with us', () {
+      final collection = Collection(
+        id: 'c1',
+        title: "Everybody's book",
+        description: '',
+        entries: const [],
+        sharedWith: const [],
+        isOwner: false,
+        isPublic: true,
+        lastChangedAt: DateTime.utc(2026, 9, 1, 12),
+      );
+
+      final stored = jsonDecode(jsonEncode(collection.toJson()));
+      final back = Collection.fromJson((stored as Map).cast<String, Object?>());
+
+      expect(back.isPublic, isTrue);
+      expect(back.isSharedWithCaller, isFalse);
+    });
+
     test('comes back as it was', () {
       final collection = Collection(
         id: 'c1',

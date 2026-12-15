@@ -42,6 +42,16 @@ type Collection struct {
 	// IsOwner tells the caller whether this collection is theirs to change.
 	IsOwner bool `json:"is_owner"`
 
+	// IsPublic says every signed-in user can read the collection. Unlike
+	// SharedWith it is told to everybody who reads it: everybody it applies
+	// to can read the collection anyway.
+	IsPublic bool `json:"is_public"`
+
+	// IsSharedWithCaller says the caller's own address is on the collection.
+	// One they neither own nor are shared with is one they read because it is
+	// public, and a client keeps those apart from the ones that are theirs.
+	IsSharedWithCaller bool `json:"is_shared_with_caller"`
+
 	LastChangedAt time.Time  `json:"last_changed_at"`
 	DeletedAt     *time.Time `json:"deleted_at"`
 }
@@ -96,6 +106,12 @@ type WriteCollection struct {
 	Title       string   `json:"title"`
 	Description string   `json:"description"`
 	SharedWith  []string `json:"shared_with"`
+
+	// IsPublic is nil when the client did not say, which leaves the collection
+	// as public or as private as it is — and private when it is being created.
+	// A client that does not know there is such a thing can still correct a
+	// title without making a public collection private behind the owner's back.
+	IsPublic *bool `json:"is_public"`
 }
 
 // WriteEntry is one entry as the owner of the collection states it: what the

@@ -200,9 +200,10 @@ func DeleteEntry(
 // entries of. One that is somebody else's is theirs to fill — but that is only
 // worth saying to somebody who can see it at all: telling a stranger that a
 // collection is not theirs tells them it exists, so for them it is not there.
+// Everybody can see a public one, so to everybody it is somebody else's.
 func requireOwnedCollection(ctx context.Context, tx pgx.Tx, collectionId string, user User) error {
 	const query = `
-		SELECT c.owner_subject, (sh.email IS NOT NULL) AS shared
+		SELECT c.owner_subject, (sh.email IS NOT NULL OR c.is_public) AS readable
 		FROM collections AS c
 		LEFT JOIN collection_shares AS sh
 			ON sh.collection_id = c.id AND sh.email = @email
@@ -210,11 +211,11 @@ func requireOwnedCollection(ctx context.Context, tx pgx.Tx, collectionId string,
 		FOR NO KEY UPDATE OF c`
 
 	var (
-		owner  string
-		shared bool
+		owner    string
+		readable bool
 	)
 	err := tx.QueryRow(ctx, query, pgx.NamedArgs{"id": collectionId, "email": user.Email}).
-		Scan(&owner, &shared)
+		Scan(&owner, &readable)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return ErrCollectionNotFound
@@ -222,7 +223,7 @@ func requireOwnedCollection(ctx context.Context, tx pgx.Tx, collectionId string,
 		return fmt.Errorf("failed to look up the owner of the collection: %w", err)
 	case owner == user.Subject:
 		return nil
-	case shared:
+	case readable:
 		return ErrNotCollectionOwner
 	default:
 		return ErrCollectionNotFound

@@ -247,6 +247,8 @@ extension on api.Collection {
         .toList(growable: false),
     sharedWith: sharedWith,
     isOwner: isOwner,
+    isPublic: isPublic,
+    isSharedWithCaller: isSharedWithCaller,
     lastChangedAt: lastChangedAt,
   );
 }
