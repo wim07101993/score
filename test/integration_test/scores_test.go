@@ -75,6 +75,28 @@ func TestUploadingAScoreReturnsTheSameDocument(t *testing.T) {
 		"the stored document differs from the uploaded one")
 }
 
+// TestUploadingAScoreThatStartsWithAByteOrderMark guards a file some programs
+// write: UTF-8 with a byte order mark in front. It is well-formed XML, and was
+// refused as not being MusicXML.
+func TestUploadingAScoreThatStartsWithAByteOrderMark(t *testing.T) {
+	t.Parallel()
+
+	h := harness.NewScope()
+	idp := helpers.Ensure(t, h.IdentityProvider, "idp")
+	client := helpers.Ensure(t, h.ApiClient, "ApiClient")
+
+	client.Security.Token = idp.IssueToken(t, auth.RoleScoreViewer, auth.RoleScoreEditor)
+
+	document := helpers.ExampleMusicXml(t, helpers.ExampleWithWork)
+	scoreId := uuid.New()
+	helpers.MustPutScore(t, client, scoreId, "\ufeff"+document)
+
+	assert.Equal(t, "An die ferne Geliebte (Page 1)", mustGetScore(t, client, scoreId).Work.Title,
+		"the metadata was not read from the document")
+	assert.Equal(t, document, mustGetScoreDocument(t, client, scoreId, helpers.MusicXmlContentType),
+		"the document should be stored without the mark in front of it")
+}
+
 // TestUploadingAScoreExtractsItsMetadata is the heart of the API: a document
 // goes in, and the fields the frontend lists scores by come back out.
 func TestUploadingAScoreExtractsItsMetadata(t *testing.T) {
