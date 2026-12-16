@@ -38,6 +38,27 @@ score on screen and the file that comes out agree, and a view that changes
 nothing downloads the editor's own file byte for byte. A view is immutable, so
 putting a score back the way it was is a matter of keeping the old view around.
 
+### A pinch
+
+**A pinch sets the zoom the buttons set**, kept per player and entry like the
+rest of a view. The zoom re-engraves rather than magnifies: the music reflows
+into fewer, larger measures a line and stays as wide as the screen, so a score
+pinched to a size that reads from the stand is still read with one finger going
+down it.
+
+On a phone or a tablet the sheet does the pinch itself (`ScoreSheet`). The
+engraver's view has a pinch of its own, but it engraves the whole score again on
+every frame of the gesture, grows from the top of the scroll view rather than
+from between the fingers, and races the scroll for every finger — a race the
+scroll mostly wins on Android, where the platform's touch slop is under half the
+18 pixels the web and a desktop get. So there the sheet counts fingers outside
+the gesture arena, holds the scroll still while two are down, magnifies the
+sheet as it is drawn under the fingers, and engraves once when they let go, with
+the line that was under them kept there.
+
+On the web and on a desktop the engraver's view still does the pinch, and ctrl
+with the wheel: there it is right already.
+
 ### Light and dark
 
 The app follows the machine unless the reader says otherwise in **Settings**,

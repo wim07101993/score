@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/notation/sheet_palette.dart';
+import 'package:score/features/notation/widgets/pinch_zoom_score_view.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
 
 export 'package:score/features/notation/sheet_palette.dart';
@@ -70,6 +72,22 @@ class _ScoreSheetState() extends State<ScoreSheet> {
 
   @override
   Widget build(BuildContext context) {
+    // On a phone or a tablet the pinch is the sheet's own (see
+    // PinchZoomScoreView for why the engraver's is not good enough there).
+    //
+    // **On the web the pinch is left as it was.** There it is right already, and
+    // a second pinch of the app's own on top of the one that is there would only
+    // fight it. A desktop keeps the engraver's view too: ctrl and the wheel, and
+    // a trackpad's pinch, are what is used there, and those it does well.
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS)) {
+      return PinchZoomScoreView(
+        controller: widget.controller,
+        padding: widget.padding,
+        backgroundColor: _palette.paper,
+      );
+    }
     return MusicScoreView(
       controller: widget.controller,
       padding: widget.padding,
