@@ -92,6 +92,9 @@ func (h *Handler) PutCollection(
 		Description: req.Description,
 		SharedWith:  req.SharedWith,
 	}
+	if isPublic, said := req.IsPublic.Get(); said {
+		write.IsPublic = &isPublic
+	}
 	if err := collection.Save(ctx, dbConn, collectionId, user, write); err != nil {
 		return nil, saveCollectionFailed(err)
 	}
@@ -357,13 +360,15 @@ func mapCollectionToApi(stored *collection.Collection) (*api.Collection, error) 
 	}
 
 	return &api.Collection{
-		ID:            id,
-		Title:         stored.Title,
-		Description:   stored.Description,
-		Entries:       entries,
-		SharedWith:    stored.SharedWith,
-		IsOwner:       stored.IsOwner,
-		LastChangedAt: stored.LastChangedAt,
+		ID:                 id,
+		Title:              stored.Title,
+		Description:        stored.Description,
+		Entries:            entries,
+		SharedWith:         stored.SharedWith,
+		IsOwner:            stored.IsOwner,
+		IsPublic:           stored.IsPublic,
+		IsSharedWithCaller: stored.IsSharedWithCaller,
+		LastChangedAt:      stored.LastChangedAt,
 	}, nil
 }
 

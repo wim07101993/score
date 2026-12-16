@@ -6,6 +6,7 @@ import 'package:score/features/auth/notifiers/auth_notifier.dart';
 import 'package:score/features/collections/behaviours/sync_collections.dart';
 import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/notifiers/collections_notifier.dart';
+import 'package:score/features/collections/widgets/public_collections_button.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
 import 'package:score/features/sync/behaviours/syncer.dart';
 import 'package:score/router.dart';
@@ -61,7 +62,10 @@ class _CollectionsPageState() extends State<CollectionsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Collections'),
-        actions: [if (mayView) const SyncButton()],
+        actions: [
+          if (mayView) const PublicCollectionsButton(),
+          if (mayView) const SyncButton(),
+        ],
       ),
       floatingActionButton: mayView
           ? FloatingActionButton.extended(
@@ -77,7 +81,16 @@ class _CollectionsPageState() extends State<CollectionsPage> {
           : ListenableBuilder(
               listenable: _collections,
               builder: (context, _) {
-                final collections = _collections.collections;
+                // The public collections somebody else keeps come down with
+                // the sync too, so that one opened from the public ones plays
+                // offline; this list is what the player keeps, and they are
+                // found on a page of their own.
+                final collections = _collections.collections
+                    .where(
+                      (collection) =>
+                          collection.isOwner || collection.isSharedWithCaller,
+                    )
+                    .toList(growable: false);
 
                 return RefreshIndicator(
                   onRefresh: _sync,
@@ -123,6 +136,7 @@ class const _CollectionCard({
 }) extends StatelessWidget {
   String get _state {
     if (!collection.isOwner) return 'shared with you';
+    if (collection.isPublic) return 'public';
     if (collection.sharedWith.isNotEmpty) {
       return 'shared with ${collection.sharedWith.length}';
     }

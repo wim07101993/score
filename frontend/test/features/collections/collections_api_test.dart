@@ -65,6 +65,21 @@ void main() {
     expect(collection.entries.single.scoreId, 'score-1');
   });
 
+  test(
+    'a public collection says it is, and that it is not shared with us',
+    () async {
+      final api = answering({
+        ..._collection,
+        'is_public': true,
+        'is_shared_with_caller': false,
+      });
+
+      final collection = (await api.getCollection('c1'))!;
+      expect(collection.isPublic, isTrue);
+      expect(collection.isSharedWithCaller, isFalse);
+    },
+  );
+
   test('a collection deleted there is listed as only its id', () async {
     final api = answering([
       _collection,
@@ -86,6 +101,8 @@ final _collection = {
   'entries': <Object>[],
   'shared_with': <String>[],
   'is_owner': false,
+  'is_public': false,
+  'is_shared_with_caller': true,
   'last_changed_at': '2026-09-01T00:00:00Z',
 };
 

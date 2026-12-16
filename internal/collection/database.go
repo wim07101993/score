@@ -36,8 +36,8 @@ func NormalizeEmail(email string) string {
 // scanCollections reads them, and differ only in what they filter by.
 //
 // The join on shares is what makes one readable: a row survives it when the
-// caller owns the collection or their address is on it, which the clauses below
-// ask as `shared`.
+// caller owns the collection, their address is on it, or it is public, which the
+// clauses below ask as `shared` and `is_public`.
 //
 // A collection is last changed at the later of two moments, and which two
 // depends on who is asking. One is when the collection itself was written,
@@ -47,9 +47,9 @@ func NormalizeEmail(email string) string {
 // a view they wrote on another device is exactly that — while somebody else
 // writing theirs is not, and does not turn up here.
 const selectCollections = `
-	SELECT id, owner_subject, title, description, last_changed_at
+	SELECT id, owner_subject, title, description, is_public, shared, last_changed_at
 	FROM (
-		SELECT c.id, c.owner_subject, c.title, c.description,
+		SELECT c.id, c.owner_subject, c.title, c.description, c.is_public,
 		       (sh.email IS NOT NULL) AS shared,
 		       GREATEST(c.lastChangedAt, COALESCE(v.last_changed_at, c.lastChangedAt)) AS last_changed_at
 		FROM collections AS c
@@ -72,9 +72,11 @@ func scanCollections(rows pgx.Rows, user User) ([]*Collection, error) {
 			ownerSubject  string
 			title         string
 			description   string
+			isPublic      bool
+			shared        bool
 			lastChangedAt time.Time
 		)
-		if err := rows.Scan(&id, &ownerSubject, &title, &description, &lastChangedAt); err != nil {
+		if err := rows.Scan(&id, &ownerSubject, &title, &description, &isPublic, &shared, &lastChangedAt); err != nil {
 			return nil, err
 		}
 
@@ -86,13 +88,15 @@ func scanCollections(rows pgx.Rows, user User) ([]*Collection, error) {
 		lastChangedAt = lastChangedAt.UTC()
 
 		collections = append(collections, &Collection{
-			Id:            id,
-			Title:         title,
-			Description:   description,
-			Entries:       make([]Entry, 0),
-			SharedWith:    make([]string, 0),
-			IsOwner:       ownerSubject == user.Subject,
-			LastChangedAt: lastChangedAt,
+			Id:                 id,
+			Title:              title,
+			Description:        description,
+			Entries:            make([]Entry, 0),
+			SharedWith:         make([]string, 0),
+			IsOwner:            ownerSubject == user.Subject,
+			IsPublic:           isPublic,
+			IsSharedWithCaller: shared,
+			LastChangedAt:      lastChangedAt,
 		})
 	}
 	return collections, rows.Err()

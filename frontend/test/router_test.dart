@@ -38,6 +38,10 @@ void main() {
       );
     });
 
+    test('the public collections are not a collection called public', () {
+      expect(_at('/collections/public'), _route(PublicCollectionsRoute.name));
+    });
+
     test('anything unrecognised is the list of scores', () {
       expect(_at('/nowhere'), _route(ScoresRoute.name));
       expect(_at('/'), _route(ScoresRoute.name));
@@ -218,6 +222,14 @@ void main() {
         '/collections',
         '/collections/def',
         '/collections/def/ghi',
+      ]);
+    });
+
+    test('the public collections have the list of collections behind them', () {
+      expect(_pathsAt('/collections/public'), [
+        '/scores',
+        '/collections',
+        '/collections/public',
       ]);
     });
 

@@ -36,9 +36,10 @@ func (c *codeRecorder) Unwrap() http.ResponseWriter {
 // handleDeleteCollectionRequest handles deleteCollection operation.
 //
 // Deletes the collection: its pieces, its shares and how anybody reads them are removed. Its id is
-// kept, with when it was deleted, its owner and who it was shared with, and it keeps turning up in
-// their change windows as nothing but its id and `deleted_at`, so that a client holding a copy learns
-// that it is gone. Fetching it by id answers 404.
+// kept, with when it was deleted, its owner, who it was shared with and whether it was ever public,
+// and it keeps turning up in their change windows — everybody's, for one that was public — as
+// nothing but its id and `deleted_at`, so that a client holding a copy learns that it is gone.
+// Fetching it by id answers 404.
 //
 // Only the owner of a collection can delete it. A collection that is not there, already deleted, or
 // not the caller's is answered the same way.
@@ -894,8 +895,9 @@ func (s *Server) handleDeleteSetEntryRequest(args [2]string, argsEscaped bool, w
 
 // handleGetCollectionRequest handles getCollection operation.
 //
-// Returns the collection, whether the caller owns it or it is shared with them. `is_owner` says which
-// of the two it is, and `shared_with` is only filled in for the owner.
+// Returns the collection, whether the caller owns it, it is shared with them, or it is public.
+// `is_owner` and `is_shared_with_caller` say which it is, and `shared_with` is only filled in for the
+// owner.
 //
 // The pieces come back by title. A collection has no order of its own, so that is not one: it is the
 // order a list somebody is looking through should be in.
@@ -1678,12 +1680,16 @@ func (s *Server) handleHealthzRequest(args [0]string, argsEscaped bool, w http.R
 
 // handleListCollectionsRequest handles listCollections operation.
 //
-// Returns every collection the caller owns or that is shared with them whose last change falls within
-// the given window, most recently changed first. Both ends of the window are inclusive and both are
-// required: a client synchronises by asking for everything since the moment it last asked.
+// Returns every collection the caller owns, that is shared with them, or that is public, whose last
+// change falls within the given window, most recently changed first. Both ends of the window are
+// inclusive and both are required: a client synchronises by asking for everything since the moment it
+// last asked.
 //
 // Collections that were deleted within the window are returned too, as nothing but their id and
-// `deleted_at`, so that a client holding a copy learns that it is gone rather than syncing it back.
+// `deleted_at`, so that a client holding a copy learns that it is gone rather than syncing it back. So
+// is a collection the caller can no longer read: one their address was taken off, or one that was made
+// private while they could only read it because it was public. To them it is gone, and it is said the
+// same way.
 //
 // Requires the `score_viewer` role. A collection names scores but changes nothing about them, so
 // keeping one asks no more of a user than reading the scores in it.

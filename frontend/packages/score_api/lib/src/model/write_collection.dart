@@ -26,6 +26,7 @@ class WriteCollection extends _i1.ObjectParameterEncodable
     required this.title,
     required this.description,
     required this.sharedWith,
+    this.isPublic,
   });
 
   factory WriteCollection.fromSimple(
@@ -35,7 +36,7 @@ class WriteCollection extends _i1.ObjectParameterEncodable
     final _$values = value.decodeObject(
       explode: explode,
       explodeSeparator: ',',
-      expectedKeys: {r'title', r'description', r'shared_with'},
+      expectedKeys: {r'title', r'description', r'shared_with', r'is_public'},
       listKeys: {r'shared_with'},
       context: r'WriteCollection',
     );
@@ -48,6 +49,9 @@ class WriteCollection extends _i1.ObjectParameterEncodable
       ),
       sharedWith: _$values[r'shared_with'].decodeSimpleStringList(
         context: r'WriteCollection.shared_with',
+      ),
+      isPublic: _$values[r'is_public'].decodeSimpleNullableBool(
+        context: r'WriteCollection.is_public',
       ),
     );
   }
@@ -64,6 +68,9 @@ class WriteCollection extends _i1.ObjectParameterEncodable
       sharedWith: _$map[r'shared_with'].decodeJsonList<_i3.String>(
         context: r'WriteCollection.shared_with',
       ),
+      isPublic: _$map[r'is_public'].decodeJsonNullableBool(
+        context: r'WriteCollection.is_public',
+      ),
     );
   }
 
@@ -74,7 +81,7 @@ class WriteCollection extends _i1.ObjectParameterEncodable
     final _$values = value.decodeObject(
       explode: explode,
       explodeSeparator: '&',
-      expectedKeys: {r'title', r'description', r'shared_with'},
+      expectedKeys: {r'title', r'description', r'shared_with', r'is_public'},
       listKeys: {r'shared_with'},
       context: r'WriteCollection',
     );
@@ -87,6 +94,9 @@ class WriteCollection extends _i1.ObjectParameterEncodable
       ),
       sharedWith: _$values[r'shared_with'].decodeFormStringList(
         context: r'WriteCollection.shared_with',
+      ),
+      isPublic: _$values[r'is_public'].decodeFormNullableBool(
+        context: r'WriteCollection.is_public',
       ),
     );
   }
@@ -121,11 +131,26 @@ class WriteCollection extends _i1.ObjectParameterEncodable
   /// ```
   final _i3.List<_i3.String> sharedWith;
 
+  /// Whether every signed-in user should be able to read the collection, rather
+  /// than only the addresses in `shared_with`. It is still the owner's alone to
+  /// change.
+  ///
+  /// Left out, the collection stays as public or as private as it is, and one
+  /// that is being created is private. That is what lets a client that does
+  /// not know about it correct a title without making a public collection
+  /// private behind the owner's back.
+  ///
+  /// Making a collection private again is told to everybody who could read it
+  /// only because it was public, the way taking an address off it is.
+  ///
+  final _i3.bool? isPublic;
+
   @_i3.override
   _i3.Object? toJson() => {
     r'title': title,
     r'description': description,
     r'shared_with': sharedWith,
+    if (isPublic != null) r'is_public': isPublic,
   };
 
   $$WriteCollectionCopyWith<WriteCollection> get copyWith =>
@@ -138,7 +163,8 @@ class WriteCollection extends _i1.ObjectParameterEncodable
     return other is WriteCollection &&
         other.title == this.title &&
         other.description == this.description &&
-        _$deepEquals.equals(other.sharedWith, this.sharedWith);
+        _$deepEquals.equals(other.sharedWith, this.sharedWith) &&
+        other.isPublic == this.isPublic;
   }
 
   @_i3.override
@@ -148,6 +174,7 @@ class WriteCollection extends _i1.ObjectParameterEncodable
       title,
       description,
       deepEquals.hash(sharedWith),
+      isPublic,
     ]);
   }
 
@@ -161,6 +188,9 @@ class WriteCollection extends _i1.ObjectParameterEncodable
     _$result[r'title'] = _i1.PropertyValue.scalar(title);
     _$result[r'description'] = _i1.PropertyValue.scalar(description);
     _$result[r'shared_with'] = _i1.PropertyValue.array(sharedWith);
+    if (isPublic != null) {
+      _$result[r'is_public'] = _i1.PropertyValue.scalar(isPublic!.toString());
+    }
     return _$result;
   }
 
@@ -185,10 +215,12 @@ abstract class $$WriteCollectionCopyWith<$Res> {
     _i3.String? title,
     _i3.String? description,
     _i3.List<_i3.String>? sharedWith,
+    _i3.bool? isPublic,
   });
   _i3.String get title;
   _i3.String get description;
   _i3.List<_i3.String> get sharedWith;
+  _i3.bool? get isPublic;
 }
 
 class _WriteCollectionCopyWith<$Res>
@@ -209,10 +241,14 @@ class _WriteCollectionCopyWith<$Res>
   _i3.List<_i3.String> get sharedWith => _value.sharedWith;
 
   @_i3.override
+  _i3.bool? get isPublic => _value.isPublic;
+
+  @_i3.override
   $Res call({
     _i3.Object? title = _sentinel,
     _i3.Object? description = _sentinel,
     _i3.Object? sharedWith = _sentinel,
+    _i3.Object? isPublic = _sentinel,
   }) {
     return (WriteCollection(
       title: _i3.identical(title, _sentinel)
@@ -224,6 +260,9 @@ class _WriteCollectionCopyWith<$Res>
       sharedWith: _i3.identical(sharedWith, _sentinel)
           ? this.sharedWith
           : (sharedWith as _i3.List<_i3.String>),
+      isPublic: _i3.identical(isPublic, _sentinel)
+          ? this.isPublic
+          : (isPublic as _i3.bool?),
     ) as $Res);
   }
 }

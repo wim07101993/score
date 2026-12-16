@@ -7,6 +7,7 @@ import 'package:score/features/auth/widgets/profile_page.dart';
 import 'package:score/features/collections/widgets/collection_detail_page.dart';
 import 'package:score/features/collections/widgets/collection_score_detail/collection_entry_page.dart';
 import 'package:score/features/collections/widgets/collections_page.dart';
+import 'package:score/features/collections/widgets/public_collections_page.dart';
 import 'package:score/features/observability/widgets/logs_page.dart';
 import 'package:score/features/scores/widgets/new_score/new_score_page.dart';
 import 'package:score/features/scores/widgets/score_detail/score_detail_page.dart';
@@ -30,6 +31,9 @@ class AppRouter() extends RootStackRouter {
     _detail(SetDetailRoute.page, '/sets/:setId'),
     _detail(SetEntryRoute.page, '/sets/:setId/:entryId'),
     AutoRoute(page: CollectionsRoute.page, path: '/collections'),
+    // Ahead of a collection's own address, which would otherwise take
+    // `public` for the id of one.
+    AutoRoute(page: PublicCollectionsRoute.page, path: '/collections/public'),
     _detail(CollectionDetailRoute.page, '/collections/:collectionId'),
     _detail(CollectionEntryRoute.page, '/collections/:collectionId/:entryId'),
     AutoRoute(page: ProfileRoute.page, path: '/profile'),
@@ -126,7 +130,7 @@ class AppRouter() extends RootStackRouter {
       ScoresRoute.name => [target],
       SetsRoute.name || CollectionsRoute.name => [const ScoresRoute(), target],
       SetDetailRoute.name => [const ScoresRoute(), const SetsRoute(), target],
-      CollectionDetailRoute.name => [
+      CollectionDetailRoute.name || PublicCollectionsRoute.name => [
         const ScoresRoute(),
         const CollectionsRoute(),
         target,

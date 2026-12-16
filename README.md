@@ -360,6 +360,34 @@ also steps along the running order of the gig. Either is put on the stand with
 `?isPerforming=true`, as a score on its own is at
 `/scores/<id>?isPerforming=true`.
 
+### A collection can be everybody's to read
+
+A book is the kind of thing that is worth more to a whole community than to one
+band, and sharing it by address means knowing every address up front — the
+player who would have wanted it is exactly the one nobody thought of. So the
+owner of a collection can make it public: everybody who signs in can read it,
+play from it and read its pieces their own way, exactly as if it were shared
+with them, and it stays the owner's alone to change. The scores in it are
+readable to them the way any score is to a score viewer, so nothing more has to
+be opened up for a public collection to be played from.
+
+A public collection comes down with everybody's sync, so that one somebody found
+opens on a stage without a network like any other. The app keeps those off the
+list of collections all the same — that list is what a player keeps — and
+lists the public ones that are neither theirs nor shared with them on a page of
+their own, `/collections/public`. `is_shared_with_caller` is what tells the two
+apart.
+
+Making it private again is taking everybody off it at once, and is told the way
+taking one address off is: the listing answers it as gone, from that moment, to
+everybody who is neither its owner nor on its list of addresses. Who could read
+it is not known — that is the point of public — so what is written down is the
+moment rather than a name per reader; a device that never had the collection is
+told about something it does not hold, and drops nothing. Deleting a collection
+that was ever public is told to everybody for the same reason. A write that says
+nothing about `is_public` leaves the collection as it is, so a client that
+predates it can still correct a title without making a public book private.
+
 ### Three resources, not one
 
 A set is what the gig is and who may read it. What is played in it is not part

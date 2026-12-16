@@ -201,6 +201,23 @@ func WriteCollectionOf(title string, sharedWith []string) *api.WriteCollection {
 	}
 }
 
+// PublicWriteCollectionOf is WriteCollectionOf for a collection every signed-in
+// user can read.
+func PublicWriteCollectionOf(title string, sharedWith []string) *api.WriteCollection {
+	write := WriteCollectionOf(title, sharedWith)
+	write.IsPublic = api.NewOptBool(true)
+	return write
+}
+
+// PrivateWriteCollectionOf is WriteCollectionOf for a collection that says it
+// is not public, rather than saying nothing about it — which leaves a public
+// one public.
+func PrivateWriteCollectionOf(title string, sharedWith []string) *api.WriteCollection {
+	write := WriteCollectionOf(title, sharedWith)
+	write.IsPublic = api.NewOptBool(false)
+	return write
+}
+
 // TitlesOf is what the entries of a collection are filed under, which is what a
 // test about the order they come back in compares: the title of the score.
 //

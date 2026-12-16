@@ -12,8 +12,11 @@ class const Collection({
   required final List<CollectionEntry> entries,
   required final List<String> sharedWith,
   required final bool isOwner,
+  final bool isPublic = false,
+  final bool isSharedWithCaller = false,
 }) implements SyncableModel {
   factory fromJson(Map json) {
+    final isOwner = json.get<bool>('is_owner') ?? true;
     return Collection(
       id:
           json.get(idFieldKey) ??
@@ -26,7 +29,12 @@ class const Collection({
           .map(CollectionEntry.fromJson)
           .toList(growable: false),
       sharedWith: json.getList('shared_with'),
-      isOwner: json.get<bool>('is_owner') ?? true,
+      isOwner: isOwner,
+      isPublic: json.get<bool>('is_public') ?? false,
+      // Kept on this device from before a collection could be public, one
+      // that was not ours was one shared with us: there was no other way to
+      // have it.
+      isSharedWithCaller: json.get<bool>('is_shared_with_caller') ?? !isOwner,
       lastChangedAt:
           json.get(lastChangedAtFieldKey, parser: DateTime.tryParse) ??
           beginningOfTime,
@@ -45,6 +53,8 @@ class const Collection({
     List<CollectionEntry>? entries,
     List<String>? sharedWith,
     bool? isOwner,
+    bool? isPublic,
+    bool? isSharedWithCaller,
     DateTime? lastChangedAt,
   }) => Collection(
     id: id,
@@ -53,6 +63,8 @@ class const Collection({
     entries: entries ?? this.entries,
     sharedWith: sharedWith ?? this.sharedWith,
     isOwner: isOwner ?? this.isOwner,
+    isPublic: isPublic ?? this.isPublic,
+    isSharedWithCaller: isSharedWithCaller ?? this.isSharedWithCaller,
     lastChangedAt: lastChangedAt ?? this.lastChangedAt,
   );
 
@@ -63,6 +75,8 @@ class const Collection({
     'entries': entries.map((entry) => entry.toJson()).toList(growable: false),
     'shared_with': sharedWith,
     'is_owner': isOwner,
+    'is_public': isPublic,
+    'is_shared_with_caller': isSharedWithCaller,
     lastChangedAtFieldKey: lastChangedAt.toUtc().toIso8601String(),
   };
 }

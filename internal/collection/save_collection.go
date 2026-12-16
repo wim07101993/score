@@ -13,7 +13,8 @@ import (
 )
 
 // Save creates or replaces what a collection is: its title, what it is about,
-// and who may read it. What is in it is not touched — that is SaveEntry and
+// and who may read it — by address, and everybody when it is public. What is in
+// it is not touched — that is SaveEntry and
 // DeleteEntry, one entry at a time.
 //
 // A collection that is not there yet belongs to whoever writes it; one that is
@@ -54,12 +55,25 @@ func Save(
 		return ErrNotCollectionOwner
 	}
 
+	// Whether it is public is only changed when the client said. Making it
+	// private writes down when, so that the listing can tell everybody who
+	// could only read it because it was public that it is gone for them, and
+	// making it public forgets that again, the way sharing with an address
+	// again forgets that it was taken off. A collection that stays private
+	// keeps the moment it was made so: the devices that have not synced since
+	// still have to hear it.
 	const upsertQuery = `
-		INSERT INTO collections (id, owner_subject, title, description, lastChangedAt)
-		VALUES (@id, @owner_subject, @title, @description, @lastChangedAt)
+		INSERT INTO collections (id, owner_subject, title, description, is_public, lastChangedAt)
+		VALUES (@id, @owner_subject, @title, @description, COALESCE(@is_public::boolean, FALSE), @lastChangedAt)
 		ON CONFLICT (id) DO UPDATE SET
 			title = EXCLUDED.title,
 			description = EXCLUDED.description,
+			is_public = COALESCE(@is_public::boolean, collections.is_public),
+			made_private_at = CASE
+				WHEN COALESCE(@is_public::boolean, collections.is_public) THEN NULL
+				WHEN collections.is_public THEN EXCLUDED.lastChangedAt
+				ELSE collections.made_private_at
+			END,
 			lastChangedAt = EXCLUDED.lastChangedAt`
 
 	now := time.Now().UTC()
@@ -68,6 +82,7 @@ func Save(
 		"owner_subject": owner,
 		"title":         write.Title,
 		"description":   write.Description,
+		"is_public":     write.IsPublic,
 		"lastChangedAt": now,
 	})
 	if err != nil {
@@ -89,6 +104,15 @@ func Save(
 	_, err = tx.Exec(ctx, formerSharesQuery, pgx.NamedArgs{"id": collectionId, "shares": shares, "now": now})
 	if err != nil {
 		return fmt.Errorf("failed to remember who the deleted collection was shared with: %w", err)
+	}
+	// The same goes for everybody, when it had been public and is not now.
+	const formerlyPublicQuery = `
+		UPDATE collections SET made_private_at = @now
+		WHERE id = @id AND NOT is_public
+			AND EXISTS (SELECT 1 FROM deleted_collections WHERE id = @id AND was_public)`
+	_, err = tx.Exec(ctx, formerlyPublicQuery, pgx.NamedArgs{"id": collectionId, "now": now})
+	if err != nil {
+		return fmt.Errorf("failed to remember that the deleted collection was public: %w", err)
 	}
 	_, err = tx.Exec(ctx, `DELETE FROM deleted_collections WHERE id = @id`, pgx.NamedArgs{"id": collectionId})
 	if err != nil {

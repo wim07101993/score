@@ -47,7 +47,8 @@ func SaveEntryView(
 
 	// Whether the caller may write here is whether they may read the collection
 	// the entry is in, which is the same join a read of a collection is made
-	// of.
+	// of. A public one is read by everybody, so everybody reads it their own
+	// way.
 	const readableQuery = `
 		SELECT 1
 		FROM collection_entries AS e
@@ -56,7 +57,7 @@ func SaveEntryView(
 			ON sh.collection_id = c.id AND sh.email = @email
 		WHERE e.id = @entry_id
 			AND e.collection_id = @collection_id
-			AND (c.owner_subject = @subject OR sh.email IS NOT NULL)`
+			AND (c.owner_subject = @subject OR sh.email IS NOT NULL OR c.is_public)`
 
 	var readable int
 	err := db.QueryRow(ctx, readableQuery, pgx.NamedArgs{
