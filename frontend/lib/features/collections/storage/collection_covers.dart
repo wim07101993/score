@@ -13,7 +13,8 @@ import 'package:score/features/collections/storage/collection_covers_io.dart'
 /// [CollectionCover.toBytes]. A file that cannot be read as a cover is not
 /// one: it is asked for again.
 abstract interface class CollectionCovers() {
-  static Future<CollectionCovers> open() => openCollectionCovers();
+  static Future<CollectionCovers> open({required Uri server}) =>
+      openCollectionCovers(server: server);
 
   Future<CollectionCover?> read(String collectionId);
 

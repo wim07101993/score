@@ -6,7 +6,9 @@ import 'package:score/features/scores/storage/score_documents_web.dart';
 
 void main() {
   test('a document that is written is read back, and forgotten', () async {
-    final documents = await openScoreDocuments();
+    final documents = await openScoreDocuments(
+      server: Uri.parse('http://localhost:7001'),
+    );
     await documents.remove('abc');
 
     expect(await documents.read('abc'), isNull);
@@ -17,7 +19,12 @@ void main() {
     expect(await documents.read('abc'), '<new/>');
     expect(await documents.read('abc'), isNotNull);
 
-    expect(await (await openScoreDocuments()).read('abc'), '<new/>');
+    expect(
+      await (await openScoreDocuments(
+        server: Uri.parse('http://localhost:7001'),
+      )).read('abc'),
+      '<new/>',
+    );
 
     await documents.remove('abc');
     expect(await documents.read('abc'), isNull);

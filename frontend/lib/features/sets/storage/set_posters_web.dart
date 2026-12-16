@@ -8,7 +8,10 @@ import 'package:web/web.dart' as web;
 /// scores' documents and for the same reason: IndexedDB, where the sets are,
 /// is read into memory whole. A browser without one keeps them in memory, for
 /// as long as the page is open.
-Future<SetPosters> openSetPosters() async {
+Future<SetPosters> openSetPosters({
+  // Not needed: each site keeps its own data, see serverDirectory.
+  required Uri server,
+}) async {
   try {
     final root = await web.window.navigator.storage.getDirectory().toDart;
     final directory = await root

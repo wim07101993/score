@@ -1,4 +1,5 @@
 import 'package:get_it/get_it.dart';
+import 'package:score/config.dart';
 import 'package:score/features/observability/get_it.dart';
 import 'package:score/features/sets/behaviours/delete_set.dart';
 import 'package:score/features/sets/behaviours/delete_set_entry.dart';
@@ -32,7 +33,11 @@ extension SetsGetItExtensions on GetIt {
       () async => SetsDatabase(client: (await getAsync<Databases>()).data),
     );
 
-    registerLazySingletonAsync(() => SetPosters.open());
+    registerLazySingletonAsync(
+      () async => await SetPosters.open(
+        server: (await getAsync<Config>()).api.baseUrl,
+      ),
+    );
 
     registerFactoryAsync<SetChanges>(
       () async => await getAsync<SetsDatabase>().then((db) => db.watchAll()),

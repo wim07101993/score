@@ -6,9 +6,10 @@ class Databases._({
   required final Database data,
   required final Future<Database> Function() openPreviousDocuments,
 }) {
-  static Future<Databases> open() async => Databases._(
-    data: await openDatabase('score'),
-    openPreviousDocuments: () => openDatabase('score_documents'),
+  static Future<Databases> open({required Uri server}) async => Databases._(
+    data: await openDatabase('score', server: server),
+    openPreviousDocuments: () =>
+        openDatabase('score_documents', server: server),
   );
 
   static Future<Databases> inMemory() async {
