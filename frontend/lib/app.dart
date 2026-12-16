@@ -71,6 +71,16 @@ class _ScoreAppState() extends State<ScoreApp> {
   late final _router = GetIt.I<AppRouter>();
 
   late final _routerConfig = _router.config(
+    // `/` is never a page: index.html writes it as `/scores` before the app
+    // starts, and the router redirects it there. But until the first link has
+    // been built, which the router waits a moment for, its stack is empty and
+    // would be reported as `/` — a different address from the one in the
+    // browser, so pushed as a new entry, with `/scores` pushed on top of it
+    // once the link is in. Back from the scores then landed on `/`, was sent
+    // to the scores again, and could never leave the app. Not reporting `/`
+    // at all leaves only the real page to report, and it replaces the address
+    // it is already at.
+    neglectWhen: (location) => location == '/',
     deepLinkTransformer: (uri) => SynchronousFuture(AppRouter.readable(uri)),
     deepLinkBuilder: (link) async {
       if (!link.initial && !await GetIt.I<UnsavedChangesGuards>().mayLeave()) {
