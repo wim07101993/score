@@ -294,11 +294,11 @@ class CollectionsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  /// [ifNoneMatch] The `ETag`s of the copies the caller already has, as
-  /// [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110#name-if-none-match) has it.
-  /// When the one stored is among them, the answer is `304 Not Modified` and no
-  /// body: the caller's copy is the current one, and there is no point sending it
-  /// again.
+  /// [ifNoneMatch] The entity tags of the representations the caller already has, as RFC 9110
+  /// writes them: quoted, separated by commas, `*` for any at all. An operation
+  /// that honours it answers `304 Not Modified` with no body when what it would
+  /// send has one of these tags, so a client that kept a picture asks whether it
+  /// is still the right one without fetching it again.
   ///
   _i12.Future<_i13.TonikResult<_i20.GetCollectionCoverResponse, _i15.Response>>
   getCollectionCover({

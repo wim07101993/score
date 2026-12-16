@@ -11,6 +11,7 @@ class const ScoreSet({
   required final List<SetEntry> entries,
   required final List<String> sharedWith,
   required final bool isOwner,
+  final bool hasPoster = false,
 }) implements SyncableModel {
   factory fromJson(Map json) {
     return ScoreSet(
@@ -23,6 +24,7 @@ class const ScoreSet({
           .toList(growable: false),
       sharedWith: json.getList('shared_with'),
       isOwner: json.get<bool>('is_owner') ?? true,
+      hasPoster: json.get<bool>('has_poster') ?? false,
       lastChangedAt:
           json.get(lastChangedAtFieldKey, parser: DateTime.tryParse) ??
           beginningOfTime,
@@ -40,6 +42,7 @@ class const ScoreSet({
     List<SetEntry>? entries,
     List<String>? sharedWith,
     bool? isOwner,
+    bool? hasPoster,
     DateTime? lastChangedAt,
   }) => ScoreSet(
     id: id,
@@ -48,6 +51,7 @@ class const ScoreSet({
     entries: entries ?? this.entries,
     sharedWith: sharedWith ?? this.sharedWith,
     isOwner: isOwner ?? this.isOwner,
+    hasPoster: hasPoster ?? this.hasPoster,
     lastChangedAt: lastChangedAt ?? this.lastChangedAt,
   );
 
@@ -58,8 +62,47 @@ class const ScoreSet({
     'entries': entries.map((entry) => entry.toJson()).toList(growable: false),
     'shared_with': sharedWith,
     'is_owner': isOwner,
+    'has_poster': hasPoster,
     lastChangedAtFieldKey: lastChangedAt.toUtc().toIso8601String(),
   };
+}
+
+/// The kinds of picture the server takes as a poster.
+const posterMediaTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+/// The extensions the file picker offers, for the kinds in [posterMediaTypes].
+const posterFileExtensions = ['jpg', 'jpeg', 'png', 'webp'];
+
+/// How wide a poster is drawn for how high, wherever it is laid out: an A-size
+/// sheet, upright, which is what a poster usually is. A set says only whether
+/// it has one, so the frame a poster is laid out in has this shape whatever the
+/// picture turns out to be, and a picture of another shape is cropped to it.
+const posterAspectRatio = 1 / 1.4142;
+
+/// The kind of picture [picture] is, by what is in it rather than what it is
+/// called: one of [posterMediaTypes], or `null` for anything else.
+///
+/// It is what a poster is sent to the server as, and the server holds it to
+/// the same test. Reading it here means a file that is no picture is turned
+/// down on the device, network or not, rather than after it has been sent.
+String? posterMediaTypeOf(List<int> picture) {
+  bool startsWith(List<int> prefix, [int at = 0]) {
+    if (picture.length < at + prefix.length) return false;
+    for (var i = 0; i < prefix.length; i++) {
+      if (picture[at + i] != prefix[i]) return false;
+    }
+    return true;
+  }
+
+  if (startsWith(const [0xFF, 0xD8, 0xFF])) return 'image/jpeg';
+  if (startsWith(const [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) {
+    return 'image/png';
+  }
+  // RIFF, four bytes of length, WEBP.
+  if (startsWith('RIFF'.codeUnits) && startsWith('WEBP'.codeUnits, 8)) {
+    return 'image/webp';
+  }
+  return null;
 }
 
 String? scoreIdOf(Object? value) {

@@ -26,6 +26,7 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     required this.entries,
     required this.sharedWith,
     required this.isOwner,
+    required this.hasPoster,
     required this.lastChangedAt,
   });
 
@@ -51,6 +52,9 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
         context: r'Set.shared_with',
       ),
       isOwner: _$map[r'is_owner'].decodeJsonBool(context: r'Set.is_owner'),
+      hasPoster: _$map[r'has_poster'].decodeJsonBool(
+        context: r'Set.has_poster',
+      ),
       lastChangedAt: _$map[r'last_changed_at'].decodeJsonDateTime(
         context: r'Set.last_changed_at',
       ),
@@ -97,6 +101,18 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
   ///
   final _i3.bool isOwner;
 
+  /// Whether the gig has a poster, and nothing else about it.
+  ///
+  /// The poster is a resource of its own, at `/sets/{setId}/poster`, and a
+  /// set never carries any of it: a set is synced every time a song is moved,
+  /// and its poster changes about once per gig. Putting up a poster,
+  /// replacing it or taking it down is a change to the set all the same, so
+  /// a client hears that there is something to look at the way it hears
+  /// about anything else the set says — and asks the poster itself whether
+  /// the picture it kept is still the one that is up.
+  ///
+  final _i3.bool hasPoster;
+
   /// When the set was last written.
   final _i3.DateTime lastChangedAt;
 
@@ -108,6 +124,7 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     r'entries': entries.map((e) => e.toJson()).toList(),
     r'shared_with': sharedWith,
     r'is_owner': isOwner,
+    r'has_poster': hasPoster,
     r'last_changed_at': lastChangedAt.toTimeZonedIso8601String(),
   };
 
@@ -124,6 +141,7 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
         _$deepEquals.equals(other.entries, this.entries) &&
         _$deepEquals.equals(other.sharedWith, this.sharedWith) &&
         other.isOwner == this.isOwner &&
+        other.hasPoster == this.hasPoster &&
         other.lastChangedAt == this.lastChangedAt;
   }
 
@@ -137,6 +155,7 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
       deepEquals.hash(entries),
       deepEquals.hash(sharedWith),
       isOwner,
+      hasPoster,
       lastChangedAt,
     ]);
   }
@@ -173,6 +192,7 @@ abstract class $$SetCopyWith<$Res> {
     _i3.List<_i4.SetEntry>? entries,
     _i3.List<_i3.String>? sharedWith,
     _i3.bool? isOwner,
+    _i3.bool? hasPoster,
     _i3.DateTime? lastChangedAt,
   });
   _i3.String get id;
@@ -181,6 +201,7 @@ abstract class $$SetCopyWith<$Res> {
   _i3.List<_i4.SetEntry> get entries;
   _i3.List<_i3.String> get sharedWith;
   _i3.bool get isOwner;
+  _i3.bool get hasPoster;
   _i3.DateTime get lastChangedAt;
 }
 
@@ -210,6 +231,9 @@ class _SetCopyWith<$Res> implements $$SetCopyWith<$Res> {
   _i3.bool get isOwner => _value.isOwner;
 
   @_i3.override
+  _i3.bool get hasPoster => _value.hasPoster;
+
+  @_i3.override
   _i3.DateTime get lastChangedAt => _value.lastChangedAt;
 
   @_i3.override
@@ -220,6 +244,7 @@ class _SetCopyWith<$Res> implements $$SetCopyWith<$Res> {
     _i3.Object? entries = _sentinel,
     _i3.Object? sharedWith = _sentinel,
     _i3.Object? isOwner = _sentinel,
+    _i3.Object? hasPoster = _sentinel,
     _i3.Object? lastChangedAt = _sentinel,
   }) {
     return (Set(
@@ -239,6 +264,9 @@ class _SetCopyWith<$Res> implements $$SetCopyWith<$Res> {
       isOwner: _i3.identical(isOwner, _sentinel)
           ? this.isOwner
           : (isOwner as _i3.bool),
+      hasPoster: _i3.identical(hasPoster, _sentinel)
+          ? this.hasPoster
+          : (hasPoster as _i3.bool),
       lastChangedAt: _i3.identical(lastChangedAt, _sentinel)
           ? this.lastChangedAt
           : (lastChangedAt as _i3.DateTime),

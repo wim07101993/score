@@ -23,6 +23,7 @@ import 'package:score/features/scores/storage/scores_api.dart';
 import 'package:score/features/scores/storage/scores_database.dart';
 import 'package:score/features/sets/get_it.dart';
 import 'package:score/features/sets/notifiers/sets_notifier.dart';
+import 'package:score/features/sets/storage/set_posters.dart';
 import 'package:score/features/sets/storage/sets_api.dart';
 import 'package:score/features/sets/storage/sets_database.dart';
 import 'package:score/features/settings/get_it.dart';
@@ -97,6 +98,7 @@ extension GetItExtensions on GetIt {
     await get<BringOverScoreDocuments>()();
     await Future.wait([
       getAsync<SetsDatabase>(),
+      getAsync<SetPosters>(),
       getAsync<CollectionsDatabase>(),
       getAsync<SyncDatesStore>(),
       getAsync<SettingsStore>(),

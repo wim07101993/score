@@ -134,3 +134,28 @@ func encodePutSetEntryViewRequest(
 	ht.SetBody(r, bytes.NewReader(encoded), contentType)
 	return nil
 }
+
+func encodePutSetPosterRequest(
+	req PutSetPosterReq,
+	r *http.Request,
+) error {
+	switch req := req.(type) {
+	case *PutSetPosterReqImageJpeg:
+		const contentType = "image/jpeg"
+		body := req
+		ht.SetBody(r, body, contentType)
+		return nil
+	case *PutSetPosterReqImagePNG:
+		const contentType = "image/png"
+		body := req
+		ht.SetBody(r, body, contentType)
+		return nil
+	case *PutSetPosterReqImageWEBP:
+		const contentType = "image/webp"
+		body := req
+		ht.SetBody(r, body, contentType)
+		return nil
+	default:
+		return errors.Errorf("unexpected request type: %T", req)
+	}
+}

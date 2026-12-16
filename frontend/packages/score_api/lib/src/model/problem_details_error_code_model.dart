@@ -41,6 +41,8 @@ enum ProblemDetailsErrorCodeModel
   invalidSetEntry(r'invalid_set_entry'),
   unknownScore(r'unknown_score'),
   notSetOwner(r'not_set_owner'),
+  setPosterNotFound(r'set_poster_not_found'),
+  invalidSetPoster(r'invalid_set_poster'),
   collectionNotFound(r'collection_not_found'),
   collectionEntryNotFound(r'collection_entry_not_found'),
   invalidCollection(r'invalid_collection'),

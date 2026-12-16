@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sync/models/syncable.dart';
@@ -182,6 +184,106 @@ class const SetsApi({
     };
   }
 
+  /// The poster of [setId]: its picture and entity tag, or only the tag
+  /// when it is one of those in [ifNoneMatch] — the picture the caller kept is
+  /// still the poster. `null` when the set has none, or is not there, or is
+  /// not one this user can read, which to a device that is asking after a
+  /// poster comes to the same thing.
+  Future<FetchedPoster?> getPoster(String setId, {String? ifNoneMatch}) async {
+    final result = await _api.getSetPoster(
+      setId: setId,
+      ifNoneMatch: ifNoneMatch,
+    );
+    return switch (result) {
+      TonikSuccess(:final value) => switch (value) {
+        api.GetSetPosterResponse200(:final body) => PosterPicture(
+          etag: body.eTag,
+          picture: switch (body) {
+            api.SetsSetIdPosterGet200ResponseJpeg(:final body) ||
+            api.SetsSetIdPosterGet200ResponsePng(:final body) ||
+            api.SetsSetIdPosterGet200ResponseWebp(
+              :final body,
+            ) => Uint8List.fromList(body.toBytes()),
+          },
+        ),
+        api.GetSetPosterResponse304(:final body) => PosterNotModified(
+          etag: body.eTag,
+        ),
+        api.GetSetPosterResponse404(:final body)
+            when body.errorCode == ErrorCode.setPosterNotFound ||
+                body.errorCode == ErrorCode.setNotFound =>
+          null,
+        api.GetSetPosterResponse400(:final body) => throw body.toApiException(),
+        api.GetSetPosterResponse401(:final body) => throw body.toApiException(),
+        api.GetSetPosterResponse403(:final body) => throw body.toApiException(),
+        api.GetSetPosterResponse404(:final body) => throw body.toApiException(),
+        api.GetSetPosterResponseDefault(:final body) =>
+          throw body.toApiException(),
+      },
+      TonikError() => throw result.toApiException(),
+    };
+  }
+
+  /// Puts [picture] up as the poster of [setId], sent as [mediaType], which is
+  /// one of [posterMediaTypes], and answers the entity tag it is now known by.
+  Future<String> putPoster(
+    String setId,
+    String mediaType,
+    Uint8List picture,
+  ) async {
+    final file = TonikFileBytes(picture);
+    final result = await _api.putSetPoster(
+      setId: setId,
+      body: switch (mediaType) {
+        'image/jpeg' => api.SetsSetIdPosterPutBodyRequestBodyJpeg(file),
+        'image/png' => api.SetsSetIdPosterPutBodyRequestBodyPng(file),
+        'image/webp' => api.SetsSetIdPosterPutBodyRequestBodyWebp(file),
+        _ => throw ArgumentError.value(
+          mediaType,
+          'mediaType',
+          'not a kind of picture a poster can be',
+        ),
+      },
+    );
+    return switch (result) {
+      TonikSuccess(:final value) => switch (value) {
+        api.PutSetPosterResponse204(:final body) => body.eTag,
+        api.PutSetPosterResponse400(:final body) => throw body.toApiException(),
+        api.PutSetPosterResponse401(:final body) => throw body.toApiException(),
+        api.PutSetPosterResponse403(:final body) => throw body.toApiException(),
+        api.PutSetPosterResponse404(:final body) => throw body.toApiException(),
+        api.PutSetPosterResponse413(:final body) => throw body.toApiException(),
+        api.PutSetPosterResponse415(:final body) => throw body.toApiException(),
+        api.PutSetPosterResponseDefault(:final body) =>
+          throw body.toApiException(),
+      },
+      TonikError() => throw result.toApiException(),
+    };
+  }
+
+  Future<void> deletePoster(String setId) async {
+    final result = await _api.deleteSetPoster(setId: setId);
+    switch (result) {
+      case TonikSuccess(:final value):
+        switch (value) {
+          case api.DeleteSetPosterResponse204():
+            return;
+          case api.DeleteSetPosterResponse400(:final body):
+            throw body.toApiException();
+          case api.DeleteSetPosterResponse401(:final body):
+            throw body.toApiException();
+          case api.DeleteSetPosterResponse403(:final body):
+            throw body.toApiException();
+          case api.DeleteSetPosterResponse404(:final body):
+            throw body.toApiException();
+          case api.DeleteSetPosterResponseDefault(:final body):
+            throw body.toApiException();
+        }
+      case TonikError():
+        throw result.toApiException();
+    }
+  }
+
   Future<void> deleteSet(String setId) async {
     final result = await _api.deleteSet(setId: setId);
     switch (result) {
@@ -221,6 +323,7 @@ extension on api.Set {
     entries: entries.map((el) => el.toSetEntry()).toList(growable: false),
     sharedWith: sharedWith,
     isOwner: isOwner,
+    hasPoster: hasPoster,
     lastChangedAt: lastChangedAt,
   );
 }
@@ -242,3 +345,17 @@ extension on api.EntryView {
     zoom: zoom,
   );
 }
+
+/// What the server answers when asked for the poster of a set, with the
+/// entity tag of the poster that is up.
+sealed class const FetchedPoster({required final String etag});
+
+/// The poster, picture and all: the caller had none, or not this one.
+final class const PosterPicture({
+  required super.etag,
+  required final Uint8List picture,
+}) extends FetchedPoster;
+
+/// The picture the caller kept is still the poster, and is not sent again.
+final class const PosterNotModified({required super.etag})
+    extends FetchedPoster;
