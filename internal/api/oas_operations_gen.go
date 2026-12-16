@@ -7,11 +7,13 @@ type OperationName = string
 
 const (
 	DeleteCollectionOperation       OperationName = "DeleteCollection"
+	DeleteCollectionCoverOperation  OperationName = "DeleteCollectionCover"
 	DeleteCollectionEntryOperation  OperationName = "DeleteCollectionEntry"
 	DeleteSetOperation              OperationName = "DeleteSet"
 	DeleteSetEntryOperation         OperationName = "DeleteSetEntry"
 	DeleteSetPosterOperation        OperationName = "DeleteSetPoster"
 	GetCollectionOperation          OperationName = "GetCollection"
+	GetCollectionCoverOperation     OperationName = "GetCollectionCover"
 	GetScoreOperation               OperationName = "GetScore"
 	GetSetOperation                 OperationName = "GetSet"
 	GetSetPosterOperation           OperationName = "GetSetPoster"
@@ -20,6 +22,7 @@ const (
 	ListScoresOperation             OperationName = "ListScores"
 	ListSetsOperation               OperationName = "ListSets"
 	PutCollectionOperation          OperationName = "PutCollection"
+	PutCollectionCoverOperation     OperationName = "PutCollectionCover"
 	PutCollectionEntryOperation     OperationName = "PutCollectionEntry"
 	PutCollectionEntryViewOperation OperationName = "PutCollectionEntryView"
 	PutScoreOperation               OperationName = "PutScore"

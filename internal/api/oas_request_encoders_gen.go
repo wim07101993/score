@@ -25,6 +25,26 @@ func encodePutCollectionRequest(
 	return nil
 }
 
+func encodePutCollectionCoverRequest(
+	req PutCollectionCoverReq,
+	r *http.Request,
+) error {
+	switch req := req.(type) {
+	case *PutCollectionCoverReqImageJpeg:
+		const contentType = "image/jpeg"
+		body := req
+		ht.SetBody(r, body, contentType)
+		return nil
+	case *PutCollectionCoverReqImagePNG:
+		const contentType = "image/png"
+		body := req
+		ht.SetBody(r, body, contentType)
+		return nil
+	default:
+		return errors.Errorf("unexpected request type: %T", req)
+	}
+}
+
 func encodePutCollectionEntryRequest(
 	req *WriteCollectionEntry,
 	r *http.Request,

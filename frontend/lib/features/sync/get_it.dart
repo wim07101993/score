@@ -32,6 +32,7 @@ extension SyncGetItExtensions on GetIt {
         sets: get(),
         posters: get(),
         collections: get(),
+        covers: get(),
         syncDates: get(),
       ),
     );

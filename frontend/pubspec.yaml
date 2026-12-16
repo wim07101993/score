@@ -7,6 +7,9 @@ environment:
   sdk: ^3.13.0
 
 dependencies:
+  # Unpacking a compressed MusicXML file (.mxl) to upload the score in it
+  # (lib/features/scores/musicxml_file.dart).
+  archive: ^4.0.9
   async: ^2.13.0
   auto_route: ^11.2.0
   behaviour: ^3.0.2
@@ -43,7 +46,7 @@ dependencies:
   # scripts/generate-api-client.sh.
   score_api:
     path: packages/score_api
-  sembast: ^3.7.4
+  sembast: ^3.10.2
   # Exact, not a range: in debug builds lib/storage/database_factory_web.dart
   # recognises sembast_web's cross-tab channel by a name that is private to
   # the package, read from this version. Moving to another one is a choice to
@@ -61,6 +64,8 @@ dependencies:
   # Bringing the app back in front of the browser a desktop signed in in
   # (lib/features/auth/behaviours/authenticate.dart).
   window_to_front: ^0.0.3
+  # Reading which file in a compressed MusicXML file is the score.
+  xml: ^7.0.1
 
 dev_dependencies:
   auto_route_generator: ^10.7.0

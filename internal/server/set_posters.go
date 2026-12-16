@@ -58,18 +58,25 @@ func (h *Handler) GetSetPoster(ctx context.Context, params api.GetSetPosterParam
 	}
 
 	// The three are one type underneath, the picture and its tag; which of
-	// them it is decides the Content-Type it is answered with.
-	picture := api.GetSetPosterOKImagePNGHeaders{
-		ETag:     entityTagOf(poster.Digest),
-		Response: api.GetSetPosterOKImagePNG{Data: bytes.NewReader(poster.Content)},
-	}
+	// them it is decides the Content-Type it is answered with. ogen names that
+	// one type, and the body inside it, after whichever media type it happens
+	// to meet first, which is not the same from one generation to the next, so
+	// neither is named here: each answer is made by its own type, and its body
+	// filled in through the field it has either way.
+	etag := entityTagOf(poster.Digest)
 	switch poster.MediaType {
 	case set.PosterMediaTypeJpeg:
-		return (*api.GetSetPosterImageJpegOK)(&picture), nil
+		answer := &api.GetSetPosterImageJpegOK{ETag: etag}
+		answer.Response.Data = bytes.NewReader(poster.Content)
+		return answer, nil
 	case set.PosterMediaTypePng:
-		return (*api.GetSetPosterImagePNGOK)(&picture), nil
+		answer := &api.GetSetPosterImagePNGOK{ETag: etag}
+		answer.Response.Data = bytes.NewReader(poster.Content)
+		return answer, nil
 	case set.PosterMediaTypeWebp:
-		return (*api.GetSetPosterImageWEBPOK)(&picture), nil
+		answer := &api.GetSetPosterImageWEBPOK{ETag: etag}
+		answer.Response.Data = bytes.NewReader(poster.Content)
+		return answer, nil
 	default:
 		// Nothing is stored that was not one of the three, so a fourth is a
 		// fault here rather than anything the caller can act on.

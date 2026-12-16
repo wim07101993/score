@@ -1,5 +1,6 @@
 import 'package:behaviour/behaviour.dart';
 import 'package:score/features/collections/behaviours/sync_collections.dart';
+import 'package:score/features/collections/storage/collection_covers.dart';
 import 'package:score/features/collections/storage/collections_database.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
 import 'package:score/features/sets/storage/set_posters.dart';
@@ -11,6 +12,7 @@ class ForgetSetsAndCollections({
   required final SetsDatabase sets,
   required final SetPosters posters,
   required final CollectionsDatabase collections,
+  required final CollectionCovers covers,
   required final SyncDatesStore syncDates,
 }) extends BehaviourWithoutInput<void> {
   @override
@@ -22,5 +24,11 @@ class ForgetSetsAndCollections({
     await sets.clear();
     await posters.clear();
     await collections.clear();
+    // The covers too: they are pictures of somebody else's collections, and
+    // the next sync of the collections would only let go of them if it got
+    // as far as running.
+    for (final collectionId in await covers.collectionIds()) {
+      await covers.remove(collectionId);
+    }
   }
 }

@@ -89,22 +89,27 @@ func MustGetPoster(t *testing.T, client *ApiClient, setId uuid.UUID) FetchedPost
 	res, err := client.GetSetPoster(t.Context(), api.GetSetPosterParams{SetId: setId})
 	require.NoErrorf(t, err, "failed to fetch the poster of set %s", setId)
 
+	// The three answers are one type underneath, but ogen names it after
+	// whichever media type it meets first, which changes from one generation
+	// to the next; so it is not named here, and each answer is read through
+	// the fields it has either way.
 	var (
-		picture   *api.GetSetPosterOKImagePNGHeaders
+		body      io.Reader
+		etag      string
 		mediaType string
 	)
 	switch found := res.(type) {
 	case *api.GetSetPosterImageJpegOK:
-		picture, mediaType = (*api.GetSetPosterOKImagePNGHeaders)(found), "image/jpeg"
+		body, etag, mediaType = found.Response.Data, found.ETag, "image/jpeg"
 	case *api.GetSetPosterImagePNGOK:
-		picture, mediaType = (*api.GetSetPosterOKImagePNGHeaders)(found), "image/png"
+		body, etag, mediaType = found.Response.Data, found.ETag, "image/png"
 	case *api.GetSetPosterImageWEBPOK:
-		picture, mediaType = (*api.GetSetPosterOKImagePNGHeaders)(found), "image/webp"
+		body, etag, mediaType = found.Response.Data, found.ETag, "image/webp"
 	default:
 		require.Failf(t, "no poster", "expected the poster of set %s, got %#v", setId, res)
 	}
 
-	content, err := io.ReadAll(picture.Response.Data)
+	content, err := io.ReadAll(body)
 	require.NoError(t, err, "failed to read the poster")
-	return FetchedPoster{Content: content, MediaType: mediaType, ETag: picture.ETag}
+	return FetchedPoster{Content: content, MediaType: mediaType, ETag: etag}
 }

@@ -39,6 +39,9 @@ var oauth2ScopesOAuth2 = map[string][]string{
 	DeleteCollectionOperation: []string{
 		"score_viewer",
 	},
+	DeleteCollectionCoverOperation: []string{
+		"score_viewer",
+	},
 	DeleteCollectionEntryOperation: []string{
 		"score_viewer",
 	},
@@ -52,6 +55,9 @@ var oauth2ScopesOAuth2 = map[string][]string{
 		"score_viewer",
 	},
 	GetCollectionOperation: []string{
+		"score_viewer",
+	},
+	GetCollectionCoverOperation: []string{
 		"score_viewer",
 	},
 	GetScoreOperation: []string{
@@ -73,6 +79,9 @@ var oauth2ScopesOAuth2 = map[string][]string{
 		"score_viewer",
 	},
 	PutCollectionOperation: []string{
+		"score_viewer",
+	},
+	PutCollectionCoverOperation: []string{
 		"score_viewer",
 	},
 	PutCollectionEntryOperation: []string{

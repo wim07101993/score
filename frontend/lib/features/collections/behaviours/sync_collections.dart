@@ -1,3 +1,4 @@
+import 'package:score/features/collections/behaviours/sync_collection_covers.dart';
 import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/notifiers/is_syncing_collections_notifier.dart';
 import 'package:score/features/collections/storage/collections_api.dart';
@@ -12,6 +13,7 @@ class SyncCollections({
   required CollectionsDatabase db,
   required CollectionsApi api,
   required IsSyncingCollectionsNotifier isSyncing,
+  required final SyncCollectionCovers covers,
 }) extends Syncer<Collection> {
   this
     : super(
@@ -23,4 +25,13 @@ class SyncCollections({
       );
 
   static const key = 'collections';
+
+  /// The covers follow the collections, once they are in. A cover that could
+  /// not be fetched is not a sync that failed: the collection is here, and the
+  /// next sync asks for the cover again.
+  @override
+  Future<void> sync() async {
+    await super.sync();
+    await covers();
+  }
 }

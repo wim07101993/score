@@ -2,6 +2,7 @@ import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
 import 'package:oidc/oidc.dart';
 import 'package:score/config.dart';
+import 'package:score/features/collections/storage/collection_covers.dart';
 import 'package:score/features/scores/storage/score_documents.dart';
 import 'package:score/features/sets/storage/set_posters.dart';
 import 'package:score/get_it.dart';
@@ -30,6 +31,9 @@ extension TestGetItExtensions on GetIt {
     registerLazySingletonAsync(() => Databases.inMemory());
     registerLazySingletonAsync<ScoreDocuments>(
       () async => InMemoryScoreDocuments(),
+    );
+    registerLazySingletonAsync<CollectionCovers>(
+      () async => InMemoryCollectionCovers(),
     );
     registerLazySingleton(() => http.Client());
     registerFeatures();
