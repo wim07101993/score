@@ -1,0 +1,109 @@
+name: Release web to GitHub Pages
+
+# Called by release.yml only, on a tag, like the DockerHub web image. It builds
+# the web app a second time rather than taking build-web.yml's: that one is
+# built for the root of its own host, and on Pages the app lives under the
+# repository's path (https://<owner>.github.io/<repository>/), which the build
+# writes into index.html as its base href. Sign-in has to come back to Pages as
+# well, not to the production host, and the config is put in place before the
+# build for the same reason as there: the service worker keeps a hash of it.
+on:
+  workflow_call:
+    inputs:
+      flutter-version:
+        description: The Flutter version the tests ran on, from build-web.yml.
+        type: string
+        required: true
+      build-args:
+        description: Extra flags handed to `flutter build`, as for build-web.yml.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+# One deployment at a time, and one under way is finished rather than cut off:
+# Pages keeps whichever deployment finished last.
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+env:
+  BUILD_ARGS: ${{ inputs.build-args }}
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # configure-pages reads where the site is served.
+      pages: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ inputs.flutter-version }}
+          channel: stable
+          cache: true
+
+      # Where the site is served: under the repository's path, or at the root
+      # of a custom domain if one is ever set.
+      - id: pages
+        uses: actions/configure-pages@v6
+
+      # The production config, with sign-in coming back to Pages. Zitadel only
+      # sends it back to a redirect URI the web client lists, so this one has to
+      # be listed there too.
+      - name: Configuration
+        env:
+          CONFIG: ${{ vars.FRONTEND_PROD_CONFIG }}
+          REDIRECT_URI: ${{ steps.pages.outputs.base_url }}/redirect.html
+        run: |
+          if ! printf '%s' "$CONFIG" | jq -e 'type == "object"' > /dev/null; then
+            echo "::error::The FRONTEND_PROD_CONFIG repository variable is missing or is not a JSON object."
+            exit 1
+          fi
+          printf '%s' "$CONFIG" | jq --arg uri "$REDIRECT_URI" '
+            if .oidc.webClient then .oidc.webClient.redirectUri = $uri
+            else .oidc.client.redirectUri = $uri end' > assets/config.json
+
+      - name: Dependencies
+        run: flutter pub get
+
+      # As in build-web.yml, with the base href the site is served under.
+      - name: Build
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: flutter build web --release --no-web-resources-cdn --base-href "$BASE_PATH/" $BUILD_ARGS
+
+      - name: Keep the app for use without a network
+        run: dart run tool/precache.dart build/web
+
+      # Routing happens in the app, and Pages has no fallback to index.html for
+      # an address that is not a file, as nginx has in web.nginx.conf: it
+      # answers with 404.html. That being the app too, a deep link still boots
+      # the app, which then reads the address.
+      - name: Deep links
+        run: cp build/web/index.html build/web/404.html
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: frontend/build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
