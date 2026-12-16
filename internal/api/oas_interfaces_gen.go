@@ -17,6 +17,10 @@ type DeleteSetEntryRes interface {
 	deleteSetEntryRes()
 }
 
+type DeleteSetPosterRes interface {
+	deleteSetPosterRes()
+}
+
 type DeleteSetRes interface {
 	deleteSetRes()
 }
@@ -31,6 +35,10 @@ type GetCollectionRes interface {
 
 type GetScoreRes interface {
 	getScoreRes()
+}
+
+type GetSetPosterRes interface {
+	getSetPosterRes()
 }
 
 type GetSetRes interface {
@@ -91,6 +99,14 @@ type PutSetEntryRes interface {
 
 type PutSetEntryViewRes interface {
 	putSetEntryViewRes()
+}
+
+type PutSetPosterReq interface {
+	putSetPosterReq()
+}
+
+type PutSetPosterRes interface {
+	putSetPosterRes()
 }
 
 type PutSetRes interface {

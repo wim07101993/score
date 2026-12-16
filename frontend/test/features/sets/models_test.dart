@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/sets/models.dart';
+import 'package:score/features/sets/storage/set_posters.dart';
 
 void main() {
   group('a song with no score', () {
@@ -78,5 +79,69 @@ void main() {
       1,
       reason: 'a view that says nothing about its size is the written size',
     );
+  });
+
+  group('a poster', () {
+    test('is stored with its set and read back', () {
+      final set = ScoreSet.fromJson(
+        ScoreSet(
+          id: 's',
+          title: '',
+          description: '',
+          entries: const [],
+          sharedWith: const [],
+          isOwner: true,
+          hasPoster: true,
+          lastChangedAt: DateTime.utc(2026),
+        ).toJson(),
+      );
+
+      expect(set.hasPoster, isTrue);
+      expect(set.copyWith(hasPoster: false).hasPoster, isFalse);
+      expect(
+        set.copyWith(title: 'Gig').hasPoster,
+        isTrue,
+        reason: 'changing something else about a set leaves its poster up',
+      );
+    });
+
+    test('stored by a version without posters is none', () {
+      expect(ScoreSet.fromJson({'id': 's'}).hasPoster, isFalse);
+    });
+
+    test('is told by what is in the file rather than what it is called', () {
+      expect(posterMediaTypeOf([0xFF, 0xD8, 0xFF, 0xE0]), 'image/jpeg');
+      expect(
+        posterMediaTypeOf([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
+        'image/png',
+      );
+      expect(
+        posterMediaTypeOf([
+          ...'RIFF'.codeUnits,
+          0,
+          0,
+          0,
+          0,
+          ...'WEBP'.codeUnits,
+        ]),
+        'image/webp',
+      );
+      expect(posterMediaTypeOf('GIF89a'.codeUnits), isNull);
+      expect(posterMediaTypeOf(const []), isNull);
+    });
+  });
+
+  test('a kept poster is found again by the name it was kept under', () {
+    final poster = (
+      setId: 'a set/with odd.characters',
+      etag: '"an.etag", with odd characters',
+      setLastChangedAt: DateTime.utc(2026, 7, 12, 21, 30, 0, 0, 123),
+    );
+    expect(keptPosterOfName(setPosterName(poster)), poster);
+    expect(keptPosterOfName('something.else'), isNull);
+    expect(keptPosterOfName('a.notanumber.b.poster'), isNull);
+    expect(keptPosterOfName('a.1.%zz.poster'), isNull);
+    expect(keptPosterOfName('a.1.%FF.poster'), isNull);
+    expect(keptPosterOfName('${setPosterName(poster)}.writing'), isNull);
   });
 }

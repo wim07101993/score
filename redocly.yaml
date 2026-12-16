@@ -61,7 +61,11 @@ rules:
   path-declaration-must-exist: error
   no-ambiguous-paths: error
   no-identical-paths: error
-  no-http-verbs-in-paths: error
+  # Looked for word by word rather than anywhere in a segment: a set has a
+  # poster, and the poster of a set is not a post.
+  no-http-verbs-in-paths:
+    severity: error
+    splitIntoWords: true
 
   # Schemas that describe something that cannot exist, and examples that do not
   # match the schema they sit under.

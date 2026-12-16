@@ -99,6 +99,23 @@ func (UnimplementedHandler) DeleteSetEntry(ctx context.Context, params DeleteSet
 	return r, ht.ErrNotImplemented
 }
 
+// DeleteSetPoster implements deleteSetPoster operation.
+//
+// Removes the poster, so that the set has none. The set counts as changed, so that everyone it is
+// shared with stops seeing it at their next sync.
+//
+// A set that already has no poster is answered the same way: what the caller wanted is a set without a
+// poster, and that is what there is.
+//
+// Only the owner of a set can take its poster down.
+//
+// Requires the `score_viewer` role.
+//
+// DELETE /sets/{setId}/poster
+func (UnimplementedHandler) DeleteSetPoster(ctx context.Context, params DeleteSetPosterParams) (r DeleteSetPosterRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // GetCollection implements getCollection operation.
 //
 // Returns the collection, whether the caller owns it or it is shared with them. `is_owner` says which
@@ -157,6 +174,28 @@ func (UnimplementedHandler) GetScore(ctx context.Context, params GetScoreParams)
 //
 // GET /sets/{setId}
 func (UnimplementedHandler) GetSet(ctx context.Context, params GetSetParams) (r GetSetRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// GetSetPoster implements getSetPoster operation.
+//
+// Returns the picture, in the media type it was uploaded in, with its entity tag in `ETag`.
+//
+// The set says only whether it has a poster. A client that kept the picture sends the tag it was given
+// in `If-None-Match`, and is answered `304 Not Modified` with nothing in it while that is still the
+// poster: the picture is fetched once per poster rather than once per sync. A set changes whenever its
+// poster does, so a client only has to ask after the sets whose `last_changed_at` moved.
+//
+// Everyone who can read the set can read its poster: it is what the gig looks like on the wall, and
+// the band is playing it.
+//
+// A set that is not there, or that the caller cannot read, is `set_not_found`; a set that has no
+// poster is `set_poster_not_found`.
+//
+// Requires the `score_viewer` role.
+//
+// GET /sets/{setId}/poster
+func (UnimplementedHandler) GetSetPoster(ctx context.Context, params GetSetPosterParams) (r GetSetPosterRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -418,6 +457,34 @@ func (UnimplementedHandler) PutSetEntry(ctx context.Context, req *WriteSetEntry,
 //
 // PUT /sets/{setId}/entries/{entryId}/view
 func (UnimplementedHandler) PutSetEntryView(ctx context.Context, req *WriteEntryView, params PutSetEntryViewParams) (r PutSetEntryViewRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// PutSetPoster implements putSetPoster operation.
+//
+// Stores the picture as the poster of the set, replacing the one it had, and answers with nothing but
+// its entity tag in `ETag`, which is what a client keeps the picture it sent under. The set counts as
+// changed, so that everyone it is shared with hears about the new poster at their next sync.
+//
+// A poster is a JPEG, a PNG or a WebP, sent as what it is: the body has to be a picture of the type
+// its `Content-Type` names, and it has to be one that can be read, or it is refused as
+// `invalid_set_poster` with a `reason`. Anything else — a GIF, a PDF, a HEIC straight off a phone
+// — is `unsupported_media_type`.
+//
+// There are two bounds, and both are there for whoever opens the set rather than for the server. A
+// poster is at most 10 MiB, which is more than any photo a phone takes or any poster exported for
+// print at a sensible resolution needs, and larger is `request_body_too_large` with `maxBytes`. It is
+// at most 8192 pixels on either side, since a picture is drawn from every pixel it has, whatever its
+// file size: a small file can unpack into more memory than a phone on a stand has to spare.
+//
+// Only the owner of a set can put up its poster: what the gig is, is the set, and the set is theirs. A
+// set has to exist before it can have a poster; writing one for a set that is not there is
+// `set_not_found`.
+//
+// Requires the `score_viewer` role.
+//
+// PUT /sets/{setId}/poster
+func (UnimplementedHandler) PutSetPoster(ctx context.Context, req PutSetPosterReq, params PutSetPosterParams) (r PutSetPosterRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

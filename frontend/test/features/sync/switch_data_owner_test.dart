@@ -22,6 +22,7 @@ void main() {
       owners: owners,
       forget: ForgetSetsAndCollections(
         sets: stores.sets,
+        posters: stores.posters,
         collections: stores.collections,
         covers: stores.covers,
         syncDates: stores.syncDates,
@@ -38,6 +39,11 @@ void main() {
         lastChangedAt: DateTime.utc(2026),
       ),
     );
+    await stores.posters.write((
+      setId: 'set',
+      etag: '"etag"',
+      setLastChangedAt: DateTime.utc(2026),
+    ), Uint8List.fromList([1]));
     await stores.syncDates.keepLastSyncedAt(SyncSets.key, DateTime.utc(2026));
     await stores.covers.write(
       'book',
@@ -75,6 +81,7 @@ void main() {
 
     expect(await owners.owner(), 'bob');
     expect(await stores.sets.getAll(), isEmpty);
+    expect(await stores.posters.kept(), isEmpty);
     expect(
       await stores.covers.collectionIds(),
       isEmpty,

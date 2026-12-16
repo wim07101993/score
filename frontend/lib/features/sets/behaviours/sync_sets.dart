@@ -1,3 +1,4 @@
+import 'package:score/features/sets/behaviours/sync_set_posters.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sets/notifiers/is_syncing_sets_notifier.dart';
 import 'package:score/features/sets/storage/sets_api.dart';
@@ -12,6 +13,7 @@ class SyncSets({
   required SetsDatabase db,
   required SetsApi api,
   required IsSyncingSetsNotifier isSyncing,
+  required final SyncSetPosters syncPosters,
 }) extends Syncer<ScoreSet> {
   this
     : super(
@@ -23,4 +25,14 @@ class SyncSets({
       );
 
   static const key = 'sets';
+
+  /// The sets, and then the pictures of their posters, which are fetched once
+  /// the sets that name them are in. A poster that does not come in does not
+  /// make the sync of the sets fail: it says so in the log, and is asked for
+  /// again next time.
+  @override
+  Future<void> sync() async {
+    await super.sync();
+    await syncPosters();
+  }
 }

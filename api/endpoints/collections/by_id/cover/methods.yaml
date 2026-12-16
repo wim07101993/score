@@ -36,7 +36,7 @@ get:
   security:
     - oauth2: [score_viewer]
   parameters:
-    - $ref: './if_none_match.yaml'
+    - $ref: '../../../../parameters/if_none_match.yaml'
   responses:
     '200':
       description: The image.

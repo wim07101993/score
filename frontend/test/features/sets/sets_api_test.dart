@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -182,6 +183,102 @@ void main() {
       failure(status: null),
     );
   });
+
+  test('a set says whether it has a poster, and nothing more', () async {
+    expect(
+      (await answering(200, {..._set, 'has_poster': true}).getSet('the-set'))!
+          .hasPoster,
+      isTrue,
+    );
+    expect((await answering(200, _set).getSet('the-set'))!.hasPoster, isFalse);
+  });
+
+  test('a poster comes back as the picture it is, with its tag', () async {
+    final picture = [0x89, 0x50, 0x4E, 0x47, 1, 2, 3];
+    final asked = <http.BaseRequest>[];
+    final api = SetsApi(
+      clientFactory: ApiClientFactory(
+        config: ApiConfig(baseUrl: Uri.parse('https://api.test/')),
+        inner: MockClient((request) async {
+          asked.add(request);
+          return http.Response.bytes(
+            picture,
+            200,
+            headers: {'content-type': 'image/png', 'etag': '"abc"'},
+          );
+        }),
+        authToken: () async => 'a-token',
+      ),
+    );
+
+    final fetched = await api.getPoster('the-set');
+
+    expect(
+      fetched,
+      isA<PosterPicture>()
+          .having((poster) => poster.picture, 'picture', picture)
+          .having((poster) => poster.etag, 'etag', '"abc"'),
+    );
+    expect(
+      asked.single.headers.keys.map((name) => name.toLowerCase()),
+      isNot(contains('if-none-match')),
+      reason: 'a device that kept nothing has nothing to ask with',
+    );
+  });
+
+  test('a poster that is still the one kept is not sent again', () async {
+    final asked = <http.BaseRequest>[];
+    final api = SetsApi(
+      clientFactory: ApiClientFactory(
+        config: ApiConfig(baseUrl: Uri.parse('https://api.test/')),
+        inner: MockClient((request) async {
+          asked.add(request);
+          return http.Response('', 304, headers: {'etag': '"abc"'});
+        }),
+        authToken: () async => 'a-token',
+      ),
+    );
+
+    final fetched = await api.getPoster('the-set', ifNoneMatch: '"abc"');
+
+    expect(
+      fetched,
+      isA<PosterNotModified>().having((poster) => poster.etag, 'etag', '"abc"'),
+    );
+    expect(asked.single.headers['If-None-Match'], '"abc"');
+  });
+
+  test('a set without a poster has no picture to fetch', () async {
+    final api = answering(404, _problem('set_poster_not_found', 404));
+
+    expect(await api.getPoster('the-set'), isNull);
+  });
+
+  test('a poster that is put up answers the tag it is known by', () async {
+    final api = SetsApi(
+      clientFactory: ApiClientFactory(
+        config: ApiConfig(baseUrl: Uri.parse('https://api.test/')),
+        inner: MockClient(
+          (_) async => http.Response('', 204, headers: {'etag': '"abc"'}),
+        ),
+        authToken: () async => 'a-token',
+      ),
+    );
+
+    expect(await api.putPoster('the-set', 'image/png', Uint8List(1)), '"abc"');
+  });
+
+  test(
+    'a poster the server will not take is a failure by its status',
+    () async {
+      final api = answering(413, _problem('request_body_too_large', 413));
+
+      await expectLater(
+        api.putPoster('the-set', 'image/png', Uint8List(1)),
+        failure(status: 413),
+      );
+    },
+  );
 }
 
 final _set = {
@@ -191,6 +288,7 @@ final _set = {
   'entries': <Object>[],
   'is_owner': true,
   'shared_with': <String>[],
+  'has_poster': false,
   'last_changed_at': '2026-02-01T00:00:00Z',
 };
 
