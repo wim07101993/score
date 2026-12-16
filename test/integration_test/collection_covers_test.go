@@ -113,7 +113,7 @@ func TestACoverTheCallerAlreadyHasIsNotSentAgain(t *testing.T) {
 				require.Truef(t, ok, "the cover should not have been sent again, got %#v", res)
 				assert.Equal(t, etag, notModified.ETag)
 			} else {
-				assert.IsTypef(t, &api.GetCollectionCoverImagePNGOK{}, res,
+				assert.IsTypef(t, &api.GetCollectionCoverOKImagePNGHeaders{}, res,
 					"the cover should have been sent, got %#v", res)
 			}
 		})
@@ -176,7 +176,7 @@ func TestReplacingACoverPutsTheCollectionInTheWindow(t *testing.T) {
 		IfNoneMatch:  api.NewOptString(first),
 	})
 	require.NoError(t, err)
-	fresh, ok := res.(*api.GetCollectionCoverImageJpegOK)
+	fresh, ok := res.(*api.GetCollectionCoverOKImageJpegHeaders)
 	require.Truef(t, ok, "the old tag should no longer hold, got %#v", res)
 	assert.Equal(t, second, fresh.ETag)
 	content := helpers.MustReadAll(t, fresh.Response.Data)

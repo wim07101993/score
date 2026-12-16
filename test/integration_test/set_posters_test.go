@@ -208,7 +208,7 @@ func TestAPictureThatIsNoLongerThePosterIsReplaced(t *testing.T) {
 	res, err := owner.GetSetPoster(t.Context(),
 		api.GetSetPosterParams{SetId: setId, IfNoneMatch: api.NewOptString(kept)})
 	require.NoError(t, err)
-	picture, ok := res.(*api.GetSetPosterImagePNGOK)
+	picture, ok := res.(*api.GetSetPosterOKImagePNGHeaders)
 	require.Truef(t, ok, "a client holding the old poster should be sent the new one, got %#v", res)
 	assert.Equal(t, etag, picture.ETag)
 	content, err := io.ReadAll(picture.Response.Data)

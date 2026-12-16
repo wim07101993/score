@@ -470,14 +470,6 @@ type GetCollectionCoverForbidden ProblemDetails
 
 func (*GetCollectionCoverForbidden) getCollectionCoverRes() {}
 
-type GetCollectionCoverImageJpegOK GetCollectionCoverOKImageJpegHeaders
-
-func (*GetCollectionCoverImageJpegOK) getCollectionCoverRes() {}
-
-type GetCollectionCoverImagePNGOK GetCollectionCoverOKImageJpegHeaders
-
-func (*GetCollectionCoverImagePNGOK) getCollectionCoverRes() {}
-
 type GetCollectionCoverNotFound ProblemDetails
 
 func (*GetCollectionCoverNotFound) getCollectionCoverRes() {}
@@ -499,8 +491,6 @@ func (s *GetCollectionCoverNotModified) SetETag(val string) {
 
 func (*GetCollectionCoverNotModified) getCollectionCoverRes() {}
 
-// A PNG or JPEG image.
-// Ref: #
 type GetCollectionCoverOKImageJpeg struct {
 	Data io.Reader
 }
@@ -541,8 +531,8 @@ func (s *GetCollectionCoverOKImageJpegHeaders) SetResponse(val GetCollectionCove
 	s.Response = val
 }
 
-// A PNG or JPEG image.
-// Ref: #
+func (*GetCollectionCoverOKImageJpegHeaders) getCollectionCoverRes() {}
+
 type GetCollectionCoverOKImagePNG struct {
 	Data io.Reader
 }
@@ -556,6 +546,34 @@ func (s GetCollectionCoverOKImagePNG) Read(p []byte) (n int, err error) {
 	}
 	return s.Data.Read(p)
 }
+
+// GetCollectionCoverOKImagePNGHeaders wraps GetCollectionCoverOKImagePNG with response headers.
+type GetCollectionCoverOKImagePNGHeaders struct {
+	ETag     string
+	Response GetCollectionCoverOKImagePNG
+}
+
+// GetETag returns the value of ETag.
+func (s *GetCollectionCoverOKImagePNGHeaders) GetETag() string {
+	return s.ETag
+}
+
+// GetResponse returns the value of Response.
+func (s *GetCollectionCoverOKImagePNGHeaders) GetResponse() GetCollectionCoverOKImagePNG {
+	return s.Response
+}
+
+// SetETag sets the value of ETag.
+func (s *GetCollectionCoverOKImagePNGHeaders) SetETag(val string) {
+	s.ETag = val
+}
+
+// SetResponse sets the value of Response.
+func (s *GetCollectionCoverOKImagePNGHeaders) SetResponse(val GetCollectionCoverOKImagePNG) {
+	s.Response = val
+}
+
+func (*GetCollectionCoverOKImagePNGHeaders) getCollectionCoverRes() {}
 
 type GetCollectionCoverUnauthorized ProblemDetails
 
@@ -653,18 +671,6 @@ type GetSetPosterForbidden ProblemDetails
 
 func (*GetSetPosterForbidden) getSetPosterRes() {}
 
-type GetSetPosterImageJpegOK GetSetPosterOKImageWEBPHeaders
-
-func (*GetSetPosterImageJpegOK) getSetPosterRes() {}
-
-type GetSetPosterImagePNGOK GetSetPosterOKImageWEBPHeaders
-
-func (*GetSetPosterImagePNGOK) getSetPosterRes() {}
-
-type GetSetPosterImageWEBPOK GetSetPosterOKImageWEBPHeaders
-
-func (*GetSetPosterImageWEBPOK) getSetPosterRes() {}
-
 type GetSetPosterNotFound ProblemDetails
 
 func (*GetSetPosterNotFound) getSetPosterRes() {}
@@ -686,8 +692,6 @@ func (s *GetSetPosterNotModified) SetETag(val string) {
 
 func (*GetSetPosterNotModified) getSetPosterRes() {}
 
-// A JPEG, PNG or WebP picture.
-// Ref: #
 type GetSetPosterOKImageJpeg struct {
 	Data io.Reader
 }
@@ -702,8 +706,34 @@ func (s GetSetPosterOKImageJpeg) Read(p []byte) (n int, err error) {
 	return s.Data.Read(p)
 }
 
-// A JPEG, PNG or WebP picture.
-// Ref: #
+// GetSetPosterOKImageJpegHeaders wraps GetSetPosterOKImageJpeg with response headers.
+type GetSetPosterOKImageJpegHeaders struct {
+	ETag     string
+	Response GetSetPosterOKImageJpeg
+}
+
+// GetETag returns the value of ETag.
+func (s *GetSetPosterOKImageJpegHeaders) GetETag() string {
+	return s.ETag
+}
+
+// GetResponse returns the value of Response.
+func (s *GetSetPosterOKImageJpegHeaders) GetResponse() GetSetPosterOKImageJpeg {
+	return s.Response
+}
+
+// SetETag sets the value of ETag.
+func (s *GetSetPosterOKImageJpegHeaders) SetETag(val string) {
+	s.ETag = val
+}
+
+// SetResponse sets the value of Response.
+func (s *GetSetPosterOKImageJpegHeaders) SetResponse(val GetSetPosterOKImageJpeg) {
+	s.Response = val
+}
+
+func (*GetSetPosterOKImageJpegHeaders) getSetPosterRes() {}
+
 type GetSetPosterOKImagePNG struct {
 	Data io.Reader
 }
@@ -718,8 +748,34 @@ func (s GetSetPosterOKImagePNG) Read(p []byte) (n int, err error) {
 	return s.Data.Read(p)
 }
 
-// A JPEG, PNG or WebP picture.
-// Ref: #
+// GetSetPosterOKImagePNGHeaders wraps GetSetPosterOKImagePNG with response headers.
+type GetSetPosterOKImagePNGHeaders struct {
+	ETag     string
+	Response GetSetPosterOKImagePNG
+}
+
+// GetETag returns the value of ETag.
+func (s *GetSetPosterOKImagePNGHeaders) GetETag() string {
+	return s.ETag
+}
+
+// GetResponse returns the value of Response.
+func (s *GetSetPosterOKImagePNGHeaders) GetResponse() GetSetPosterOKImagePNG {
+	return s.Response
+}
+
+// SetETag sets the value of ETag.
+func (s *GetSetPosterOKImagePNGHeaders) SetETag(val string) {
+	s.ETag = val
+}
+
+// SetResponse sets the value of Response.
+func (s *GetSetPosterOKImagePNGHeaders) SetResponse(val GetSetPosterOKImagePNG) {
+	s.Response = val
+}
+
+func (*GetSetPosterOKImagePNGHeaders) getSetPosterRes() {}
+
 type GetSetPosterOKImageWEBP struct {
 	Data io.Reader
 }
@@ -759,6 +815,8 @@ func (s *GetSetPosterOKImageWEBPHeaders) SetETag(val string) {
 func (s *GetSetPosterOKImageWEBPHeaders) SetResponse(val GetSetPosterOKImageWEBP) {
 	s.Response = val
 }
+
+func (*GetSetPosterOKImageWEBPHeaders) getSetPosterRes() {}
 
 type GetSetPosterUnauthorized ProblemDetails
 

@@ -45,11 +45,19 @@ get:
           $ref: 'etag.yaml'
       content:
         image/png:
+          # Written out under each media type rather than referenced from
+          # cover_image.yaml: ogen gives the media types of a response with
+          # headers one wrapper per referenced schema, named after whichever of
+          # them it meets first, and that is not the same from one generation to
+          # the next. With a schema of its own, every media type gets a wrapper
+          # of its own, named after it, every time.
           schema:
-            $ref: 'cover_image.yaml'
+            type: string
+            format: binary
         image/jpeg:
           schema:
-            $ref: 'cover_image.yaml'
+            type: string
+            format: binary
     '304':
       description: |
         The cover is the one the caller already has: its tag is among those in

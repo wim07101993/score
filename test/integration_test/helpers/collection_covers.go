@@ -109,9 +109,9 @@ func MustGetCollectionCover(
 		body   io.Reader
 	)
 	switch cover := res.(type) {
-	case *api.GetCollectionCoverImagePNGOK:
+	case *api.GetCollectionCoverOKImagePNGHeaders:
 		body, served.MediaType, served.ETag = cover.Response.Data, "image/png", cover.ETag
-	case *api.GetCollectionCoverImageJpegOK:
+	case *api.GetCollectionCoverOKImageJpegHeaders:
 		body, served.MediaType, served.ETag = cover.Response.Data, "image/jpeg", cover.ETag
 	default:
 		require.Failf(t, "expected a cover", "collection %s: %#v", collectionId, res)

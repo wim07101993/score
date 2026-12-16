@@ -444,7 +444,7 @@ func encodeGetCollectionResponse(response GetCollectionRes, w http.ResponseWrite
 
 func encodeGetCollectionCoverResponse(response GetCollectionCoverRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
-	case *GetCollectionCoverImageJpegOK:
+	case *GetCollectionCoverOKImageJpegHeaders:
 		w.Header().Set("Content-Type", "image/jpeg")
 		w.Header().Set("Access-Control-Expose-Headers", "Etag")
 		// Encoding response headers.
@@ -475,7 +475,7 @@ func encodeGetCollectionCoverResponse(response GetCollectionCoverRes, w http.Res
 
 		return nil
 
-	case *GetCollectionCoverImagePNGOK:
+	case *GetCollectionCoverOKImagePNGHeaders:
 		w.Header().Set("Content-Type", "image/png")
 		w.Header().Set("Access-Control-Expose-Headers", "Etag")
 		// Encoding response headers.
@@ -745,7 +745,7 @@ func encodeGetSetResponse(response GetSetRes, w http.ResponseWriter, span trace.
 
 func encodeGetSetPosterResponse(response GetSetPosterRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
-	case *GetSetPosterImageJpegOK:
+	case *GetSetPosterOKImageJpegHeaders:
 		w.Header().Set("Content-Type", "image/jpeg")
 		w.Header().Set("Access-Control-Expose-Headers", "Etag")
 		// Encoding response headers.
@@ -776,7 +776,7 @@ func encodeGetSetPosterResponse(response GetSetPosterRes, w http.ResponseWriter,
 
 		return nil
 
-	case *GetSetPosterImagePNGOK:
+	case *GetSetPosterOKImagePNGHeaders:
 		w.Header().Set("Content-Type", "image/png")
 		w.Header().Set("Access-Control-Expose-Headers", "Etag")
 		// Encoding response headers.
@@ -807,7 +807,7 @@ func encodeGetSetPosterResponse(response GetSetPosterRes, w http.ResponseWriter,
 
 		return nil
 
-	case *GetSetPosterImageWEBPOK:
+	case *GetSetPosterOKImageWEBPHeaders:
 		w.Header().Set("Content-Type", "image/webp")
 		w.Header().Set("Access-Control-Expose-Headers", "Etag")
 		// Encoding response headers.
