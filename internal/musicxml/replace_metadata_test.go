@@ -1,0 +1,455 @@
+package musicxml
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func readExample(t *testing.T, name string) string {
+	t.Helper()
+	bs, err := os.ReadFile(filepath.Join(exampleDataDir, name))
+	if err != nil {
+		t.Fatalf("failed to read example file %s: %v", name, err)
+	}
+	return string(bs)
+}
+
+// metadataOf is what the document says, the way ReplaceMetadata is handed it:
+// the starting point every case below changes one thing about.
+func metadataOf(t *testing.T, document string) Metadata {
+	t.Helper()
+	score, err := parseString(t, strings.TrimPrefix(document, byteOrderMark))
+	if err != nil {
+		t.Fatalf("failed to parse the document: %v", err)
+	}
+	var metadata Metadata
+	if score.Work != nil {
+		metadata.Work = *score.Work
+	}
+	metadata.MovementNumber = score.MovementNumber
+	metadata.MovementTitle = score.MovementTitle
+	for _, composer := range creatorsOfType(score, "composer") {
+		if strings.TrimSpace(composer) != "" {
+			metadata.Composers = append(metadata.Composers, composer)
+		}
+	}
+	for _, lyricist := range creatorsOfType(score, "lyricist") {
+		if strings.TrimSpace(lyricist) != "" {
+			metadata.Lyricists = append(metadata.Lyricists, lyricist)
+		}
+	}
+	return metadata
+}
+
+func mustReplace(t *testing.T, document string, metadata Metadata) string {
+	t.Helper()
+	written, err := ReplaceMetadata(document, metadata)
+	if err != nil {
+		t.Fatalf("ReplaceMetadata failed: %v", err)
+	}
+	// Whatever else a case checks, what comes out is a document an upload
+	// would take, and one that says what was written into it.
+	if got := metadataOf(t, written); !equalMetadata(got, metadata) {
+		t.Errorf("the written document says %+v, want %+v", got, metadata)
+	}
+	return written
+}
+
+func equalMetadata(a, b Metadata) bool {
+	return a.Work == b.Work &&
+		a.MovementNumber == b.MovementNumber &&
+		a.MovementTitle == b.MovementTitle &&
+		strings.Join(a.Composers, "\x00") == strings.Join(b.Composers, "\x00") &&
+		strings.Join(a.Lyricists, "\x00") == strings.Join(b.Lyricists, "\x00")
+}
+
+// assertOnlyReplaced checks that written is document with exactly one stretch
+// of it, old, written as new, and every other byte as it was.
+func assertOnlyReplaced(t *testing.T, document, written, old, new string) {
+	t.Helper()
+	if strings.Count(document, old) != 1 {
+		t.Fatalf("the case is wrong: %q is not in the document exactly once", old)
+	}
+	if want := strings.Replace(document, old, new, 1); written != want {
+		t.Errorf("the document changed in more places than %q.\ngot:\n%s\nwant:\n%s", old, written, want)
+	}
+}
+
+func TestReplacingMetadataWithWhatTheDocumentSaysChangesNothing(t *testing.T) {
+	for _, name := range []string{"BeetAnGeSample.musicxml", "BrahWiMeSample.musicxml"} {
+		t.Run(name, func(t *testing.T) {
+			document := readExample(t, name)
+			written := mustReplace(t, document, metadataOf(t, document))
+			if written != document {
+				t.Error("the document changed although nothing about it did")
+			}
+		})
+	}
+}
+
+func TestReplacingTheWorkTitleOfARealScore(t *testing.T) {
+	document := readExample(t, "BeetAnGeSample.musicxml")
+	metadata := metadataOf(t, document)
+	metadata.Work.Title = "An die ferne Geliebte"
+
+	written := mustReplace(t, document, metadata)
+
+	assertOnlyReplaced(t, document, written,
+		"<work-title>An die ferne Geliebte (Page 1)</work-title>",
+		"<work-title>An die ferne Geliebte</work-title>")
+}
+
+func TestReplacingEveryFieldOfARealScore(t *testing.T) {
+	document := readExample(t, "BeetAnGeSample.musicxml")
+
+	written := mustReplace(t, document, Metadata{
+		Work:           Work{Title: "Liederkreis", Number: "Op. 98a"},
+		MovementNumber: "1",
+		MovementTitle:  "Auf dem Hügel sitz ich spähend",
+		Composers:      []string{"L. van Beethoven"},
+		Lyricists:      []string{"A. Jeitteles", "Somebody Else"},
+	})
+
+	assertOnlyReplaced(t, document, written, `  <work>
+    <work-number>Op. 98</work-number>
+    <work-title>An die ferne Geliebte (Page 1)</work-title>
+  </work>
+  <identification>
+    <creator type="composer">Ludwig van Beethoven</creator>
+    <creator type="lyricist">Aloys Jeitteles</creator>
+`, `  <work>
+    <work-number>Op. 98a</work-number>
+    <work-title>Liederkreis</work-title>
+  </work>
+  <movement-number>1</movement-number>
+  <movement-title>Auf dem Hügel sitz ich spähend</movement-title>
+  <identification>
+    <creator type="composer">L. van Beethoven</creator>
+    <creator type="lyricist">A. Jeitteles</creator>
+    <creator type="lyricist">Somebody Else</creator>
+`)
+}
+
+func TestAWorkIsWrittenWhereTheSchemaPutsIt(t *testing.T) {
+	document := readExample(t, "BrahWiMeSample.musicxml")
+	metadata := metadataOf(t, document)
+	metadata.Work = Work{Title: "Fünf Lieder", Number: "Op. 105"}
+	metadata.MovementNumber = "1"
+
+	written := mustReplace(t, document, metadata)
+
+	// The work before everything, its number before its title, and the
+	// movement number before the movement title.
+	assertOnlyReplaced(t, document, written,
+		`<score-partwise version="4.0">
+  <movement-title>`,
+		`<score-partwise version="4.0">
+  <work>
+    <work-number>Op. 105</work-number>
+    <work-title>Fünf Lieder</work-title>
+  </work>
+  <movement-number>1</movement-number>
+  <movement-title>`)
+}
+
+// creatorsDocument credits more than one composer, and somebody who is
+// neither a composer nor a lyricist.
+const creatorsDocument = `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <work>
+    <work-title>Collaboration</work-title>
+  </work>
+  <identification>
+    <creator type="composer">First Composer</creator>
+    <creator type="arranger">The Arranger</creator>
+    <creator type="composer">Second Composer</creator>
+    <creator type="lyricist">Only Lyricist</creator>
+    <rights>Public domain</rights>
+  </identification>
+  <part-list>
+    <score-part id="P1"><part-name>Voice</part-name></score-part>
+  </part-list>
+</score-partwise>`
+
+func TestComposersAreWrittenWhereTheFirstOneWas(t *testing.T) {
+	metadata := metadataOf(t, creatorsDocument)
+	metadata.Composers = []string{"Second Composer", "Third Composer", "First Composer"}
+
+	written := mustReplace(t, creatorsDocument, metadata)
+
+	assertOnlyReplaced(t, creatorsDocument, written, `
+    <creator type="composer">First Composer</creator>
+    <creator type="arranger">The Arranger</creator>
+    <creator type="composer">Second Composer</creator>
+`, `
+    <creator type="composer">Second Composer</creator>
+    <creator type="composer">Third Composer</creator>
+    <creator type="composer">First Composer</creator>
+    <creator type="arranger">The Arranger</creator>
+`)
+}
+
+func TestTakingTheComposersOutLeavesEveryOtherCreator(t *testing.T) {
+	metadata := metadataOf(t, creatorsDocument)
+	metadata.Composers = nil
+
+	written := mustReplace(t, creatorsDocument, metadata)
+
+	assertOnlyReplaced(t, creatorsDocument, written, `
+    <creator type="composer">First Composer</creator>
+    <creator type="arranger">The Arranger</creator>
+    <creator type="composer">Second Composer</creator>
+`, `
+    <creator type="arranger">The Arranger</creator>
+`)
+}
+
+func TestTheFirstLyricistIsWrittenAfterTheOtherCreators(t *testing.T) {
+	document := strings.Replace(creatorsDocument,
+		"\n    <creator type=\"lyricist\">Only Lyricist</creator>", "", 1)
+	metadata := metadataOf(t, document)
+	metadata.Lyricists = []string{"New Lyricist"}
+
+	written := mustReplace(t, document, metadata)
+
+	assertOnlyReplaced(t, document, written,
+		"\n    <rights>",
+		"\n    <creator type=\"lyricist\">New Lyricist</creator>\n    <rights>")
+}
+
+func TestAnIdentificationIsWrittenWhereTheSchemaPutsIt(t *testing.T) {
+	document := `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+	<movement-title>Untitled</movement-title>
+	<defaults>
+		<lyric-language xml:lang="nl"/>
+	</defaults>
+	<part-list>
+		<score-part id="P1"><part-name>Voice</part-name></score-part>
+	</part-list>
+</score-partwise>`
+	metadata := metadataOf(t, document)
+	metadata.Composers = []string{"Clara Composer"}
+	metadata.Lyricists = []string{"Larry Lyricist"}
+
+	written := mustReplace(t, document, metadata)
+
+	// After the movement, before the defaults, and indented with the tabs the
+	// rest of the document is indented with.
+	assertOnlyReplaced(t, document, written,
+		"\n\t<defaults>",
+		"\n\t<identification>"+
+			"\n\t\t<creator type=\"composer\">Clara Composer</creator>"+
+			"\n\t\t<creator type=\"lyricist\">Larry Lyricist</creator>"+
+			"\n\t</identification>"+
+			"\n\t<defaults>")
+}
+
+func TestClearingAFieldTakesItsElementOut(t *testing.T) {
+	document := `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <work>
+    <work-number>Op. 1</work-number>
+    <work-title>Title</work-title>
+  </work>
+  <movement-number>2</movement-number>
+  <movement-title>Movement</movement-title>
+  <identification>
+    <creator type="composer">Clara Composer</creator>
+  </identification>
+  <part-list>
+    <score-part id="P1"><part-name>Voice</part-name></score-part>
+  </part-list>
+</score-partwise>`
+
+	t.Run("one of two in the work", func(t *testing.T) {
+		metadata := metadataOf(t, document)
+		metadata.Work.Number = ""
+		written := mustReplace(t, document, metadata)
+		assertOnlyReplaced(t, document, written, "\n    <work-number>Op. 1</work-number>", "")
+	})
+
+	t.Run("everything", func(t *testing.T) {
+		written := mustReplace(t, document, Metadata{})
+		// A work and an identification with nothing left in them go too.
+		want := `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <part-list>
+    <score-part id="P1"><part-name>Voice</part-name></score-part>
+  </part-list>
+</score-partwise>`
+		if written != want {
+			t.Errorf("got:\n%s\nwant:\n%s", written, want)
+		}
+	})
+
+	t.Run("an identification that holds more than the creators stays", func(t *testing.T) {
+		withRights := strings.Replace(document,
+			"</creator>\n", "</creator>\n    <rights>Public domain</rights>\n", 1)
+		metadata := metadataOf(t, withRights)
+		metadata.Composers = nil
+		written := mustReplace(t, withRights, metadata)
+		assertOnlyReplaced(t, withRights, written,
+			"\n    <creator type=\"composer\">Clara Composer</creator>", "")
+	})
+
+	t.Run("a work that holds an opus stays", func(t *testing.T) {
+		withOpus := strings.Replace(document,
+			"</work-title>\n", "</work-title>\n    <opus xmlns:xlink=\"http://www.w3.org/1999/xlink\" xlink:href=\"opus.musicxml\"/>\n", 1)
+		metadata := metadataOf(t, withOpus)
+		metadata.Work = Work{}
+		written := mustReplace(t, withOpus, metadata)
+		assertOnlyReplaced(t, withOpus, written,
+			"\n    <work-number>Op. 1</work-number>\n    <work-title>Title</work-title>", "")
+	})
+}
+
+func TestEmptyElementsAreFilledIn(t *testing.T) {
+	document := `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <work/>
+  <movement-title />
+  <identification>
+    <creator type="composer"/>
+  </identification>
+  <part-list>
+    <score-part id="P1"><part-name>Voice</part-name></score-part>
+  </part-list>
+</score-partwise>`
+
+	t.Run("left empty, they are left alone", func(t *testing.T) {
+		written := mustReplace(t, document, Metadata{})
+		if written != document {
+			t.Errorf("the document changed although nothing about it did:\n%s", written)
+		}
+	})
+
+	t.Run("given something to hold", func(t *testing.T) {
+		written := mustReplace(t, document, Metadata{
+			Work:          Work{Title: "Title"},
+			MovementTitle: "Movement",
+			Composers:     []string{"Clara Composer"},
+		})
+		want := `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <work>
+    <work-title>Title</work-title>
+  </work>
+  <movement-title>Movement</movement-title>
+  <identification>
+    <creator type="composer">Clara Composer</creator>
+  </identification>
+  <part-list>
+    <score-part id="P1"><part-name>Voice</part-name></score-part>
+  </part-list>
+</score-partwise>`
+		if written != want {
+			t.Errorf("got:\n%s\nwant:\n%s", written, want)
+		}
+	})
+}
+
+func TestADocumentOnOneLineStaysOnOneLine(t *testing.T) {
+	document := `<score-partwise version="4.0"><movement-title>M</movement-title><part-list><score-part id="P1"><part-name>V</part-name></score-part></part-list></score-partwise>`
+
+	written := mustReplace(t, document, Metadata{
+		Work:          Work{Title: "W"},
+		MovementTitle: "M",
+		Composers:     []string{"C"},
+	})
+
+	want := `<score-partwise version="4.0"><work><work-title>W</work-title></work><movement-title>M</movement-title><identification><creator type="composer">C</creator></identification><part-list><score-part id="P1"><part-name>V</part-name></score-part></part-list></score-partwise>`
+	if written != want {
+		t.Errorf("got:\n%s\nwant:\n%s", written, want)
+	}
+}
+
+func TestWhatIsNotChangedIsLeftAsItWasWritten(t *testing.T) {
+	document := `<?xml version="1.0" encoding="UTF-8"?>
+<!-- <work><work-title>Not the title</work-title></work> -->
+<score-partwise version='4.0'>
+  <work>
+    <work-number><![CDATA[Op. 1 & 2]]></work-number>
+    <work-title>Romeo<!-- and --> and Juliet</work-title>
+  </work>
+  <identification>
+    <creator type="composer">Clara <![CDATA[&]]> Co</creator>
+  </identification>
+  <part-list>
+    <score-part id="P1"><part-name>Voice</part-name></score-part>
+  </part-list>
+  <part id="P1"><measure number="1"><note><rest/><duration>4</duration></note></measure></part>
+</score-partwise>
+`
+	metadata := metadataOf(t, document)
+	if metadata.Work.Title != "Romeo and Juliet" {
+		t.Fatalf("the comment before the score was read as its work: %+v", metadata.Work)
+	}
+	metadata.MovementTitle = "Act 1"
+
+	written := mustReplace(t, document, metadata)
+
+	assertOnlyReplaced(t, document, written,
+		"\n  <identification>",
+		"\n  <movement-title>Act 1</movement-title>\n  <identification>")
+}
+
+func TestTextIsEscaped(t *testing.T) {
+	document := readExample(t, "BrahWiMeSample.musicxml")
+	metadata := metadataOf(t, document)
+	metadata.MovementTitle = `Rock & roll <live> "encore"`
+
+	written := mustReplace(t, document, metadata)
+
+	assertOnlyReplaced(t, document, written,
+		"<movement-title>Wie Melodien zieht es mir (Page 1)</movement-title>",
+		"<movement-title>Rock &amp; roll &lt;live&gt; &quot;encore&quot;</movement-title>")
+}
+
+func TestAByteOrderMarkIsKept(t *testing.T) {
+	document := byteOrderMark + readExample(t, "BrahWiMeSample.musicxml")
+	metadata := metadataOf(t, document)
+	metadata.MovementTitle = "Wie Melodien zieht es mir"
+
+	written := mustReplace(t, document, metadata)
+
+	assertOnlyReplaced(t, document, written,
+		 " (Page 1)</movement-title>", "</movement-title>")
+}
+
+func TestTextAnXmlDocumentCannotHoldIsRefused(t *testing.T) {
+	document := readExample(t, "BrahWiMeSample.musicxml")
+
+	for name, value := range map[string]string{
+		"a control character": "Bell\x07",
+		"not UTF-8":           "\xff\xfe",
+		"a lone surrogate":    "\xed\xa0\x80",
+	} {
+		t.Run(name, func(t *testing.T) {
+			metadata := metadataOf(t, document)
+			metadata.Composers = []string{value}
+			_, err := ReplaceMetadata(document, metadata)
+			if !errors.Is(err, ErrNotWritableText) {
+				t.Errorf("err = %v, want ErrNotWritableText", err)
+			}
+		})
+	}
+}
+
+func TestWhatIsNotAScoreIsRefused(t *testing.T) {
+	for name, document := range map[string]string{
+		"not XML":                  `<score-partwise version="4.0"><work>`,
+		"another kind of document": `<html><body/></html>`,
+		"an empty score":           `<score-partwise version="4.0"/>`,
+		"nothing at all":           ``,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := ReplaceMetadata(document, Metadata{MovementTitle: "M"}); err == nil {
+				t.Error("ReplaceMetadata succeeded, want an error")
+			}
+		})
+	}
+}

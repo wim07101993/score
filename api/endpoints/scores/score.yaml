@@ -1,5 +1,8 @@
 type: object
-description: The metadata of a score, extracted from its MusicXML document.
+description: |
+  The metadata of a score, extracted from its MusicXML document when it is
+  uploaded and written back into it when an editor corrects it. The tags are
+  the exception: they are kept here only.
 required:
   - id
   - work
@@ -68,7 +71,7 @@ properties:
   last_changed_at:
     type: string
     format: date-time
-    description: When the score was last uploaded.
+    description: When the score was last uploaded, or its metadata last corrected.
   tags:
     type: array
     description: The tags the score is filed under.

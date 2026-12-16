@@ -217,6 +217,38 @@ type Handler interface {
 	//
 	// PUT /scores/{scoreId}
 	PutScore(ctx context.Context, req PutScoreReq, params PutScoreParams) (PutScoreRes, error)
+	// PutScoreMetadata implements putScoreMetadata operation.
+	//
+	// Replaces the title, number and creators of the score, and the tags it is filed under, and returns
+	// the score as it now reads.
+	//
+	// Everything but the tags is written into the MusicXML document as well as into the metadata the
+	// scores are listed by, so that a document downloaded afterwards says what the listing says: the
+	// `work`, `movement-number`, `movement-title` and the composers and lyricists among the `creator`s of
+	// its `identification`. Only those elements change. Every other byte of the document — the notes,
+	// the layout, the other creators, the comments an editor left in it — is the byte it was, and an
+	// element the document did not have yet is put where the MusicXML schema says it goes. A value left
+	// empty takes the element out, and a `work` or `identification` with nothing left in it goes with it.
+	//
+	// The tags are not in the document. MusicXML has no element for what a band files a piece under, and
+	// they are the one thing about a score that is written here rather than read out of what was uploaded;
+	// uploading a better document keeps them.
+	//
+	// The languages and the instruments are not written here at all. They are read out of the music —
+	// what the lyrics are in, what the parts are played on — and saying otherwise in a listing would
+	// only make it disagree with the music; a different document is uploaded with `PUT /scores/{scoreId}`.
+	//
+	// Names are trimmed, and a blank one or one that is already in the list is dropped rather than
+	// refused. A value holding a character an XML document cannot hold is refused with
+	// `invalid_score_metadata`, and nothing is stored.
+	//
+	// The score counts as changed, so it turns up in the next window a client asks `GET /scores` for —
+	// and a client holding the document should fetch it again.
+	//
+	// Requires the `score_editor` role, as uploading does: this changes the document everybody reads.
+	//
+	// PUT /scores/{scoreId}/metadata
+	PutScoreMetadata(ctx context.Context, req *WriteScoreMetadata, params PutScoreMetadataParams) (PutScoreMetadataRes, error)
 	// PutSet implements putSet operation.
 	//
 	// Stores the set under the given id, replacing whatever was stored under it before, and returns it as

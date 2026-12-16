@@ -21,6 +21,7 @@ const (
 	PutCollectionEntryOperation     OperationName = "PutCollectionEntry"
 	PutCollectionEntryViewOperation OperationName = "PutCollectionEntryView"
 	PutScoreOperation               OperationName = "PutScore"
+	PutScoreMetadataOperation       OperationName = "PutScoreMetadata"
 	PutSetOperation                 OperationName = "PutSet"
 	PutSetEntryOperation            OperationName = "PutSetEntry"
 	PutSetEntryViewOperation        OperationName = "PutSetEntryView"

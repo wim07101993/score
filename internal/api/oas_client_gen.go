@@ -238,6 +238,38 @@ type Invoker interface {
 	//
 	// PUT /scores/{scoreId}
 	PutScore(ctx context.Context, request PutScoreReq, params PutScoreParams) (PutScoreRes, error)
+	// PutScoreMetadata invokes putScoreMetadata operation.
+	//
+	// Replaces the title, number and creators of the score, and the tags it is filed under, and returns
+	// the score as it now reads.
+	//
+	// Everything but the tags is written into the MusicXML document as well as into the metadata the
+	// scores are listed by, so that a document downloaded afterwards says what the listing says: the
+	// `work`, `movement-number`, `movement-title` and the composers and lyricists among the `creator`s of
+	// its `identification`. Only those elements change. Every other byte of the document — the notes,
+	// the layout, the other creators, the comments an editor left in it — is the byte it was, and an
+	// element the document did not have yet is put where the MusicXML schema says it goes. A value left
+	// empty takes the element out, and a `work` or `identification` with nothing left in it goes with it.
+	//
+	// The tags are not in the document. MusicXML has no element for what a band files a piece under, and
+	// they are the one thing about a score that is written here rather than read out of what was uploaded;
+	// uploading a better document keeps them.
+	//
+	// The languages and the instruments are not written here at all. They are read out of the music —
+	// what the lyrics are in, what the parts are played on — and saying otherwise in a listing would
+	// only make it disagree with the music; a different document is uploaded with `PUT /scores/{scoreId}`.
+	//
+	// Names are trimmed, and a blank one or one that is already in the list is dropped rather than
+	// refused. A value holding a character an XML document cannot hold is refused with
+	// `invalid_score_metadata`, and nothing is stored.
+	//
+	// The score counts as changed, so it turns up in the next window a client asks `GET /scores` for —
+	// and a client holding the document should fetch it again.
+	//
+	// Requires the `score_editor` role, as uploading does: this changes the document everybody reads.
+	//
+	// PUT /scores/{scoreId}/metadata
+	PutScoreMetadata(ctx context.Context, request *WriteScoreMetadata, params PutScoreMetadataParams) (PutScoreMetadataRes, error)
 	// PutSet invokes putSet operation.
 	//
 	// Stores the set under the given id, replacing whatever was stored under it before, and returns it as
@@ -2760,6 +2792,184 @@ func (c *Client) sendPutScore(ctx context.Context, request PutScoreReq, params P
 
 	stage = "DecodeResponse"
 	result, err := decodePutScoreResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// PutScoreMetadata invokes putScoreMetadata operation.
+//
+// Replaces the title, number and creators of the score, and the tags it is filed under, and returns
+// the score as it now reads.
+//
+// Everything but the tags is written into the MusicXML document as well as into the metadata the
+// scores are listed by, so that a document downloaded afterwards says what the listing says: the
+// `work`, `movement-number`, `movement-title` and the composers and lyricists among the `creator`s of
+// its `identification`. Only those elements change. Every other byte of the document — the notes,
+// the layout, the other creators, the comments an editor left in it — is the byte it was, and an
+// element the document did not have yet is put where the MusicXML schema says it goes. A value left
+// empty takes the element out, and a `work` or `identification` with nothing left in it goes with it.
+//
+// The tags are not in the document. MusicXML has no element for what a band files a piece under, and
+// they are the one thing about a score that is written here rather than read out of what was uploaded;
+// uploading a better document keeps them.
+//
+// The languages and the instruments are not written here at all. They are read out of the music —
+// what the lyrics are in, what the parts are played on — and saying otherwise in a listing would
+// only make it disagree with the music; a different document is uploaded with `PUT /scores/{scoreId}`.
+//
+// Names are trimmed, and a blank one or one that is already in the list is dropped rather than
+// refused. A value holding a character an XML document cannot hold is refused with
+// `invalid_score_metadata`, and nothing is stored.
+//
+// The score counts as changed, so it turns up in the next window a client asks `GET /scores` for —
+// and a client holding the document should fetch it again.
+//
+// Requires the `score_editor` role, as uploading does: this changes the document everybody reads.
+//
+// PUT /scores/{scoreId}/metadata
+func (c *Client) PutScoreMetadata(ctx context.Context, request *WriteScoreMetadata, params PutScoreMetadataParams) (PutScoreMetadataRes, error) {
+	res, err := c.sendPutScoreMetadata(ctx, request, params)
+	return res, err
+}
+
+func (c *Client) sendPutScoreMetadata(ctx context.Context, request *WriteScoreMetadata, params PutScoreMetadataParams) (res PutScoreMetadataRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putScoreMetadata"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/scores/{scoreId}/metadata"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutScoreMetadataOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/scores/"
+	{
+		// Encode "scoreId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "scoreId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ScoreId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/metadata"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodePutScoreMetadataRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, PutScoreMetadataOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodePutScoreMetadataResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

@@ -73,6 +73,20 @@ func encodePutScoreRequest(
 	}
 }
 
+func encodePutScoreMetadataRequest(
+	req *WriteScoreMetadata,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodePutSetRequest(
 	req *WriteSet,
 	r *http.Request,

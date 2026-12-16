@@ -82,6 +82,7 @@ properties:
       - invalid_collection_entry
       - not_collection_owner
       - score_already_in_collection
+      - invalid_score_metadata
       - endpoint_not_found
       - method_not_allowed
       - unsupported_media_type

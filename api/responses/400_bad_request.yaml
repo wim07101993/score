@@ -1,6 +1,7 @@
 description: |
   The request is malformed: a parameter is missing or not written the way it
-  should be, or the uploaded document is not MusicXML the server can store.
+  should be, the uploaded document is not MusicXML the server can store, or
+  metadata holds something that cannot be written into one.
 content:
   application/problem+json:
     schema:

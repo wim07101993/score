@@ -1,0 +1,83 @@
+# /scores/{scoreId}/metadata: what a score says about itself.
+#
+# This file is not a document of its own. It is what the metadata of one score
+# answers to, and it is read through the reference openapi-spec.yaml makes into
+# it. The body it reads is next to the score it describes, in
+# write_score_metadata.yaml; what it shares with the other endpoints — the
+# parameters it reads, the failures it answers with — is above them, in
+# parameters/ and responses/.
+
+parameters:
+  - $ref: '../../../../parameters/score_id.yaml'
+  - $ref: '../../../../parameters/correlation_id.yaml'
+
+put:
+  operationId: putScoreMetadata
+  summary: Correct what a score says about itself.
+  description: |
+    Replaces the title, number and creators of the score, and the tags it is
+    filed under, and returns the score as it now reads.
+
+    Everything but the tags is written into the MusicXML document as well as
+    into the metadata the scores are listed by, so that a document downloaded
+    afterwards says what the listing says: the `work`, `movement-number`,
+    `movement-title` and the composers and lyricists among the `creator`s of
+    its `identification`. Only those elements change. Every other byte of the
+    document — the notes, the layout, the other creators, the comments an
+    editor left in it — is the byte it was, and an element the document did not
+    have yet is put where the MusicXML schema says it goes. A value left empty
+    takes the element out, and a `work` or `identification` with nothing left in
+    it goes with it.
+
+    The tags are not in the document. MusicXML has no element for what a band
+    files a piece under, and they are the one thing about a score that is
+    written here rather than read out of what was uploaded; uploading a better
+    document keeps them.
+
+    The languages and the instruments are not written here at all. They are
+    read out of the music — what the lyrics are in, what the parts are played
+    on — and saying otherwise in a listing would only make it disagree with the
+    music; a different document is uploaded with `PUT /scores/{scoreId}`.
+
+    Names are trimmed, and a blank one or one that is already in the list is
+    dropped rather than refused. A value holding a character an XML document
+    cannot hold is refused with `invalid_score_metadata`, and nothing is
+    stored.
+
+    The score counts as changed, so it turns up in the next window a client
+    asks `GET /scores` for — and a client holding the document should fetch it
+    again.
+
+    Requires the `score_editor` role, as uploading does: this changes the
+    document everybody reads.
+  tags: [scores]
+  security:
+    - oauth2: [score_editor]
+  requestBody:
+    required: true
+    description: The metadata as the editor states it.
+    content:
+      application/json:
+        schema:
+          $ref: '../../write_score_metadata.yaml'
+  responses:
+    '200':
+      description: The score as it now reads.
+      content:
+        application/json:
+          schema:
+            $ref: '../../score.yaml'
+    '400':
+      $ref: '../../../../responses/400_bad_request.yaml'
+    '401':
+      $ref: '../../../../responses/401_unauthorized.yaml'
+    '403':
+      $ref: '../../../../responses/403_forbidden.yaml'
+    '404':
+      $ref: '../../../../responses/404_not_found.yaml'
+    '413':
+      $ref: '../../../../responses/413_content_too_large.yaml'
+    '415':
+      $ref: '../../../../responses/415_unsupported_media_type.yaml'
+    default:
+      $ref: '../../../../responses/xxx_unknown_error.yaml'

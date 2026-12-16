@@ -57,6 +57,10 @@ type PutCollectionRes interface {
 	putCollectionRes()
 }
 
+type PutScoreMetadataRes interface {
+	putScoreMetadataRes()
+}
+
 type PutScoreReq interface {
 	putScoreReq()
 }

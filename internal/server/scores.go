@@ -56,6 +56,48 @@ func (h *Handler) PutScore(ctx context.Context, req api.PutScoreReq, params api.
 	return &api.PutScoreOK{}, nil
 }
 
+// PutScoreMetadata corrects what a score says about itself, in its document
+// and in the listing at once; see score.UpdateMetadata.
+func (h *Handler) PutScoreMetadata(
+	ctx context.Context,
+	req *api.WriteScoreMetadata,
+	params api.PutScoreMetadataParams,
+) (api.PutScoreMetadataRes, error) {
+	dbConn, err := h.db.Provide(ctx)
+	if err != nil {
+		return nil, ErrSaveScoreMetadata.WithParent(err)
+	}
+	defer dbConn.Release()
+
+	updated, err := score.UpdateMetadata(ctx, dbConn, params.ScoreId.String(), score.Metadata{
+		Work: score.Work{
+			Title:  req.Work.Title,
+			Number: req.Work.Number,
+		},
+		Movement: score.Movement{
+			Title:  req.Movement.Title,
+			Number: req.Movement.Number,
+		},
+		Creators: score.Creators{
+			Composers: req.Creators.Composers,
+			Lyricists: req.Creators.Lyricists,
+		},
+		Tags: req.Tags,
+	})
+	if err != nil {
+		switch {
+		case errors.Is(err, score.ErrScoreNotFound):
+			return nil, ErrScoreNotFound
+		case errors.Is(err, score.ErrInvalidMetadata):
+			return nil, ErrInvalidScoreMetadata.WithParent(err)
+		default:
+			return nil, ErrSaveScoreMetadata.WithParent(err)
+		}
+	}
+
+	return mapScoreToApi(updated)
+}
+
 func (h *Handler) GetScore(ctx context.Context, params api.GetScoreParams) (api.GetScoreRes, error) {
 	dbConn, err := h.db.Provide(ctx)
 	if err != nil {

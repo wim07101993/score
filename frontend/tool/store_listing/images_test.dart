@@ -77,7 +77,7 @@ Score _score(
   creators: Creators(composers: composers, lyricists: lyricists),
   instruments: instruments,
   tags: tags,
-  lastFetchedFileAt: downloaded ? _changed : null,
+  fileLastChangedAt: downloaded ? _changed : null,
 );
 
 final _scores = [

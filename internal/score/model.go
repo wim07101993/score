@@ -29,3 +29,14 @@ type Creators struct {
 	Composers []string `json:"composers"`
 	Lyricists []string `json:"lyricists"`
 }
+
+// Metadata is what an editor may say about a score after it has been
+// uploaded: what it is called and numbered, who wrote it, and what it is filed
+// under. What it is played on and what its lyrics are in are not here; they
+// are read out of the music, and are changed by uploading another document.
+type Metadata struct {
+	Work     Work
+	Movement Movement
+	Creators Creators
+	Tags     []string
+}

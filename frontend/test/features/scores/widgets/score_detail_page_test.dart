@@ -12,6 +12,7 @@ import 'package:score/features/scores/models/work.dart';
 import 'package:score/features/scores/storage/score_documents.dart';
 import 'package:score/features/scores/storage/scores_database.dart';
 import 'package:score/features/scores/widgets/score_detail/app_bar/zoom_in_button.dart';
+import 'package:score/features/scores/widgets/score_detail/score_metadata_editor.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sets/storage/sets_database.dart';
 import 'package:score/router.dart';
@@ -21,6 +22,14 @@ import '../../../test_get_it.dart';
 const _viewer = {
   'sub': 'player',
   'roles': {'score_viewer': <String, dynamic>{}},
+};
+
+const _editor = {
+  'sub': 'librarian',
+  'roles': {
+    'score_viewer': <String, dynamic>{},
+    'score_editor': <String, dynamic>{},
+  },
 };
 
 Widget _app(AppRouter router, PageRouteInfo route) => MaterialApp.router(
@@ -283,4 +292,66 @@ void main() {
     expect(find.text('piano'), findsOneWidget);
     expect(find.text('keyboard.piano'), findsNothing);
   });
+
+  for (final (who, user, mayChange) in [
+    ('an editor', _editor, true),
+    ('a viewer', _viewer, false),
+  ]) {
+    testWidgets('lets ${mayChange ? '' : 'no '}$who change the details', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(1200, 900)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.runAsync(() async {
+        await GetIt.I.registerForTesting(user: user);
+        await GetIt.I<ScoreDocuments>().write(
+          'beethoven',
+          File(
+            '../test/example_data/BeetAnGeSample.musicxml',
+          ).readAsStringSync(),
+        );
+        await GetIt.I<ScoresDatabase>().put(
+          Score(
+            id: 'beethoven',
+            lastChangedAt: DateTime.utc(2026),
+            fileLastChangedAt: DateTime.utc(2026),
+            work: const Work(title: 'Sample', number: 'Op. 98'),
+            tags: const ['lied'],
+          ),
+        );
+      });
+      await tester.pumpWidget(
+        _app(AppRouter(), ScoreDetailRoute(scoreId: 'beethoven')),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      }
+      await tester.pump();
+
+      expect(find.text('Op. 98'), findsOneWidget);
+      if (!mayChange) {
+        expect(find.text('Change the details'), findsNothing);
+        expect(find.byType(ScoreMetadataEditor), findsNothing);
+        return;
+      }
+
+      await tester.tap(find.text('Change the details'));
+      await tester.pump();
+
+      expect(find.byType(ScoreMetadataEditor), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Op. 98'), findsOneWidget);
+      expect(find.byTooltip('Take lied out'), findsOneWidget);
+
+      await tester.tap(find.text('Done'));
+      await tester.pump();
+      await tester.pump(Duration.zero);
+      await tester.pump();
+
+      expect(find.byType(ScoreMetadataEditor), findsNothing);
+      expect(find.text('Change the details'), findsOneWidget);
+    });
+  }
 }
