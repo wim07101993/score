@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/notation/parts.dart';
+import 'package:score/features/notation/widgets/score_sheet.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
@@ -105,5 +106,37 @@ void main() {
     await tester.pumpWidget(const SizedBox());
 
     expect(saved.map((settings) => settings.transposition), [1]);
+  });
+
+  testWidgets('keeps the size a pinch lets go at, once it has let go', (
+    tester,
+  ) async {
+    final saved = await opened(tester);
+    final between = tester.getCenter(find.byType(ScoreSheet));
+
+    final first = await tester.startGesture(
+      between - const Offset(0, 50),
+      pointer: 1,
+    );
+    final second = await tester.startGesture(
+      between + const Offset(0, 50),
+      pointer: 2,
+    );
+    await tester.pump();
+    for (var step = 0; step < 10; step++) {
+      await first.moveBy(const Offset(0, -5));
+      await second.moveBy(const Offset(0, 5));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pump(const Duration(seconds: 1));
+    expect(saved, isEmpty, reason: 'nothing is kept while the fingers move');
+
+    await first.up();
+    await second.up();
+    await tester.pump();
+    expect(saved, isEmpty);
+
+    await tester.pump(const Duration(seconds: 1));
+    expect(saved.map((settings) => settings.zoom), [closeTo(2, 0.001)]);
   });
 }
