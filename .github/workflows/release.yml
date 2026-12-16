@@ -159,6 +159,21 @@ jobs:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PAT: ${{ secrets.DOCKER_PAT }}
 
+  # Only on a tag, like the images. It waits for the backend's image, so that
+  # the app on Pages is never one whose backend failed to go out; it does not
+  # wait for the GitHub release, nor that for it.
+  github-pages:
+    needs: [version, build-web, dockerhub-backend]
+    if: ${{ github.ref_type == 'tag' }}
+    uses: ./.github/workflows/release-github-pages.yml
+    with:
+      flutter-version: ${{ needs.build-web.outputs.flutter-version }}
+      build-args: ${{ needs.version.outputs.args }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
   # Only on a tag: a manual run has no tag to make a release of. It waits for
   # both images too, so that a release is not published for a tag whose images
   # failed to go out; and for native-config, so that it never publishes an APK

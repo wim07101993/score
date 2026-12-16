@@ -19,6 +19,13 @@ on:
           pointing at.
         type: boolean
         default: false
+    outputs:
+      flutter-version:
+        description: >-
+          The Flutter version the app was tested and built with, from
+          flutter-test.yml, for a release step that builds the web app again
+          (release-github-pages.yml).
+        value: ${{ jobs.test.outputs.flutter-version }}
   workflow_dispatch:
   push:
     branches: [ "master" ]
