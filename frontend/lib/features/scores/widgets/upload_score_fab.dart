@@ -10,7 +10,7 @@ class const UploadScoreFab({
     return FloatingActionButton.extended(
       onPressed: () => context.router.push(const NewScoreRoute()),
       icon: const Icon(Icons.upload_file),
-      label: const Text('Upload'),
+      label: const Text('Upload score(s)'),
     );
   }
 }

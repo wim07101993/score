@@ -140,6 +140,10 @@ void main() {
       expect(_at('/scores/new'), _route(NewScoreRoute.name));
     });
 
+    test('uploading a collection is not a collection called upload', () {
+      expect(_at('/collections/upload'), _route(UploadCollectionRoute.name));
+    });
+
     test('a score is played from its own address', () {
       expect(
         _at('/scores/abc?isPerforming=true'),
@@ -166,6 +170,7 @@ void main() {
         '/sets/abc/def',
         '/sets/abc/def?isPerforming=true',
         '/collections',
+        '/collections/upload',
         '/collections/abc',
         '/collections/abc/def',
         '/collections/abc/def?isPerforming=true',
@@ -209,6 +214,14 @@ void main() {
         '/sets',
         '/sets/def',
         '/sets/def/ghi?isPerforming=true',
+      ]);
+    });
+
+    test('uploading a collection is left to the list of collections', () {
+      expect(_pathsAt('/collections/upload'), [
+        '/scores',
+        '/collections',
+        '/collections/upload',
       ]);
     });
 

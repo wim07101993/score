@@ -14,14 +14,15 @@ class const NewScorePage({
   Widget build(BuildContext context) {
     final user = GetIt.I<AuthNotifier>();
     return Scaffold(
-      appBar: AppBar(title: const Text('New score')),
+      appBar: AppBar(title: const Text('Upload scores')),
       body: ListenableBuilder(
         listenable: user,
         builder: (context, _) => user.value?.isScoreEditor == true
             ? NewScoreBody(
-                onUploaded: (scoreId) => context.router.replace(
+                onUploadedOne: (scoreId) => context.router.replace(
                   ScoreDetailRoute(scoreId: scoreId),
                 ),
+                onFinished: () => context.router.navigate(const ScoresRoute()),
               )
             : const ScoreUploadIsForEditors(),
       ),

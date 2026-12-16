@@ -468,3 +468,19 @@ class SettingsRoute extends PageRouteInfo<void> {
     },
   );
 }
+
+/// generated route for
+/// [UploadCollectionPage]
+class UploadCollectionRoute extends PageRouteInfo<void> {
+  const UploadCollectionRoute({List<PageRouteInfo>? children})
+    : super(UploadCollectionRoute.name, initialChildren: children);
+
+  static const String name = 'UploadCollectionRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const UploadCollectionPage();
+    },
+  );
+}

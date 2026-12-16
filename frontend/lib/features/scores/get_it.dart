@@ -6,6 +6,7 @@ import 'package:score/features/scores/behaviours/get_score.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
 import 'package:score/features/scores/behaviours/mark_score_viewed.dart';
 import 'package:score/features/scores/behaviours/pick_music_xml_file.dart';
+import 'package:score/features/scores/behaviours/pick_music_xml_files.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
 import 'package:score/features/scores/behaviours/upload_score.dart';
 import 'package:score/features/scores/notifiers/is_syncing_scores_notifier.dart';
@@ -83,5 +84,6 @@ extension ScoresGetItExtensions on GetIt {
     );
     registerFactory(() => DownloadScore(monitor: get()));
     registerFactory(() => PickMusicXmlFile(monitor: get()));
+    registerFactory(() => PickMusicXmlFiles(monitor: get()));
   }
 }
