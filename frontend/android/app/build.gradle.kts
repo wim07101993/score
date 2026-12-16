@@ -48,6 +48,8 @@ android {
         // an activity of its own; without this the sign-in opens, succeeds, and
         // never comes back.
         manifestPlaceholders["oidcRedirectScheme"] = "app.wvl.score"
+        // The name under the icon; a debug build says it is one (buildTypes).
+        manifestPlaceholders["appLabel"] = "score"
     }
 
     signingConfigs {
@@ -62,6 +64,16 @@ android {
     }
 
     buildTypes {
+        // A debug build is an app of its own, installed next to the real one
+        // rather than over it: the application id is what Android keeps an
+        // app's data under, and a debug run talks to a server on this machine
+        // while the installed app talks to production. Sign-in still comes
+        // back on the same scheme (oidcRedirectScheme, above), so with both
+        // installed Android asks which of the two to open it with.
+        debug {
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "score (debug)"
+        }
         release {
             signingConfig = signingConfigs.getByName(
                 if (hasReleaseKeystore) "release" else "debug"
