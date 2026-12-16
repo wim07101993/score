@@ -79,7 +79,8 @@ void main() {
   });
 
   testWidgets(
-    'holds the files that were uploaded, and those sent again once they are',
+    'is named while the files are looked at, and made only when they are '
+    'uploaded',
     (tester) async {
       final scores = TestScoresApi()..refused.add('Blue Bossa');
       final collections = TestCollectionsApi();
@@ -90,20 +91,35 @@ void main() {
         files: [
           scoreFile('Real Book - 001 Autumn Leaves.musicxml', title: 'Autumn'),
           scoreFile('Real Book - 002 Blue Bossa.musicxml', title: 'Blue Bossa'),
+          scoreFile('Real Book - 003 Cherokee.musicxml', title: 'Cherokee'),
           notAScoreFile('Real Book - 000 Cover.xml'),
         ],
       );
       final router = await _open(tester, const UploadCollectionRoute());
 
       await tester.tap(find.text('Choose the scores'));
-      await tester.pumpAndSettle();
-      expect(find.text('Name the collection'), findsOneWidget);
+      await _upload(tester);
       expect(
         tester.widget<TextField>(find.byType(TextField)).controller!.text,
         'Real Book',
       );
+      expect(
+        find.text('4 files, 1 is not a score and will not be uploaded'),
+        findsOneWidget,
+      );
       await tester.enterText(find.byType(TextField), 'The Real Book');
-      await tester.tap(find.text('Upload'));
+      await tester.tap(
+        find.descendant(
+          of: find.widgetWithText(ListTile, 'Cherokee'),
+          matching: find.byTooltip('Remove from the upload'),
+        ),
+      );
+      await tester.pump();
+
+      expect(collections.collections, isEmpty);
+      expect(scores.puts, isEmpty);
+
+      await tester.tap(find.text('Upload 2 scores'));
       await _upload(tester);
 
       final collection = collections.collections.values.single;
@@ -112,7 +128,8 @@ void main() {
           .singleWhere((put) => put.$2.contains('Autumn'))
           .$1;
       expect(collection.entries.map((entry) => entry.scoreId), [autumn]);
-      expect(find.text('1 of 3 uploaded, 2 failed'), findsOneWidget);
+      expect(find.text('1 of 2 uploaded, 1 failed'), findsOneWidget);
+      expect(scores.puts.where((put) => put.$2.contains('Cherokee')), isEmpty);
       expect(router.current.name, UploadCollectionRoute.name);
 
       scores.refused.clear();
@@ -140,12 +157,47 @@ void main() {
         () => GetIt.I<CollectionsDatabase>().get(collection.id),
       );
       expect(stored!.entries, hasLength(2));
-
-      await tester.tap(find.text('Open the collection'));
-      await _upload(tester);
       expect(router.current.name, CollectionDetailRoute.name);
     },
   );
+
+  testWidgets('suggests a name that follows the files until one is typed', (
+    tester,
+  ) async {
+    await tester.runAsync(() => GetIt.I.registerForTesting(user: _editor));
+    GetIt.I.uploadForTesting(
+      scores: TestScoresApi(),
+      collections: TestCollectionsApi(),
+      files: [
+        scoreFile('Real Book - 001 Autumn Leaves.musicxml', title: 'Autumn'),
+        scoreFile('Real Book - 002 Blue Bossa.musicxml', title: 'Blue Bossa'),
+        scoreFile('Unrelated.musicxml', title: 'Unrelated'),
+      ],
+    );
+    await _open(tester, const UploadCollectionRoute());
+    await tester.tap(find.text('Choose the scores'));
+    await _upload(tester);
+    String title() =>
+        tester.widget<TextField>(find.byType(TextField)).controller!.text;
+    expect(title(), '');
+
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Unrelated'),
+        matching: find.byTooltip('Remove from the upload'),
+      ),
+    );
+    await tester.pump();
+    expect(title(), 'Real Book');
+
+    await tester.enterText(find.byType(TextField), 'Mine');
+    GetIt.I.uploadForTesting(
+      files: [scoreFile('Real Book - 003 Cherokee.musicxml', title: 'C')],
+    );
+    await tester.tap(find.text('Add scores'));
+    await _upload(tester);
+    expect(title(), 'Mine');
+  });
 
   testWidgets('is opened once every file in it is uploaded', (tester) async {
     final collections = TestCollectionsApi();
@@ -161,8 +213,8 @@ void main() {
     final router = await _open(tester, const UploadCollectionRoute());
 
     await tester.tap(find.text('Choose the scores'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Upload'));
+    await _upload(tester);
+    await tester.tap(find.text('Upload 2 scores'));
     await _upload(tester);
 
     final collection = collections.collections.values.single;
@@ -174,24 +226,63 @@ void main() {
     );
   });
 
-  testWidgets('sends no file when the collection cannot be made', (
+  testWidgets(
+    'sends no file when the collection cannot be made, and keeps them all',
+    (tester) async {
+      final scores = TestScoresApi();
+      final collections = TestCollectionsApi()..refusesCollections = true;
+      await tester.runAsync(() => GetIt.I.registerForTesting(user: _editor));
+      GetIt.I.uploadForTesting(
+        scores: scores,
+        collections: collections,
+        files: [scoreFile('autumn.musicxml', title: 'Autumn Leaves')],
+      );
+      await _open(tester, const UploadCollectionRoute());
+
+      await tester.tap(find.text('Choose the scores'));
+      await _upload(tester);
+      await tester.enterText(find.byType(TextField), 'Standards');
+      await tester.tap(find.text('Upload the score'));
+      await _upload(tester);
+
+      expect(find.text('Failed to create the collection'), findsOneWidget);
+      expect(scores.puts, isEmpty);
+      // Dismissed the way that dialog is, by tapping beside it.
+      await tester.tapAt(const Offset(5, 5));
+      await _upload(tester);
+
+      collections.refusesCollections = false;
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'Standards',
+      );
+      await tester.tap(find.text('Upload the score'));
+      await _upload(tester);
+      expect(collections.collections.values.single.title, 'Standards');
+      expect(scores.puts, hasLength(1));
+    },
+  );
+
+  testWidgets('leaving with files picked and not sent asks first', (
     tester,
   ) async {
-    final scores = TestScoresApi();
+    final collections = TestCollectionsApi();
     await tester.runAsync(() => GetIt.I.registerForTesting(user: _editor));
     GetIt.I.uploadForTesting(
-      scores: scores,
-      collections: TestCollectionsApi()..refusesCollections = true,
+      scores: TestScoresApi(),
+      collections: collections,
       files: [scoreFile('autumn.musicxml', title: 'Autumn Leaves')],
     );
     await _open(tester, const UploadCollectionRoute());
-
     await tester.tap(find.text('Choose the scores'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Upload'));
     await _upload(tester);
 
-    expect(find.text('Failed to create the collection'), findsOneWidget);
-    expect(scores.puts, isEmpty);
+    await tester.binding.handlePopRoute();
+    await _upload(tester);
+    expect(find.text('Leave without uploading?'), findsOneWidget);
+    await tester.tap(find.text('Leave'));
+    await _upload(tester);
+
+    expect(collections.collections, isEmpty);
   });
 }
