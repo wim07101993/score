@@ -3,6 +3,7 @@ package musicxml
 import (
 	"encoding/xml"
 	"fmt"
+	"strings"
 )
 
 type ScorePartwise struct {
@@ -20,8 +21,15 @@ func scorePartwise(r xml.TokenReader, element xml.StartElement) (score *ScorePar
 		func(attr xml.Attr) error {
 			switch attr.Name.Local {
 			case "version":
-				if attr.Value != "4.0" && attr.Value != "3.0" && attr.Value != "3.1" {
-					return fmt.Errorf("expected musicxml version 4.0, 3.1 or 3.0")
+				// Some exporters add a third number: Audiveris writes "4.0.3",
+				// the version of ProxyMusic, the library it writes MusicXML
+				// with. The MusicXML version is the first two.
+				version := attr.Value
+				if parts := strings.Split(version, "."); len(parts) == 3 {
+					version = parts[0] + "." + parts[1]
+				}
+				if version != "4.0" && version != "3.0" && version != "3.1" {
+					return fmt.Errorf("expected musicxml version 4.0, 3.1 or 3.0, got %q", attr.Value)
 				}
 				return nil
 			default:

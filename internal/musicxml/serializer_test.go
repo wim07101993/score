@@ -140,7 +140,11 @@ func TestDeserializeSupportedVersions(t *testing.T) {
 		{version: "3.0"},
 		{version: "3.1"},
 		{version: "4.0"},
+		{version: "4.0.3"},
+		{version: "3.1.1"},
 		{version: "2.0", wantErr: true},
+		{version: "2.0.1", wantErr: true},
+		{version: "4.1.0.2", wantErr: true},
 		{version: "5.0", wantErr: true},
 		{version: "", wantErr: true},
 	}
