@@ -58,10 +58,118 @@ void main() {
     expect(readMusicXmlFile(_utf16(document, bigEndian: true)), _score);
   });
 
-  test('a file that is not UTF-8 is read as Latin-1', () {
-    final document = _declaring('ISO-8859-1');
+  group('the encoding a file declares', () {
+    // A title in each encoding, followed by what it reads as. C3 A9 is é in
+    // UTF-8 and Ã© in Latin-1: which it is depends on what the file says.
+    List<int> titled(String encoding, List<int> title) => [
+      ...ascii.encode(
+        '<?xml version="1.0" encoding="$encoding"?>\n'
+        '<score-partwise><work><work-title>',
+      ),
+      ...title,
+      ...ascii.encode('</work-title></work></score-partwise>\n'),
+    ];
+    String expected(String title) =>
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<score-partwise><work><work-title>$title</work-title></work>'
+        '</score-partwise>\n';
 
-    expect(readMusicXmlFile(latin1.encode(document)), _score);
+    test('is what it is read as, even where UTF-8 would read it too', () {
+      expect(
+        readMusicXmlFile(titled('ISO-8859-1', [0xC3, 0xA9])),
+        expected('Ã©'),
+      );
+      expect(readMusicXmlFile(titled('UTF-8', [0xC3, 0xA9])), expected('é'));
+    });
+
+    test('is read as Latin-1 by any of its names', () {
+      for (final name in ['ISO-8859-1', 'iso_8859-1', 'latin1', 'L1']) {
+        expect(
+          readMusicXmlFile(titled(name, [0x41, 0x70, 0x72, 0xE8, 0x73])),
+          expected('Après'),
+          reason: name,
+        );
+      }
+      expect(readMusicXmlFile(latin1.encode(_declaring('ISO-8859-1'))), _score);
+    });
+
+    test('is read as windows-1252, which is not Latin-1', () {
+      // 80 and 93–94 are the euro sign and curly quotes in windows-1252, and
+      // control characters in Latin-1.
+      expect(
+        readMusicXmlFile(titled('windows-1252', [0x93, 0x80, 0xE9, 0x94])),
+        expected('“€é”'),
+      );
+    });
+
+    test('is read as ASCII', () {
+      expect(
+        readMusicXmlFile(titled('US-ASCII', ascii.encode('Ave'))),
+        expected('Ave'),
+      );
+    });
+
+    test('is not taken back when the bytes are not written in it', () {
+      expect(
+        () => readMusicXmlFile(titled('UTF-8', [0xE8])),
+        throwsA(
+          isFormatException.having(
+            (e) => e.message,
+            'message',
+            contains('UTF-8'),
+          ),
+        ),
+      );
+      expect(
+        () => readMusicXmlFile(titled('US-ASCII', [0xE8])),
+        throwsFormatException,
+      );
+      expect(
+        () => readMusicXmlFile(titled('UTF-16', ascii.encode('Ave'))),
+        throwsFormatException,
+      );
+    });
+
+    test('is refused when it cannot be read, rather than guessed at', () {
+      expect(
+        () => readMusicXmlFile(titled('Shift_JIS', [0x82, 0xA0])),
+        throwsA(
+          isFormatException.having(
+            (e) => e.message,
+            'message',
+            contains('Shift_JIS'),
+          ),
+        ),
+      );
+    });
+
+    test('comes after a byte order mark, which says it first', () {
+      expect(
+        readMusicXmlFile([
+          0xEF,
+          0xBB,
+          0xBF,
+          ...titled('ISO-8859-1', [0xC3, 0xA9]),
+        ]),
+        expected('é'),
+      );
+    });
+
+    test('is guessed at only when there is none', () {
+      final undeclared = utf8.encode(
+        '<score-partwise><work><work-title>é</work-title></work>'
+        '</score-partwise>',
+      );
+      expect(readMusicXmlFile(undeclared), utf8.decode(undeclared));
+      expect(
+        readMusicXmlFile([
+          ...ascii.encode('<?xml version="1.0"?><work-title>'),
+          0xE8,
+          ...ascii.encode('</work-title>'),
+        ]),
+        '<?xml version="1.0"?><work-title>è</work-title>',
+      );
+    });
   });
 
   test('a declaration in single quotes is declared as UTF-8 too', () {
