@@ -8,12 +8,13 @@ import 'package:score/features/scores/musicxml_file.dart';
 /// score of a book at once.
 ///
 /// What comes back is the files, not what is in them. A book is a couple of
-/// hundred files, and read all at once before the first one is sent they are
-/// that many documents held in memory for as long as the slowest upload takes;
-/// read one at a time as each is uploaded, there are only ever as many as are
-/// on their way. A file that is not a score is found out then too, as that one
-/// file failing, rather than as the whole pick failing over one bad file in a
-/// folder of good ones.
+/// hundred files, and read all at once they are that many documents held in
+/// memory for as long as the player takes to look through them and the slowest
+/// upload takes after that. Read when they are needed — one at a time while
+/// they are reviewed (UploadReview), and again as each is sent — there are only
+/// ever a few. A file that is not a score is found out then too, as that one
+/// file saying so, rather than as the whole pick failing over one bad file in
+/// a folder of good ones.
 ///
 /// [PickMusicXmlFile] is the one that picks a single file, for replacing a
 /// score that is already there.

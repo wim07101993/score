@@ -6,13 +6,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:score/features/scores/behaviours/pick_music_xml_file.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
 import 'package:score/features/scores/behaviours/upload_score.dart';
+import 'package:score/features/scores/models/score.dart';
+import 'package:score/features/scores/widgets/score_detail/replacement_review_page.dart';
 import 'package:score/widgets/exceptions.dart';
 
 /// Replacing the file of a score that is already there. Uploading new scores,
 /// one or a book of them, is the upload page's (NewScorePage).
+///
+/// The picked file is shown before it replaces anything
+/// ([ReplacementReviewPage]), the way new files are before they are uploaded,
+/// and more so: this one overwrites what everybody reads, and what the score
+/// is listed as along with it.
 class const UploadScoreButton({
   super.key,
-  required final String scoreId,
+  required final Score score,
 }) extends StatelessWidget {
   Future<void> uploadScore(BuildContext context) async {
     final pickResult = await GetIt.I<PickMusicXmlFile>()();
@@ -37,7 +44,23 @@ class const UploadScoreButton({
         musicxml = value;
     }
 
-    final uploadResult = await GetIt.I<UploadScore>()((scoreId, musicxml));
+    // The document that was looked at is the one that is sent: it was read
+    // once, for both.
+    if (!context.mounted) {
+      return;
+    }
+    final replace = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (context) =>
+            ReplacementReviewPage(current: score, musicXml: musicxml),
+      ),
+    );
+    if (replace != true || !context.mounted) {
+      return;
+    }
+
+    final uploadResult = await GetIt.I<UploadScore>()((score.id, musicxml));
     if (!context.mounted) {
       return;
     }

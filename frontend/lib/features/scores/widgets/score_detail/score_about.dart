@@ -122,7 +122,7 @@ class _ScoreAboutState() extends State<ScoreAbout> {
               ValueListenableBuilder(
                 valueListenable: GetIt.I<AuthNotifier>(),
                 builder: (context, user, _) => user?.isScoreEditor == true
-                    ? UploadScoreButton(scoreId: metadata.id)
+                    ? UploadScoreButton(score: metadata)
                     : const SizedBox(),
               ),
             ],
