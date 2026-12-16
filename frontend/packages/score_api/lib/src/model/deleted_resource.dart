@@ -8,7 +8,7 @@ import 'dart:core' as _i3;
 import 'package:meta/meta.dart' as _i2;
 import 'package:tonik_util/tonik_util.dart' as _i1;
 
-/// A set or collection that was deleted, as a listing answers it.
+/// A score, set or collection that was deleted, as a listing answers it.
 ///
 /// Everything about it is gone but its id and when it went, which is all a
 /// client holding a copy needs to drop it.

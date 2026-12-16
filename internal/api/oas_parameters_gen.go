@@ -427,6 +427,125 @@ func decodeDeleteCollectionEntryParams(args [2]string, argsEscaped bool, r *http
 	return params, nil
 }
 
+// DeleteScoreParams is parameters of deleteScore operation.
+type DeleteScoreParams struct {
+	// The id the score is stored under.
+	ScoreId uuid.UUID
+	// An id a caller ties its own requests together with. The server logs the request under it and answers
+	// a failure with it as the `instance` of the problem, so that reporting a failure is enough to find
+	// it. A caller that sends nothing, or sends something that is not a uuid, is given one.
+	XCorrelationID OptString `json:",omitempty,omitzero"`
+}
+
+func unpackDeleteScoreParams(packed middleware.Parameters) (params DeleteScoreParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "scoreId",
+			In:   "path",
+		}
+		params.ScoreId = packed[key].(uuid.UUID)
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "X-Correlation-ID",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XCorrelationID = v.(OptString)
+		}
+	}
+	return params
+}
+
+func decodeDeleteScoreParams(args [1]string, argsEscaped bool, r *http.Request) (params DeleteScoreParams, _ error) {
+	h := uri.NewHeaderDecoder(r.Header)
+	// Decode path: scoreId.
+	if err := func() error {
+		param := args[0]
+		if argsEscaped {
+			unescaped, err := url.PathUnescape(args[0])
+			if err != nil {
+				return errors.Wrap(err, "unescape path")
+			}
+			param = unescaped
+		}
+		if len(param) > 0 {
+			d := uri.NewPathDecoder(uri.PathDecoderConfig{
+				Param:   "scoreId",
+				Value:   param,
+				Style:   uri.PathStyleSimple,
+				Explode: false,
+			})
+
+			if err := func() error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToUUID(val)
+				if err != nil {
+					return err
+				}
+
+				params.ScoreId = c
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return validate.ErrFieldRequired
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "scoreId",
+			In:   "path",
+			Err:  err,
+		}
+	}
+	// Decode header: X-Correlation-ID.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXCorrelationIDVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXCorrelationIDVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XCorrelationID.SetTo(paramsDotXCorrelationIDVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Correlation-ID",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
 // DeleteSetParams is parameters of deleteSet operation.
 type DeleteSetParams struct {
 	// The id the set is stored under.
@@ -1818,6 +1937,11 @@ type ListScoresParams struct {
 	ChangesSince time.Time
 	// The end of the change window, inclusive.
 	ChangesUntil time.Time
+	// Whether the scores deleted within the window are listed too, as nothing but their id and
+	// `deleted_at`. Without it, or with `false`, only the scores there are are listed, each as a whole
+	// score: the listing as it was before scores could be deleted, which is what clients built before then
+	// can read.
+	IncludeDeleted OptBool `json:",omitempty,omitzero"`
 	// An id a caller ties its own requests together with. The server logs the request under it and answers
 	// a failure with it as the `instance` of the problem, so that reporting a failure is enough to find
 	// it. A caller that sends nothing, or sends something that is not a uuid, is given one.
@@ -1838,6 +1962,15 @@ func unpackListScoresParams(packed middleware.Parameters) (params ListScoresPara
 			In:   "query",
 		}
 		params.ChangesUntil = packed[key].(time.Time)
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "Include-Deleted",
+			In:   "query",
+		}
+		if v, ok := packed[key]; ok {
+			params.IncludeDeleted = v.(OptBool)
+		}
 	}
 	{
 		key := middleware.ParameterKey{
@@ -1922,6 +2055,52 @@ func decodeListScoresParams(args [0]string, argsEscaped bool, r *http.Request) (
 	}(); err != nil {
 		return params, &ogenerrors.DecodeParamError{
 			Name: "Changes-Until",
+			In:   "query",
+			Err:  err,
+		}
+	}
+	// Set default value for query: Include-Deleted.
+	{
+		val := bool(false)
+		params.IncludeDeleted.SetTo(val)
+	}
+	// Decode query: Include-Deleted.
+	if err := func() error {
+		cfg := uri.QueryParameterDecodingConfig{
+			Name:    "Include-Deleted",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.HasParam(cfg); err == nil {
+			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotIncludeDeletedVal bool
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToBool(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotIncludeDeletedVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.IncludeDeleted.SetTo(paramsDotIncludeDeletedVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "Include-Deleted",
 			In:   "query",
 			Err:  err,
 		}

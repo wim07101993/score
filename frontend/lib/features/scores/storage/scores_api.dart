@@ -24,15 +24,30 @@ class const ScoresApi({
     required DateTime since,
     DateTime? until,
   }) async {
+    // Asked for, unlike the deleted sets and collections, which are always
+    // listed: scores could not be deleted at first, and the server leaves the
+    // deleted ones out for the builds from then, which would fail to read them.
     final result = await _api.listScores(
       changesSince: since,
       changesUntil: until ?? endOfTime,
+      includeDeleted: true,
     );
     return switch (result) {
       TonikSuccess(:final value) => switch (value) {
         api.ListScoresResponse200(:final body) => (
-          changed: body.map((el) => el.toScore()).toList(growable: false),
-          deleted: const <DeletedEntity>[],
+          changed: body
+              .whereType<api.ListedScoreScore>()
+              .map((el) => el.value.toScore())
+              .toList(growable: false),
+          deleted: body
+              .whereType<api.ListedScoreDeletedResource>()
+              .map(
+                (el) => DeletedEntity(
+                  id: el.value.id,
+                  deletedAt: el.value.deletedAt,
+                ),
+              )
+              .toList(growable: false),
         ),
         api.ListScoresResponse400(:final body) => throw body.toApiException(),
         api.ListScoresResponse401(:final body) => throw body.toApiException(),
@@ -122,6 +137,37 @@ class const ScoresApi({
           case api.PutScoreResponse415(:final body):
             throw body.toApiException();
           case api.PutScoreResponseDefault(:final body):
+            throw body.toApiException();
+        }
+      case TonikError():
+        throw result.toApiException();
+    }
+  }
+
+  /// Deletes the score for everybody. A score that is already gone is what was
+  /// asked for, so that is not a failure. One that is still in a set or a
+  /// collection is refused with a [ScoreInUseException] saying where.
+  Future<void> deleteScore(String scoreId) async {
+    final result = await _api.deleteScore(scoreId: scoreId);
+    switch (result) {
+      case TonikSuccess(:final value):
+        switch (value) {
+          case api.DeleteScoreResponse204():
+            return;
+          case api.DeleteScoreResponse404(:final body)
+              when body.errorCode == ErrorCode.scoreNotFound:
+            return;
+          case api.DeleteScoreResponse400(:final body):
+            throw body.toApiException();
+          case api.DeleteScoreResponse401(:final body):
+            throw body.toApiException();
+          case api.DeleteScoreResponse403(:final body):
+            throw body.toApiException();
+          case api.DeleteScoreResponse404(:final body):
+            throw body.toApiException();
+          case api.DeleteScoreResponse409(:final body):
+            throw body.toApiException();
+          case api.DeleteScoreResponseDefault(:final body):
             throw body.toApiException();
         }
       case TonikError():

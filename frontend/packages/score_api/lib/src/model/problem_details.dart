@@ -2,13 +2,14 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
-import 'dart:convert' as _i6;
+import 'dart:convert' as _i7;
 import 'dart:core' as _i3;
 
-import 'package:collection/collection.dart' as _i5;
+import 'package:collection/collection.dart' as _i6;
 import 'package:meta/meta.dart' as _i2;
 import 'package:score_api/src/model/problem_details_error_code_model.dart'
     as _i4;
+import 'package:score_api/src/model/titled_resource.dart' as _i5;
 import 'package:tonik_util/tonik_util.dart' as _i1;
 
 /// What went wrong, in the shape
@@ -25,6 +26,10 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
     required this.instance,
     required this.errorCode,
     this.entryId,
+    this.usedInSets,
+    this.usedInCollections,
+    this.usedInOtherSets,
+    this.usedInOtherCollections,
     this.additionalProperties = const {},
   });
 
@@ -32,61 +37,8 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
     _i3.String? value, {
     required _i3.bool explode,
   }) {
-    final _$values = value.decodeObject(
-      explode: explode,
-      explodeSeparator: ',',
-      expectedKeys: {
-        r'type',
-        r'title',
-        r'status',
-        r'detail',
-        r'instance',
-        r'errorCode',
-        r'entryId',
-      },
-      listKeys: {},
-      context: r'ProblemDetails',
-      captureAdditionalKeys: true,
-    );
-    const _$knownKeys = {
-      r'type',
-      r'title',
-      r'status',
-      r'detail',
-      r'instance',
-      r'errorCode',
-      r'entryId',
-    };
-    final _$additional = <_i3.String, _i3.Object?>{};
-    for (final _$entry in _$values.entries) {
-      if (!_$knownKeys.contains(_$entry.key)) {
-        _$additional[_$entry.key] = _$entry.value;
-      }
-    }
-    return ProblemDetails(
-      $type: _$values[r'type'].decodeSimpleString(
-        context: r'ProblemDetails.type',
-      ),
-      title: _$values[r'title'].decodeSimpleString(
-        context: r'ProblemDetails.title',
-      ),
-      status: _$values[r'status'].decodeSimpleInt(
-        context: r'ProblemDetails.status',
-      ),
-      detail: _$values[r'detail'].decodeSimpleString(
-        context: r'ProblemDetails.detail',
-      ),
-      instance: _$values[r'instance'].decodeSimpleString(
-        context: r'ProblemDetails.instance',
-      ),
-      errorCode: _i4.ProblemDetailsErrorCodeModel.fromSimple(
-        _$values[r'errorCode'],
-        explode: explode,
-      ),
-      entryId: _$values[r'entryId'].decodeSimpleNullableString(
-        context: r'ProblemDetails.entryId',
-      ),
-      additionalProperties: _$additional,
+    throw _i1.SimpleDecodingException(
+      r'Simple encoding not supported for ProblemDetails: contains complex types',
     );
   }
 
@@ -100,6 +52,10 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
       r'instance',
       r'errorCode',
       r'entryId',
+      r'usedInSets',
+      r'usedInCollections',
+      r'usedInOtherSets',
+      r'usedInOtherCollections',
     };
     final _$additional = <_i3.String, _i3.Object?>{};
     for (final _$entry in _$map.entries) {
@@ -121,6 +77,25 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
       entryId: _$map[r'entryId'].decodeJsonNullableString(
         context: r'ProblemDetails.entryId',
       ),
+      usedInSets: _$map[r'usedInSets']
+          .decodeJsonNullableList<_i3.Object?>(
+            context: r'ProblemDetails.usedInSets',
+          )
+          ?.map(_i5.TitledResource.fromJson)
+          .toList(),
+      usedInCollections: _$map[r'usedInCollections']
+          .decodeJsonNullableList<_i3.Object?>(
+            context: r'ProblemDetails.usedInCollections',
+          )
+          ?.map(_i5.TitledResource.fromJson)
+          .toList(),
+      usedInOtherSets: _$map[r'usedInOtherSets'].decodeJsonNullableInt(
+        context: r'ProblemDetails.usedInOtherSets',
+      ),
+      usedInOtherCollections: _$map[r'usedInOtherCollections']
+          .decodeJsonNullableInt(
+            context: r'ProblemDetails.usedInOtherCollections',
+          ),
       additionalProperties: _$additional,
     );
   }
@@ -129,63 +104,8 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
     _i3.String? value, {
     required _i3.bool explode,
   }) {
-    final _$values = value.decodeObject(
-      explode: explode,
-      explodeSeparator: '&',
-      expectedKeys: {
-        r'type',
-        r'title',
-        r'status',
-        r'detail',
-        r'instance',
-        r'errorCode',
-        r'entryId',
-      },
-      listKeys: {},
-      context: r'ProblemDetails',
-      captureAdditionalKeys: true,
-    );
-    const _$knownKeys = {
-      r'type',
-      r'title',
-      r'status',
-      r'detail',
-      r'instance',
-      r'errorCode',
-      r'entryId',
-    };
-    final _$additional = <_i3.String, _i3.Object?>{};
-    for (final _$entry in _$values.entries) {
-      if (!_$knownKeys.contains(_$entry.key)) {
-        _$additional[_$entry.key] = _$entry.value.decodeFormString(
-          context: r'ProblemDetails.additionalProperties',
-        );
-      }
-    }
-    return ProblemDetails(
-      $type: _$values[r'type'].decodeFormString(
-        context: r'ProblemDetails.type',
-      ),
-      title: _$values[r'title'].decodeFormString(
-        context: r'ProblemDetails.title',
-      ),
-      status: _$values[r'status'].decodeFormInt(
-        context: r'ProblemDetails.status',
-      ),
-      detail: _$values[r'detail'].decodeFormString(
-        context: r'ProblemDetails.detail',
-      ),
-      instance: _$values[r'instance'].decodeFormString(
-        context: r'ProblemDetails.instance',
-      ),
-      errorCode: _i4.ProblemDetailsErrorCodeModel.fromForm(
-        _$values[r'errorCode'],
-        explode: explode,
-      ),
-      entryId: _$values[r'entryId'].decodeFormNullableString(
-        context: r'ProblemDetails.entryId',
-      ),
-      additionalProperties: _$additional,
+    throw _i1.FormDecodingException(
+      r'Form encoding not supported for ProblemDetails: contains complex types',
     );
   }
 
@@ -273,6 +193,40 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
   /// ```
   final _i3.String? entryId;
 
+  /// An extension member, only on `score_in_use`: the sets the score is in
+  /// that the caller can read, their own and the ones shared with them, by
+  /// title.
+  ///
+  final _i3.List<_i5.TitledResource>? usedInSets;
+
+  /// An extension member, only on `score_in_use`: the collections the score is
+  /// in that the caller can read, their own and the ones shared with them, by
+  /// title.
+  ///
+  final _i3.List<_i5.TitledResource>? usedInCollections;
+
+  /// An extension member, only on `score_in_use`: how many sets of other
+  /// people the score is in that the caller cannot read. They are counted
+  /// rather than named: what they are called is their owners' business.
+  ///
+  ///
+  /// **Example**:
+  /// ```json
+  /// 2
+  /// ```
+  final _i3.int? usedInOtherSets;
+
+  /// An extension member, only on `score_in_use`: how many collections of
+  /// other people the score is in that the caller cannot read. They are
+  /// counted rather than named, for the same reason as the sets.
+  ///
+  ///
+  /// **Example**:
+  /// ```json
+  /// 0
+  /// ```
+  final _i3.int? usedInOtherCollections;
+
   final _i3.Map<_i3.String, _i3.Object?> additionalProperties;
 
   @_i3.override
@@ -285,6 +239,15 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
       r'instance': instance,
       r'errorCode': errorCode.toJson(),
       if (entryId != null) r'entryId': entryId,
+      if (usedInSets != null)
+        r'usedInSets': usedInSets?.map((e) => e.toJson()).toList(),
+      if (usedInCollections != null)
+        r'usedInCollections': usedInCollections
+            ?.map((e) => e.toJson())
+            .toList(),
+      if (usedInOtherSets != null) r'usedInOtherSets': usedInOtherSets,
+      if (usedInOtherCollections != null)
+        r'usedInOtherCollections': usedInOtherCollections,
     };
     const _$knownKeys = {
       r'type',
@@ -294,6 +257,10 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
       r'instance',
       r'errorCode',
       r'entryId',
+      r'usedInSets',
+      r'usedInCollections',
+      r'usedInOtherSets',
+      r'usedInOtherCollections',
     };
     for (final _$k in additionalProperties.keys) {
       if (_$knownKeys.contains(_$k)) {
@@ -322,7 +289,7 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
     if (_i3.identical(this, other)) return true;
-    const _$deepEquals = _i5.DeepCollectionEquality();
+    const _$deepEquals = _i6.DeepCollectionEquality();
     return other is ProblemDetails &&
         other.$type == this.$type &&
         other.title == this.title &&
@@ -331,6 +298,10 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
         other.instance == this.instance &&
         other.errorCode == this.errorCode &&
         other.entryId == this.entryId &&
+        _$deepEquals.equals(other.usedInSets, this.usedInSets) &&
+        _$deepEquals.equals(other.usedInCollections, this.usedInCollections) &&
+        other.usedInOtherSets == this.usedInOtherSets &&
+        other.usedInOtherCollections == this.usedInOtherCollections &&
         _$deepEquals.equals(
           other.additionalProperties,
           this.additionalProperties,
@@ -339,7 +310,7 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
 
   @_i3.override
   _i3.int get hashCode {
-    const deepEquals = _i5.DeepCollectionEquality();
+    const deepEquals = _i6.DeepCollectionEquality();
     return _i3.Object.hashAll([
       $type,
       title,
@@ -348,6 +319,10 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
       instance,
       errorCode,
       entryId,
+      deepEquals.hash(usedInSets),
+      deepEquals.hash(usedInCollections),
+      usedInOtherSets,
+      usedInOtherCollections,
       deepEquals.hash(additionalProperties),
     ]);
   }
@@ -357,48 +332,14 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
   @_i3.override
   _i3.Map<_i3.String, _i1.PropertyValue> parameterProperties({
     _i3.bool allowEmpty = true,
-  }) {
-    final _$result = <_i3.String, _i1.PropertyValue>{};
-    _$result[r'type'] = _i1.PropertyValue.scalar($type);
-    _$result[r'title'] = _i1.PropertyValue.scalar(title);
-    _$result[r'status'] = _i1.PropertyValue.scalar(status.toString());
-    _$result[r'detail'] = _i1.PropertyValue.scalar(detail);
-    _$result[r'instance'] = _i1.PropertyValue.scalar(instance);
-    _$result[r'errorCode'] = _i1.PropertyValue.scalar(errorCode.toJson());
-    if (entryId != null) {
-      _$result[r'entryId'] = _i1.PropertyValue.scalar(entryId!);
-    }
-    const _$knownKeys = {
-      r'type',
-      r'title',
-      r'status',
-      r'detail',
-      r'instance',
-      r'errorCode',
-      r'entryId',
-    };
-    for (final _$e in additionalProperties.entries) {
-      if (_$knownKeys.contains(_$e.key)) {
-        throw _i1.EncodingException(
-          r'Additional property keys must not collide with declared wire keys of ProblemDetails',
-        );
-      }
-      final _$v = _$e.value;
-      if (_$v == null) continue;
-      _$result[_$e.key] = _i1.PropertyValue.scalar(
-        _i1.encodeUnknownFlatScalar(
-          _$v,
-          context: r'ProblemDetails.additionalProperties',
-        ),
-      );
-    }
-    return _$result;
-  }
+  }) => throw _i1.EncodingException(
+    r'parameterProperties not supported for ProblemDetails: contains complex types',
+  );
 
   @_i3.override
   _i3.String uriEncode({
     required _i3.bool allowEmpty,
-    required _i6.Encoding textEncoding,
+    required _i7.Encoding textEncoding,
     _i3.bool useQueryComponent = false,
     _i3.bool allowReserved = false,
   }) {
@@ -420,6 +361,10 @@ abstract class $$ProblemDetailsCopyWith<$Res> {
     _i3.String? instance,
     _i4.ProblemDetailsErrorCodeModel? errorCode,
     _i3.String? entryId,
+    _i3.List<_i5.TitledResource>? usedInSets,
+    _i3.List<_i5.TitledResource>? usedInCollections,
+    _i3.int? usedInOtherSets,
+    _i3.int? usedInOtherCollections,
     _i3.Map<_i3.String, _i3.Object?>? additionalProperties,
   });
   _i3.String get $type;
@@ -429,6 +374,10 @@ abstract class $$ProblemDetailsCopyWith<$Res> {
   _i3.String get instance;
   _i4.ProblemDetailsErrorCodeModel get errorCode;
   _i3.String? get entryId;
+  _i3.List<_i5.TitledResource>? get usedInSets;
+  _i3.List<_i5.TitledResource>? get usedInCollections;
+  _i3.int? get usedInOtherSets;
+  _i3.int? get usedInOtherCollections;
   _i3.Map<_i3.String, _i3.Object?> get additionalProperties;
 }
 
@@ -461,6 +410,19 @@ class _ProblemDetailsCopyWith<$Res> implements $$ProblemDetailsCopyWith<$Res> {
   _i3.String? get entryId => _value.entryId;
 
   @_i3.override
+  _i3.List<_i5.TitledResource>? get usedInSets => _value.usedInSets;
+
+  @_i3.override
+  _i3.List<_i5.TitledResource>? get usedInCollections =>
+      _value.usedInCollections;
+
+  @_i3.override
+  _i3.int? get usedInOtherSets => _value.usedInOtherSets;
+
+  @_i3.override
+  _i3.int? get usedInOtherCollections => _value.usedInOtherCollections;
+
+  @_i3.override
   _i3.Map<_i3.String, _i3.Object?> get additionalProperties =>
       _value.additionalProperties;
 
@@ -473,6 +435,10 @@ class _ProblemDetailsCopyWith<$Res> implements $$ProblemDetailsCopyWith<$Res> {
     _i3.Object? instance = _sentinel,
     _i3.Object? errorCode = _sentinel,
     _i3.Object? entryId = _sentinel,
+    _i3.Object? usedInSets = _sentinel,
+    _i3.Object? usedInCollections = _sentinel,
+    _i3.Object? usedInOtherSets = _sentinel,
+    _i3.Object? usedInOtherCollections = _sentinel,
     _i3.Object? additionalProperties = _sentinel,
   }) {
     return (ProblemDetails(
@@ -497,6 +463,18 @@ class _ProblemDetailsCopyWith<$Res> implements $$ProblemDetailsCopyWith<$Res> {
       entryId: _i3.identical(entryId, _sentinel)
           ? this.entryId
           : (entryId as _i3.String?),
+      usedInSets: _i3.identical(usedInSets, _sentinel)
+          ? this.usedInSets
+          : (usedInSets as _i3.List<_i5.TitledResource>?),
+      usedInCollections: _i3.identical(usedInCollections, _sentinel)
+          ? this.usedInCollections
+          : (usedInCollections as _i3.List<_i5.TitledResource>?),
+      usedInOtherSets: _i3.identical(usedInOtherSets, _sentinel)
+          ? this.usedInOtherSets
+          : (usedInOtherSets as _i3.int?),
+      usedInOtherCollections: _i3.identical(usedInOtherCollections, _sentinel)
+          ? this.usedInOtherCollections
+          : (usedInOtherCollections as _i3.int?),
       additionalProperties: _i3.identical(additionalProperties, _sentinel)
           ? this.additionalProperties
           : (additionalProperties as _i3.Map<_i3.String, _i3.Object?>),

@@ -45,6 +45,9 @@ var oauth2ScopesOAuth2 = map[string][]string{
 	DeleteCollectionEntryOperation: []string{
 		"score_viewer",
 	},
+	DeleteScoreOperation: []string{
+		"score_editor",
+	},
 	DeleteSetOperation: []string{
 		"score_viewer",
 	},

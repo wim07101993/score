@@ -229,6 +229,46 @@ func (s *DeleteCollectionUnauthorized) Validate() error {
 	return nil
 }
 
+func (s *DeleteScoreBadRequest) Validate() error {
+	alias := (*ProblemDetails)(s)
+	if err := alias.Validate(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *DeleteScoreConflict) Validate() error {
+	alias := (*ProblemDetails)(s)
+	if err := alias.Validate(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *DeleteScoreForbidden) Validate() error {
+	alias := (*ProblemDetails)(s)
+	if err := alias.Validate(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *DeleteScoreNotFound) Validate() error {
+	alias := (*ProblemDetails)(s)
+	if err := alias.Validate(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *DeleteScoreUnauthorized) Validate() error {
+	alias := (*ProblemDetails)(s)
+	if err := alias.Validate(); err != nil {
+		return err
+	}
+	return nil
+}
+
 func (s *DeleteSetBadRequest) Validate() error {
 	alias := (*ProblemDetails)(s)
 	if err := alias.Validate(); err != nil {
@@ -512,7 +552,7 @@ func (s *GetScoreUnauthorized) Validate() error {
 }
 
 func (s GetScoresResponse) Validate() error {
-	alias := ([]Score)(s)
+	alias := ([]ListedScore)(s)
 	if alias == nil {
 		return errors.New("nil is invalid value")
 	}
@@ -711,6 +751,20 @@ func (s ListedCollection) Validate() error {
 	}
 }
 
+func (s ListedScore) Validate() error {
+	switch s.Type {
+	case ScoreListedScore:
+		if err := s.Score.Validate(); err != nil {
+			return err
+		}
+		return nil
+	case DeletedResourceListedScore:
+		return nil // no validation needed
+	default:
+		return errors.Errorf("invalid type %q", s.Type)
+	}
+}
+
 func (s ListedSet) Validate() error {
 	switch s.Type {
 	case SetListedSet:
@@ -763,6 +817,62 @@ func (s *ProblemDetails) Validate() error {
 			Error: err,
 		})
 	}
+	if err := func() error {
+		if value, ok := s.UsedInOtherSets.Get(); ok {
+			if err := func() error {
+				if err := (validate.Int{
+					MinSet:        true,
+					Min:           0,
+					MaxSet:        false,
+					Max:           0,
+					MinExclusive:  false,
+					MaxExclusive:  false,
+					MultipleOfSet: false,
+					MultipleOf:    0,
+					Pattern:       nil,
+				}).Validate(int64(value)); err != nil {
+					return errors.Wrap(err, "int")
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "usedInOtherSets",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if value, ok := s.UsedInOtherCollections.Get(); ok {
+			if err := func() error {
+				if err := (validate.Int{
+					MinSet:        true,
+					Min:           0,
+					MaxSet:        false,
+					Max:           0,
+					MinExclusive:  false,
+					MaxExclusive:  false,
+					MultipleOfSet: false,
+					MultipleOf:    0,
+					Pattern:       nil,
+				}).Validate(int64(value)); err != nil {
+					return errors.Wrap(err, "int")
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "usedInOtherCollections",
+			Error: err,
+		})
+	}
 	if len(failures) > 0 {
 		return &validate.Error{Fields: failures}
 	}
@@ -808,6 +918,8 @@ func (s ProblemDetailsErrorCode) Validate() error {
 	case "not_collection_owner":
 		return nil
 	case "score_already_in_collection":
+		return nil
+	case "score_in_use":
 		return nil
 	case "invalid_score_metadata":
 		return nil

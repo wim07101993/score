@@ -112,6 +112,16 @@ func AddOrUpdate(ctx context.Context, db *pgxpool.Conn, id string, mxml string) 
 		return fmt.Errorf("failed to execute upsert score query: %w", err)
 	}
 
+	// A document uploaded under the id of a score that was deleted makes it a
+	// score again. Whoever uploads it is saying it should be there, and a
+	// device that dropped it hears about it the way it hears about any other
+	// upload: it is in the window as changed, and no longer as deleted, so the
+	// two cannot contradict each other in one answer.
+	_, err = tx.Exec(ctx, `DELETE FROM deleted_scores WHERE id = @id`, pgx.NamedArgs{"id": id})
+	if err != nil {
+		return fmt.Errorf("failed to forget that the score was deleted: %w", err)
+	}
+
 	err = tx.Commit(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to commit transaction: %w", err)

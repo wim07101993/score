@@ -50,6 +50,26 @@ type Handler interface {
 	//
 	// DELETE /collections/{collectionId}/entries/{entryId}
 	DeleteCollectionEntry(ctx context.Context, params DeleteCollectionEntryParams) (DeleteCollectionEntryRes, error)
+	// DeleteScore implements deleteScore operation.
+	//
+	// Deletes the score: its document and its metadata are removed. Its id is kept, with when it was
+	// deleted, and it keeps turning up in every change window of the scores as nothing but its id and
+	// `deleted_at`, so that a client holding a copy learns that it is gone. Fetching it by id answers 404.
+	// Uploading a document under the same id again makes it a score again, listed as changed rather than
+	// deleted.
+	//
+	// A score that is in a set or a collection is not deleted, whoever's set or collection it is: nothing
+	// is taken out of one without its owner doing it. The answer is 409 with `score_in_use`, and it says
+	// where the score is. The sets and collections the caller can read, their own and the ones shared with
+	// them, are named in `usedInSets` and `usedInCollections`; the ones of other people that the caller
+	// cannot read are only counted, in `usedInOtherSets` and `usedInOtherCollections`, because what
+	// somebody else calls a gig the caller is not in is none of the caller's business.
+	//
+	// Requires the `score_editor` role: the same as uploading or replacing a score, since it is the same
+	// library everybody reads from.
+	//
+	// DELETE /scores/{scoreId}
+	DeleteScore(ctx context.Context, params DeleteScoreParams) (DeleteScoreRes, error)
 	// DeleteSet implements deleteSet operation.
 	//
 	// Deletes the set: its entries, its shares and how anybody reads them are removed. Its id is kept,
@@ -186,6 +206,12 @@ type Handler interface {
 	// Returns the metadata of every score whose last change falls within the given window, most recently
 	// changed first. Both ends of the window are inclusive and both are required: a client synchronises by
 	// asking for everything since the moment it last asked.
+	//
+	// With `Include-Deleted=true`, a score that was deleted within the window is listed as well, as
+	// nothing but its id and `deleted_at`, in the order of when it was deleted, so that a client holding a
+	// copy knows to drop it. Without it every item is a whole score. Sets and collections list their
+	// deleted ones always; scores only on request, because the clients built before scores could be
+	// deleted read every item as a score and would fail on the first one that is not.
 	//
 	// Requires the `score_viewer` role.
 	//

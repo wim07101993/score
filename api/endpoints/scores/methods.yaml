@@ -15,6 +15,14 @@ get:
     inclusive and both are required: a client synchronises by asking for
     everything since the moment it last asked.
 
+    With `Include-Deleted=true`, a score that was deleted within the window is
+    listed as well, as nothing but its id and `deleted_at`, in the order of when
+    it was deleted, so that a client holding a copy knows to drop it. Without it
+    every item is a whole score. Sets and collections list their deleted ones
+    always; scores only on request, because the clients built before scores
+    could be deleted read every item as a score and would fail on the first one
+    that is not.
+
     Requires the `score_viewer` role.
   tags: [scores]
   security:
@@ -22,6 +30,7 @@ get:
   parameters:
     - $ref: '../../parameters/changes_since.yaml'
     - $ref: '../../parameters/changes_until.yaml'
+    - $ref: 'include_deleted.yaml'
     - $ref: '../../parameters/correlation_id.yaml'
   responses:
     '200':

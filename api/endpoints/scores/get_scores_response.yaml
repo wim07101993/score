@@ -3,9 +3,13 @@
 # This file is not a document of its own. It is the body `GET /scores` writes,
 # and it is read through the reference methods.yaml makes into it. A listed
 # score is the same score a single one is fetched as, so it is not described
-# twice: this points at the one description, in the by_id slice.
+# twice: listed_score.yaml points at the one description, in score.yaml, and at
+# what is left of a score once it is deleted.
 
 type: array
-description: The metadata of the scores, most recently changed first.
+description: |
+  The scores that changed within the window, most recently changed first: the
+  metadata of the ones there are, and, when `Include-Deleted` asks for it, the
+  id of each one that was deleted.
 items:
-  $ref: 'score.yaml'
+  $ref: 'listed_score.yaml'

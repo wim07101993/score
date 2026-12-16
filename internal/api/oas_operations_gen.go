@@ -9,6 +9,7 @@ const (
 	DeleteCollectionOperation       OperationName = "DeleteCollection"
 	DeleteCollectionCoverOperation  OperationName = "DeleteCollectionCover"
 	DeleteCollectionEntryOperation  OperationName = "DeleteCollectionEntry"
+	DeleteScoreOperation            OperationName = "DeleteScore"
 	DeleteSetOperation              OperationName = "DeleteSet"
 	DeleteSetEntryOperation         OperationName = "DeleteSetEntry"
 	DeleteSetPosterOperation        OperationName = "DeleteSetPoster"

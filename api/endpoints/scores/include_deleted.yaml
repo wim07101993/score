@@ -1,0 +1,18 @@
+# Only the scores have this. Sets and collections were listed with what is left
+# of a deleted one from the start, so every client that reads them knows that
+# shape. Scores could not be deleted until later, and the clients built before
+# then read every item of the listing as a score: one headstone in it and the
+# whole listing fails to read, and their sync of the scores stops for good.
+# So the headstones are only listed for a client that says it knows them.
+name: Include-Deleted
+in: query
+required: false
+description: |
+  Whether the scores deleted within the window are listed too, as nothing but
+  their id and `deleted_at`. Without it, or with `false`, only the scores there
+  are are listed, each as a whole score: the listing as it was before scores
+  could be deleted, which is what clients built before then can read.
+schema:
+  type: boolean
+  default: false
+  examples: [true]

@@ -119,9 +119,10 @@ api/
 │   ├── scores/
 │   │   ├── methods.yaml         what GET /scores answers to
 │   │   ├── get_scores_response.yaml
+│   │   ├── listed_score.yaml    a score, or what is left of a deleted one
 │   │   ├── write_score_metadata.yaml
 │   │   └── by_id/
-│   │       ├── methods.yaml     what GET and PUT /scores/{scoreId} answer to
+│   │       ├── methods.yaml     what GET, PUT and DELETE /scores/{scoreId} answer to
 │   │       ├── metadata/
 │   │       │   └── methods.yaml what PUT /scores/{scoreId}/metadata answers to
 │   │       ├── get_score_response.yaml
@@ -163,7 +164,8 @@ api/
 ├── responses/                   what a failure comes back as, a file per status
 ├── schemas/                     what more than one endpoint is written in
 │   ├── problem_details.yaml
-│   ├── deleted_resource.yaml    what a listing says about a deleted set or collection
+│   ├── deleted_resource.yaml    what a listing says about a deleted score, set or collection
+│   ├── titled_resource.yaml     a set or collection named in an answer
 │   ├── entry_view.yaml          a set and a collection are read the same way
 │   └── write_entry_view.yaml
 └── security/
@@ -341,6 +343,30 @@ write. Like a set it is written online only; a write that cannot get through
 says so and keeps what was typed. A device that kept the old document fetches
 the new one the next time it opens the score with a network: what it kept
 remembers which change of the score it was fetched at.
+
+### A score is deleted for everybody, and only once nothing plays it
+
+An editor deletes a score from its page, after saying yes to a question that
+says it cannot be undone. `DELETE /scores/{scoreId}` takes the same role as
+uploading one, and it needs the server: the score is gone from the library
+everybody reads from, so a delete kept on one device to be sent later would
+have it gone there and on every stand still.
+
+A score that is in a set or a collection is not deleted, whoever's it is:
+nothing is taken out of somebody's gig or book behind their back. The server
+answers `409` with `score_in_use`, naming the sets and collections the editor
+can read and counting the ones of other people, whose names are not theirs to
+know, and the app says that and deletes nothing.
+
+The server keeps the id of a deleted score with when it went, in
+`deleted_scores`, the way it keeps deleted sets and collections, and the change
+window of the scores lists it as nothing but that — to a client that asks with
+`Include-Deleted=true`. Sets and collections list their deleted ones always;
+scores could not be deleted at first, and the builds from then read every item
+of the listing as a score, so without the parameter the listing is what it was
+before. A device drops the score at its next sync, and the document it kept of
+it along with it. Uploading a
+document under the same id again makes it a score again, listed as changed.
 
 ### A set is a gig; a collection is a book
 

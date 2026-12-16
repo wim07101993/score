@@ -136,10 +136,25 @@ func TestCorrectingMetadataMovesTheScoreIntoTheNextSyncWindow(t *testing.T) {
 		"a corrected score should be in the next window a device asks for")
 }
 
+// idsOf is the scores a listing says are there. A score it says was deleted
+// is not one of them; deletedIdsOf is.
 func idsOf(scores api.GetScoresResponse) []uuid.UUID {
 	ids := make([]uuid.UUID, 0, len(scores))
-	for _, score := range scores {
-		ids = append(ids, score.ID)
+	for _, item := range scores {
+		if score, ok := item.GetScore(); ok {
+			ids = append(ids, score.ID)
+		}
+	}
+	return ids
+}
+
+// deletedIdsOf is the scores a listing says are gone.
+func deletedIdsOf(scores api.GetScoresResponse) []uuid.UUID {
+	ids := make([]uuid.UUID, 0, len(scores))
+	for _, item := range scores {
+		if deleted, ok := item.GetDeletedResource(); ok {
+			ids = append(ids, deleted.ID)
+		}
 	}
 	return ids
 }

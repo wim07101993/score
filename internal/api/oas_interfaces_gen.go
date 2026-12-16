@@ -13,6 +13,10 @@ type DeleteCollectionRes interface {
 	deleteCollectionRes()
 }
 
+type DeleteScoreRes interface {
+	deleteScoreRes()
+}
+
 type DeleteSetEntryRes interface {
 	deleteSetEntryRes()
 }

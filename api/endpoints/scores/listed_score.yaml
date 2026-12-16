@@ -1,0 +1,6 @@
+description: |
+  A score as the change window lists it: its metadata while it exists, and as
+  nothing but its id and when it was deleted once it is gone.
+oneOf:
+  - $ref: 'score.yaml'
+  - $ref: '../../schemas/deleted_resource.yaml'

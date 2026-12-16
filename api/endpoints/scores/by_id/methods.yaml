@@ -88,3 +88,43 @@ put:
       $ref: '../../../responses/415_unsupported_media_type.yaml'
     default:
       $ref: '../../../responses/xxx_unknown_error.yaml'
+delete:
+  operationId: deleteScore
+  summary: Delete a score.
+  description: |
+    Deletes the score: its document and its metadata are removed. Its id is
+    kept, with when it was deleted, and it keeps turning up in every change
+    window of the scores as nothing but its id and `deleted_at`, so that a
+    client holding a copy learns that it is gone. Fetching it by id answers
+    404. Uploading a document under the same id again makes it a score again,
+    listed as changed rather than deleted.
+
+    A score that is in a set or a collection is not deleted, whoever's set or
+    collection it is: nothing is taken out of one without its owner doing it.
+    The answer is 409 with `score_in_use`, and it says where the score is. The
+    sets and collections the caller can read, their own and the ones shared
+    with them, are named in `usedInSets` and `usedInCollections`; the ones of
+    other people that the caller cannot read are only counted, in
+    `usedInOtherSets` and `usedInOtherCollections`, because what somebody else
+    calls a gig the caller is not in is none of the caller's business.
+
+    Requires the `score_editor` role: the same as uploading or replacing a
+    score, since it is the same library everybody reads from.
+  tags: [scores]
+  security:
+    - oauth2: [score_editor]
+  responses:
+    '204':
+      description: The score was deleted.
+    '400':
+      $ref: '../../../responses/400_bad_request.yaml'
+    '401':
+      $ref: '../../../responses/401_unauthorized.yaml'
+    '403':
+      $ref: '../../../responses/403_forbidden.yaml'
+    '404':
+      $ref: '../../../responses/404_not_found.yaml'
+    '409':
+      $ref: '../../../responses/409_conflict.yaml'
+    default:
+      $ref: '../../../responses/xxx_unknown_error.yaml'
