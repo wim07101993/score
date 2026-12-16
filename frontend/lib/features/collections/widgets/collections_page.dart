@@ -65,12 +65,29 @@ class _CollectionsPageState() extends State<CollectionsPage> {
         actions: [if (mayView) const SyncButton()],
       ),
       floatingActionButton: mayView
-          ? FloatingActionButton.extended(
-              onPressed: () => context.router.push(
-                CollectionDetailRoute(collectionId: 'new'),
-              ),
-              icon: const Icon(Icons.add),
-              label: const Text('New collection'),
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                // A book is uploaded as scores, which is an editor's to do.
+                if (_auth.value?.isScoreEditor == true) ...[
+                  FloatingActionButton.extended(
+                    heroTag: 'upload a collection',
+                    onPressed: () =>
+                        context.router.push(const UploadCollectionRoute()),
+                    icon: const Icon(Icons.upload_file),
+                    label: const Text('Upload a collection'),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                FloatingActionButton.extended(
+                  onPressed: () => context.router.push(
+                    CollectionDetailRoute(collectionId: 'new'),
+                  ),
+                  icon: const Icon(Icons.add),
+                  label: const Text('New collection'),
+                ),
+              ],
             )
           : null,
       body: !mayView

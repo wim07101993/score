@@ -7,20 +7,13 @@ import 'package:score/features/scores/behaviours/pick_music_xml_file.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
 import 'package:score/features/scores/behaviours/upload_score.dart';
 import 'package:score/widgets/exceptions.dart';
-import 'package:uuid/uuid.dart';
 
+/// Replacing the file of a score that is already there. Uploading new scores,
+/// one or a book of them, is the upload page's (NewScorePage).
 class const UploadScoreButton({
   super.key,
-  required final String? scoreId,
-  final void Function(String scoreId)? onUploaded,
-}) extends StatefulWidget {
-  @override
-  State<UploadScoreButton> createState() => _UploadScoreButtonState();
-}
-
-class _UploadScoreButtonState() extends State<UploadScoreButton> {
-  late final String scoreId = widget.scoreId ?? const Uuid().v4();
-
+  required final String scoreId,
+}) extends StatelessWidget {
   Future<void> uploadScore(BuildContext context) async {
     final pickResult = await GetIt.I<PickMusicXmlFile>()();
     if (!context.mounted) {
@@ -60,7 +53,6 @@ class _UploadScoreButtonState() extends State<UploadScoreButton> {
         return;
       case Success():
         unawaited(Future(() => GetIt.I<SyncScores>()()));
-        widget.onUploaded?.call(scoreId);
         return;
     }
   }
@@ -69,9 +61,7 @@ class _UploadScoreButtonState() extends State<UploadScoreButton> {
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
       icon: const Icon(Icons.upload_file),
-      label: Text(
-        widget.scoreId != null ? 'Replace this score' : 'Upload a score',
-      ),
+      label: const Text('Replace this score'),
       onPressed: () => uploadScore(context),
     );
   }

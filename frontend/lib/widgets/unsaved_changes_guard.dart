@@ -8,6 +8,12 @@ class const UnsavedChangesGuard({
 
   required final bool unsaved,
   required final Widget child,
+
+  /// What the player is asked before leaving. Unsaved is usually something
+  /// typed; a page that is still sending something says so in its own words.
+  final String title = 'Leave without saving?',
+  final String message = 'What you changed here has not been saved.',
+  final String stay = 'Keep editing',
 }) extends StatefulWidget {
   @override
   State<UnsavedChangesGuard> createState() => _UnsavedChangesGuardState();
@@ -56,12 +62,12 @@ class _UnsavedChangesGuardState() extends State<UnsavedChangesGuard> {
     final leave = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Leave without saving?'),
-        content: const Text('What you changed here has not been saved.'),
+        title: Text(widget.title),
+        content: Text(widget.message),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep editing'),
+            child: Text(widget.stay),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
