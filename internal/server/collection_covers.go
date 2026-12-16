@@ -50,20 +50,18 @@ func (h *Handler) GetCollectionCover(
 		return &api.GetCollectionCoverNotModified{ETag: etag}, nil
 	}
 
-	// ogen gives the two media types one type for the headers they share, and
-	// names it, and the body inside it, after whichever media type it happens
-	// to meet first, which is not the same from one generation to the next. So
-	// neither is named here: the answer is made by the type the media type is
-	// answered with, and its body filled in through the field it has either way.
+	// Which answer it is, is the Content-Type it is sent with.
 	switch cover.MediaType {
 	case collection.CoverPNG:
-		answer := &api.GetCollectionCoverImagePNGOK{ETag: etag}
-		answer.Response.Data = bytes.NewReader(cover.Content)
-		return answer, nil
+		return &api.GetCollectionCoverOKImagePNGHeaders{
+			ETag:     etag,
+			Response: api.GetCollectionCoverOKImagePNG{Data: bytes.NewReader(cover.Content)},
+		}, nil
 	case collection.CoverJPEG:
-		answer := &api.GetCollectionCoverImageJpegOK{ETag: etag}
-		answer.Response.Data = bytes.NewReader(cover.Content)
-		return answer, nil
+		return &api.GetCollectionCoverOKImageJpegHeaders{
+			ETag:     etag,
+			Response: api.GetCollectionCoverOKImageJpeg{Data: bytes.NewReader(cover.Content)},
+		}, nil
 	default:
 		// The table only takes the two above; anything else got in some other
 		// way, and is not something to serve under a media type it is not.

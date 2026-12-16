@@ -1726,7 +1726,7 @@ func decodeGetCollectionCoverResponse(resp *http.Response) (res GetCollectionCov
 			}
 
 			response := GetCollectionCoverOKImageJpeg{Data: bytes.NewReader(b)}
-			var wrapper GetCollectionCoverImageJpegOK
+			var wrapper GetCollectionCoverOKImageJpegHeaders
 			wrapper.Response = response
 			h := uri.NewHeaderDecoder(resp.Header)
 			// Parse "ETag" header.
@@ -1769,8 +1769,8 @@ func decodeGetCollectionCoverResponse(resp *http.Response) (res GetCollectionCov
 				return res, err
 			}
 
-			response := GetCollectionCoverOKImageJpeg{Data: bytes.NewReader(b)}
-			var wrapper GetCollectionCoverImagePNGOK
+			response := GetCollectionCoverOKImagePNG{Data: bytes.NewReader(b)}
+			var wrapper GetCollectionCoverOKImagePNGHeaders
 			wrapper.Response = response
 			h := uri.NewHeaderDecoder(resp.Header)
 			// Parse "ETag" header.
@@ -2665,8 +2665,8 @@ func decodeGetSetPosterResponse(resp *http.Response) (res GetSetPosterRes, _ err
 				return res, err
 			}
 
-			response := GetSetPosterOKImageWEBP{Data: bytes.NewReader(b)}
-			var wrapper GetSetPosterImageJpegOK
+			response := GetSetPosterOKImageJpeg{Data: bytes.NewReader(b)}
+			var wrapper GetSetPosterOKImageJpegHeaders
 			wrapper.Response = response
 			h := uri.NewHeaderDecoder(resp.Header)
 			// Parse "ETag" header.
@@ -2709,8 +2709,8 @@ func decodeGetSetPosterResponse(resp *http.Response) (res GetSetPosterRes, _ err
 				return res, err
 			}
 
-			response := GetSetPosterOKImageWEBP{Data: bytes.NewReader(b)}
-			var wrapper GetSetPosterImagePNGOK
+			response := GetSetPosterOKImagePNG{Data: bytes.NewReader(b)}
+			var wrapper GetSetPosterOKImagePNGHeaders
 			wrapper.Response = response
 			h := uri.NewHeaderDecoder(resp.Header)
 			// Parse "ETag" header.
@@ -2754,7 +2754,7 @@ func decodeGetSetPosterResponse(resp *http.Response) (res GetSetPosterRes, _ err
 			}
 
 			response := GetSetPosterOKImageWEBP{Data: bytes.NewReader(b)}
-			var wrapper GetSetPosterImageWEBPOK
+			var wrapper GetSetPosterOKImageWEBPHeaders
 			wrapper.Response = response
 			h := uri.NewHeaderDecoder(resp.Header)
 			// Parse "ETag" header.

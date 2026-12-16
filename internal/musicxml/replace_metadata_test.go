@@ -417,7 +417,7 @@ func TestAByteOrderMarkIsKept(t *testing.T) {
 	written := mustReplace(t, document, metadata)
 
 	assertOnlyReplaced(t, document, written,
-		 " (Page 1)</movement-title>", "</movement-title>")
+		" (Page 1)</movement-title>", "</movement-title>")
 }
 
 func TestTextAnXmlDocumentCannotHoldIsRefused(t *testing.T) {
