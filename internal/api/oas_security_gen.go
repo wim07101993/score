@@ -93,6 +93,9 @@ var oauth2ScopesOAuth2 = map[string][]string{
 	PutScoreOperation: []string{
 		"score_editor",
 	},
+	PutScoreMetadataOperation: []string{
+		"score_editor",
+	},
 	PutSetOperation: []string{
 		"score_viewer",
 	},

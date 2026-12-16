@@ -119,8 +119,11 @@ api/
 │   ├── scores/
 │   │   ├── methods.yaml         what GET /scores answers to
 │   │   ├── get_scores_response.yaml
+│   │   ├── write_score_metadata.yaml
 │   │   └── by_id/
 │   │       ├── methods.yaml     what GET and PUT /scores/{scoreId} answer to
+│   │       ├── metadata/
+│   │       │   └── methods.yaml what PUT /scores/{scoreId}/metadata answers to
 │   │       ├── get_score_response.yaml
 │   │       ├── put_score_request.yaml
 │   │       └── musicxml_document.yaml
@@ -310,6 +313,34 @@ other song and says what it is when it gets there — stepping over it would hav
 the player looking at the wrong song when the band starts the next one. When
 somebody gets round to uploading it, the same entry is given a score and keeps
 its place and everything anybody said about it.
+
+### What a score says about itself is corrected in the score
+
+The title, the numbers and the names a score is listed by are read out of its
+MusicXML when it is uploaded, and what a notation program wrote there is often
+not what a library wants to be searched by: "Untitled score", a composer in the
+lyricist's field, a page number in the title. An editor corrects them on the
+score page, and `PUT /scores/{scoreId}/metadata` writes them into the document
+as well as into the listing, so that a download, a re-upload elsewhere or the
+next notation program to open it says the same as the library does.
+
+The document is edited, not written again. Only the elements that say something
+else are touched; the rest of it, down to the byte, is what was uploaded, and an
+element that was not there yet is put where the MusicXML schema has it. Before
+it is stored the result is read back the way an upload is read, and a write
+whose document would not say exactly what was asked is refused. Tags are the
+exception: MusicXML has no place for them, so they are the library's and live
+in the listing alone, and replacing a score keeps them. The instruments and
+languages are not editable at all: they are read from the music — the parts
+and the lyrics — and changing what the listing says without changing the music
+would make it say something the score does not.
+
+It is written as it is changed, like a set: a field when it is left, a name
+when it is added or taken out, held back a moment so a handful of changes is one
+write. Like a set it is written online only; a write that cannot get through
+says so and keeps what was typed. A device that kept the old document fetches
+the new one the next time it opens the score with a network: what it kept
+remembers which change of the score it was fetched at.
 
 ### A set is a gig; a collection is a book
 

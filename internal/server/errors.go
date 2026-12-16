@@ -33,6 +33,11 @@ var (
 		api.ProblemDetailsErrorCodeInvalidMusicXML,
 		"invalid music xml",
 	)
+	ErrInvalidScoreMetadata = api.NewProblemDetailsError(
+		http.StatusBadRequest,
+		api.ProblemDetailsErrorCodeInvalidScoreMetadata,
+		"the metadata holds something that cannot be written into a music xml document",
+	)
 	ErrRequestBodyTooLarge = api.NewProblemDetailsError(
 		http.StatusRequestEntityTooLarge,
 		api.ProblemDetailsErrorCodeRequestBodyTooLarge,
@@ -164,6 +169,11 @@ var (
 		http.StatusInternalServerError,
 		api.ProblemDetailsErrorCodeInternalError,
 		"failed to save score",
+	)
+	ErrSaveScoreMetadata = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to save the metadata of the score",
 	)
 	ErrListScores = api.NewProblemDetailsError(
 		http.StatusInternalServerError,

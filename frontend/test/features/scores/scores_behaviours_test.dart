@@ -3,9 +3,11 @@ import 'package:logging/logging.dart';
 import 'package:score/features/scores/behaviours/get_music_xml.dart';
 import 'package:score/features/scores/behaviours/get_score.dart';
 import 'package:score/features/scores/behaviours/mark_score_viewed.dart';
+import 'package:score/features/scores/behaviours/save_score_metadata.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
 import 'package:score/features/scores/behaviours/upload_score.dart';
 import 'package:score/features/scores/models/score.dart';
+import 'package:score/features/scores/models/score_metadata.dart';
 import 'package:score/features/scores/models/work.dart';
 import 'package:score/features/scores/notifiers/is_syncing_scores_notifier.dart';
 import 'package:score/features/scores/storage/scores_api.dart';
@@ -38,6 +40,10 @@ class _Api() extends ScoresApi {
 
   String document = '<new/>';
 
+  bool documentsFail = false;
+
+  final List<ScoreMetadata> corrected = [];
+
   @override
   Future<bool> canBeReached() async => reachable;
 
@@ -59,7 +65,25 @@ class _Api() extends ScoresApi {
   }
 
   @override
-  Future<String?> getScoreMusicXml(String scoreId) async => document;
+  Future<String?> getScoreMusicXml(String scoreId) async {
+    if (documentsFail) {
+      throw ApiException(
+        message: 'nothing answered',
+        statusCode: null,
+        problem: null,
+      );
+    }
+    return document;
+  }
+
+  @override
+  Future<Score> putScoreMetadata(
+    String scoreId,
+    ScoreMetadata metadata,
+  ) async {
+    corrected.add(metadata);
+    return scores[scoreId]!;
+  }
 
   @override
   Future<void> putScore(String scoreId, String musicXml) async {
@@ -100,6 +124,7 @@ class _Scores({
   Future<String?> getMusicXml(String scoreId) => GetMusicXml(
     logger: Logger('test'),
     files: store.documents,
+    db: store.scores,
     api: api,
     cache: _cacheMusicXml,
   ).action(scoreId, null);
@@ -108,6 +133,17 @@ class _Scores({
     store: store.scores,
     getScore: _getScore,
   ).action(scoreId, null);
+
+  Future<Score> saveMetadata(String scoreId, ScoreMetadata metadata) =>
+      SaveScoreMetadata(
+        logger: Logger('test'),
+        api: api,
+        db: store.scores,
+        cacheMusicXml: _cacheMusicXml,
+      ).action(
+        SaveScoreMetadataParams(scoreId: scoreId, metadata: metadata),
+        null,
+      );
 
   Future<void> upload(String scoreId, String musicXml) => UploadScore(
     logger: Logger('test'),
@@ -246,6 +282,169 @@ void main() {
       await _settle();
 
       expect(await store.documents.read('abc'), '<new/>');
+    });
+
+    test(
+      'of a score that has not changed since is read from the device',
+      () async {
+        final store = await Stores.inMemory();
+        await store.documents.write('abc', '<held/>');
+        await store.scores.put(
+          Score(
+            id: 'abc',
+            lastChangedAt: DateTime.utc(2026, 5),
+            fileLastChangedAt: DateTime.utc(2026, 5),
+          ),
+        );
+
+        expect(
+          await _Scores(store: store, api: _Api()).getMusicXml('abc'),
+          '<held/>',
+        );
+      },
+    );
+
+    test('of a score that changed since is fetched again, and kept', () async {
+      final store = await Stores.inMemory();
+      await store.documents.write('abc', '<held/>');
+      await store.scores.put(
+        Score(
+          id: 'abc',
+          lastChangedAt: DateTime.utc(2026, 6),
+          fileLastChangedAt: DateTime.utc(2026, 5),
+        ),
+      );
+      final scores = _Scores(store: store, api: _Api());
+
+      expect(await scores.getMusicXml('abc'), '<new/>');
+      await _settle();
+
+      expect(await store.documents.read('abc'), '<new/>');
+      final kept = await store.scores.get('abc');
+      expect(kept!.fileLastChangedAt, DateTime.utc(2026, 6));
+      expect(kept.fileIsUpToDate, isTrue);
+    });
+
+    test('nobody knows the age of is fetched again', () async {
+      final store = await Stores.inMemory();
+      await store.documents.write('abc', '<held/>');
+      await store.scores.put(
+        Score(id: 'abc', lastChangedAt: DateTime.utc(2026)),
+      );
+
+      expect(
+        await _Scores(store: store, api: _Api()).getMusicXml('abc'),
+        '<new/>',
+      );
+    });
+
+    test(
+      'of a score that changed since is read from the device offline',
+      () async {
+        final store = await Stores.inMemory();
+        await store.documents.write('abc', '<held/>');
+        await store.scores.put(
+          Score(
+            id: 'abc',
+            lastChangedAt: DateTime.utc(2026, 6),
+            fileLastChangedAt: DateTime.utc(2026, 5),
+          ),
+        );
+
+        for (final api in [
+          _Api()..reachable = false,
+          _Api()..documentsFail = true,
+        ]) {
+          expect(
+            await _Scores(store: store, api: api).getMusicXml('abc'),
+            '<held/>',
+          );
+        }
+        await _settle();
+        expect(await store.documents.read('abc'), '<held/>');
+      },
+    );
+  });
+
+  group('a correction of what a score says about itself', () {
+    const metadata = ScoreMetadata(
+      workTitle: 'Après un rêve',
+      composers: ['Gabriel Fauré'],
+      tags: ['mélodie'],
+    );
+
+    Future<Stores> storeHolding() async {
+      final store = await Stores.inMemory();
+      await store.documents.write('abc', '<old/>');
+      await store.scores.put(
+        Score(
+          id: 'abc',
+          lastChangedAt: DateTime.utc(2026, 5),
+          fileLastChangedAt: DateTime.utc(2026, 5),
+          lastViewedAt: DateTime.utc(2026, 5, 2),
+        ),
+      );
+      return store;
+    }
+
+    _Api apiAnswering() => _Api()
+      ..document = '<corrected/>'
+      ..scores['abc'] = Score(
+        id: 'abc',
+        lastChangedAt: DateTime.utc(2026, 6),
+        work: const Work(title: 'Après un rêve'),
+        tags: ['mélodie'],
+      );
+
+    test('is sent, and kept with the document it changed', () async {
+      final store = await storeHolding();
+      final api = apiAnswering();
+
+      final saved = await _Scores(store: store, api: api).saveMetadata(
+        'abc',
+        metadata,
+      );
+
+      expect(api.corrected, [metadata]);
+      expect(saved.title, 'Après un rêve');
+      expect(await store.documents.read('abc'), '<corrected/>');
+      final kept = await store.scores.get('abc');
+      expect(kept!.title, 'Après un rêve');
+      expect(kept.tags, ['mélodie']);
+      expect(kept.lastViewedAt, DateTime.utc(2026, 5, 2));
+      expect(kept.fileIsUpToDate, isTrue);
+    });
+
+    test(
+      'whose document cannot be fetched leaves it to be fetched later',
+      () async {
+        final store = await storeHolding();
+        final api = apiAnswering()..documentsFail = true;
+
+        await _Scores(store: store, api: api).saveMetadata('abc', metadata);
+
+        expect(await store.documents.read('abc'), '<old/>');
+        final kept = await store.scores.get('abc');
+        expect(kept!.title, 'Après un rêve');
+        expect(kept.fileIsUpToDate, isFalse);
+      },
+    );
+
+    test('while the server cannot be reached is refused', () async {
+      final store = await storeHolding();
+      final api = apiAnswering()..reachable = false;
+
+      await expectLater(
+        _Scores(store: store, api: api).saveMetadata('abc', metadata),
+        throwsA(isA<ServerUnreachableException>()),
+      );
+
+      expect(api.corrected, isEmpty);
+      expect(
+        (await store.scores.get('abc'))!.lastChangedAt,
+        DateTime.utc(2026, 5),
+      );
+      expect(await store.documents.read('abc'), '<old/>');
     });
   });
 

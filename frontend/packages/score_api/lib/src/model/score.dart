@@ -12,7 +12,10 @@ import 'package:score_api/src/model/score_movement_model.dart' as _i5;
 import 'package:score_api/src/model/score_work_model.dart' as _i4;
 import 'package:tonik_util/tonik_util.dart' as _i1;
 
-/// The metadata of a score, extracted from its MusicXML document.
+/// The metadata of a score, extracted from its MusicXML document when it is
+/// uploaded and written back into it when an editor corrects it. The tags are
+/// the exception: they are kept here only.
+///
 @_i2.immutable
 class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
   const Score({
@@ -91,7 +94,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
   /// ```
   final _i3.List<_i3.String> instruments;
 
-  /// When the score was last uploaded.
+  /// When the score was last uploaded, or its metadata last corrected.
   final _i3.DateTime lastChangedAt;
 
   /// The tags the score is filed under.

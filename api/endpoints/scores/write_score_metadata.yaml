@@ -1,0 +1,61 @@
+type: object
+description: |
+  What a score says about itself, as an editor states it: the whole of it, every
+  time. A field that is left as it was is sent as it was, and an empty string or
+  an empty list says there is none.
+
+  The languages and the instruments are not here. They are read out of the
+  music itself, and are changed by uploading a different document.
+required:
+  - work
+  - movement
+  - creators
+  - tags
+properties:
+  work:
+    type: object
+    description: The work the score is part of.
+    required: [title, number]
+    properties:
+      title:
+        type: string
+        examples: [An die ferne Geliebte]
+      number:
+        type: string
+        examples: [Op. 98]
+  movement:
+    type: object
+    description: The movement within the work.
+    required: [title, number]
+    properties:
+      title:
+        type: string
+      number:
+        type: string
+  creators:
+    type: object
+    description: |
+      Who wrote the score, in the order they should be named. Only the
+      composers and lyricists are written; anybody else the document credits,
+      an arranger or a translator, is left as they are.
+    required: [composers, lyricists]
+    properties:
+      composers:
+        type: array
+        items:
+          type: string
+        examples:
+          - [Ludwig van Beethoven]
+      lyricists:
+        type: array
+        items:
+          type: string
+        examples:
+          - [Aloys Jeitteles]
+  tags:
+    type: array
+    description: The tags the score is filed under.
+    items:
+      type: string
+    examples:
+      - [kerst, a cappella]

@@ -1,0 +1,301 @@
+import 'package:behaviour/behaviour.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
+import 'package:logging/logging.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:score/features/scores/behaviours/get_music_xml.dart';
+import 'package:score/features/scores/behaviours/save_score_metadata.dart';
+import 'package:score/features/scores/models/creators.dart';
+import 'package:score/features/scores/models/movement.dart';
+import 'package:score/features/scores/models/score.dart';
+import 'package:score/features/scores/models/score_metadata.dart';
+import 'package:score/features/scores/models/work.dart';
+import 'package:score/features/scores/storage/score_documents.dart';
+import 'package:score/features/scores/storage/scores_api.dart';
+import 'package:score/features/scores/storage/scores_database.dart';
+import 'package:score/features/scores/widgets/score_detail/score_metadata_editor.dart';
+import 'package:score/storage/databases.dart';
+import 'package:score/storage/server_unreachable_exception.dart';
+
+import '../../../test_api.dart';
+
+/// Writing what a score says about itself, without a server: what would have
+/// been sent is kept, and what the server would have answered is made up.
+class _Save(Databases databases) extends SaveScoreMetadata {
+  this
+    : super(
+        logger: Logger('test'),
+        api: ScoresApi(clientFactory: testClientFactory()),
+        db: ScoresDatabase(client: databases.data),
+        cacheMusicXml: CacheMusicXml(files: InMemoryScoreDocuments()),
+      );
+
+  final List<ScoreMetadata> written = [];
+
+  Object? failWith;
+
+  @override
+  Future<Score> action(
+    SaveScoreMetadataParams input,
+    BehaviourTrack? track,
+  ) async {
+    if (failWith case final failure?) {
+      throw failure;
+    }
+    written.add(input.metadata);
+    return _score;
+  }
+}
+
+final _score = Score(
+  id: 'schumann',
+  lastChangedAt: DateTime.utc(2026),
+  work: const Work(title: 'Liederkreis', number: 'Op. 39'),
+  creators: const Creators(
+    composers: ['Robert Schumann'],
+    lyricists: ['Joseph von Eichendorff'],
+  ),
+  languages: ['de'],
+  instruments: ['voice.vocals', 'keyboard.piano'],
+  tags: ['lied', 'romantic'],
+);
+
+/// What [_score] says, with what a case changes about it.
+ScoreMetadata _schumann({
+  String workTitle = 'Liederkreis',
+  String movementTitle = '',
+  List<String> composers = const ['Robert Schumann'],
+  List<String> tags = const ['lied', 'romantic'],
+}) => ScoreMetadata(
+  workTitle: workTitle,
+  workNumber: 'Op. 39',
+  movementTitle: movementTitle,
+  composers: composers,
+  lyricists: const ['Joseph von Eichendorff'],
+  tags: tags,
+);
+
+const _wait = Duration(seconds: 1);
+
+Finder _field(String label) => find.widgetWithText(TextField, label);
+
+void main() {
+  late _Save save;
+  late int done;
+
+  setUp(() async {
+    // Its own for every case: a write a case left on its way is not this one's.
+    final fake = save = _Save(await Databases.inMemory());
+    done = 0;
+    GetIt.I.pushNewScope();
+    GetIt.I.registerFactory<SaveScoreMetadata>(() => fake);
+  });
+  tearDown(() => GetIt.I.popScope());
+
+  Future<void> pumpEditor(WidgetTester tester, Score score) {
+    tester.view
+      ..physicalSize = const Size(440, 1000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    return tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                ScoreMetadataEditor(
+                  key: const ValueKey('editor'),
+                  score: score,
+                  onDone: () => done++,
+                ),
+                const TextField(key: Key('elsewhere')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> leaveTheField(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('elsewhere')));
+    await tester.pump();
+  }
+
+  testWidgets('shows what the score says, and what it cannot change', (
+    tester,
+  ) async {
+    await pumpEditor(tester, _score);
+
+    expect(find.text('Liederkreis'), findsOneWidget);
+    expect(find.text('Op. 39'), findsOneWidget);
+    expect(find.text('Robert Schumann'), findsOneWidget);
+    expect(find.text('Joseph von Eichendorff'), findsOneWidget);
+    expect(find.text('lied'), findsOneWidget);
+    expect(
+      find.textContaining('Written for vocals, piano. Lyrics in de.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('writes a title once it has been typed, not per keystroke', (
+    tester,
+  ) async {
+    await pumpEditor(tester, _score);
+
+    await tester.enterText(_field('Work title'), 'Liederkreis');
+    await tester.enterText(_field('Work title'), 'Liederkreis II');
+    await tester.pump(_wait);
+    expect(save.written, isEmpty, reason: 'nothing is written while typing');
+
+    await leaveTheField(tester);
+    expect(find.text('Saving…'), findsOneWidget);
+    await tester.pump(_wait);
+
+    expect(save.written, [
+      _schumann(workTitle: 'Liederkreis II'),
+    ]);
+    expect(find.text('Saved, in the score file too.'), findsOneWidget);
+  });
+
+  testWidgets('leaves a field that changed nothing without writing', (
+    tester,
+  ) async {
+    await pumpEditor(tester, _score);
+
+    await tester.enterText(_field('Work number'), ' Op. 39 ');
+    await leaveTheField(tester);
+    await tester.pump(_wait);
+
+    expect(save.written, isEmpty);
+  });
+
+  testWidgets('adds and takes out names, quickly, in one write', (
+    tester,
+  ) async {
+    await pumpEditor(tester, _score);
+
+    await tester.enterText(_field('Add a composer'), '  Clara Schumann ');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.enterText(_field('Add a composer'), 'Robert Schumann');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.tap(find.byTooltip('Take romantic out'));
+    await tester.pump();
+    expect(find.text('Clara Schumann'), findsOneWidget);
+    expect(find.text('romantic'), findsNothing);
+
+    await tester.pump(_wait);
+
+    expect(save.written, [
+      _schumann(
+        composers: ['Robert Schumann', 'Clara Schumann'],
+        tags: ['lied'],
+      ),
+    ]);
+  });
+
+  testWidgets(
+    'keeps what was typed when the server cannot be reached, and tries again',
+    (tester) async {
+      save.failWith = const ServerUnreachableException();
+      await pumpEditor(tester, _score);
+
+      await tester.enterText(_field('Movement title'), 'In der Fremde');
+      await leaveTheField(tester);
+      await tester.pump(_wait);
+
+      expect(
+        find.textContaining('Not saved: The server cannot be reached'),
+        findsOneWidget,
+      );
+      expect(find.text('In der Fremde'), findsOneWidget);
+      expect(save.written, isEmpty);
+
+      save.failWith = null;
+      await tester.tap(find.text('Try again'));
+      await tester.pump(_wait);
+
+      expect(save.written, [
+        _schumann(movementTitle: 'In der Fremde'),
+      ]);
+      expect(find.text('Try again'), findsNothing);
+      expect(find.text('Saved, in the score file too.'), findsOneWidget);
+    },
+  );
+
+  testWidgets('shows what a sync brings in, without typing over the editor', (
+    tester,
+  ) async {
+    await pumpEditor(tester, _score);
+
+    final corrected = Score(
+      id: _score.id,
+      lastChangedAt: DateTime.utc(2026, 2),
+      work: const Work(title: 'Liederkreis (Eichendorff)', number: 'Op. 39'),
+      creators: _score.creators,
+      tags: _score.tags,
+    );
+    await pumpEditor(tester, corrected);
+    expect(find.text('Liederkreis (Eichendorff)'), findsOneWidget);
+
+    await tester.enterText(_field('Movement number'), '1');
+    final again = Score(
+      id: _score.id,
+      lastChangedAt: DateTime.utc(2026, 3),
+      work: const Work(title: 'Liederkreis', number: 'Opus 39'),
+      movement: const Movement(number: '7'),
+      creators: _score.creators,
+      tags: _score.tags,
+    );
+    await pumpEditor(tester, again);
+    expect(find.text('Opus 39'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget, reason: 'what is being typed stays');
+
+    await leaveTheField(tester);
+    await tester.pump(_wait);
+
+    // What came in for the other fields is not written back over.
+    expect(save.written, [
+      const ScoreMetadata(
+        workTitle: 'Liederkreis',
+        workNumber: 'Opus 39',
+        movementNumber: '1',
+        composers: ['Robert Schumann'],
+        lyricists: ['Joseph von Eichendorff'],
+        tags: ['lied', 'romantic'],
+      ),
+    ]);
+  });
+
+  testWidgets('is done once what is still waiting has been written', (
+    tester,
+  ) async {
+    await pumpEditor(tester, _score);
+
+    await tester.enterText(_field('Add a tag'), 'kerst');
+    await tester.tap(find.text('Done'));
+    // The focus moves, what was typed lands, and it is written at once
+    // rather than once the moment is up.
+    await tester.pump();
+    await tester.pump(Duration.zero);
+    await tester.pump();
+
+    expect(save.written, [
+      _schumann(tags: ['lied', 'romantic', 'kerst']),
+    ]);
+    expect(done, 1);
+  });
+
+  testWidgets('is done at once when nothing changed', (tester) async {
+    await pumpEditor(tester, _score);
+
+    await tester.tap(find.text('Done'));
+    await tester.pump();
+    await tester.pump(Duration.zero);
+
+    expect(save.written, isEmpty);
+    expect(done, 1);
+  });
+}

@@ -16,7 +16,16 @@ class const Score({
   final List<String> languages = const [],
   final List<String> instruments = const [],
   final List<String> tags = const [],
-  final DateTime? lastFetchedFileAt,
+
+  /// When the document this device holds was last changed, by the server's
+  /// clock: the [lastChangedAt] the score had when the document was fetched.
+  ///
+  /// A score that changed since has a document on the server this device does
+  /// not have — it was uploaded again, or what it says about itself was
+  /// corrected — and the server's moments are compared with the server's
+  /// moments rather than with this device's clock, which may be anything.
+  /// Only this device knows it, so a sync leaves it alone.
+  final DateTime? fileLastChangedAt,
   final DateTime? lastViewedAt,
 }) implements SyncableModel {
   factory fromJson(Map json) {
@@ -32,8 +41,8 @@ class const Score({
           json.get(Score.lastChangedAtFieldKey, parser: DateTime.tryParse) ??
           Score.defaultLastChangedAt,
       tags: json.getList('tags'),
-      lastFetchedFileAt: json.get(
-        'last_fetched_file_at',
+      fileLastChangedAt: json.get(
+        'file_last_changed_at',
         parser: DateTime.tryParse,
       ),
       lastViewedAt: json.get('last_viewed_at', parser: DateTime.tryParse),
@@ -52,6 +61,15 @@ class const Score({
         ? work!.title!
         : (movement?.title ?? '');
     return named.trim().isEmpty ? 'Untitled score' : named.trim();
+  }
+
+  /// Whether the document this device holds is the one the server holds, as
+  /// far as this device knows. A document it cannot say that about is fetched
+  /// again when there is a network, and read as it is when there is none.
+  bool get fileIsUpToDate {
+    final fileLastChangedAt = this.fileLastChangedAt;
+    return fileLastChangedAt != null &&
+        !lastChangedAt.isAfter(fileLastChangedAt);
   }
 
   List<String> get creatorNames => [
@@ -77,12 +95,12 @@ class const Score({
   }
 
   Score copyLocalOnlyFields(Score existing) => copyWith(
-    lastFetchedFileAt: existing.lastFetchedFileAt,
+    fileLastChangedAt: existing.fileLastChangedAt,
     lastViewedAt: existing.lastViewedAt,
   );
 
   Score copyWith({
-    DateTime? lastFetchedFileAt,
+    DateTime? fileLastChangedAt,
     DateTime? lastViewedAt,
   }) => Score(
     id: id,
@@ -93,7 +111,7 @@ class const Score({
     instruments: instruments,
     lastChangedAt: lastChangedAt,
     tags: tags,
-    lastFetchedFileAt: lastFetchedFileAt ?? this.lastFetchedFileAt,
+    fileLastChangedAt: fileLastChangedAt ?? this.fileLastChangedAt,
     lastViewedAt: lastViewedAt ?? this.lastViewedAt,
   );
 
@@ -106,7 +124,7 @@ class const Score({
     'instruments': instruments,
     Score.lastChangedAtFieldKey: lastChangedAt.toUtc().toIso8601String(),
     'tags': tags,
-    'last_fetched_file_at': lastFetchedFileAt?.toUtc().toIso8601String(),
+    'file_last_changed_at': fileLastChangedAt?.toUtc().toIso8601String(),
     'last_viewed_at': lastViewedAt?.toUtc().toIso8601String(),
   };
 }

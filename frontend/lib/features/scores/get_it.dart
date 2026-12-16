@@ -7,6 +7,7 @@ import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
 import 'package:score/features/scores/behaviours/mark_score_viewed.dart';
 import 'package:score/features/scores/behaviours/pick_music_xml_file.dart';
 import 'package:score/features/scores/behaviours/pick_music_xml_files.dart';
+import 'package:score/features/scores/behaviours/save_score_metadata.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
 import 'package:score/features/scores/behaviours/upload_score.dart';
 import 'package:score/features/scores/notifiers/is_syncing_scores_notifier.dart';
@@ -59,6 +60,7 @@ extension ScoresGetItExtensions on GetIt {
         monitor: get(),
         logger: logger('Scores'),
         files: get(),
+        db: get(),
         api: get(),
         cache: get(),
       ),
@@ -76,6 +78,15 @@ extension ScoresGetItExtensions on GetIt {
         logger: logger('Scores'),
         api: get(),
         cacheScore: get(),
+        cacheMusicXml: get(),
+      ),
+    );
+    registerFactory(
+      () => SaveScoreMetadata(
+        monitor: get(),
+        logger: logger('Scores'),
+        api: get(),
+        db: get(),
         cacheMusicXml: get(),
       ),
     );

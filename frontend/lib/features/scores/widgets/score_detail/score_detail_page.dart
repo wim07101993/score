@@ -82,7 +82,10 @@ class _ScoreDetailPageState() extends State<ScoreDetailPage> {
         return;
       }
 
-      setState(() => isLoading = true);
+      // A score that is on screen already is opened again when it changes —
+      // corrected here or elsewhere — and stays readable while that happens,
+      // rather than being covered up for the moment it takes.
+      setState(() => isLoading = score?.metadata.id != widget.scoreId);
 
       final result = await GetIt.I<GetScoreWithMusicxml>()(widget.scoreId);
       if (!mounted) {

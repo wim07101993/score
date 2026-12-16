@@ -5,6 +5,7 @@ import 'package:http/http.dart';
 import 'package:score/features/scores/models/creators.dart';
 import 'package:score/features/scores/models/movement.dart';
 import 'package:score/features/scores/models/score.dart';
+import 'package:score/features/scores/models/score_metadata.dart';
 import 'package:score/features/scores/models/work.dart';
 import 'package:score/features/sync/models/syncable.dart';
 import 'package:score/storage/api_exception.dart';
@@ -126,6 +127,53 @@ class const ScoresApi({
       case TonikError():
         throw result.toApiException();
     }
+  }
+
+  /// Corrects what the score says about itself, and answers the score as the
+  /// server now has it. The server writes it into the document as well, so the
+  /// document this device holds is not the stored one any more.
+  Future<Score> putScoreMetadata(
+    String scoreId,
+    ScoreMetadata metadata,
+  ) async {
+    final result = await _api.putScoreMetadata(
+      scoreId: scoreId,
+      body: api.WriteScoreMetadata(
+        work: api.WriteScoreMetadataWorkModel(
+          title: metadata.workTitle,
+          number: metadata.workNumber,
+        ),
+        movement: api.WriteScoreMetadataMovementModel(
+          title: metadata.movementTitle,
+          number: metadata.movementNumber,
+        ),
+        creators: api.WriteScoreMetadataCreatorsModel(
+          composers: metadata.composers,
+          lyricists: metadata.lyricists,
+        ),
+        tags: metadata.tags,
+      ),
+    );
+    return switch (result) {
+      TonikSuccess(:final value) => switch (value) {
+        api.PutScoreMetadataResponse200(:final body) => body.toScore(),
+        api.PutScoreMetadataResponse400(:final body) =>
+          throw body.toApiException(),
+        api.PutScoreMetadataResponse401(:final body) =>
+          throw body.toApiException(),
+        api.PutScoreMetadataResponse403(:final body) =>
+          throw body.toApiException(),
+        api.PutScoreMetadataResponse404(:final body) =>
+          throw body.toApiException(),
+        api.PutScoreMetadataResponse413(:final body) =>
+          throw body.toApiException(),
+        api.PutScoreMetadataResponse415(:final body) =>
+          throw body.toApiException(),
+        api.PutScoreMetadataResponseDefault(:final body) =>
+          throw body.toApiException(),
+      },
+      TonikError() => throw result.toApiException(),
+    };
   }
 
   @override

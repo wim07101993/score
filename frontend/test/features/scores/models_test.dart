@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:score/features/scores/models/creators.dart';
+import 'package:score/features/scores/models/movement.dart';
 import 'package:score/features/scores/models/score.dart';
+import 'package:score/features/scores/models/score_metadata.dart';
 import 'package:score/features/scores/models/work.dart';
 
 void main() {
@@ -80,6 +82,107 @@ void main() {
     test('an empty search finds everything', () {
       expect(score.matches(''), isTrue);
       expect(score.matches('   '), isTrue);
+    });
+  });
+
+  group('the document a device holds', () {
+    test('is up to date when it was fetched at the latest change', () {
+      final score = Score(
+        id: 'abc',
+        lastChangedAt: DateTime.utc(2026, 6),
+        fileLastChangedAt: DateTime.utc(2026, 6),
+      );
+      expect(score.fileIsUpToDate, isTrue);
+    });
+
+    test('is not once the score changed after it was fetched', () {
+      final score = Score(
+        id: 'abc',
+        lastChangedAt: DateTime.utc(2026, 6),
+        fileLastChangedAt: DateTime.utc(2026, 5),
+      );
+      expect(score.fileIsUpToDate, isFalse);
+    });
+
+    test('is not when nobody knows when it was fetched', () {
+      final score = Score(id: 'abc', lastChangedAt: DateTime.utc(2026, 6));
+      expect(score.fileIsUpToDate, isFalse);
+    });
+
+    test('is remembered with the score, and kept through a sync', () {
+      final stored = Score.fromJson(
+        Score(
+          id: 'abc',
+          lastChangedAt: DateTime.utc(2026, 6),
+          fileLastChangedAt: DateTime.utc(2026, 6),
+        ).toJson(),
+      );
+      expect(stored.fileLastChangedAt, DateTime.utc(2026, 6));
+
+      final synced = Score(
+        id: 'abc',
+        lastChangedAt: DateTime.utc(2026, 7),
+      ).copyLocalOnlyFields(stored);
+      expect(synced.fileLastChangedAt, DateTime.utc(2026, 6));
+      expect(synced.fileIsUpToDate, isFalse);
+    });
+  });
+
+  group('what an editor says about a score', () {
+    final score = Score(
+      id: 'abc',
+      lastChangedAt: DateTime.utc(2026),
+      work: const Work(title: 'Liederkreis', number: 'Op. 39'),
+      movement: const Movement(title: 'In der Fremde', number: '1'),
+      creators: const Creators(
+        composers: ['Robert Schumann'],
+        lyricists: ['Joseph von Eichendorff'],
+      ),
+      instruments: ['voice.vocals'],
+      tags: ['lied'],
+    );
+
+    test('is read off the score, leaving out what the music says', () {
+      expect(
+        ScoreMetadata.ofScore(score),
+        const ScoreMetadata(
+          workTitle: 'Liederkreis',
+          workNumber: 'Op. 39',
+          movementTitle: 'In der Fremde',
+          movementNumber: '1',
+          composers: ['Robert Schumann'],
+          lyricists: ['Joseph von Eichendorff'],
+          tags: ['lied'],
+        ),
+      );
+    });
+
+    test('is the same when it says the same, and differs when it does not', () {
+      final read = ScoreMetadata.ofScore(score);
+      expect(read == ScoreMetadata.ofScore(score), isTrue);
+      expect(read.hashCode, ScoreMetadata.ofScore(score).hashCode);
+      expect(
+        read ==
+            const ScoreMetadata(
+              workTitle: 'Liederkreis',
+              workNumber: 'Op. 39',
+              movementTitle: 'In der Fremde',
+              movementNumber: '1',
+              composers: ['Robert Schumann'],
+              lyricists: ['Joseph von Eichendorff'],
+              tags: ['lied', 'romantic'],
+            ),
+        isFalse,
+      );
+    });
+
+    test('of a score that names nothing is empty', () {
+      expect(
+        ScoreMetadata.ofScore(
+          Score(id: 'abc', lastChangedAt: DateTime.utc(2026)),
+        ),
+        const ScoreMetadata(),
+      );
     });
   });
 }

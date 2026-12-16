@@ -653,15 +653,15 @@ type GetSetPosterForbidden ProblemDetails
 
 func (*GetSetPosterForbidden) getSetPosterRes() {}
 
-type GetSetPosterImageJpegOK GetSetPosterOKImageJpegHeaders
+type GetSetPosterImageJpegOK GetSetPosterOKImageWEBPHeaders
 
 func (*GetSetPosterImageJpegOK) getSetPosterRes() {}
 
-type GetSetPosterImagePNGOK GetSetPosterOKImageJpegHeaders
+type GetSetPosterImagePNGOK GetSetPosterOKImageWEBPHeaders
 
 func (*GetSetPosterImagePNGOK) getSetPosterRes() {}
 
-type GetSetPosterImageWEBPOK GetSetPosterOKImageJpegHeaders
+type GetSetPosterImageWEBPOK GetSetPosterOKImageWEBPHeaders
 
 func (*GetSetPosterImageWEBPOK) getSetPosterRes() {}
 
@@ -702,32 +702,6 @@ func (s GetSetPosterOKImageJpeg) Read(p []byte) (n int, err error) {
 	return s.Data.Read(p)
 }
 
-// GetSetPosterOKImageJpegHeaders wraps GetSetPosterOKImageJpeg with response headers.
-type GetSetPosterOKImageJpegHeaders struct {
-	ETag     string
-	Response GetSetPosterOKImageJpeg
-}
-
-// GetETag returns the value of ETag.
-func (s *GetSetPosterOKImageJpegHeaders) GetETag() string {
-	return s.ETag
-}
-
-// GetResponse returns the value of Response.
-func (s *GetSetPosterOKImageJpegHeaders) GetResponse() GetSetPosterOKImageJpeg {
-	return s.Response
-}
-
-// SetETag sets the value of ETag.
-func (s *GetSetPosterOKImageJpegHeaders) SetETag(val string) {
-	s.ETag = val
-}
-
-// SetResponse sets the value of Response.
-func (s *GetSetPosterOKImageJpegHeaders) SetResponse(val GetSetPosterOKImageJpeg) {
-	s.Response = val
-}
-
 // A JPEG, PNG or WebP picture.
 // Ref: #
 type GetSetPosterOKImagePNG struct {
@@ -758,6 +732,32 @@ func (s GetSetPosterOKImageWEBP) Read(p []byte) (n int, err error) {
 		return 0, io.EOF
 	}
 	return s.Data.Read(p)
+}
+
+// GetSetPosterOKImageWEBPHeaders wraps GetSetPosterOKImageWEBP with response headers.
+type GetSetPosterOKImageWEBPHeaders struct {
+	ETag     string
+	Response GetSetPosterOKImageWEBP
+}
+
+// GetETag returns the value of ETag.
+func (s *GetSetPosterOKImageWEBPHeaders) GetETag() string {
+	return s.ETag
+}
+
+// GetResponse returns the value of Response.
+func (s *GetSetPosterOKImageWEBPHeaders) GetResponse() GetSetPosterOKImageWEBP {
+	return s.Response
+}
+
+// SetETag sets the value of ETag.
+func (s *GetSetPosterOKImageWEBPHeaders) SetETag(val string) {
+	s.ETag = val
+}
+
+// SetResponse sets the value of Response.
+func (s *GetSetPosterOKImageWEBPHeaders) SetResponse(val GetSetPosterOKImageWEBP) {
+	s.Response = val
 }
 
 type GetSetPosterUnauthorized ProblemDetails
@@ -1322,6 +1322,7 @@ const (
 	ProblemDetailsErrorCodeInvalidCollectionEntry   ProblemDetailsErrorCode = "invalid_collection_entry"
 	ProblemDetailsErrorCodeNotCollectionOwner       ProblemDetailsErrorCode = "not_collection_owner"
 	ProblemDetailsErrorCodeScoreAlreadyInCollection ProblemDetailsErrorCode = "score_already_in_collection"
+	ProblemDetailsErrorCodeInvalidScoreMetadata     ProblemDetailsErrorCode = "invalid_score_metadata"
 	ProblemDetailsErrorCodeCollectionCoverNotFound  ProblemDetailsErrorCode = "collection_cover_not_found"
 	ProblemDetailsErrorCodeInvalidCollectionCover   ProblemDetailsErrorCode = "invalid_collection_cover"
 	ProblemDetailsErrorCodeEndpointNotFound         ProblemDetailsErrorCode = "endpoint_not_found"
@@ -1353,6 +1354,7 @@ func (ProblemDetailsErrorCode) AllValues() []ProblemDetailsErrorCode {
 		ProblemDetailsErrorCodeInvalidCollectionEntry,
 		ProblemDetailsErrorCodeNotCollectionOwner,
 		ProblemDetailsErrorCodeScoreAlreadyInCollection,
+		ProblemDetailsErrorCodeInvalidScoreMetadata,
 		ProblemDetailsErrorCodeCollectionCoverNotFound,
 		ProblemDetailsErrorCodeInvalidCollectionCover,
 		ProblemDetailsErrorCodeEndpointNotFound,
@@ -1403,6 +1405,8 @@ func (s ProblemDetailsErrorCode) MarshalText() ([]byte, error) {
 	case ProblemDetailsErrorCodeNotCollectionOwner:
 		return []byte(s), nil
 	case ProblemDetailsErrorCodeScoreAlreadyInCollection:
+		return []byte(s), nil
+	case ProblemDetailsErrorCodeInvalidScoreMetadata:
 		return []byte(s), nil
 	case ProblemDetailsErrorCodeCollectionCoverNotFound:
 		return []byte(s), nil
@@ -1482,6 +1486,9 @@ func (s *ProblemDetailsErrorCode) UnmarshalText(data []byte) error {
 		return nil
 	case ProblemDetailsErrorCodeScoreAlreadyInCollection:
 		*s = ProblemDetailsErrorCodeScoreAlreadyInCollection
+		return nil
+	case ProblemDetailsErrorCodeInvalidScoreMetadata:
+		*s = ProblemDetailsErrorCodeInvalidScoreMetadata
 		return nil
 	case ProblemDetailsErrorCodeCollectionCoverNotFound:
 		*s = ProblemDetailsErrorCodeCollectionCoverNotFound
@@ -1693,6 +1700,30 @@ func (*PutScoreBadRequest) putScoreRes() {}
 type PutScoreForbidden ProblemDetails
 
 func (*PutScoreForbidden) putScoreRes() {}
+
+type PutScoreMetadataBadRequest ProblemDetails
+
+func (*PutScoreMetadataBadRequest) putScoreMetadataRes() {}
+
+type PutScoreMetadataForbidden ProblemDetails
+
+func (*PutScoreMetadataForbidden) putScoreMetadataRes() {}
+
+type PutScoreMetadataNotFound ProblemDetails
+
+func (*PutScoreMetadataNotFound) putScoreMetadataRes() {}
+
+type PutScoreMetadataRequestEntityTooLarge ProblemDetails
+
+func (*PutScoreMetadataRequestEntityTooLarge) putScoreMetadataRes() {}
+
+type PutScoreMetadataUnauthorized ProblemDetails
+
+func (*PutScoreMetadataUnauthorized) putScoreMetadataRes() {}
+
+type PutScoreMetadataUnsupportedMediaType ProblemDetails
+
+func (*PutScoreMetadataUnsupportedMediaType) putScoreMetadataRes() {}
 
 // PutScoreOK is response for PutScore operation.
 type PutScoreOK struct{}
@@ -1910,7 +1941,8 @@ type PutSetUnsupportedMediaType ProblemDetails
 
 func (*PutSetUnsupportedMediaType) putSetRes() {}
 
-// The metadata of a score, extracted from its MusicXML document.
+// The metadata of a score, extracted from its MusicXML document when it is uploaded and written back
+// into it when an editor corrects it. The tags are the exception: they are kept here only.
 // Ref: #
 type Score struct {
 	// The id the score was stored under.
@@ -1925,7 +1957,7 @@ type Score struct {
 	Languages []string `json:"languages"`
 	// The instruments the score is written for.
 	Instruments []string `json:"instruments"`
-	// When the score was last uploaded.
+	// When the score was last uploaded, or its metadata last corrected.
 	LastChangedAt time.Time `json:"last_changed_at"`
 	// The tags the score is filed under.
 	Tags []string `json:"tags"`
@@ -2011,7 +2043,8 @@ func (s *Score) SetTags(val []string) {
 	s.Tags = val
 }
 
-func (*Score) getScoreRes() {}
+func (*Score) getScoreRes()         {}
+func (*Score) putScoreMetadataRes() {}
 
 // Who wrote the score.
 type ScoreCreators struct {
@@ -2457,6 +2490,143 @@ func (s *WriteEntryView) SetHiddenParts(val []string) {
 // SetZoom sets the value of Zoom.
 func (s *WriteEntryView) SetZoom(val OptFloat64) {
 	s.Zoom = val
+}
+
+// What a score says about itself, as an editor states it: the whole of it, every time. A field that is
+// left as it was is sent as it was, and an empty string or an empty list says there is none.
+//
+// The languages and the instruments are not here. They are read out of the music itself, and are
+// changed by uploading a different document.
+// Ref: #
+type WriteScoreMetadata struct {
+	// The work the score is part of.
+	Work WriteScoreMetadataWork `json:"work"`
+	// The movement within the work.
+	Movement WriteScoreMetadataMovement `json:"movement"`
+	// Who wrote the score, in the order they should be named. Only the composers and lyricists are
+	// written; anybody else the document credits, an arranger or a translator, is left as they are.
+	Creators WriteScoreMetadataCreators `json:"creators"`
+	// The tags the score is filed under.
+	Tags []string `json:"tags"`
+}
+
+// GetWork returns the value of Work.
+func (s *WriteScoreMetadata) GetWork() WriteScoreMetadataWork {
+	return s.Work
+}
+
+// GetMovement returns the value of Movement.
+func (s *WriteScoreMetadata) GetMovement() WriteScoreMetadataMovement {
+	return s.Movement
+}
+
+// GetCreators returns the value of Creators.
+func (s *WriteScoreMetadata) GetCreators() WriteScoreMetadataCreators {
+	return s.Creators
+}
+
+// GetTags returns the value of Tags.
+func (s *WriteScoreMetadata) GetTags() []string {
+	return s.Tags
+}
+
+// SetWork sets the value of Work.
+func (s *WriteScoreMetadata) SetWork(val WriteScoreMetadataWork) {
+	s.Work = val
+}
+
+// SetMovement sets the value of Movement.
+func (s *WriteScoreMetadata) SetMovement(val WriteScoreMetadataMovement) {
+	s.Movement = val
+}
+
+// SetCreators sets the value of Creators.
+func (s *WriteScoreMetadata) SetCreators(val WriteScoreMetadataCreators) {
+	s.Creators = val
+}
+
+// SetTags sets the value of Tags.
+func (s *WriteScoreMetadata) SetTags(val []string) {
+	s.Tags = val
+}
+
+// Who wrote the score, in the order they should be named. Only the composers and lyricists are
+// written; anybody else the document credits, an arranger or a translator, is left as they are.
+type WriteScoreMetadataCreators struct {
+	Composers []string `json:"composers"`
+	Lyricists []string `json:"lyricists"`
+}
+
+// GetComposers returns the value of Composers.
+func (s *WriteScoreMetadataCreators) GetComposers() []string {
+	return s.Composers
+}
+
+// GetLyricists returns the value of Lyricists.
+func (s *WriteScoreMetadataCreators) GetLyricists() []string {
+	return s.Lyricists
+}
+
+// SetComposers sets the value of Composers.
+func (s *WriteScoreMetadataCreators) SetComposers(val []string) {
+	s.Composers = val
+}
+
+// SetLyricists sets the value of Lyricists.
+func (s *WriteScoreMetadataCreators) SetLyricists(val []string) {
+	s.Lyricists = val
+}
+
+// The movement within the work.
+type WriteScoreMetadataMovement struct {
+	Title  string `json:"title"`
+	Number string `json:"number"`
+}
+
+// GetTitle returns the value of Title.
+func (s *WriteScoreMetadataMovement) GetTitle() string {
+	return s.Title
+}
+
+// GetNumber returns the value of Number.
+func (s *WriteScoreMetadataMovement) GetNumber() string {
+	return s.Number
+}
+
+// SetTitle sets the value of Title.
+func (s *WriteScoreMetadataMovement) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetNumber sets the value of Number.
+func (s *WriteScoreMetadataMovement) SetNumber(val string) {
+	s.Number = val
+}
+
+// The work the score is part of.
+type WriteScoreMetadataWork struct {
+	Title  string `json:"title"`
+	Number string `json:"number"`
+}
+
+// GetTitle returns the value of Title.
+func (s *WriteScoreMetadataWork) GetTitle() string {
+	return s.Title
+}
+
+// GetNumber returns the value of Number.
+func (s *WriteScoreMetadataWork) GetNumber() string {
+	return s.Number
+}
+
+// SetTitle sets the value of Title.
+func (s *WriteScoreMetadataWork) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetNumber sets the value of Number.
+func (s *WriteScoreMetadataWork) SetNumber(val string) {
+	s.Number = val
 }
 
 // A set as the client states it: what the gig is, and who may read it.
