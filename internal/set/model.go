@@ -29,6 +29,11 @@ type Set struct {
 	// IsOwner tells the caller whether this set is theirs to change.
 	IsOwner bool `json:"is_owner"`
 
+	// HasPoster is whether the gig has a poster, and all a set says about it.
+	// The poster is a resource of its own — GetPoster — so that the sets,
+	// which are synced every time a song moves, never carry any of it.
+	HasPoster bool `json:"has_poster"`
+
 	LastChangedAt time.Time  `json:"last_changed_at"`
 	DeletedAt     *time.Time `json:"deleted_at"`
 }
@@ -112,4 +117,26 @@ type WriteEntryView struct {
 	Transposition int      `json:"transposition"`
 	HiddenParts   []string `json:"hidden_parts"`
 	Zoom          float64  `json:"zoom"`
+}
+
+// WritePoster is a poster as the owner of a set puts it up: the picture, and
+// what they say it is. What the server says about it — its digest — is worked
+// out from the picture rather than taken from them.
+type WritePoster struct {
+	MediaType string
+	Content   []byte
+}
+
+// PosterImage is the picture a poster is, as it is handed to whoever asks,
+// together with the digest that names it.
+type PosterImage struct {
+	MediaType string
+	Content   []byte
+
+	// Digest is the SHA-256 of Content, in lower-case hex. It names this
+	// picture and no other, so the same picture uploaded twice has the same
+	// one, and a replaced picture never has the digest of the one before:
+	// which is what lets a client ask whether the picture it kept is still
+	// the poster without fetching it again.
+	Digest string
 }

@@ -38,6 +38,10 @@ func NormalizeEmail(email string) string {
 // caller owns the set or their address is on it, which the clauses below ask
 // as `shared`.
 //
+// Whether the set has a poster is all the set says about it: the picture, and
+// the digest a client tells it apart by, stay in set_posters until somebody
+// asks for the poster by itself.
+//
 // A set is last changed at the later of two moments, and which two depends on
 // who is asking. One is when the set itself was written, which is the same for
 // everybody. The other is when the caller last said something about how they
@@ -46,9 +50,10 @@ func NormalizeEmail(email string) string {
 // wrote on another device is exactly that — while somebody else writing theirs
 // is not, and does not turn up here.
 const selectSets = `
-	SELECT id, owner_subject, title, description, last_changed_at
+	SELECT id, owner_subject, title, description, has_poster, last_changed_at
 	FROM (
 		SELECT s.id, s.owner_subject, s.title, s.description,
+		       EXISTS (SELECT 1 FROM set_posters AS p WHERE p.set_id = s.id) AS has_poster,
 		       (sh.email IS NOT NULL) AS shared,
 		       GREATEST(s.lastChangedAt, COALESCE(v.last_changed_at, s.lastChangedAt)) AS last_changed_at
 		FROM sets AS s
@@ -71,9 +76,10 @@ func scanSets(rows pgx.Rows, user User) ([]*Set, error) {
 			ownerSubject  string
 			title         string
 			description   string
+			hasPoster     bool
 			lastChangedAt time.Time
 		)
-		if err := rows.Scan(&id, &ownerSubject, &title, &description, &lastChangedAt); err != nil {
+		if err := rows.Scan(&id, &ownerSubject, &title, &description, &hasPoster, &lastChangedAt); err != nil {
 			return nil, err
 		}
 
@@ -90,6 +96,7 @@ func scanSets(rows pgx.Rows, user User) ([]*Set, error) {
 			Entries:       make([]Entry, 0),
 			SharedWith:    make([]string, 0),
 			IsOwner:       ownerSubject == user.Subject,
+			HasPoster:     hasPoster,
 			LastChangedAt: lastChangedAt,
 		})
 	}

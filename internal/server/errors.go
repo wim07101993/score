@@ -61,6 +61,18 @@ var (
 		api.ProblemDetailsErrorCodeNotSetOwner,
 		"only the owner of a set can change it",
 	)
+	// ErrSetPosterNotFound is a set the caller can read that has no poster. A
+	// set they cannot read is ErrSetNotFound, poster or not.
+	ErrSetPosterNotFound = api.NewProblemDetailsError(
+		http.StatusNotFound,
+		api.ProblemDetailsErrorCodeSetPosterNotFound,
+		"the set has no poster",
+	)
+	ErrInvalidSetPoster = api.NewProblemDetailsError(
+		http.StatusBadRequest,
+		api.ProblemDetailsErrorCodeInvalidSetPoster,
+		"invalid set poster",
+	)
 	ErrInvalidSet = api.NewProblemDetailsError(
 		http.StatusBadRequest,
 		api.ProblemDetailsErrorCodeInvalidSet,
@@ -192,6 +204,21 @@ var (
 		http.StatusInternalServerError,
 		api.ProblemDetailsErrorCodeInternalError,
 		"failed to save the view of a set entry",
+	)
+	ErrGetSetPoster = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to get the poster of a set",
+	)
+	ErrSaveSetPoster = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to save the poster of a set",
+	)
+	ErrDeleteSetPoster = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to delete the poster of a set",
 	)
 	ErrGetCollection = api.NewProblemDetailsError(
 		http.StatusInternalServerError,

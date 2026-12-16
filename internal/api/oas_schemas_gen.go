@@ -328,6 +328,27 @@ type DeleteSetNotFound ProblemDetails
 
 func (*DeleteSetNotFound) deleteSetRes() {}
 
+type DeleteSetPosterBadRequest ProblemDetails
+
+func (*DeleteSetPosterBadRequest) deleteSetPosterRes() {}
+
+type DeleteSetPosterForbidden ProblemDetails
+
+func (*DeleteSetPosterForbidden) deleteSetPosterRes() {}
+
+// DeleteSetPosterNoContent is response for DeleteSetPoster operation.
+type DeleteSetPosterNoContent struct{}
+
+func (*DeleteSetPosterNoContent) deleteSetPosterRes() {}
+
+type DeleteSetPosterNotFound ProblemDetails
+
+func (*DeleteSetPosterNotFound) deleteSetPosterRes() {}
+
+type DeleteSetPosterUnauthorized ProblemDetails
+
+func (*DeleteSetPosterUnauthorized) deleteSetPosterRes() {}
+
 type DeleteSetUnauthorized ProblemDetails
 
 func (*DeleteSetUnauthorized) deleteSetRes() {}
@@ -623,6 +644,125 @@ func (*GetSetForbidden) getSetRes() {}
 type GetSetNotFound ProblemDetails
 
 func (*GetSetNotFound) getSetRes() {}
+
+type GetSetPosterBadRequest ProblemDetails
+
+func (*GetSetPosterBadRequest) getSetPosterRes() {}
+
+type GetSetPosterForbidden ProblemDetails
+
+func (*GetSetPosterForbidden) getSetPosterRes() {}
+
+type GetSetPosterImageJpegOK GetSetPosterOKImageJpegHeaders
+
+func (*GetSetPosterImageJpegOK) getSetPosterRes() {}
+
+type GetSetPosterImagePNGOK GetSetPosterOKImageJpegHeaders
+
+func (*GetSetPosterImagePNGOK) getSetPosterRes() {}
+
+type GetSetPosterImageWEBPOK GetSetPosterOKImageJpegHeaders
+
+func (*GetSetPosterImageWEBPOK) getSetPosterRes() {}
+
+type GetSetPosterNotFound ProblemDetails
+
+func (*GetSetPosterNotFound) getSetPosterRes() {}
+
+// GetSetPosterNotModified is response for GetSetPoster operation.
+type GetSetPosterNotModified struct {
+	ETag string
+}
+
+// GetETag returns the value of ETag.
+func (s *GetSetPosterNotModified) GetETag() string {
+	return s.ETag
+}
+
+// SetETag sets the value of ETag.
+func (s *GetSetPosterNotModified) SetETag(val string) {
+	s.ETag = val
+}
+
+func (*GetSetPosterNotModified) getSetPosterRes() {}
+
+// A JPEG, PNG or WebP picture.
+// Ref: #
+type GetSetPosterOKImageJpeg struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s GetSetPosterOKImageJpeg) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+// GetSetPosterOKImageJpegHeaders wraps GetSetPosterOKImageJpeg with response headers.
+type GetSetPosterOKImageJpegHeaders struct {
+	ETag     string
+	Response GetSetPosterOKImageJpeg
+}
+
+// GetETag returns the value of ETag.
+func (s *GetSetPosterOKImageJpegHeaders) GetETag() string {
+	return s.ETag
+}
+
+// GetResponse returns the value of Response.
+func (s *GetSetPosterOKImageJpegHeaders) GetResponse() GetSetPosterOKImageJpeg {
+	return s.Response
+}
+
+// SetETag sets the value of ETag.
+func (s *GetSetPosterOKImageJpegHeaders) SetETag(val string) {
+	s.ETag = val
+}
+
+// SetResponse sets the value of Response.
+func (s *GetSetPosterOKImageJpegHeaders) SetResponse(val GetSetPosterOKImageJpeg) {
+	s.Response = val
+}
+
+// A JPEG, PNG or WebP picture.
+// Ref: #
+type GetSetPosterOKImagePNG struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s GetSetPosterOKImagePNG) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+// A JPEG, PNG or WebP picture.
+// Ref: #
+type GetSetPosterOKImageWEBP struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s GetSetPosterOKImageWEBP) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+type GetSetPosterUnauthorized ProblemDetails
+
+func (*GetSetPosterUnauthorized) getSetPosterRes() {}
 
 type GetSetUnauthorized ProblemDetails
 
@@ -1174,6 +1314,8 @@ const (
 	ProblemDetailsErrorCodeInvalidSetEntry          ProblemDetailsErrorCode = "invalid_set_entry"
 	ProblemDetailsErrorCodeUnknownScore             ProblemDetailsErrorCode = "unknown_score"
 	ProblemDetailsErrorCodeNotSetOwner              ProblemDetailsErrorCode = "not_set_owner"
+	ProblemDetailsErrorCodeSetPosterNotFound        ProblemDetailsErrorCode = "set_poster_not_found"
+	ProblemDetailsErrorCodeInvalidSetPoster         ProblemDetailsErrorCode = "invalid_set_poster"
 	ProblemDetailsErrorCodeCollectionNotFound       ProblemDetailsErrorCode = "collection_not_found"
 	ProblemDetailsErrorCodeCollectionEntryNotFound  ProblemDetailsErrorCode = "collection_entry_not_found"
 	ProblemDetailsErrorCodeInvalidCollection        ProblemDetailsErrorCode = "invalid_collection"
@@ -1203,6 +1345,8 @@ func (ProblemDetailsErrorCode) AllValues() []ProblemDetailsErrorCode {
 		ProblemDetailsErrorCodeInvalidSetEntry,
 		ProblemDetailsErrorCodeUnknownScore,
 		ProblemDetailsErrorCodeNotSetOwner,
+		ProblemDetailsErrorCodeSetPosterNotFound,
+		ProblemDetailsErrorCodeInvalidSetPoster,
 		ProblemDetailsErrorCodeCollectionNotFound,
 		ProblemDetailsErrorCodeCollectionEntryNotFound,
 		ProblemDetailsErrorCodeInvalidCollection,
@@ -1243,6 +1387,10 @@ func (s ProblemDetailsErrorCode) MarshalText() ([]byte, error) {
 	case ProblemDetailsErrorCodeUnknownScore:
 		return []byte(s), nil
 	case ProblemDetailsErrorCodeNotSetOwner:
+		return []byte(s), nil
+	case ProblemDetailsErrorCodeSetPosterNotFound:
+		return []byte(s), nil
+	case ProblemDetailsErrorCodeInvalidSetPoster:
 		return []byte(s), nil
 	case ProblemDetailsErrorCodeCollectionNotFound:
 		return []byte(s), nil
@@ -1310,6 +1458,12 @@ func (s *ProblemDetailsErrorCode) UnmarshalText(data []byte) error {
 		return nil
 	case ProblemDetailsErrorCodeNotSetOwner:
 		*s = ProblemDetailsErrorCodeNotSetOwner
+		return nil
+	case ProblemDetailsErrorCodeSetPosterNotFound:
+		*s = ProblemDetailsErrorCodeSetPosterNotFound
+		return nil
+	case ProblemDetailsErrorCodeInvalidSetPoster:
+		*s = ProblemDetailsErrorCodeInvalidSetPoster
 		return nil
 	case ProblemDetailsErrorCodeCollectionNotFound:
 		*s = ProblemDetailsErrorCodeCollectionNotFound
@@ -1649,6 +1803,101 @@ type PutSetForbidden ProblemDetails
 
 func (*PutSetForbidden) putSetRes() {}
 
+type PutSetPosterBadRequest ProblemDetails
+
+func (*PutSetPosterBadRequest) putSetPosterRes() {}
+
+type PutSetPosterForbidden ProblemDetails
+
+func (*PutSetPosterForbidden) putSetPosterRes() {}
+
+// PutSetPosterNoContent is response for PutSetPoster operation.
+type PutSetPosterNoContent struct {
+	ETag string
+}
+
+// GetETag returns the value of ETag.
+func (s *PutSetPosterNoContent) GetETag() string {
+	return s.ETag
+}
+
+// SetETag sets the value of ETag.
+func (s *PutSetPosterNoContent) SetETag(val string) {
+	s.ETag = val
+}
+
+func (*PutSetPosterNoContent) putSetPosterRes() {}
+
+type PutSetPosterNotFound ProblemDetails
+
+func (*PutSetPosterNotFound) putSetPosterRes() {}
+
+// A JPEG, PNG or WebP picture.
+// Ref: #
+type PutSetPosterReqImageJpeg struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s PutSetPosterReqImageJpeg) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+func (*PutSetPosterReqImageJpeg) putSetPosterReq() {}
+
+// A JPEG, PNG or WebP picture.
+// Ref: #
+type PutSetPosterReqImagePNG struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s PutSetPosterReqImagePNG) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+func (*PutSetPosterReqImagePNG) putSetPosterReq() {}
+
+// A JPEG, PNG or WebP picture.
+// Ref: #
+type PutSetPosterReqImageWEBP struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s PutSetPosterReqImageWEBP) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+func (*PutSetPosterReqImageWEBP) putSetPosterReq() {}
+
+type PutSetPosterRequestEntityTooLarge ProblemDetails
+
+func (*PutSetPosterRequestEntityTooLarge) putSetPosterRes() {}
+
+type PutSetPosterUnauthorized ProblemDetails
+
+func (*PutSetPosterUnauthorized) putSetPosterRes() {}
+
+type PutSetPosterUnsupportedMediaType ProblemDetails
+
+func (*PutSetPosterUnsupportedMediaType) putSetPosterRes() {}
+
 type PutSetRequestEntityTooLarge ProblemDetails
 
 func (*PutSetRequestEntityTooLarge) putSetRes() {}
@@ -1864,6 +2113,14 @@ type Set struct {
 	// Whether this set is the caller's to change. A set that is only shared with the caller can be read
 	// but not written or deleted.
 	IsOwner bool `json:"is_owner"`
+	// Whether the gig has a poster, and nothing else about it.
+	//
+	// The poster is a resource of its own, at `/sets/{setId}/poster`, and a set never carries any of it: a
+	// set is synced every time a song is moved, and its poster changes about once per gig. Putting up a
+	// poster, replacing it or taking it down is a change to the set all the same, so a client hears that
+	// there is something to look at the way it hears about anything else the set says — and asks the
+	// poster itself whether the picture it kept is still the one that is up.
+	HasPoster bool `json:"has_poster"`
 	// When the set was last written.
 	LastChangedAt time.Time `json:"last_changed_at"`
 }
@@ -1896,6 +2153,11 @@ func (s *Set) GetSharedWith() []string {
 // GetIsOwner returns the value of IsOwner.
 func (s *Set) GetIsOwner() bool {
 	return s.IsOwner
+}
+
+// GetHasPoster returns the value of HasPoster.
+func (s *Set) GetHasPoster() bool {
+	return s.HasPoster
 }
 
 // GetLastChangedAt returns the value of LastChangedAt.
@@ -1931,6 +2193,11 @@ func (s *Set) SetSharedWith(val []string) {
 // SetIsOwner sets the value of IsOwner.
 func (s *Set) SetIsOwner(val bool) {
 	s.IsOwner = val
+}
+
+// SetHasPoster sets the value of HasPoster.
+func (s *Set) SetHasPoster(val bool) {
+	s.HasPoster = val
 }
 
 // SetLastChangedAt sets the value of LastChangedAt.

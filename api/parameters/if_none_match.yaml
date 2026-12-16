@@ -1,0 +1,11 @@
+name: If-None-Match
+in: header
+required: false
+description: |
+  The entity tags of the representations the caller already has, as RFC 9110
+  writes them: quoted, separated by commas, `*` for any at all. An operation
+  that honours it answers `304 Not Modified` with no body when what it would
+  send has one of these tags, so a client that kept a picture asks whether it
+  is still the right one without fetching it again.
+schema:
+  type: string
