@@ -59,3 +59,19 @@ func (err *ErrScoreAlreadyInCollection) Error() string {
 	return fmt.Sprintf("score %s is already in this collection, as entry %s",
 		err.ScoreId, err.EntryId)
 }
+
+// ErrCollectionCoverNotFound is a collection the caller can read that has no
+// cover art. A collection they cannot read is ErrCollectionNotFound, cover or
+// not: whether somebody else's collection has a cover says that it exists.
+var ErrCollectionCoverNotFound = errors.New("the collection has no cover")
+
+// ErrInvalidCollectionCover is an image that is not one the server keeps as a
+// cover: not an image at all, not the kind it was said to be, or too large to
+// draw.
+type ErrInvalidCollectionCover struct {
+	Reason string
+}
+
+func (err *ErrInvalidCollectionCover) Error() string {
+	return fmt.Sprintf("invalid collection cover: %s", err.Reason)
+}

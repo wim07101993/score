@@ -46,12 +46,16 @@ func NormalizeEmail(email string) string {
 // sync asks for everything that changed for the caller since it last asked, and
 // a view they wrote on another device is exactly that — while somebody else
 // writing theirs is not, and does not turn up here.
+//
+// Of the cover, only whether there is one comes along. Everything else about
+// it — the image, what kind it is, which one it is — is read at its own path.
 const selectCollections = `
-	SELECT id, owner_subject, title, description, last_changed_at
+	SELECT id, owner_subject, title, description, last_changed_at, has_cover
 	FROM (
 		SELECT c.id, c.owner_subject, c.title, c.description,
 		       (sh.email IS NOT NULL) AS shared,
-		       GREATEST(c.lastChangedAt, COALESCE(v.last_changed_at, c.lastChangedAt)) AS last_changed_at
+		       GREATEST(c.lastChangedAt, COALESCE(v.last_changed_at, c.lastChangedAt)) AS last_changed_at,
+		       EXISTS (SELECT 1 FROM collection_covers AS cv WHERE cv.collection_id = c.id) AS has_cover
 		FROM collections AS c
 		LEFT JOIN collection_shares AS sh ON sh.collection_id = c.id AND sh.email = @email
 		LEFT JOIN LATERAL (
@@ -73,8 +77,10 @@ func scanCollections(rows pgx.Rows, user User) ([]*Collection, error) {
 			title         string
 			description   string
 			lastChangedAt time.Time
+			hasCover      bool
 		)
-		if err := rows.Scan(&id, &ownerSubject, &title, &description, &lastChangedAt); err != nil {
+		if err := rows.Scan(&id, &ownerSubject, &title, &description, &lastChangedAt,
+			&hasCover); err != nil {
 			return nil, err
 		}
 
@@ -93,6 +99,7 @@ func scanCollections(rows pgx.Rows, user User) ([]*Collection, error) {
 			SharedWith:    make([]string, 0),
 			IsOwner:       ownerSubject == user.Subject,
 			LastChangedAt: lastChangedAt,
+			HasCover:      hasCover,
 		})
 	}
 	return collections, rows.Err()
