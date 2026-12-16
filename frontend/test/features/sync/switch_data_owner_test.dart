@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:score/features/auth/storage/data_owner_store.dart';
+import 'package:score/features/collections/models/collection_cover.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sync/behaviours/forget_sets_and_collections.dart';
@@ -20,6 +23,7 @@ void main() {
       forget: ForgetSetsAndCollections(
         sets: stores.sets,
         collections: stores.collections,
+        covers: stores.covers,
         syncDates: stores.syncDates,
       ),
     );
@@ -35,6 +39,14 @@ void main() {
       ),
     );
     await stores.syncDates.keepLastSyncedAt(SyncSets.key, DateTime.utc(2026));
+    await stores.covers.write(
+      'book',
+      CollectionCover(
+        image: Uint8List.fromList(const [1, 2, 3]),
+        etag: '"abc"',
+        collectionLastChangedAt: DateTime.utc(2026),
+      ),
+    );
   });
 
   test('the first account to sign in keeps what is on the device', () async {
@@ -63,6 +75,11 @@ void main() {
 
     expect(await owners.owner(), 'bob');
     expect(await stores.sets.getAll(), isEmpty);
+    expect(
+      await stores.covers.collectionIds(),
+      isEmpty,
+      reason: 'the covers of their collections go with them',
+    );
     expect(
       (await stores.syncDates.lastSyncedAt(SyncSets.key)).isBefore(
         DateTime.utc(2026),

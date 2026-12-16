@@ -2,12 +2,11 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
-import 'dart:convert' as _i7;
+import 'dart:convert' as _i6;
 import 'dart:core' as _i3;
 
-import 'package:collection/collection.dart' as _i6;
+import 'package:collection/collection.dart' as _i5;
 import 'package:meta/meta.dart' as _i2;
-import 'package:score_api/src/model/collection_cover.dart' as _i5;
 import 'package:score_api/src/model/collection_entry.dart' as _i4;
 import 'package:tonik_util/tonik_util.dart' as _i1;
 
@@ -36,7 +35,7 @@ class Collection extends _i1.ObjectParameterEncodable
     required this.sharedWith,
     required this.isOwner,
     required this.lastChangedAt,
-    this.cover,
+    required this.hasCover,
   });
 
   factory Collection.fromSimple(
@@ -69,9 +68,9 @@ class Collection extends _i1.ObjectParameterEncodable
       lastChangedAt: _$map[r'last_changed_at'].decodeJsonDateTime(
         context: r'Collection.last_changed_at',
       ),
-      cover: _$map[r'cover'] == null
-          ? null
-          : _i5.CollectionCover.fromJson(_$map[r'cover']),
+      hasCover: _$map[r'has_cover'].decodeJsonBool(
+        context: r'Collection.has_cover',
+      ),
     );
   }
 
@@ -128,13 +127,12 @@ class Collection extends _i1.ObjectParameterEncodable
   /// When the collection was last written.
   final _i3.DateTime lastChangedAt;
 
-  /// The cover art of the collection, when it has any: which image it is, not
-  /// the image. The image is at `/collections/{collectionId}/cover`, for
-  /// everyone who can read the collection.
+  /// Whether the collection has cover art. That is all a collection says about
+  /// it: the image, what kind it is and which one it is, are at
+  /// `/collections/{collectionId}/cover`, for everyone who can read the
+  /// collection.
   ///
-  /// Absent for a collection without a cover.
-  ///
-  final _i5.CollectionCover? cover;
+  final _i3.bool hasCover;
 
   @_i3.override
   _i3.Object? toJson() => {
@@ -145,7 +143,7 @@ class Collection extends _i1.ObjectParameterEncodable
     r'shared_with': sharedWith,
     r'is_owner': isOwner,
     r'last_changed_at': lastChangedAt.toTimeZonedIso8601String(),
-    if (cover != null) r'cover': cover?.toJson(),
+    r'has_cover': hasCover,
   };
 
   $$CollectionCopyWith<Collection> get copyWith => _CollectionCopyWith(this);
@@ -153,7 +151,7 @@ class Collection extends _i1.ObjectParameterEncodable
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
     if (_i3.identical(this, other)) return true;
-    const _$deepEquals = _i6.DeepCollectionEquality();
+    const _$deepEquals = _i5.DeepCollectionEquality();
     return other is Collection &&
         other.id == this.id &&
         other.title == this.title &&
@@ -162,12 +160,12 @@ class Collection extends _i1.ObjectParameterEncodable
         _$deepEquals.equals(other.sharedWith, this.sharedWith) &&
         other.isOwner == this.isOwner &&
         other.lastChangedAt == this.lastChangedAt &&
-        other.cover == this.cover;
+        other.hasCover == this.hasCover;
   }
 
   @_i3.override
   _i3.int get hashCode {
-    const deepEquals = _i6.DeepCollectionEquality();
+    const deepEquals = _i5.DeepCollectionEquality();
     return _i3.Object.hashAll([
       id,
       title,
@@ -176,7 +174,7 @@ class Collection extends _i1.ObjectParameterEncodable
       deepEquals.hash(sharedWith),
       isOwner,
       lastChangedAt,
-      cover,
+      hasCover,
     ]);
   }
 
@@ -192,7 +190,7 @@ class Collection extends _i1.ObjectParameterEncodable
   @_i3.override
   _i3.String uriEncode({
     required _i3.bool allowEmpty,
-    required _i7.Encoding textEncoding,
+    required _i6.Encoding textEncoding,
     _i3.bool useQueryComponent = false,
     _i3.bool allowReserved = false,
   }) {
@@ -213,7 +211,7 @@ abstract class $$CollectionCopyWith<$Res> {
     _i3.List<_i3.String>? sharedWith,
     _i3.bool? isOwner,
     _i3.DateTime? lastChangedAt,
-    _i5.CollectionCover? cover,
+    _i3.bool? hasCover,
   });
   _i3.String get id;
   _i3.String get title;
@@ -222,7 +220,7 @@ abstract class $$CollectionCopyWith<$Res> {
   _i3.List<_i3.String> get sharedWith;
   _i3.bool get isOwner;
   _i3.DateTime get lastChangedAt;
-  _i5.CollectionCover? get cover;
+  _i3.bool get hasCover;
 }
 
 class _CollectionCopyWith<$Res> implements $$CollectionCopyWith<$Res> {
@@ -254,7 +252,7 @@ class _CollectionCopyWith<$Res> implements $$CollectionCopyWith<$Res> {
   _i3.DateTime get lastChangedAt => _value.lastChangedAt;
 
   @_i3.override
-  _i5.CollectionCover? get cover => _value.cover;
+  _i3.bool get hasCover => _value.hasCover;
 
   @_i3.override
   $Res call({
@@ -265,7 +263,7 @@ class _CollectionCopyWith<$Res> implements $$CollectionCopyWith<$Res> {
     _i3.Object? sharedWith = _sentinel,
     _i3.Object? isOwner = _sentinel,
     _i3.Object? lastChangedAt = _sentinel,
-    _i3.Object? cover = _sentinel,
+    _i3.Object? hasCover = _sentinel,
   }) {
     return (Collection(
       id: _i3.identical(id, _sentinel) ? this.id : (id as _i3.String),
@@ -287,9 +285,9 @@ class _CollectionCopyWith<$Res> implements $$CollectionCopyWith<$Res> {
       lastChangedAt: _i3.identical(lastChangedAt, _sentinel)
           ? this.lastChangedAt
           : (lastChangedAt as _i3.DateTime),
-      cover: _i3.identical(cover, _sentinel)
-          ? this.cover
-          : (cover as _i5.CollectionCover?),
+      hasCover: _i3.identical(hasCover, _sentinel)
+          ? this.hasCover
+          : (hasCover as _i3.bool),
     ) as $Res);
   }
 }

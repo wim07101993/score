@@ -6,13 +6,20 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
+	"strings"
 
 	"score/internal/api"
 	"score/internal/collection"
 )
 
 // GetCollectionCover hands over the cover art of a collection, as the image it
-// was uploaded as. Whoever can read the collection can read its cover.
+// was uploaded as and tagged with its digest. Whoever can read the collection
+// can read its cover.
+//
+// A caller that already has the cover says so in If-None-Match, and is told
+// 304 rather than sent it again: what a device checks after a sync is whether
+// its copy is still the one, and an image is a lot to send to say yes.
 func (h *Handler) GetCollectionCover(
 	ctx context.Context,
 	params api.GetCollectionCoverParams,
@@ -28,7 +35,7 @@ func (h *Handler) GetCollectionCover(
 	}
 	defer dbConn.Release()
 
-	mediaType, content, err := collection.GetCover(ctx, dbConn, params.CollectionId.String(), user)
+	cover, err := collection.GetCover(ctx, dbConn, params.CollectionId.String(), user)
 	switch {
 	case errors.Is(err, collection.ErrCollectionNotFound):
 		return nil, ErrCollectionNotFound
@@ -38,21 +45,43 @@ func (h *Handler) GetCollectionCover(
 		return nil, ErrGetCollectionCover.WithParent(err)
 	}
 
-	switch mediaType {
+	etag := strconv.Quote(cover.Digest)
+	if ifNoneMatch, ok := params.IfNoneMatch.Get(); ok && ifNoneMatchNames(ifNoneMatch, etag) {
+		return &api.GetCollectionCoverNotModified{ETag: etag}, nil
+	}
+
+	// ogen gives the two media types one type for the headers they share, so
+	// the body is the same type whichever of the two it is; the media type is
+	// in which answer it is.
+	body := api.GetCollectionCoverOKImageJpeg{Data: bytes.NewReader(cover.Content)}
+	switch cover.MediaType {
 	case collection.CoverPNG:
-		return &api.GetCollectionCoverOKImagePNG{Data: bytes.NewReader(content)}, nil
+		return &api.GetCollectionCoverImagePNGOK{ETag: etag, Response: body}, nil
 	case collection.CoverJPEG:
-		return &api.GetCollectionCoverOKImageJpeg{Data: bytes.NewReader(content)}, nil
+		return &api.GetCollectionCoverImageJpegOK{ETag: etag, Response: body}, nil
 	default:
 		// The table only takes the two above; anything else got in some other
 		// way, and is not something to serve under a media type it is not.
-		return nil, ErrGetCollectionCover.WithAdditionalData("mediaType", mediaType)
+		return nil, ErrGetCollectionCover.WithAdditionalData("mediaType", cover.MediaType)
 	}
 }
 
+// ifNoneMatchNames answers whether an If-None-Match header names the given
+// tag, the way RFC 9110 compares them for it: weakly, so that a tag a proxy
+// marked weak on the way still counts, and `*` for whatever is there.
+func ifNoneMatchNames(header string, etag string) bool {
+	for _, candidate := range strings.Split(header, ",") {
+		candidate = strings.TrimPrefix(strings.TrimSpace(candidate), "W/")
+		if candidate == "*" || candidate == etag {
+			return true
+		}
+	}
+	return false
+}
+
 // PutCollectionCover gives a collection cover art, or replaces the cover it
-// has, and hands the collection back as it now reads — with the digest of the
-// new cover in it, which is what the client keeps the image under.
+// has, and answers the tag it is served under from now on, which is what the
+// client that uploaded it keeps its copy under.
 //
 // A cover is read whole before it is stored, so it is read up to the largest
 // one the server keeps and no further: one that is larger is answered as too
@@ -101,8 +130,7 @@ func (h *Handler) PutCollectionCover(
 	}
 	defer dbConn.Release()
 
-	collectionId := params.CollectionId.String()
-	err = collection.SaveCover(ctx, dbConn, collectionId, user, mediaType, content)
+	digest, err := collection.SaveCover(ctx, dbConn, params.CollectionId.String(), user, mediaType, content)
 	var invalid *collection.ErrInvalidCollectionCover
 	switch {
 	case errors.As(err, &invalid):
@@ -117,15 +145,11 @@ func (h *Handler) PutCollectionCover(
 		return nil, ErrSaveCollectionCover.WithParent(err)
 	}
 
-	saved, err := collection.Get(ctx, dbConn, collectionId, user)
-	if err != nil {
-		return nil, ErrSaveCollectionCover.WithParent(err)
-	}
-	return mapCollectionToApi(saved)
+	return &api.PutCollectionCoverNoContent{ETag: strconv.Quote(digest)}, nil
 }
 
-// DeleteCollectionCover takes the cover art off a collection and hands the
-// collection back as it now reads, without one.
+// DeleteCollectionCover takes the cover art off a collection. One that has no
+// cover is answered the same way: it has none, which is what was asked for.
 func (h *Handler) DeleteCollectionCover(
 	ctx context.Context,
 	params api.DeleteCollectionCoverParams,
@@ -141,8 +165,7 @@ func (h *Handler) DeleteCollectionCover(
 	}
 	defer dbConn.Release()
 
-	collectionId := params.CollectionId.String()
-	err = collection.DeleteCover(ctx, dbConn, collectionId, user)
+	err = collection.DeleteCover(ctx, dbConn, params.CollectionId.String(), user)
 	switch {
 	case errors.Is(err, collection.ErrCollectionNotFound):
 		return nil, ErrCollectionNotFound
@@ -152,9 +175,5 @@ func (h *Handler) DeleteCollectionCover(
 		return nil, ErrDeleteCollectionCover.WithParent(err)
 	}
 
-	saved, err := collection.Get(ctx, dbConn, collectionId, user)
-	if err != nil {
-		return nil, ErrDeleteCollectionCover.WithParent(err)
-	}
-	return mapCollectionToApi(saved)
+	return &api.DeleteCollectionCoverNoContent{}, nil
 }

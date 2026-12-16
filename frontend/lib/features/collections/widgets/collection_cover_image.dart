@@ -11,9 +11,8 @@ import 'package:score/features/collections/models/collection.dart';
 /// stand-in for a collection without one — or whose cover is not on this
 /// device and cannot be fetched now.
 ///
-/// The image is asked for again only when the collection says it has another
-/// one: a sync that rewrites the collection without touching its cover leaves
-/// what is on screen alone.
+/// The image is read again whenever the collection changed, since that is
+/// when its cover may have; what is on screen stays there while it is read.
 class const CollectionCoverImage({
   super.key,
   required final Collection collection,
@@ -36,13 +35,14 @@ class _CollectionCoverImageState() extends State<CollectionCoverImage> {
   @override
   void didUpdateWidget(CollectionCoverImage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.collection.cover?.digest != widget.collection.cover?.digest) {
+    if (oldWidget.collection.hasCover != widget.collection.hasCover ||
+        oldWidget.collection.lastChangedAt != widget.collection.lastChangedAt) {
       _read();
     }
   }
 
   void _read() {
-    _image = widget.collection.cover == null
+    _image = !widget.collection.hasCover
         ? null
         : Future(
             () async => (await GetIt.I<GetCollectionCover>()(
@@ -73,9 +73,9 @@ class _CollectionCoverImageState() extends State<CollectionCoverImage> {
         // A builder keeps what the last future came to while it waits for
         // the next, which is what keeps a replaced cover on screen until the
         // new one is read — but a cover that was taken off is gone now.
-        builder: (context, snapshot) => switch (widget.collection.cover == null
-            ? null
-            : snapshot.data) {
+        builder: (context, snapshot) => switch (widget.collection.hasCover
+            ? snapshot.data
+            : null) {
           final image? => Image.memory(
             image,
             fit: BoxFit.cover,

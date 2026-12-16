@@ -21,6 +21,7 @@ required:
   - shared_with
   - is_owner
   - last_changed_at
+  - has_cover
 properties:
   id:
     type: string
@@ -63,11 +64,10 @@ properties:
     type: string
     format: date-time
     description: When the collection was last written.
-  cover:
+  has_cover:
+    type: boolean
     description: |
-      The cover art of the collection, when it has any: which image it is, not
-      the image. The image is at `/collections/{collectionId}/cover`, for
-      everyone who can read the collection.
-
-      Absent for a collection without a cover.
-    $ref: 'collection_cover.yaml'
+      Whether the collection has cover art. That is all a collection says about
+      it: the image, what kind it is and which one it is, are at
+      `/collections/{collectionId}/cover`, for everyone who can read the
+      collection.

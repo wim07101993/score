@@ -49,11 +49,10 @@ type Collection struct {
 	IsOwner bool `json:"is_owner"`
 	// When the collection was last written.
 	LastChangedAt time.Time `json:"last_changed_at"`
-	// The cover art of the collection, when it has any: which image it is, not the image. The image is at
-	// `/collections/{collectionId}/cover`, for everyone who can read the collection.
-	//
-	// Absent for a collection without a cover.
-	Cover OptCollectionCover `json:"cover"`
+	// Whether the collection has cover art. That is all a collection says about it: the image, what kind
+	// it is and which one it is, are at `/collections/{collectionId}/cover`, for everyone who can read the
+	// collection.
+	HasCover bool `json:"has_cover"`
 }
 
 // GetID returns the value of ID.
@@ -91,9 +90,9 @@ func (s *Collection) GetLastChangedAt() time.Time {
 	return s.LastChangedAt
 }
 
-// GetCover returns the value of Cover.
-func (s *Collection) GetCover() OptCollectionCover {
-	return s.Cover
+// GetHasCover returns the value of HasCover.
+func (s *Collection) GetHasCover() bool {
+	return s.HasCover
 }
 
 // SetID sets the value of ID.
@@ -131,95 +130,13 @@ func (s *Collection) SetLastChangedAt(val time.Time) {
 	s.LastChangedAt = val
 }
 
-// SetCover sets the value of Cover.
-func (s *Collection) SetCover(val OptCollectionCover) {
-	s.Cover = val
+// SetHasCover sets the value of HasCover.
+func (s *Collection) SetHasCover(val bool) {
+	s.HasCover = val
 }
 
-func (*Collection) deleteCollectionCoverRes() {}
-func (*Collection) getCollectionRes()         {}
-func (*Collection) putCollectionCoverRes()    {}
-func (*Collection) putCollectionRes()         {}
-
-// What a collection's cover art is, without the image itself.
-//
-// The image is its own resource, at `/collections/{collectionId}/cover`, and this is what says whether
-// there is one and which one it is. A collection is read at every sync and a cover is changed about
-// once in its life, so the bytes are not handed over with the collection: a client fetches them when
-// `digest` is not one it already has, and not otherwise.
-// Ref: #
-type CollectionCover struct {
-	// What the image is, as the cover is served.
-	MediaType CollectionCoverMediaType `json:"media_type"`
-	// The SHA-256 of the image, in lower-case hex.
-	//
-	// It is what a client keeps a cover under. The same digest is the same image, so a cover that was
-	// replaced with itself is not fetched again, and a different one is a different image whatever the
-	// collection is called or when it was written.
-	Digest string `json:"digest"`
-}
-
-// GetMediaType returns the value of MediaType.
-func (s *CollectionCover) GetMediaType() CollectionCoverMediaType {
-	return s.MediaType
-}
-
-// GetDigest returns the value of Digest.
-func (s *CollectionCover) GetDigest() string {
-	return s.Digest
-}
-
-// SetMediaType sets the value of MediaType.
-func (s *CollectionCover) SetMediaType(val CollectionCoverMediaType) {
-	s.MediaType = val
-}
-
-// SetDigest sets the value of Digest.
-func (s *CollectionCover) SetDigest(val string) {
-	s.Digest = val
-}
-
-// What the image is, as the cover is served.
-type CollectionCoverMediaType string
-
-const (
-	CollectionCoverMediaTypeImagePNG  CollectionCoverMediaType = "image/png"
-	CollectionCoverMediaTypeImageJpeg CollectionCoverMediaType = "image/jpeg"
-)
-
-// AllValues returns all CollectionCoverMediaType values.
-func (CollectionCoverMediaType) AllValues() []CollectionCoverMediaType {
-	return []CollectionCoverMediaType{
-		CollectionCoverMediaTypeImagePNG,
-		CollectionCoverMediaTypeImageJpeg,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s CollectionCoverMediaType) MarshalText() ([]byte, error) {
-	switch s {
-	case CollectionCoverMediaTypeImagePNG:
-		return []byte(s), nil
-	case CollectionCoverMediaTypeImageJpeg:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *CollectionCoverMediaType) UnmarshalText(data []byte) error {
-	switch CollectionCoverMediaType(data) {
-	case CollectionCoverMediaTypeImagePNG:
-		*s = CollectionCoverMediaTypeImagePNG
-		return nil
-	case CollectionCoverMediaTypeImageJpeg:
-		*s = CollectionCoverMediaTypeImageJpeg
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
+func (*Collection) getCollectionRes() {}
+func (*Collection) putCollectionRes() {}
 
 // One piece as it stands in a collection.
 //
@@ -321,6 +238,11 @@ func (*DeleteCollectionCoverBadRequest) deleteCollectionCoverRes() {}
 type DeleteCollectionCoverForbidden ProblemDetails
 
 func (*DeleteCollectionCoverForbidden) deleteCollectionCoverRes() {}
+
+// DeleteCollectionCoverNoContent is response for DeleteCollectionCover operation.
+type DeleteCollectionCoverNoContent struct{}
+
+func (*DeleteCollectionCoverNoContent) deleteCollectionCoverRes() {}
 
 type DeleteCollectionCoverNotFound ProblemDetails
 
@@ -527,9 +449,34 @@ type GetCollectionCoverForbidden ProblemDetails
 
 func (*GetCollectionCoverForbidden) getCollectionCoverRes() {}
 
+type GetCollectionCoverImageJpegOK GetCollectionCoverOKImageJpegHeaders
+
+func (*GetCollectionCoverImageJpegOK) getCollectionCoverRes() {}
+
+type GetCollectionCoverImagePNGOK GetCollectionCoverOKImageJpegHeaders
+
+func (*GetCollectionCoverImagePNGOK) getCollectionCoverRes() {}
+
 type GetCollectionCoverNotFound ProblemDetails
 
 func (*GetCollectionCoverNotFound) getCollectionCoverRes() {}
+
+// GetCollectionCoverNotModified is response for GetCollectionCover operation.
+type GetCollectionCoverNotModified struct {
+	ETag string
+}
+
+// GetETag returns the value of ETag.
+func (s *GetCollectionCoverNotModified) GetETag() string {
+	return s.ETag
+}
+
+// SetETag sets the value of ETag.
+func (s *GetCollectionCoverNotModified) SetETag(val string) {
+	s.ETag = val
+}
+
+func (*GetCollectionCoverNotModified) getCollectionCoverRes() {}
 
 // A PNG or JPEG image.
 // Ref: #
@@ -547,7 +494,31 @@ func (s GetCollectionCoverOKImageJpeg) Read(p []byte) (n int, err error) {
 	return s.Data.Read(p)
 }
 
-func (*GetCollectionCoverOKImageJpeg) getCollectionCoverRes() {}
+// GetCollectionCoverOKImageJpegHeaders wraps GetCollectionCoverOKImageJpeg with response headers.
+type GetCollectionCoverOKImageJpegHeaders struct {
+	ETag     string
+	Response GetCollectionCoverOKImageJpeg
+}
+
+// GetETag returns the value of ETag.
+func (s *GetCollectionCoverOKImageJpegHeaders) GetETag() string {
+	return s.ETag
+}
+
+// GetResponse returns the value of Response.
+func (s *GetCollectionCoverOKImageJpegHeaders) GetResponse() GetCollectionCoverOKImageJpeg {
+	return s.Response
+}
+
+// SetETag sets the value of ETag.
+func (s *GetCollectionCoverOKImageJpegHeaders) SetETag(val string) {
+	s.ETag = val
+}
+
+// SetResponse sets the value of Response.
+func (s *GetCollectionCoverOKImageJpegHeaders) SetResponse(val GetCollectionCoverOKImageJpeg) {
+	s.Response = val
+}
 
 // A PNG or JPEG image.
 // Ref: #
@@ -564,8 +535,6 @@ func (s GetCollectionCoverOKImagePNG) Read(p []byte) (n int, err error) {
 	}
 	return s.Data.Read(p)
 }
-
-func (*GetCollectionCoverOKImagePNG) getCollectionCoverRes() {}
 
 type GetCollectionCoverUnauthorized ProblemDetails
 
@@ -919,52 +888,6 @@ func (s *OAuth2) SetToken(val string) {
 // SetScopes sets the value of Scopes.
 func (s *OAuth2) SetScopes(val []string) {
 	s.Scopes = val
-}
-
-// NewOptCollectionCover returns new OptCollectionCover with value set to v.
-func NewOptCollectionCover(v CollectionCover) OptCollectionCover {
-	return OptCollectionCover{
-		Value: v,
-		Set:   true,
-	}
-}
-
-// OptCollectionCover is optional CollectionCover.
-type OptCollectionCover struct {
-	Value CollectionCover
-	Set   bool
-}
-
-// IsSet returns true if OptCollectionCover was set.
-func (o OptCollectionCover) IsSet() bool { return o.Set }
-
-// Reset unsets value.
-func (o *OptCollectionCover) Reset() {
-	var v CollectionCover
-	o.Value = v
-	o.Set = false
-}
-
-// SetTo sets value to v.
-func (o *OptCollectionCover) SetTo(v CollectionCover) {
-	o.Set = true
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o OptCollectionCover) Get() (v CollectionCover, ok bool) {
-	if !o.Set {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o OptCollectionCover) Or(d CollectionCover) CollectionCover {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
 }
 
 // NewOptFloat64 returns new OptFloat64 with value set to v.
@@ -1471,6 +1394,23 @@ func (*PutCollectionCoverBadRequest) putCollectionCoverRes() {}
 type PutCollectionCoverForbidden ProblemDetails
 
 func (*PutCollectionCoverForbidden) putCollectionCoverRes() {}
+
+// PutCollectionCoverNoContent is response for PutCollectionCover operation.
+type PutCollectionCoverNoContent struct {
+	ETag string
+}
+
+// GetETag returns the value of ETag.
+func (s *PutCollectionCoverNoContent) GetETag() string {
+	return s.ETag
+}
+
+// SetETag sets the value of ETag.
+func (s *PutCollectionCoverNoContent) SetETag(val string) {
+	s.ETag = val
+}
+
+func (*PutCollectionCoverNoContent) putCollectionCoverRes() {}
 
 type PutCollectionCoverNotFound ProblemDetails
 

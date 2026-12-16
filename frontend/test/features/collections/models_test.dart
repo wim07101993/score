@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:score/features/collections/models/collection.dart';
@@ -169,10 +170,7 @@ void main() {
     expect(entry.combinedTransposition, 12, reason: 'as far as it goes');
   });
 
-  group('the cover of a collection', () {
-    const digest =
-        '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08';
-
+  group('whether a collection has a cover', () {
     test('is kept on this device with the collection', () {
       final collection = Collection(
         id: 'c1',
@@ -182,37 +180,56 @@ void main() {
         sharedWith: const [],
         isOwner: true,
         lastChangedAt: DateTime.utc(2026, 9),
-        cover: const CollectionCover(
-          digest: digest,
-          mediaType: CollectionCover.jpeg,
-        ),
+        hasCover: true,
       );
 
       final stored = jsonDecode(jsonEncode(collection.toJson()));
       final back = Collection.fromJson((stored as Map).cast<String, Object?>());
 
-      expect(back.cover, collection.cover);
+      expect(back.hasCover, isTrue);
       expect(
-        back.copyWith(title: 'Another').cover,
-        collection.cover,
+        back.copyWith(title: 'Another').hasCover,
+        isTrue,
         reason: 'changing something else about it keeps the cover',
       );
     });
 
-    test('is nothing for a collection without one', () {
-      expect(Collection.fromJson({'id': 'c1'}).cover, isNull);
+    test('is no for a collection that does not say', () {
+      expect(Collection.fromJson({'id': 'c1'}).hasCover, isFalse);
+    });
+  });
+
+  group('a cover kept on this device', () {
+    final cover = CollectionCover(
+      image: Uint8List.fromList(const [0xFF, 0xD8, 0xFF, 1, 2, 3]),
+      etag: '"abc"',
+      collectionLastChangedAt: DateTime.utc(2026, 9, 1, 12),
+    );
+
+    test('comes back as it was', () {
+      final back = CollectionCover.fromBytes(cover.toBytes())!;
+
+      expect(back.image, cover.image);
+      expect(back.etag, '"abc"');
+      expect(back.collectionLastChangedAt, DateTime.utc(2026, 9, 1, 12));
     });
 
-    test('that does not say which image it is, is not one', () {
-      Collection withDigest(String digest) => Collection.fromJson({
-        'id': 'c1',
-        'cover': {'digest': digest, 'media_type': CollectionCover.png},
-      });
-
-      expect(withDigest('../../somewhere-else').cover, isNull);
-      expect(withDigest(digest.toUpperCase()).cover, isNull);
-      expect(withDigest(digest).cover?.digest, digest);
+    test('that cannot be read is not one', () {
+      expect(CollectionCover.fromBytes(Uint8List(0)), isNull);
+      expect(
+        CollectionCover.fromBytes(Uint8List.fromList(const [0, 0, 0, 9, 1])),
+        isNull,
+      );
     });
+
+    test(
+      'is the one for the collection as long as it has not changed since',
+      () {
+        expect(cover.isCurrentFor(DateTime.utc(2026, 9, 1, 12)), isTrue);
+        expect(cover.isCurrentFor(DateTime.utc(2026, 9)), isTrue);
+        expect(cover.isCurrentFor(DateTime.utc(2026, 9, 2)), isFalse);
+      },
+    );
 
     test('is told apart by the bytes it starts with', () {
       expect(

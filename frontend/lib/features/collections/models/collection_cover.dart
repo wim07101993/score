@@ -1,28 +1,22 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:score/helpers/json_map_extensions.dart';
 
-/// Which cover art a collection has, without the image itself.
+/// The cover art of a collection as this device keeps it: the image, the tag
+/// the server served it under, and when the collection had last changed at
+/// the time.
 ///
-/// A collection is read at every sync and its cover is changed about once in
-/// its life, so the image is not handed over with it. The digest is what the
-/// image is kept under on this device: a cover whose digest is already here is
-/// not fetched again, and a new one is a different digest.
+/// A collection says whether it has a cover and nothing more, so the tag is how
+/// this device asks whether the copy it has is still the one — with an
+/// `If-None-Match` that is answered `304` while it is. And since changing a
+/// cover changes the collection, a copy kept for a collection that has not
+/// changed since is still the one, and nobody has to ask at all.
 class const CollectionCover({
-  required final String digest,
-  required final String mediaType,
+  required final Uint8List image,
+  required final String etag,
+  required final DateTime collectionLastChangedAt,
 }) {
-  /// What is stored here, or nothing for a cover that does not say which image
-  /// it is. The digest names a file on this device, so anything that is not a
-  /// digest is not taken as one.
-  static CollectionCover? fromJson(Map json) {
-    final digest = json.get<String>('digest');
-    final mediaType = json.get<String>('media_type');
-    if (digest == null || !_digestPattern.hasMatch(digest)) return null;
-    if (mediaType == null) return null;
-    return CollectionCover(digest: digest, mediaType: mediaType);
-  }
-
-  static final _digestPattern = RegExp(r'^[0-9a-f]{64}$');
-
   static const String png = 'image/png';
   static const String jpeg = 'image/jpeg';
 
@@ -49,19 +43,61 @@ class const CollectionCover({
     return null;
   }
 
-  @override
-  bool operator ==(Object other) =>
-      other is CollectionCover &&
-      other.digest == digest &&
-      other.mediaType == mediaType;
+  /// Whether this copy was fetched for the collection as it stands. A cover
+  /// that is changed changes the collection, so one that was is the one, and
+  /// one that was not may still be — which is a question for the server.
+  bool isCurrentFor(DateTime collectionLastChangedAt) =>
+      !collectionLastChangedAt.isAfter(this.collectionLastChangedAt);
 
-  @override
-  int get hashCode => Object.hash(digest, mediaType);
+  CollectionCover copyWith({DateTime? collectionLastChangedAt}) =>
+      CollectionCover(
+        image: image,
+        etag: etag,
+        collectionLastChangedAt:
+            collectionLastChangedAt ?? this.collectionLastChangedAt,
+      );
 
-  Map<String, Object?> toJson() => {
-    'digest': digest,
-    'media_type': mediaType,
-  };
+  /// The cover as one file: how long what is said about it is, what is said
+  /// about it, and then the image as it came. One file rather than two, so
+  /// that an image and the tag it was served under are written together or
+  /// not at all.
+  Uint8List toBytes() {
+    final about = utf8.encode(
+      jsonEncode({
+        'etag': etag,
+        'collection_last_changed_at': collectionLastChangedAt
+            .toUtc()
+            .toIso8601String(),
+      }),
+    );
+    return (BytesBuilder(copy: false)
+          ..add((ByteData(4)..setUint32(0, about.length)).buffer.asUint8List())
+          ..add(about)
+          ..add(image))
+        .takeBytes();
+  }
+
+  /// A cover as [toBytes] wrote it, or nothing for a file that is not one.
+  static CollectionCover? fromBytes(Uint8List bytes) {
+    try {
+      final length = ByteData.sublistView(bytes, 0, 4).getUint32(0);
+      final about = jsonDecode(utf8.decode(bytes.sublist(4, 4 + length)));
+      if (about is! Map) return null;
+      final etag = about.get<String>('etag');
+      final changedAt = about.get(
+        'collection_last_changed_at',
+        parser: DateTime.tryParse,
+      );
+      if (etag == null || changedAt == null) return null;
+      return CollectionCover(
+        image: Uint8List.sublistView(bytes, 4 + length),
+        etag: etag,
+        collectionLastChangedAt: changedAt,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 class const CoverIsNotAnImageException() implements Exception {

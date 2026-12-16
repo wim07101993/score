@@ -840,6 +840,12 @@ func decodeGetCollectionParams(args [1]string, argsEscaped bool, r *http.Request
 
 // GetCollectionCoverParams is parameters of getCollectionCover operation.
 type GetCollectionCoverParams struct {
+	// The `ETag`s of the copies the caller already has, as [RFC 9110] has it. When the one stored is among
+	// them, the answer is `304 Not Modified` and no body: the caller's copy is the current one, and there
+	// is no point sending it again.
+	//
+	// [RFC 9110]: https://www.rfc-editor.org/rfc/rfc9110#name-if-none-match
+	IfNoneMatch OptString `json:",omitempty,omitzero"`
 	// The id the collection is stored under.
 	CollectionId uuid.UUID
 	// An id a caller ties its own requests together with. The server logs the request under it and answers
@@ -849,6 +855,15 @@ type GetCollectionCoverParams struct {
 }
 
 func unpackGetCollectionCoverParams(packed middleware.Parameters) (params GetCollectionCoverParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "If-None-Match",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.IfNoneMatch = v.(OptString)
+		}
+	}
 	{
 		key := middleware.ParameterKey{
 			Name: "collectionId",
@@ -870,6 +885,45 @@ func unpackGetCollectionCoverParams(packed middleware.Parameters) (params GetCol
 
 func decodeGetCollectionCoverParams(args [1]string, argsEscaped bool, r *http.Request) (params GetCollectionCoverParams, _ error) {
 	h := uri.NewHeaderDecoder(r.Header)
+	// Decode header: If-None-Match.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "If-None-Match",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotIfNoneMatchVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotIfNoneMatchVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.IfNoneMatch.SetTo(paramsDotIfNoneMatchVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "If-None-Match",
+			In:   "header",
+			Err:  err,
+		}
+	}
 	// Decode path: collectionId.
 	if err := func() error {
 		param := args[0]

@@ -59,10 +59,8 @@ func (s *Collection) encodeFields(e *jx.Encoder) {
 		json.EncodeDateTime(e, s.LastChangedAt)
 	}
 	{
-		if s.Cover.Set {
-			e.FieldStart("cover")
-			s.Cover.Encode(e)
-		}
+		e.FieldStart("has_cover")
+		e.Bool(s.HasCover)
 	}
 }
 
@@ -74,7 +72,7 @@ var jsonFieldsNameOfCollection = [8]string{
 	4: "shared_with",
 	5: "is_owner",
 	6: "last_changed_at",
-	7: "cover",
+	7: "has_cover",
 }
 
 // Decode decodes Collection from json.
@@ -184,15 +182,17 @@ func (s *Collection) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"last_changed_at\"")
 			}
-		case "cover":
+		case "has_cover":
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
-				s.Cover.Reset()
-				if err := s.Cover.Decode(d); err != nil {
+				v, err := d.Bool()
+				s.HasCover = bool(v)
+				if err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"cover\"")
+				return errors.Wrap(err, "decode field \"has_cover\"")
 			}
 		default:
 			return d.Skip()
@@ -204,7 +204,7 @@ func (s *Collection) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b01111111,
+		0b11111111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -246,157 +246,6 @@ func (s *Collection) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *Collection) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *CollectionCover) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *CollectionCover) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("media_type")
-		s.MediaType.Encode(e)
-	}
-	{
-		e.FieldStart("digest")
-		e.Str(s.Digest)
-	}
-}
-
-var jsonFieldsNameOfCollectionCover = [2]string{
-	0: "media_type",
-	1: "digest",
-}
-
-// Decode decodes CollectionCover from json.
-func (s *CollectionCover) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode CollectionCover to nil")
-	}
-	var requiredBitSet [1]uint8
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "media_type":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				if err := s.MediaType.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"media_type\"")
-			}
-		case "digest":
-			requiredBitSet[0] |= 1 << 1
-			if err := func() error {
-				v, err := d.Str()
-				s.Digest = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"digest\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode CollectionCover")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00000011,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfCollectionCover) {
-					name = jsonFieldsNameOfCollectionCover[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *CollectionCover) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *CollectionCover) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes CollectionCoverMediaType as json.
-func (s CollectionCoverMediaType) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes CollectionCoverMediaType from json.
-func (s *CollectionCoverMediaType) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode CollectionCoverMediaType to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch CollectionCoverMediaType(v) {
-	case CollectionCoverMediaTypeImagePNG:
-		*s = CollectionCoverMediaTypeImagePNG
-	case CollectionCoverMediaTypeImageJpeg:
-		*s = CollectionCoverMediaTypeImageJpeg
-	default:
-		*s = CollectionCoverMediaType(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s CollectionCoverMediaType) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *CollectionCoverMediaType) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -2712,19 +2561,6 @@ func (s *ListedCollection) Decode(d *jx.Decoder) error {
 	if err := d.Capture(func(d *jx.Decoder) error {
 		return d.ObjBytes(func(d *jx.Decoder, key []byte) error {
 			switch string(key) {
-			case "cover":
-				// Type-based discrimination: check if field has expected JSON type
-				if typ := d.Next(); typ != jx.Object {
-					// Field exists but has wrong type, not a match for this variant
-					return d.Skip()
-				}
-				match := CollectionListedCollection
-				if found && s.Type != match {
-					s.Type = ""
-					return errors.Errorf("multiple oneOf matches: (%v, %v)", s.Type, match)
-				}
-				found = true
-				s.Type = match
 			case "deleted_at":
 				match := DeletedResourceListedCollection
 				if found && s.Type != match {
@@ -2749,6 +2585,19 @@ func (s *ListedCollection) Decode(d *jx.Decoder) error {
 			case "entries":
 				// Type-based discrimination: check if field has expected JSON type
 				if typ := d.Next(); typ != jx.Array {
+					// Field exists but has wrong type, not a match for this variant
+					return d.Skip()
+				}
+				match := CollectionListedCollection
+				if found && s.Type != match {
+					s.Type = ""
+					return errors.Errorf("multiple oneOf matches: (%v, %v)", s.Type, match)
+				}
+				found = true
+				s.Type = match
+			case "has_cover":
+				// Type-based discrimination: check if field has expected JSON type
+				if typ := d.Next(); typ != jx.Bool {
 					// Field exists but has wrong type, not a match for this variant
 					return d.Skip()
 				}
@@ -3036,39 +2885,6 @@ func (s NilUUID) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *NilUUID) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes CollectionCover as json.
-func (o OptCollectionCover) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes CollectionCover from json.
-func (o *OptCollectionCover) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptCollectionCover to nil")
-	}
-	o.Set = true
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptCollectionCover) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptCollectionCover) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

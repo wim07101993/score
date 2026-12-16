@@ -5,10 +5,12 @@
 import 'dart:core' as _i3;
 
 import 'package:http/http.dart' as _i5;
-import 'package:score_api/src/model/problem_details.dart' as _i7;
+import 'package:score_api/src/model/problem_details.dart' as _i8;
 import 'package:score_api/src/operation/http_operation.dart' as _i1;
 import 'package:score_api/src/response/collections_collection_id_cover_get200_response.dart'
     as _i6;
+import 'package:score_api/src/response/collections_collection_id_cover_get304_response.dart'
+    as _i7;
 import 'package:score_api/src/response_wrapper/get_collection_cover_response.dart'
     as _i2;
 import 'package:tonik_util/tonik_util.dart' as _i4;
@@ -21,6 +23,7 @@ final class GetCollectionCover
   call({
     required _i3.String collectionId,
     _i3.String? correlationId,
+    _i3.String? ifNoneMatch,
     _i4.TonikCancellation? cancellation,
   }) {
     return this.execute(
@@ -30,7 +33,10 @@ final class GetCollectionCover
         path: _path(collectionId: collectionId),
         query: null,
         data: _data(),
-        options: _options(correlationId: correlationId),
+        options: _options(
+          correlationId: correlationId,
+          ifNoneMatch: ifNoneMatch,
+        ),
       ),
       decode: _parseResponse,
     );
@@ -48,11 +54,21 @@ final class GetCollectionCover
     return null;
   }
 
-  _i3.Map<_i3.String, _i3.String> _options({_i3.String? correlationId}) {
+  _i3.Map<_i3.String, _i3.String> _options({
+    _i3.String? correlationId,
+    _i3.String? ifNoneMatch,
+  }) {
     final _$headers = <_i3.String, _i3.String>{};
     _$headers['Accept'] = r'image/png,image/jpeg';
     if (correlationId != null) {
       _$headers[r'X-Correlation-ID'] = correlationId.toSimple(
+        explode: false,
+        allowEmpty: false,
+        literal: true,
+      );
+    }
+    if (ifNoneMatch != null) {
+      _$headers[r'If-None-Match'] = ifNoneMatch.toSimple(
         explode: false,
         allowEmpty: false,
         literal: true,
@@ -69,7 +85,11 @@ final class GetCollectionCover
           _i4.decodeResponseBytes(response.bodyBytes),
         );
         return _i2.GetCollectionCoverResponse200(
-          body: _i6.CollectionsCollectionIdCoverGet200ResponsePng(body: _$body),
+          body: _i6.CollectionsCollectionIdCoverGet200ResponsePng(
+            body: _$body,
+            eTag: (response.headersSplitValues[r'etag']?.join(','))
+                .decodeSimpleString(context: r'ETag'),
+          ),
         );
       case (200, r'image/jpeg'):
         final _$body = _i4.TonikFileBytes(
@@ -78,27 +98,36 @@ final class GetCollectionCover
         return _i2.GetCollectionCoverResponse200(
           body: _i6.CollectionsCollectionIdCoverGet200ResponseJpeg(
             body: _$body,
+            eTag: (response.headersSplitValues[r'etag']?.join(','))
+                .decodeSimpleString(context: r'ETag'),
+          ),
+        );
+      case (304, _):
+        return _i2.GetCollectionCoverResponse304(
+          body: _i7.CollectionsCollectionIdCoverGet304Response(
+            eTag: (response.headersSplitValues[r'etag']?.join(','))
+                .decodeSimpleString(context: r'ETag'),
           ),
         );
       case (400, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
-        final _$body = _i7.ProblemDetails.fromJson(_$json);
+        final _$body = _i8.ProblemDetails.fromJson(_$json);
         return _i2.GetCollectionCoverResponse400(body: _$body);
       case (401, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
-        final _$body = _i7.ProblemDetails.fromJson(_$json);
+        final _$body = _i8.ProblemDetails.fromJson(_$json);
         return _i2.GetCollectionCoverResponse401(body: _$body);
       case (403, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
-        final _$body = _i7.ProblemDetails.fromJson(_$json);
+        final _$body = _i8.ProblemDetails.fromJson(_$json);
         return _i2.GetCollectionCoverResponse403(body: _$body);
       case (404, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
-        final _$body = _i7.ProblemDetails.fromJson(_$json);
+        final _$body = _i8.ProblemDetails.fromJson(_$json);
         return _i2.GetCollectionCoverResponse404(body: _$body);
       case (_, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
-        final _$body = _i7.ProblemDetails.fromJson(_$json);
+        final _$body = _i8.ProblemDetails.fromJson(_$json);
         return _i2.GetCollectionCoverResponseDefault(body: _$body);
       default:
         final _$content = response.headers['content-type'] ?? 'not specified';

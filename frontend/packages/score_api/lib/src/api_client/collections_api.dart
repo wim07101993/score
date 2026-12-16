@@ -267,12 +267,15 @@ class CollectionsApi {
   );
 
   /// Fetch the cover art of a collection.
-  /// Returns the image, in the media type it was uploaded in.
+  /// Returns the image, in the media type it was uploaded in, with an `ETag`
+  /// that names it: the same tag is the same image. A caller that sends the tag
+  /// of the copy it has in `If-None-Match` is answered `304 Not Modified`, with
+  /// no body, while that is still the cover — which is what lets a client check
+  /// its copy without downloading it again.
   ///
   /// Whoever can read the collection can read its cover: the owner, and everyone
-  /// it is shared with. Whether there is one, and which one it is, is in the
-  /// collection's `cover`, so a client that already has the image under that
-  /// digest has no reason to ask.
+  /// it is shared with. Whether there is one is in the collection's
+  /// `has_cover`.
   ///
   /// A collection the caller cannot read is answered as one that is not there,
   /// and one without a cover with `collection_cover_not_found`.
@@ -291,20 +294,29 @@ class CollectionsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
+  /// [ifNoneMatch] The `ETag`s of the copies the caller already has, as
+  /// [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110#name-if-none-match) has it.
+  /// When the one stored is among them, the answer is `304 Not Modified` and no
+  /// body: the caller's copy is the current one, and there is no point sending it
+  /// again.
+  ///
   _i12.Future<_i13.TonikResult<_i20.GetCollectionCoverResponse, _i15.Response>>
   getCollectionCover({
     required _i12.String collectionId,
     _i12.String? correlationId,
+    _i12.String? ifNoneMatch,
     _i13.TonikCancellation? cancellation,
   }) async => _getCollectionCover(
     collectionId: collectionId,
     correlationId: correlationId,
+    ifNoneMatch: ifNoneMatch,
     cancellation: cancellation,
   );
 
   /// Give a collection cover art, or replace it.
-  /// Stores the image as the collection's cover, replacing whatever cover it had,
-  /// and returns the collection as it now reads.
+  /// Stores the image as the collection's cover, replacing whatever cover it
+  /// had, and answers with the `ETag` it is served under from now on — so the
+  /// client that uploaded it can keep its copy without downloading it.
   ///
   /// A cover is a PNG or a JPEG — what a phone camera and a scanner write — of at
   /// most 8 MiB and at most 8192 pixels on either side, which is any photo a
@@ -345,10 +357,9 @@ class CollectionsApi {
   );
 
   /// Take the cover art off a collection.
-  /// Removes the collection's cover and returns the collection as it now reads,
-  /// without one. A collection that has no cover is answered the same way: what
-  /// the caller asked for is a collection without a cover, and that is what
-  /// there is.
+  /// Removes the collection's cover. A collection that has no cover is answered
+  /// the same way: what the caller asked for is a collection without a cover,
+  /// and that is what there is.
   ///
   /// Only the owner of a collection can take its cover off. The collection
   /// counts as changed when there was a cover to take off, so that everyone it

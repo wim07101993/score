@@ -43,13 +43,14 @@ const (
 	MaxCoverSide = 8192
 )
 
-// SaveCover gives a collection cover art, or replaces the cover it has.
+// SaveCover gives a collection cover art, or replaces the cover it has, and
+// answers the digest it is stored under.
 //
 // The image is read before it is stored, as far as its header: it has to be an
 // image of the kind it was sent as, and no larger than a device can draw. What
-// is stored is what was sent, byte for byte, along with its digest — the digest
-// is what goes out with the collection, so that a device fetches the image only
-// when it does not have that one yet.
+// is stored is what was sent, byte for byte, along with its digest — the tag
+// the image is served under, which is what lets a device keep its copy and ask
+// only whether it is still the one.
 //
 // Only the owner of a collection can change its cover. It is
 // ErrCollectionNotFound for a collection that is not there,
@@ -62,24 +63,24 @@ func SaveCover(
 	user User,
 	mediaType string,
 	content []byte,
-) error {
+) (digest string, err error) {
 	slogctx.Info(ctx, "saving collection cover",
 		slog.String("collectionId", collectionId), slog.String("mediaType", mediaType))
 
 	if err := validateCover(mediaType, content); err != nil {
-		return err
+		return "", err
 	}
 	sum := sha256.Sum256(content)
-	digest := hex.EncodeToString(sum[:])
+	digest = hex.EncodeToString(sum[:])
 
 	tx, err := db.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("failed to begin transaction: %w", err)
+		return "", fmt.Errorf("failed to begin transaction: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	if err := requireOwnedCollection(ctx, tx, collectionId, user); err != nil {
-		return err
+		return "", err
 	}
 
 	const upsertQuery = `
@@ -96,19 +97,21 @@ func SaveCover(
 		"digest":        digest,
 	})
 	if err != nil {
-		return fmt.Errorf("failed to save the cover: %w", err)
+		return "", fmt.Errorf("failed to save the cover: %w", err)
 	}
 
 	// The cover is what everybody the collection is shared with finds it by, so
-	// a new one is a change to the collection for all of them.
+	// a new one is a change to the collection for all of them — and the change
+	// is what tells their devices to ask whether the copy they have is still
+	// the one.
 	if err := touchCollection(ctx, tx, collectionId); err != nil {
-		return err
+		return "", err
 	}
 
 	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("failed to commit the cover: %w", err)
+		return "", fmt.Errorf("failed to commit the cover: %w", err)
 	}
-	return nil
+	return digest, nil
 }
 
 // DeleteCover takes the cover art off a collection. A collection without a
@@ -151,7 +154,7 @@ func DeleteCover(ctx context.Context, db *pgxpool.Conn, collectionId string, use
 }
 
 // GetCover reads the cover art of a collection: the image as it was uploaded,
-// and the media type to serve it as.
+// the media type to serve it as, and the digest it is tagged with.
 //
 // Whoever can read the collection can read its cover — the owner and everyone
 // it is shared with. It is ErrCollectionNotFound for a collection the caller
@@ -162,31 +165,35 @@ func GetCover(
 	db *pgxpool.Conn,
 	collectionId string,
 	user User,
-) (mediaType string, content []byte, err error) {
+) (*Cover, error) {
 	slogctx.Info(ctx, "getting collection cover", slog.String("collectionId", collectionId))
 
 	const query = `
-		SELECT cv.media_type, cv.content
+		SELECT cv.media_type, cv.digest, cv.content
 		FROM collections AS c
 		LEFT JOIN collection_shares AS sh ON sh.collection_id = c.id AND sh.email = @email
 		LEFT JOIN collection_covers AS cv ON cv.collection_id = c.id
 		WHERE c.id = @id AND (c.owner_subject = @subject OR sh.email IS NOT NULL)`
 
-	var storedType *string
-	err = db.QueryRow(ctx, query, pgx.NamedArgs{
+	var (
+		mediaType *string
+		digest    *string
+		content   []byte
+	)
+	err := db.QueryRow(ctx, query, pgx.NamedArgs{
 		"id":      collectionId,
 		"subject": user.Subject,
 		"email":   user.Email,
-	}).Scan(&storedType, &content)
+	}).Scan(&mediaType, &digest, &content)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		return "", nil, ErrCollectionNotFound
+		return nil, ErrCollectionNotFound
 	case err != nil:
-		return "", nil, fmt.Errorf("failed to read the cover: %w", err)
-	case storedType == nil:
-		return "", nil, ErrCollectionCoverNotFound
+		return nil, fmt.Errorf("failed to read the cover: %w", err)
+	case mediaType == nil || digest == nil:
+		return nil, ErrCollectionCoverNotFound
 	}
-	return *storedType, content, nil
+	return &Cover{MediaType: *mediaType, Digest: *digest, Content: content}, nil
 }
 
 // validateCover reads as much of an image as it takes to know whether it is

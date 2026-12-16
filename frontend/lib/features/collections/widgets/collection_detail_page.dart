@@ -570,7 +570,7 @@ class const _CollectionOverview({
                 ' pieces, or add them from the list of scores.'
           : 'Nothing in this collection yet.',
       header: [
-        if (collection.cover != null)
+        if (collection.hasCover)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),
             child: Align(

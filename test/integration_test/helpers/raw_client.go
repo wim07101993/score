@@ -43,6 +43,7 @@ type Request struct {
 	CorrelationId string
 	Accept        string
 	ContentType   string
+	IfNoneMatch   string
 	Body          string
 }
 
@@ -92,6 +93,9 @@ func (c *RawClient) Do(t *testing.T, r Request) Response {
 	}
 	if r.ContentType != "" {
 		req.Header.Set("Content-Type", r.ContentType)
+	}
+	if r.IfNoneMatch != "" {
+		req.Header.Set("If-None-Match", r.IfNoneMatch)
 	}
 
 	res, err := c.client.Do(req)

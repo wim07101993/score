@@ -32,9 +32,8 @@ func (UnimplementedHandler) DeleteCollection(ctx context.Context, params DeleteC
 
 // DeleteCollectionCover implements deleteCollectionCover operation.
 //
-// Removes the collection's cover and returns the collection as it now reads, without one. A collection
-// that has no cover is answered the same way: what the caller asked for is a collection without a
-// cover, and that is what there is.
+// Removes the collection's cover. A collection that has no cover is answered the same way: what the
+// caller asked for is a collection without a cover, and that is what there is.
 //
 // Only the owner of a collection can take its cover off. The collection counts as changed when there
 // was a cover to take off, so that everyone it is shared with hears about it at their next sync.
@@ -117,11 +116,13 @@ func (UnimplementedHandler) GetCollection(ctx context.Context, params GetCollect
 
 // GetCollectionCover implements getCollectionCover operation.
 //
-// Returns the image, in the media type it was uploaded in.
+// Returns the image, in the media type it was uploaded in, with an `ETag` that names it: the same tag
+// is the same image. A caller that sends the tag of the copy it has in `If-None-Match` is answered
+// `304 Not Modified`, with no body, while that is still the cover — which is what lets a client
+// check its copy without downloading it again.
 //
 // Whoever can read the collection can read its cover: the owner, and everyone it is shared with.
-// Whether there is one, and which one it is, is in the collection's `cover`, so a client that already
-// has the image under that digest has no reason to ask.
+// Whether there is one is in the collection's `has_cover`.
 //
 // A collection the caller cannot read is answered as one that is not there, and one without a cover
 // with `collection_cover_not_found`.
@@ -237,8 +238,9 @@ func (UnimplementedHandler) PutCollection(ctx context.Context, req *WriteCollect
 
 // PutCollectionCover implements putCollectionCover operation.
 //
-// Stores the image as the collection's cover, replacing whatever cover it had, and returns the
-// collection as it now reads.
+// Stores the image as the collection's cover, replacing whatever cover it had, and answers with the
+// `ETag` it is served under from now on — so the client that uploaded it can keep its copy without
+// downloading it.
 //
 // A cover is a PNG or a JPEG — what a phone camera and a scanner write — of at most 8 MiB and at
 // most 8192 pixels on either side, which is any photo a phone takes of a book. The image is read

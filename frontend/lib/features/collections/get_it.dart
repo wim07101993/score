@@ -115,7 +115,13 @@ extension CollectionsGetItExtensions on GetIt {
       ),
     );
     registerFactory(
-      () => DeleteCollectionCover(monitor: get(), api: get(), db: get()),
+      () => DeleteCollectionCover(
+        monitor: get(),
+        api: get(),
+        db: get(),
+        covers: get(),
+        fetch: get(),
+      ),
     );
     registerFactory(() => PickCoverImage(monitor: get()));
   }

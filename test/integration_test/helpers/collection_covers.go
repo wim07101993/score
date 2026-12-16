@@ -9,6 +9,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"io"
+	"strconv"
 	"testing"
 
 	"score/internal/api"
@@ -46,11 +47,11 @@ func aFilledImage(width, height int, fill color.Color) image.Image {
 	return img
 }
 
-// DigestOf is the digest a cover is listed under: the SHA-256 of the image, in
-// lower-case hex.
-func DigestOf(content []byte) string {
+// ETagOf is the tag a cover is served under: the SHA-256 of the image, in
+// lower-case hex, in quotes.
+func ETagOf(content []byte) string {
 	sum := sha256.Sum256(content)
-	return hex.EncodeToString(sum[:])
+	return strconv.Quote(hex.EncodeToString(sum[:]))
 }
 
 // PngCover is an image as the API reads a PNG cover.
@@ -64,49 +65,59 @@ func JpegCover(content []byte) *api.PutCollectionCoverReqImageJpeg {
 }
 
 // MustPutCollectionCover gives a collection a cover the test expects to be
-// accepted, and answers the collection as it then reads.
+// accepted, and answers the tag it is now served under.
 func MustPutCollectionCover(
 	t *testing.T,
 	client *ApiClient,
 	collectionId uuid.UUID,
 	cover api.PutCollectionCoverReq,
-) *api.Collection {
+) (etag string) {
 	t.Helper()
 
 	res, err := client.PutCollectionCover(t.Context(), cover,
 		api.PutCollectionCoverParams{CollectionId: collectionId})
 	require.NoErrorf(t, err, "failed to put the cover of collection %s", collectionId)
 
-	saved, ok := res.(*api.Collection)
+	stored, ok := res.(*api.PutCollectionCoverNoContent)
 	require.Truef(t, ok, "failed to put the cover of collection %s: %#v", collectionId, res)
-	return saved
+	return stored.ETag
+}
+
+// ServedCover is a cover as it came back: the image, the media type it was
+// served as and the tag it was served under.
+type ServedCover struct {
+	Content   []byte
+	MediaType string
+	ETag      string
 }
 
 // MustGetCollectionCover fetches the cover of a collection the test expects
-// to have one the caller can read, and answers the image and the media type it
-// came back as.
+// to have one the caller can read.
 func MustGetCollectionCover(
 	t *testing.T,
 	client *ApiClient,
 	collectionId uuid.UUID,
-) (content []byte, mediaType string) {
+) ServedCover {
 	t.Helper()
 
 	res, err := client.GetCollectionCover(t.Context(),
 		api.GetCollectionCoverParams{CollectionId: collectionId})
 	require.NoErrorf(t, err, "failed to fetch the cover of collection %s", collectionId)
 
-	var body io.Reader
+	var (
+		served ServedCover
+		body   io.Reader
+	)
 	switch cover := res.(type) {
-	case *api.GetCollectionCoverOKImagePNG:
-		body, mediaType = cover.Data, "image/png"
-	case *api.GetCollectionCoverOKImageJpeg:
-		body, mediaType = cover.Data, "image/jpeg"
+	case *api.GetCollectionCoverImagePNGOK:
+		body, served.MediaType, served.ETag = cover.Response.Data, "image/png", cover.ETag
+	case *api.GetCollectionCoverImageJpegOK:
+		body, served.MediaType, served.ETag = cover.Response.Data, "image/jpeg", cover.ETag
 	default:
 		require.Failf(t, "expected a cover", "collection %s: %#v", collectionId, res)
 	}
 
-	content, err = io.ReadAll(body)
+	served.Content, err = io.ReadAll(body)
 	require.NoError(t, err, "failed to read the cover")
-	return content, mediaType
+	return served
 }

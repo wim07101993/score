@@ -1,0 +1,15 @@
+# The tag a cover is served under.
+#
+# This file is not a document of its own. It is the header the get and the put
+# of a cover both answer with, and it is read through the references they make
+# into it.
+
+description: |
+  Which image the cover is: its SHA-256, in lower-case hex, in quotes as
+  [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110#name-etag) writes a tag.
+  The same tag is the same image, so it is what a client keeps its copy under
+  and sends back in `If-None-Match`.
+required: true
+schema:
+  type: string
+  examples: ['"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"']

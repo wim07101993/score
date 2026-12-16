@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"image/color"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -37,8 +38,9 @@ func aCollectionOf(t *testing.T, owner player, sharedWith ...string) uuid.UUID {
 // A COLLECTION CAN HAVE COVER ART
 // ---------------------------------------------------------------------------
 
-// The collection says which cover it has; the image is handed over on its own,
-// byte for byte as it was uploaded.
+// The collection says that it has a cover and nothing more; the image is
+// handed over on its own, byte for byte as it was uploaded, under a tag that
+// names it.
 func TestACoverIsServedAsItWasUploaded(t *testing.T) {
 	t.Parallel()
 
@@ -46,20 +48,16 @@ func TestACoverIsServedAsItWasUploaded(t *testing.T) {
 	collectionId := aCollectionOf(t, owner)
 	cover := helpers.APng(t, 40, 30, red)
 
-	saved := helpers.MustPutCollectionCover(t, owner.ApiClient, collectionId, helpers.PngCover(cover))
+	etag := helpers.MustPutCollectionCover(t, owner.ApiClient, collectionId, helpers.PngCover(cover))
+	assert.Equal(t, helpers.ETagOf(cover), etag, "the tag of a cover is its digest, in quotes")
 
-	listed, ok := saved.Cover.Get()
-	require.True(t, ok, "the collection should say it has a cover")
-	assert.Equal(t, api.CollectionCoverMediaTypeImagePNG, listed.MediaType)
-	assert.Equal(t, helpers.DigestOf(cover), listed.Digest)
+	assert.True(t, helpers.MustGetCollection(t, owner.ApiClient, collectionId).HasCover,
+		"the collection should say it has a cover")
 
-	read, ok := helpers.MustGetCollection(t, owner.ApiClient, collectionId).Cover.Get()
-	require.True(t, ok, "reading the collection again should say it has a cover too")
-	assert.Equal(t, listed, read)
-
-	served, mediaType := helpers.MustGetCollectionCover(t, owner.ApiClient, collectionId)
-	assert.Equal(t, "image/png", mediaType)
-	assert.True(t, bytes.Equal(cover, served), "the cover should come back as it was uploaded")
+	served := helpers.MustGetCollectionCover(t, owner.ApiClient, collectionId)
+	assert.Equal(t, "image/png", served.MediaType)
+	assert.Equal(t, etag, served.ETag)
+	assert.True(t, bytes.Equal(cover, served.Content), "the cover should come back as it was uploaded")
 }
 
 func TestACollectionWithoutACoverSaysSo(t *testing.T) {
@@ -68,7 +66,7 @@ func TestACollectionWithoutACoverSaysSo(t *testing.T) {
 	owner := aPlayer(t)
 	collectionId := aCollectionOf(t, owner)
 
-	assert.False(t, helpers.MustGetCollection(t, owner.ApiClient, collectionId).Cover.IsSet(),
+	assert.False(t, helpers.MustGetCollection(t, owner.ApiClient, collectionId).HasCover,
 		"a collection nobody gave a cover has none")
 
 	res, err := owner.GetCollectionCover(t.Context(),
@@ -79,9 +77,78 @@ func TestACollectionWithoutACoverSaysSo(t *testing.T) {
 	assert.Equal(t, api.ProblemDetailsErrorCodeCollectionCoverNotFound, notFound.ErrorCode)
 }
 
+// A device that has the cover asks whether it is still the one, and is told so
+// without being sent it again.
+func TestACoverTheCallerAlreadyHasIsNotSentAgain(t *testing.T) {
+	t.Parallel()
+
+	owner := aPlayer(t)
+	collectionId := aCollectionOf(t, owner)
+	etag := helpers.MustPutCollectionCover(t, owner.ApiClient, collectionId,
+		helpers.PngCover(helpers.APng(t, 10, 10, red)))
+
+	tests := []struct {
+		name        string
+		ifNoneMatch string
+		notModified bool
+	}{
+		{name: "the tag it has", ifNoneMatch: etag, notModified: true},
+		{name: "the tag, marked weak on the way", ifNoneMatch: "W/" + etag, notModified: true},
+		{name: "the tag among others", ifNoneMatch: `"something-else", ` + etag, notModified: true},
+		{name: "whatever is there", ifNoneMatch: "*", notModified: true},
+		{name: "the tag of another image", ifNoneMatch: helpers.ETagOf([]byte("another")), notModified: false},
+		{name: "the digest without its quotes", ifNoneMatch: strings.Trim(etag, `"`), notModified: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			res, err := owner.GetCollectionCover(t.Context(), api.GetCollectionCoverParams{
+				CollectionId: collectionId,
+				IfNoneMatch:  api.NewOptString(tt.ifNoneMatch),
+			})
+			require.NoError(t, err)
+
+			if tt.notModified {
+				notModified, ok := res.(*api.GetCollectionCoverNotModified)
+				require.Truef(t, ok, "the cover should not have been sent again, got %#v", res)
+				assert.Equal(t, etag, notModified.ETag)
+			} else {
+				assert.IsTypef(t, &api.GetCollectionCoverImagePNGOK{}, res,
+					"the cover should have been sent, got %#v", res)
+			}
+		})
+	}
+}
+
+// What goes over the wire, rather than what the generated client makes of it:
+// the tag in the ETag header, and a 304 with no body.
+func TestTheTagOfACoverIsAnHttpTag(t *testing.T) {
+	t.Parallel()
+
+	owner := aPlayer(t)
+	collectionId := aCollectionOf(t, owner)
+	cover := helpers.AJpeg(t, 10, 10, red)
+	helpers.MustPutCollectionCover(t, owner.ApiClient, collectionId, helpers.JpegCover(cover))
+	raw := helpers.Ensure(t, harness.NewScope().RawClient, "RawClient")
+	path := "/collections/" + collectionId.String() + "/cover"
+
+	served := raw.Do(t, helpers.Request{Method: http.MethodGet, Path: path, Token: owner.Security.Token})
+	require.Equal(t, http.StatusOK, served.StatusCode, served.Text())
+	assert.Equal(t, "image/jpeg", served.ContentType)
+	assert.Equal(t, helpers.ETagOf(cover), served.Headers.Get("ETag"))
+
+	notModified := raw.Do(t, helpers.Request{
+		Method: http.MethodGet, Path: path, Token: owner.Security.Token,
+		IfNoneMatch: helpers.ETagOf(cover),
+	})
+	assert.Equal(t, http.StatusNotModified, notModified.StatusCode)
+	assert.Empty(t, notModified.Body)
+	assert.Equal(t, helpers.ETagOf(cover), notModified.Headers.Get("ETag"))
+}
+
 // A new cover is a change to the collection for everyone who reads it, so it
-// turns up in the window their next sync asks about, under a digest that is not
-// the old one.
+// turns up in the window their next sync asks about, and the tag they have no
+// longer holds.
 func TestReplacingACoverPutsTheCollectionInTheWindow(t *testing.T) {
 	t.Parallel()
 
@@ -89,11 +156,12 @@ func TestReplacingACoverPutsTheCollectionInTheWindow(t *testing.T) {
 	collectionId := aCollectionOf(t, owner)
 	first := helpers.MustPutCollectionCover(t, owner.ApiClient, collectionId,
 		helpers.PngCover(helpers.APng(t, 10, 10, red)))
+	since := helpers.MustGetCollection(t, owner.ApiClient, collectionId).LastChangedAt.Add(time.Millisecond)
 
-	since := first.LastChangedAt.Add(time.Millisecond)
 	replacement := helpers.AJpeg(t, 10, 10, blue)
 	second := helpers.MustPutCollectionCover(t, owner.ApiClient, collectionId,
 		helpers.JpegCover(replacement))
+	assert.NotEqual(t, first, second, "another image is another tag")
 
 	listed := helpers.MustListCollections(t, owner.ApiClient, api.ListCollectionsParams{
 		ChangesSince: since,
@@ -101,15 +169,18 @@ func TestReplacingACoverPutsTheCollectionInTheWindow(t *testing.T) {
 	})
 	found, ok := helpers.FindCollection(listed, collectionId)
 	require.True(t, ok, "a new cover should put the collection in the window")
-	cover, ok := found.Cover.Get()
-	require.True(t, ok)
-	assert.Equal(t, api.CollectionCoverMediaTypeImageJpeg, cover.MediaType)
-	assert.Equal(t, helpers.DigestOf(replacement), cover.Digest)
-	assert.NotEqual(t, first.Cover.Value.Digest, second.Cover.Value.Digest)
+	assert.True(t, found.HasCover)
 
-	served, mediaType := helpers.MustGetCollectionCover(t, owner.ApiClient, collectionId)
-	assert.Equal(t, "image/jpeg", mediaType)
-	assert.True(t, bytes.Equal(replacement, served), "the replacement should be what is served")
+	res, err := owner.GetCollectionCover(t.Context(), api.GetCollectionCoverParams{
+		CollectionId: collectionId,
+		IfNoneMatch:  api.NewOptString(first),
+	})
+	require.NoError(t, err)
+	fresh, ok := res.(*api.GetCollectionCoverImageJpegOK)
+	require.Truef(t, ok, "the old tag should no longer hold, got %#v", res)
+	assert.Equal(t, second, fresh.ETag)
+	content := helpers.MustReadAll(t, fresh.Response.Data)
+	assert.Equal(t, string(replacement), content, "the replacement should be what is served")
 }
 
 func TestTakingTheCoverOffLeavesTheCollectionWithoutOne(t *testing.T) {
@@ -123,9 +194,9 @@ func TestTakingTheCoverOffLeavesTheCollectionWithoutOne(t *testing.T) {
 	res, err := owner.DeleteCollectionCover(t.Context(),
 		api.DeleteCollectionCoverParams{CollectionId: collectionId})
 	require.NoError(t, err)
-	saved, ok := res.(*api.Collection)
-	require.Truef(t, ok, "taking a cover off should answer the collection, got %#v", res)
-	assert.False(t, saved.Cover.IsSet(), "the collection should have no cover left")
+	require.IsTypef(t, &api.DeleteCollectionCoverNoContent{}, res, "got %#v", res)
+	assert.False(t, helpers.MustGetCollection(t, owner.ApiClient, collectionId).HasCover,
+		"the collection should have no cover left")
 
 	served, err := owner.GetCollectionCover(t.Context(),
 		api.GetCollectionCoverParams{CollectionId: collectionId})
@@ -138,7 +209,7 @@ func TestTakingTheCoverOffLeavesTheCollectionWithoutOne(t *testing.T) {
 	again, err := owner.DeleteCollectionCover(t.Context(),
 		api.DeleteCollectionCoverParams{CollectionId: collectionId})
 	require.NoError(t, err)
-	assert.IsTypef(t, &api.Collection{}, again,
+	assert.IsTypef(t, &api.DeleteCollectionCoverNoContent{}, again,
 		"taking off a cover that is not there should not be a failure")
 }
 
@@ -154,11 +225,10 @@ func TestACoverIsReadByEveryoneTheCollectionIsSharedWith(t *testing.T) {
 	cover := helpers.APng(t, 10, 10, red)
 	helpers.MustPutCollectionCover(t, owner.ApiClient, collectionId, helpers.PngCover(cover))
 
-	asReader, ok := helpers.MustGetCollection(t, reader.ApiClient, collectionId).Cover.Get()
-	require.True(t, ok, "whoever the collection is shared with should hear it has a cover")
-	assert.Equal(t, helpers.DigestOf(cover), asReader.Digest)
-	served, _ := helpers.MustGetCollectionCover(t, reader.ApiClient, collectionId)
-	assert.True(t, bytes.Equal(cover, served))
+	assert.True(t, helpers.MustGetCollection(t, reader.ApiClient, collectionId).HasCover,
+		"whoever the collection is shared with should hear it has a cover")
+	served := helpers.MustGetCollectionCover(t, reader.ApiClient, collectionId)
+	assert.True(t, bytes.Equal(cover, served.Content))
 
 	res, err := stranger.GetCollectionCover(t.Context(),
 		api.GetCollectionCoverParams{CollectionId: collectionId})
@@ -191,8 +261,8 @@ func TestOnlyTheOwnerCanChangeTheCover(t *testing.T) {
 	assert.IsTypef(t, &api.DeleteCollectionCoverForbidden{}, deleted,
 		"a reader should not be able to take the cover off")
 
-	served, _ := helpers.MustGetCollectionCover(t, owner.ApiClient, collectionId)
-	assert.True(t, bytes.Equal(cover, served), "the owner's cover should be left as it was")
+	served := helpers.MustGetCollectionCover(t, owner.ApiClient, collectionId)
+	assert.True(t, bytes.Equal(cover, served.Content), "the owner's cover should be left as it was")
 }
 
 // A deleted collection takes its cover along, and one brought back by writing
@@ -219,7 +289,7 @@ func TestADeletedCollectionTakesItsCoverAlong(t *testing.T) {
 
 	brought := helpers.MustPutCollection(t, owner.ApiClient, collectionId,
 		helpers.WriteCollectionOf("Back again", nil))
-	assert.False(t, brought.Cover.IsSet(), "a collection brought back should come back without a cover")
+	assert.False(t, brought.HasCover, "a collection brought back should come back without a cover")
 }
 
 // ---------------------------------------------------------------------------
@@ -257,7 +327,7 @@ func TestACoverThatIsNotTheImageItSaysItIsIsRefused(t *testing.T) {
 		})
 	}
 
-	assert.False(t, helpers.MustGetCollection(t, owner.ApiClient, collectionId).Cover.IsSet(),
+	assert.False(t, helpers.MustGetCollection(t, owner.ApiClient, collectionId).HasCover,
 		"nothing that was refused should have been stored")
 }
 

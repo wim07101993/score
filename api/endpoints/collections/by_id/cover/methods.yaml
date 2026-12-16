@@ -3,6 +3,12 @@
 # This file is not a document of its own. It is what the cover of one
 # collection answers to, and it is read through the reference openapi-spec.yaml
 # makes into it. The image it reads and writes is in the file next to this one.
+#
+# Everything about a cover is here and only here. A collection says whether it
+# has one (`has_cover`) and nothing more: the image, what kind of image it is
+# and which one it is, are this resource's, and a client keeps its copy current
+# the way http keeps any copy current — with the `ETag` it was given and an
+# `If-None-Match` the next time it asks.
 
 parameters:
   - $ref: '../../../../parameters/collection_id.yaml'
@@ -12,12 +18,15 @@ get:
   operationId: getCollectionCover
   summary: Fetch the cover art of a collection.
   description: |
-    Returns the image, in the media type it was uploaded in.
+    Returns the image, in the media type it was uploaded in, with an `ETag`
+    that names it: the same tag is the same image. A caller that sends the tag
+    of the copy it has in `If-None-Match` is answered `304 Not Modified`, with
+    no body, while that is still the cover — which is what lets a client check
+    its copy without downloading it again.
 
     Whoever can read the collection can read its cover: the owner, and everyone
-    it is shared with. Whether there is one, and which one it is, is in the
-    collection's `cover`, so a client that already has the image under that
-    digest has no reason to ask.
+    it is shared with. Whether there is one is in the collection's
+    `has_cover`.
 
     A collection the caller cannot read is answered as one that is not there,
     and one without a cover with `collection_cover_not_found`.
@@ -26,9 +35,14 @@ get:
   tags: [collections]
   security:
     - oauth2: [score_viewer]
+  parameters:
+    - $ref: './if_none_match.yaml'
   responses:
     '200':
       description: The image.
+      headers:
+        ETag:
+          $ref: 'etag.yaml'
       content:
         image/png:
           schema:
@@ -36,6 +50,13 @@ get:
         image/jpeg:
           schema:
             $ref: 'cover_image.yaml'
+    '304':
+      description: |
+        The cover is the one the caller already has: its tag is among those in
+        `If-None-Match`.
+      headers:
+        ETag:
+          $ref: 'etag.yaml'
     '400':
       $ref: '../../../../responses/400_bad_request.yaml'
     '401':
@@ -51,8 +72,9 @@ put:
   operationId: putCollectionCover
   summary: Give a collection cover art, or replace it.
   description: |
-    Stores the image as the collection's cover, replacing whatever cover it had,
-    and returns the collection as it now reads.
+    Stores the image as the collection's cover, replacing whatever cover it
+    had, and answers with the `ETag` it is served under from now on — so the
+    client that uploaded it can keep its copy without downloading it.
 
     A cover is a PNG or a JPEG — what a phone camera and a scanner write — of at
     most 8 MiB and at most 8192 pixels on either side, which is any photo a
@@ -80,12 +102,11 @@ put:
         schema:
           $ref: 'cover_image.yaml'
   responses:
-    '200':
-      description: The collection as it now reads.
-      content:
-        application/json:
-          schema:
-            $ref: '../../collection.yaml'
+    '204':
+      description: The cover was stored.
+      headers:
+        ETag:
+          $ref: 'etag.yaml'
     '400':
       $ref: '../../../../responses/400_bad_request.yaml'
     '401':
@@ -105,10 +126,9 @@ delete:
   operationId: deleteCollectionCover
   summary: Take the cover art off a collection.
   description: |
-    Removes the collection's cover and returns the collection as it now reads,
-    without one. A collection that has no cover is answered the same way: what
-    the caller asked for is a collection without a cover, and that is what
-    there is.
+    Removes the collection's cover. A collection that has no cover is answered
+    the same way: what the caller asked for is a collection without a cover,
+    and that is what there is.
 
     Only the owner of a collection can take its cover off. The collection
     counts as changed when there was a cover to take off, so that everyone it
@@ -119,12 +139,8 @@ delete:
   security:
     - oauth2: [score_viewer]
   responses:
-    '200':
-      description: The collection as it now reads.
-      content:
-        application/json:
-          schema:
-            $ref: '../../collection.yaml'
+    '204':
+      description: The collection has no cover.
     '400':
       $ref: '../../../../responses/400_bad_request.yaml'
     '401':

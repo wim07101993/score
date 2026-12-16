@@ -75,7 +75,7 @@ class _CollectionCoverFieldState() extends State<CollectionCoverField> {
 
   @override
   Widget build(BuildContext context) {
-    final hasCover = widget.collection.cover != null;
+    final hasCover = widget.collection.hasCover;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,7 +22,7 @@ void main() {
     0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82, //
   ]);
 
-  Collection collectionWith(CollectionCover? cover) => Collection(
+  Collection collectionWith({required bool hasCover}) => Collection(
     id: 'c1',
     title: 'The Real Book',
     description: '',
@@ -31,7 +30,7 @@ void main() {
     sharedWith: const [],
     isOwner: true,
     lastChangedAt: DateTime.utc(2026, 9),
-    cover: cover,
+    hasCover: hasCover,
   );
 
   Future<void> pumpCover(WidgetTester tester, Collection collection) async {
@@ -57,20 +56,16 @@ void main() {
     await tester.runAsync(() async {
       await GetIt.I.registerForTesting();
       await GetIt.I<CollectionCovers>().write(
-        sha256.convert(png).toString(),
-        png,
+        'c1',
+        CollectionCover(
+          image: png,
+          etag: '"one"',
+          collectionLastChangedAt: DateTime.utc(2026, 9),
+        ),
       );
     });
 
-    await pumpCover(
-      tester,
-      collectionWith(
-        CollectionCover(
-          digest: sha256.convert(png).toString(),
-          mediaType: CollectionCover.png,
-        ),
-      ),
-    );
+    await pumpCover(tester, collectionWith(hasCover: true));
 
     expect(find.byType(Image), findsOneWidget);
   });
@@ -80,7 +75,7 @@ void main() {
   ) async {
     await tester.runAsync(() => GetIt.I.registerForTesting());
 
-    await pumpCover(tester, collectionWith(null));
+    await pumpCover(tester, collectionWith(hasCover: false));
 
     expect(find.byType(Image), findsNothing);
     expect(find.byIcon(Icons.collections_bookmark_outlined), findsOneWidget);

@@ -5,8 +5,7 @@
 import 'dart:core' as _i3;
 
 import 'package:http/http.dart' as _i5;
-import 'package:score_api/src/model/collection.dart' as _i6;
-import 'package:score_api/src/model/problem_details.dart' as _i7;
+import 'package:score_api/src/model/problem_details.dart' as _i6;
 import 'package:score_api/src/operation/http_operation.dart' as _i1;
 import 'package:score_api/src/response_wrapper/delete_collection_cover_response.dart'
     as _i2;
@@ -49,7 +48,7 @@ final class DeleteCollectionCover
 
   _i3.Map<_i3.String, _i3.String> _options({_i3.String? correlationId}) {
     final _$headers = <_i3.String, _i3.String>{};
-    _$headers['Accept'] = r'application/json';
+    _$headers['Accept'] = r'*/*';
     if (correlationId != null) {
       _$headers[r'X-Correlation-ID'] = correlationId.toSimple(
         explode: false,
@@ -63,29 +62,27 @@ final class DeleteCollectionCover
   _i2.DeleteCollectionCoverResponse _parseResponse(_i5.Response response) {
     final _$mediaType = _i4.extractMediaType(response.headers['content-type']);
     switch ((response.statusCode, _$mediaType)) {
-      case (200, r'application/json'):
-        final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
-        final _$body = _i6.Collection.fromJson(_$json);
-        return _i2.DeleteCollectionCoverResponse200(body: _$body);
+      case (204, _):
+        return _i2.DeleteCollectionCoverResponse204();
       case (400, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
-        final _$body = _i7.ProblemDetails.fromJson(_$json);
+        final _$body = _i6.ProblemDetails.fromJson(_$json);
         return _i2.DeleteCollectionCoverResponse400(body: _$body);
       case (401, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
-        final _$body = _i7.ProblemDetails.fromJson(_$json);
+        final _$body = _i6.ProblemDetails.fromJson(_$json);
         return _i2.DeleteCollectionCoverResponse401(body: _$body);
       case (403, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
-        final _$body = _i7.ProblemDetails.fromJson(_$json);
+        final _$body = _i6.ProblemDetails.fromJson(_$json);
         return _i2.DeleteCollectionCoverResponse403(body: _$body);
       case (404, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
-        final _$body = _i7.ProblemDetails.fromJson(_$json);
+        final _$body = _i6.ProblemDetails.fromJson(_$json);
         return _i2.DeleteCollectionCoverResponse404(body: _$body);
       case (_, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
-        final _$body = _i7.ProblemDetails.fromJson(_$json);
+        final _$body = _i6.ProblemDetails.fromJson(_$json);
         return _i2.DeleteCollectionCoverResponseDefault(body: _$body);
       default:
         final _$content = response.headers['content-type'] ?? 'not specified';

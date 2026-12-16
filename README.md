@@ -141,12 +141,13 @@ api/
 │       ├── collection.yaml
 │       ├── listed_collection.yaml
 │       ├── collection_entry.yaml
-│       ├── collection_cover.yaml    which cover a collection has, not the image
 │       └── by_id/
 │           ├── methods.yaml
 │           ├── cover/
-│           │   ├── methods.yaml     the image itself
-│           │   └── cover_image.yaml
+│           │   ├── methods.yaml     the cover art, and all there is about it
+│           │   ├── cover_image.yaml
+│           │   ├── etag.yaml
+│           │   └── if_none_match.yaml
 │           └── entries/
 │               └── by_id/
 │                   ├── methods.yaml
@@ -371,14 +372,21 @@ titles, so a collection can have cover art: an image its owner uploads —
 the front of the book, a photo of the band — that everyone who can read the
 collection sees with it in the list and on its page.
 
-It is a resource of its own rather than a field of the collection, for the same
-reason a score's MusicXML is not part of its metadata:
+All there is about a cover is at a path of its own, and none of it is in what
+`GET` and `PUT /collections/{id}` read and write — for the same reason a score's
+MusicXML is not part of its metadata:
 
 ```
 GET    /collections/{id}/cover                    the image      everyone
 PUT    /collections/{id}/cover                                   the owner
 DELETE /collections/{id}/cover
 ```
+
+The collection itself says only whether it has one, `has_cover`. The image,
+what kind of image it is, and which one it is, are the cover's: a `GET` answers
+with the image and an `ETag`, the SHA-256 of the image in quotes, and a `PUT`
+answers `204` with the tag the new cover is served under. A `DELETE` answers
+`204` whether there was a cover or not.
 
 A cover is a PNG or a JPEG, at most 8 MiB and at most 8192 pixels on either
 side. The server reads as much of the image as it takes to know that — that it
@@ -388,15 +396,18 @@ MusicXML is. Giving a collection a cover, replacing it and taking it off are
 changes to the collection, so everyone it is shared with hears about them at
 their next sync.
 
-What the collection carries is which cover it is, not the image: `cover` is the
-media type and the SHA-256 of the image, and absent for a collection without
-one. A device keeps every cover it has under that digest, next to the scores it
-keeps (a directory of files on a device, the origin's private file system in a
-browser), and after every sync of the collections it fetches the covers whose
-digest it does not have yet and lets go of the ones no collection points at any
-more. A collection is read at every sync and its cover changes about once in its
-life, so a cover is downloaded once per device, not once per sync — and the
-device that uploaded it never downloads it at all.
+A device keeps the cover of every collection it has that has one, next to the
+scores it keeps (a directory of files on a device, the origin's private file
+system in a browser), together with the tag it was served under and when the
+collection had last changed at the time. Since changing a cover changes the
+collection, that is enough to know when to ask: after every sync of the
+collections, a cover kept for a collection that has not changed since is left
+alone without a request, one kept for a collection that has is asked about with
+`If-None-Match` — a corrected title costs a `304` and no image — and only a
+cover that was replaced is downloaded again. A collection that has no cover any
+more, or is gone, has its copy let go of, and so does everything kept for the
+previous account when somebody else signs in. The device that uploaded a cover
+keeps it under the tag the server answered with, and never downloads it.
 
 There is nothing to save afterwards: picking an image uploads it there and
 then, and like everything else about a collection it is written to the server

@@ -1,0 +1,11 @@
+name: If-None-Match
+in: header
+required: false
+description: |
+  The `ETag`s of the copies the caller already has, as
+  [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110#name-if-none-match) has it.
+  When the one stored is among them, the answer is `304 Not Modified` and no
+  body: the caller's copy is the current one, and there is no point sending it
+  again.
+schema:
+  type: string

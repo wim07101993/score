@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:behaviour/behaviour.dart';
-import 'package:crypto/crypto.dart';
 import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/storage/collection_covers.dart';
 import 'package:score/features/collections/storage/collections_api.dart';
@@ -10,10 +9,10 @@ import 'package:score/features/collections/storage/collections_api.dart';
 /// the server when it is not, kept for next time. Nothing for a collection
 /// without a cover, or one whose cover is not here and cannot be fetched now.
 ///
-/// What is fetched is kept under the digest of what came, not under the one
-/// the collection says: should the cover have been replaced in between, the
-/// image is still kept under the name of what it is, and the collection
-/// catches up at its next sync.
+/// A copy kept for the collection as it was before it last changed may be of
+/// a cover that has been replaced since, so it is asked about when the server
+/// can be reached — which costs a `304` when it has not — and shown as it is
+/// when it cannot: an old cover at a gig without a network is better than none.
 class GetCollectionCover({
   super.monitor,
   required final CollectionCovers covers,
@@ -27,25 +26,25 @@ class GetCollectionCover({
     Collection collection,
     BehaviourTrack? track,
   ) async {
-    final cover = collection.cover;
-    if (cover == null) {
+    if (!collection.hasCover) {
       return null;
     }
     track?.addAttribute('collection', collection.id);
 
-    final kept = await covers.read(cover.digest);
-    if (kept != null) {
-      return kept;
+    final kept = await covers.read(collection.id);
+    if (kept != null && kept.isCurrentFor(collection.lastChangedAt)) {
+      return kept.image;
     }
     if (!await api.canBeReached()) {
-      return null;
+      return kept?.image;
     }
 
-    final image = await api.getCover(collection.id);
-    if (image == null) {
+    final cover = await api.getCover(collection, kept: kept);
+    if (cover == null) {
+      await covers.remove(collection.id);
       return null;
     }
-    await covers.write(sha256.convert(image).toString(), image);
-    return image;
+    await covers.write(collection.id, cover);
+    return cover.image;
   }
 }

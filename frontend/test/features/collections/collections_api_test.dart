@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:score/config.dart';
+import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/models/collection_cover.dart';
 import 'package:score/features/collections/storage/collections_api.dart';
 import 'package:score/storage/api_exception.dart';
@@ -67,45 +68,78 @@ void main() {
     expect(collection.entries.single.scoreId, 'score-1');
   });
 
-  test('a collection says which cover it has', () async {
-    final api = answering({
-      ..._collection,
-      'cover': {'media_type': 'image/png', 'digest': _digest},
-    });
+  CollectionsApi talkingTo(
+    Future<http.Response> Function(http.Request) answer,
+  ) => CollectionsApi(
+    clientFactory: ApiClientFactory(
+      config: ApiConfig(baseUrl: Uri.parse('https://api.test/')),
+      inner: MockClient(answer),
+      authToken: () async => 'a-token',
+    ),
+  );
 
-    final collection = (await api.getCollection('c1'))!;
-    expect(
-      collection.cover,
-      const CollectionCover(digest: _digest, mediaType: CollectionCover.png),
-    );
+  final changedAt = DateTime.utc(2026, 9);
+  final collection = Collection(
+    id: 'c1',
+    title: 'The Real Book',
+    description: '',
+    entries: const [],
+    sharedWith: const [],
+    isOwner: false,
+    lastChangedAt: changedAt,
+    hasCover: true,
+  );
+
+  test('a collection says whether it has a cover, and nothing more', () async {
+    final api = answering({..._collection, 'has_cover': true});
+
+    expect((await api.getCollection('c1'))!.hasCover, isTrue);
   });
 
-  test('a collection without a cover has none', () async {
-    final api = answering(_collection);
-
-    expect((await api.getCollection('c1'))!.cover, isNull);
-  });
-
-  test('a cover is handed over as the image it is', () async {
+  test('a cover is handed over as the image it is, with its tag', () async {
     final image = Uint8List.fromList(const [0xFF, 0xD8, 0xFF, 1, 2, 3]);
     late http.Request asked;
-    final api = CollectionsApi(
-      clientFactory: ApiClientFactory(
-        config: ApiConfig(baseUrl: Uri.parse('https://api.test/')),
-        inner: MockClient((request) async {
-          asked = request;
-          return http.Response.bytes(
-            image,
-            200,
-            headers: {'content-type': 'image/jpeg'},
-          );
-        }),
-        authToken: () async => 'a-token',
-      ),
-    );
+    final api = talkingTo((request) async {
+      asked = request;
+      return http.Response.bytes(
+        image,
+        200,
+        headers: {'content-type': 'image/jpeg', 'etag': '"abc"'},
+      );
+    });
 
-    expect(await api.getCover('c1'), image);
+    final cover = (await api.getCover(collection))!;
+
+    expect(cover.image, image);
+    expect(cover.etag, '"abc"');
+    expect(cover.collectionLastChangedAt, changedAt);
     expect(asked.url.path, '/collections/c1/cover');
+    expect(asked.headers.containsKey('If-None-Match'), isFalse);
+  });
+
+  test('a cover that is kept is asked about with its tag, and is the answer '
+      'while it holds', () async {
+    final kept = CollectionCover(
+      image: Uint8List.fromList(const [1, 2, 3]),
+      etag: '"abc"',
+      collectionLastChangedAt: DateTime.utc(2026, 8),
+    );
+    late http.Request asked;
+    final api = talkingTo((request) async {
+      asked = request;
+      return http.Response('', 304, headers: {'etag': '"abc"'});
+    });
+
+    final cover = (await api.getCover(collection, kept: kept))!;
+
+    expect(asked.headers['If-None-Match'], '"abc"');
+    expect(cover.image, kept.image);
+    expect(cover.etag, '"abc"');
+    expect(
+      cover.collectionLastChangedAt,
+      changedAt,
+      reason: 'it is now known to be the one for the collection as it stands',
+    );
   });
 
   test('a collection without a cover has no image to hand over', () async {
@@ -118,37 +152,32 @@ void main() {
       'errorCode': 'collection_cover_not_found',
     });
 
-    expect(await api.getCover('c1'), isNull);
+    expect(await api.getCover(collection), isNull);
   });
 
-  test('a cover is sent as the kind of image it is', () async {
-    late http.Request sent;
-    final api = CollectionsApi(
-      clientFactory: ApiClientFactory(
-        config: ApiConfig(baseUrl: Uri.parse('https://api.test/')),
-        inner: MockClient((request) async {
-          sent = request;
-          return http.Response(
-            jsonEncode({
-              ..._collection,
-              'is_owner': true,
-              'cover': {'media_type': 'image/png', 'digest': _digest},
-            }),
-            200,
-            headers: {'content-type': 'application/json'},
-          );
-        }),
-        authToken: () async => 'a-token',
-      ),
-    );
+  test(
+    'a cover is sent as the kind of image it is, and answered with its tag',
+    () async {
+      late http.Request sent;
+      final api = talkingTo((request) async {
+        sent = request;
+        return http.Response('', 204, headers: {'etag': '"abc"'});
+      });
 
-    final image = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
-    final saved = await api.putCover('c1', CollectionCover.png, image);
+      final image = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+      final etag = await api.putCover('c1', CollectionCover.png, image);
 
-    expect(sent.method, 'PUT');
-    expect(sent.headers['content-type'], startsWith('image/png'));
-    expect(sent.bodyBytes, image);
-    expect(saved.cover?.digest, _digest);
+      expect(sent.method, 'PUT');
+      expect(sent.headers['content-type'], startsWith('image/png'));
+      expect(sent.bodyBytes, image);
+      expect(etag, '"abc"');
+    },
+  );
+
+  test('taking a cover off is answered with nothing', () async {
+    final api = talkingTo((request) async => http.Response('', 204));
+
+    await api.deleteCover('c1');
   });
 
   test('a collection deleted there is listed as only its id', () async {
@@ -165,9 +194,6 @@ void main() {
   });
 }
 
-const _digest =
-    '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08';
-
 final _collection = {
   'id': 'c1',
   'title': 'The Real Book',
@@ -176,6 +202,7 @@ final _collection = {
   'shared_with': <String>[],
   'is_owner': false,
   'last_changed_at': '2026-09-01T00:00:00Z',
+  'has_cover': false,
 };
 
 Map<String, Object?> _entry({

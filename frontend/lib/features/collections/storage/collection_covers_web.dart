@@ -1,6 +1,6 @@
 import 'dart:js_interop';
-import 'dart:typed_data';
 
+import 'package:score/features/collections/models/collection_cover.dart';
 import 'package:score/features/collections/storage/collection_covers.dart';
 import 'package:web/web.dart' as web;
 
@@ -22,28 +22,28 @@ Future<CollectionCovers> openCollectionCovers() async {
 class OriginCollectionCovers({
   required final web.FileSystemDirectoryHandle directory,
 }) implements CollectionCovers {
-  Future<web.FileSystemFileHandle?> _handle(String digest) async {
+  Future<web.FileSystemFileHandle?> _handle(String collectionId) async {
     try {
-      return await directory.getFileHandle(coverFileName(digest)).toDart;
+      return await directory.getFileHandle(coverFileName(collectionId)).toDart;
     } catch (_) {
       return null;
     }
   }
 
   @override
-  Future<Uint8List?> read(String digest) async {
-    final handle = await _handle(digest);
+  Future<CollectionCover?> read(String collectionId) async {
+    final handle = await _handle(collectionId);
     if (handle == null) {
       return null;
     }
     final file = await handle.getFile().toDart;
     final bytes = (await file.arrayBuffer().toDart).toDart.asUint8List();
-    return bytes.isEmpty ? null : bytes;
+    return CollectionCover.fromBytes(bytes);
   }
 
   @override
-  Future<void> write(String digest, List<int> image) async {
-    final name = coverFileName(digest);
+  Future<void> write(String collectionId, CollectionCover cover) async {
+    final name = coverFileName(collectionId);
     final writingName = '$name.writing';
     try {
       final writing = await directory
@@ -58,7 +58,7 @@ class OriginCollectionCovers({
           )
           .toDart;
       try {
-        await writable.write(Uint8List.fromList(image).toJS).toDart;
+        await writable.write(cover.toBytes().toJS).toDart;
       } finally {
         await writable.close().toDart;
       }
@@ -76,24 +76,24 @@ class OriginCollectionCovers({
   }
 
   @override
-  Future<void> remove(String digest) async {
-    if (await _handle(digest) == null) {
+  Future<void> remove(String collectionId) async {
+    if (await _handle(collectionId) == null) {
       return;
     }
-    await directory.removeEntry(coverFileName(digest)).toDart;
+    await directory.removeEntry(coverFileName(collectionId)).toDart;
   }
 
   @override
-  Future<List<String>> digests() async {
-    final digests = <String>[];
+  Future<List<String>> collectionIds() async {
+    final collectionIds = <String>[];
     final names = directory._keys();
     while (true) {
       final next = await names.next().toDart;
       if (next.done) break;
-      final digest = digestOfCoverFile(next.value!.toDart);
-      if (digest != null) digests.add(digest);
+      final collectionId = collectionIdOfCoverFile(next.value!.toDart);
+      if (collectionId != null) collectionIds.add(collectionId);
     }
-    return digests;
+    return collectionIds;
   }
 }
 

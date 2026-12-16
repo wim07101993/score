@@ -37,8 +37,6 @@ class _Api() extends CollectionsApi {
   final Map<String, DateTime> deleted = {};
   final List<Map<String, Object?>> entryWrites = [];
   final List<Map<String, Object?>> viewWrites = [];
-  final Map<String, Uint8List> covers = {};
-  final List<String> coversFetched = [];
 
   Collection _collection(String collectionId) =>
       collections[collectionId] ??
@@ -147,58 +145,77 @@ class _Api() extends CollectionsApi {
     deleted[collectionId] = DateTime.utc(2026, 11);
   }
 
+  /// The covers on the server, by collection: the image and the media type
+  /// it was sent as.
+  final Map<String, (Uint8List, String)> covers = {};
+
+  /// Every time a cover was asked for, by collection, and whether it came
+  /// back as unchanged rather than sent.
+  final List<(String, {bool notModified})> coverRequests = [];
+
+  DateTime _changedAt = DateTime.utc(2026, 10);
+
+  /// Changes the collection on the server, the way writing anything about it
+  /// does: later than the last time.
+  void touch(String collectionId, {String? title, bool? hasCover}) {
+    _changedAt = _changedAt.add(const Duration(minutes: 1));
+    collections[collectionId] = _collection(collectionId).copyWith(
+      title: title,
+      hasCover: hasCover,
+      lastChangedAt: _changedAt,
+    );
+  }
+
+  static String etagOf(List<int> image) => '"${sha256.convert(image)}"';
+
   @override
-  Future<Uint8List?> getCover(String collectionId) async {
+  Future<CollectionCover?> getCover(
+    Collection collection, {
+    CollectionCover? kept,
+  }) async {
     _failIfAsked();
-    coversFetched.add(collectionId);
-    return covers[collectionId];
+    final stored = covers[collection.id];
+    if (stored == null) {
+      coverRequests.add((collection.id, notModified: false));
+      return null;
+    }
+    final etag = etagOf(stored.$1);
+    final notModified = kept?.etag == etag;
+    coverRequests.add((collection.id, notModified: notModified));
+    return notModified
+        ? kept!.copyWith(collectionLastChangedAt: collection.lastChangedAt)
+        : CollectionCover(
+            image: stored.$1,
+            etag: etag,
+            collectionLastChangedAt: collection.lastChangedAt,
+          );
   }
 
   @override
-  Future<Collection> putCover(
+  Future<String> putCover(
     String collectionId,
     String mediaType,
     List<int> image,
   ) async {
     _failIfAsked();
-    covers[collectionId] = Uint8List.fromList(image);
-    return collections[collectionId] = _withCover(
-      _collection(collectionId),
-      CollectionCover(
-        digest: sha256.convert(image).toString(),
-        mediaType: mediaType,
-      ),
-    );
+    covers[collectionId] = (Uint8List.fromList(image), mediaType);
+    touch(collectionId, hasCover: true);
+    return etagOf(image);
   }
 
   @override
-  Future<Collection> deleteCover(String collectionId) async {
+  Future<void> deleteCover(String collectionId) async {
     _failIfAsked();
-    covers.remove(collectionId);
-    return collections[collectionId] = _withCover(
-      _collection(collectionId),
-      null,
-    );
+    if (covers.remove(collectionId) != null) {
+      touch(collectionId, hasCover: false);
+    }
   }
 }
-
-Collection _withCover(Collection collection, CollectionCover? cover) =>
-    Collection(
-      id: collection.id,
-      title: collection.title,
-      description: collection.description,
-      entries: collection.entries,
-      sharedWith: collection.sharedWith,
-      isOwner: collection.isOwner,
-      lastChangedAt: collection.lastChangedAt,
-      cover: cover,
-    );
 
 final _png = Uint8List.fromList(const [
   0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, //
 ]);
 final _jpeg = Uint8List.fromList(const [0xFF, 0xD8, 0xFF, 4, 5, 6]);
-String _digestOf(List<int> image) => sha256.convert(image).toString();
 
 class _Collections({
   required final Stores store,
@@ -274,6 +291,8 @@ class _Collections({
   Future<Collection> deleteCover(String collectionId) => DeleteCollectionCover(
     api: api,
     db: store.collections,
+    covers: store.covers,
+    fetch: _fetch,
   ).action(collectionId, null);
 
   Future<Uint8List?> getCover(Collection collection) => GetCollectionCover(
@@ -508,28 +527,55 @@ void main() {
       );
     });
 
-    test('is kept here under its digest once the server has it', () async {
+    Future<Collection> stored() async => (await store.collections.get('book'))!;
+
+    test('is kept here with its tag once the server has it', () async {
       final collection = await collections.saveCover('book', _png);
 
-      expect(collection.cover?.digest, _digestOf(_png));
-      expect(collection.cover?.mediaType, CollectionCover.png);
-      expect((await store.collections.get('book'))!.cover, collection.cover);
-      expect(await store.covers.read(_digestOf(_png)), _png);
+      expect(collection.hasCover, isTrue);
+      expect((await stored()).hasCover, isTrue);
+      final kept = (await store.covers.read('book'))!;
+      expect(kept.image, _png);
+      expect(kept.etag, _Api.etagOf(_png));
+      expect(await collections.getCover(collection), _png);
       expect(
-        await collections.getCover(collection),
-        _png,
-      );
-      expect(
-        api.coversFetched,
+        api.coverRequests,
         isEmpty,
         reason: 'the device that uploaded a cover has no reason to fetch it',
       );
     });
 
-    test('is sent as the kind of image it is', () async {
-      final collection = await collections.saveCover('book', _jpeg);
+    test('that is replaced is shown and kept as the one for the collection '
+        'as the server now has it', () async {
+      final first = await collections.saveCover('book', _png);
 
-      expect(collection.cover?.mediaType, CollectionCover.jpeg);
+      final replaced = await collections.saveCover('book', _jpeg);
+
+      expect(
+        replaced.lastChangedAt.isAfter(first.lastChangedAt),
+        isTrue,
+        reason: 'what shows the cover redraws when the collection changes',
+      );
+      expect((await stored()).lastChangedAt, replaced.lastChangedAt);
+      expect(
+        (await store.covers.read('book'))!.collectionLastChangedAt,
+        replaced.lastChangedAt,
+      );
+      expect(await collections.getCover(replaced), _jpeg);
+
+      await collections.sync();
+      expect(
+        api.coverRequests,
+        isEmpty,
+        reason:
+            'the device that replaced a cover has no reason to ask about it',
+      );
+    });
+
+    test('is sent as the kind of image it is', () async {
+      await collections.saveCover('book', _jpeg);
+
+      expect(api.covers['book']!.$2, CollectionCover.jpeg);
     });
 
     test('that is not an image is refused before it is sent', () async {
@@ -556,50 +602,97 @@ void main() {
 
       final collection = await collections.deleteCover('book');
 
-      expect(collection.cover, isNull);
-      expect((await store.collections.get('book'))!.cover, isNull);
+      expect(collection.hasCover, isFalse);
+      expect((await stored()).hasCover, isFalse);
+      expect(await store.covers.read('book'), isNull);
       expect(await collections.getCover(collection), isNull);
     });
 
-    test('is fetched by a sync, and not again by the next one', () async {
+    test('is fetched by a sync, and not asked about again while the '
+        'collection has not changed', () async {
       await api.putCover('book', CollectionCover.png, _png);
 
       await collections.sync();
       await collections.sync();
 
-      expect(api.coversFetched, ['book']);
-      expect(await store.covers.read(_digestOf(_png)), _png);
+      expect(api.coverRequests, [('book', notModified: false)]);
+      expect((await store.covers.read('book'))!.image, _png);
     });
 
-    test('that was replaced is let go of by a sync', () async {
+    test('is asked about, not fetched, when the collection changed but the '
+        'cover did not', () async {
+      await api.putCover('book', CollectionCover.png, _png);
+      await collections.sync();
+
+      api.touch('book', title: 'The Real Book, vol. 1');
+      await collections.sync();
+      await collections.sync();
+
+      expect(api.coverRequests, [
+        ('book', notModified: false),
+        ('book', notModified: true),
+      ]);
+      expect((await store.covers.read('book'))!.image, _png);
+    });
+
+    test('that was replaced is fetched again by a sync', () async {
       await collections.saveCover('book', _png);
       await api.putCover('book', CollectionCover.jpeg, _jpeg);
 
       await collections.sync();
 
-      expect(await store.covers.digests(), [_digestOf(_jpeg)]);
+      expect(api.coverRequests, [('book', notModified: false)]);
+      expect((await store.covers.read('book'))!.image, _jpeg);
     });
 
-    test('is read from here first, and from the server when missing', () async {
-      final collection = await api.putCover('book', CollectionCover.png, _png);
+    test('that was taken off elsewhere is let go of by a sync', () async {
+      await collections.saveCover('book', _png);
+      await api.deleteCover('book');
+
+      await collections.sync();
+
+      expect(await store.covers.collectionIds(), isEmpty);
+      expect(api.coverRequests, isEmpty);
+    });
+
+    test('of a collection that is gone is let go of by a sync', () async {
+      await collections.saveCover('book', _png);
+      api.collections.remove('book');
+      api.deleted['book'] = DateTime.utc(2026, 12);
+
+      await collections.sync();
+
+      expect(await store.covers.collectionIds(), isEmpty);
+    });
+
+    test('is read from here while the collection has not changed', () async {
+      final collection = await collections.saveCover('book', _png);
+      api.reachable = false;
 
       expect(await collections.getCover(collection), _png);
-      expect(await collections.getCover(collection), _png);
+    });
 
-      expect(api.coversFetched, ['book']);
+    test('is asked about when the collection changed since it was kept, and '
+        'shown as it is when nobody can be asked', () async {
+      await collections.saveCover('book', _png);
+      await api.putCover('book', CollectionCover.jpeg, _jpeg);
+      final changed = api.collections['book']!;
+
+      api.reachable = false;
+      expect(await collections.getCover(changed), _png);
+
+      api.reachable = true;
+      expect(await collections.getCover(changed), _jpeg);
+      expect((await store.covers.read('book'))!.image, _jpeg);
     });
 
     test(
       'that is not here is nothing when the server cannot be reached',
       () async {
-        final collection = await api.putCover(
-          'book',
-          CollectionCover.png,
-          _png,
-        );
+        await api.putCover('book', CollectionCover.png, _png);
         api.reachable = false;
 
-        expect(await collections.getCover(collection), isNull);
+        expect(await collections.getCover(api.collections['book']!), isNull);
       },
     );
   });

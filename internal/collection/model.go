@@ -45,21 +45,22 @@ type Collection struct {
 	LastChangedAt time.Time  `json:"last_changed_at"`
 	DeletedAt     *time.Time `json:"deleted_at"`
 
-	// Cover is which cover art the collection has, or nil when it has none. It
-	// says which image it is rather than holding it: the image is read on its
-	// own, with GetCover.
-	Cover *Cover `json:"cover"`
+	// HasCover is whether the collection has cover art. It is all a
+	// collection says about its cover: the image, and which one it is, are
+	// read on their own, with GetCover.
+	HasCover bool `json:"has_cover"`
 }
 
-// Cover is what a collection's cover art is, without the image itself: enough
-// for a device to tell whether the image it already has is the one, and to
-// fetch it when it is not.
+// Cover is a collection's cover art, as it is served.
 type Cover struct {
-	MediaType string `json:"media_type"`
+	MediaType string
 
 	// Digest is the SHA-256 of the image, in lower-case hex. The same digest is
-	// the same image, so it is what a device keeps a cover under.
-	Digest string `json:"digest"`
+	// the same image, which is what makes it the tag a client keeps its copy
+	// under.
+	Digest string
+
+	Content []byte
 }
 
 // Entry is one piece as it stands in a collection.

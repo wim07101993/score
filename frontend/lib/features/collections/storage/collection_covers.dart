@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:score/features/collections/models/collection_cover.dart';
 import 'package:score/features/collections/storage/collection_covers_io.dart'
     if (dart.library.js_interop) 'package:score/features/collections/storage/collection_covers_web.dart';
 
@@ -7,29 +8,28 @@ import 'package:score/features/collections/storage/collection_covers_io.dart'
 /// score's MusicXML is: a collection is in the database, and the image is too
 /// large to keep in there with it.
 ///
-/// An image is kept under its digest rather than under the collection it is
-/// the cover of. The digest is what a collection says its cover is, so having
-/// the file is having the cover, a cover that was replaced is simply a digest
-/// nothing points at any more, and two collections with the same cover share
-/// one file.
+/// A cover is kept under the collection it is the cover of, one file each,
+/// with the tag it was served under in the same file — see
+/// [CollectionCover.toBytes]. A file that cannot be read as a cover is not
+/// one: it is asked for again.
 abstract interface class CollectionCovers() {
   static Future<CollectionCovers> open() => openCollectionCovers();
 
-  Future<Uint8List?> read(String digest);
+  Future<CollectionCover?> read(String collectionId);
 
-  Future<void> write(String digest, List<int> image);
+  Future<void> write(String collectionId, CollectionCover cover);
 
-  Future<void> remove(String digest);
+  Future<void> remove(String collectionId);
 
-  Future<List<String>> digests();
+  Future<List<String>> collectionIds();
 }
 
 const _coverExtension = '.cover';
 
-String coverFileName(String digest) =>
-    '${Uri.encodeComponent(digest)}$_coverExtension';
+String coverFileName(String collectionId) =>
+    '${Uri.encodeComponent(collectionId)}$_coverExtension';
 
-String? digestOfCoverFile(String name) => name.endsWith(_coverExtension)
+String? collectionIdOfCoverFile(String name) => name.endsWith(_coverExtension)
     ? Uri.decodeComponent(
         name.substring(0, name.length - _coverExtension.length),
       )
@@ -39,15 +39,21 @@ class InMemoryCollectionCovers() implements CollectionCovers {
   final Map<String, Uint8List> _covers = {};
 
   @override
-  Future<Uint8List?> read(String digest) async => _covers[digest];
+  Future<CollectionCover?> read(String collectionId) async =>
+      switch (_covers[collectionId]) {
+        final bytes? => CollectionCover.fromBytes(bytes),
+        null => null,
+      };
 
   @override
-  Future<void> write(String digest, List<int> image) async =>
-      _covers[digest] = Uint8List.fromList(image);
+  Future<void> write(String collectionId, CollectionCover cover) async =>
+      _covers[collectionId] = cover.toBytes();
 
   @override
-  Future<void> remove(String digest) async => _covers.remove(digest);
+  Future<void> remove(String collectionId) async =>
+      _covers.remove(collectionId);
 
   @override
-  Future<List<String>> digests() async => _covers.keys.toList(growable: false);
+  Future<List<String>> collectionIds() async =>
+      _covers.keys.toList(growable: false);
 }
