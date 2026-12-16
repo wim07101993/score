@@ -290,6 +290,31 @@ type DeleteCollectionUnauthorized ProblemDetails
 
 func (*DeleteCollectionUnauthorized) deleteCollectionRes() {}
 
+type DeleteScoreBadRequest ProblemDetails
+
+func (*DeleteScoreBadRequest) deleteScoreRes() {}
+
+type DeleteScoreConflict ProblemDetails
+
+func (*DeleteScoreConflict) deleteScoreRes() {}
+
+type DeleteScoreForbidden ProblemDetails
+
+func (*DeleteScoreForbidden) deleteScoreRes() {}
+
+// DeleteScoreNoContent is response for DeleteScore operation.
+type DeleteScoreNoContent struct{}
+
+func (*DeleteScoreNoContent) deleteScoreRes() {}
+
+type DeleteScoreNotFound ProblemDetails
+
+func (*DeleteScoreNotFound) deleteScoreRes() {}
+
+type DeleteScoreUnauthorized ProblemDetails
+
+func (*DeleteScoreUnauthorized) deleteScoreRes() {}
+
 type DeleteSetBadRequest ProblemDetails
 
 func (*DeleteSetBadRequest) deleteSetRes() {}
@@ -353,7 +378,7 @@ type DeleteSetUnauthorized ProblemDetails
 
 func (*DeleteSetUnauthorized) deleteSetRes() {}
 
-// A set or collection that was deleted, as a listing answers it.
+// A score, set or collection that was deleted, as a listing answers it.
 //
 // Everything about it is gone but its id and when it went, which is all a client holding a copy needs
 // to drop it.
@@ -647,7 +672,7 @@ type GetScoreUnauthorized ProblemDetails
 
 func (*GetScoreUnauthorized) getScoreRes() {}
 
-type GetScoresResponse []Score
+type GetScoresResponse []ListedScore
 
 func (*GetScoresResponse) listScoresRes() {}
 
@@ -950,6 +975,74 @@ func NewDeletedResourceListedCollection(v DeletedResource) ListedCollection {
 	return s
 }
 
+// A score as the change window lists it: its metadata while it exists, and as nothing but its id and
+// when it was deleted once it is gone.
+// Ref: #
+// ListedScore represents sum type.
+type ListedScore struct {
+	// Type selects the active sum variant, switch on this field.
+	Type            ListedScoreType
+	Score           Score
+	DeletedResource DeletedResource
+}
+
+// ListedScoreType is oneOf type of ListedScore.
+type ListedScoreType string
+
+// Possible values for ListedScoreType.
+const (
+	ScoreListedScore           ListedScoreType = "Score"
+	DeletedResourceListedScore ListedScoreType = "DeletedResource"
+)
+
+// IsScore reports whether ListedScore is Score.
+func (s ListedScore) IsScore() bool { return s.Type == ScoreListedScore }
+
+// IsDeletedResource reports whether ListedScore is DeletedResource.
+func (s ListedScore) IsDeletedResource() bool { return s.Type == DeletedResourceListedScore }
+
+// SetScore sets ListedScore to Score.
+func (s *ListedScore) SetScore(v Score) {
+	s.Type = ScoreListedScore
+	s.Score = v
+}
+
+// GetScore returns Score and true boolean if ListedScore is Score.
+func (s ListedScore) GetScore() (v Score, ok bool) {
+	if !s.IsScore() {
+		return v, false
+	}
+	return s.Score, true
+}
+
+// NewScoreListedScore returns new ListedScore from Score.
+func NewScoreListedScore(v Score) ListedScore {
+	var s ListedScore
+	s.SetScore(v)
+	return s
+}
+
+// SetDeletedResource sets ListedScore to DeletedResource.
+func (s *ListedScore) SetDeletedResource(v DeletedResource) {
+	s.Type = DeletedResourceListedScore
+	s.DeletedResource = v
+}
+
+// GetDeletedResource returns DeletedResource and true boolean if ListedScore is DeletedResource.
+func (s ListedScore) GetDeletedResource() (v DeletedResource, ok bool) {
+	if !s.IsDeletedResource() {
+		return v, false
+	}
+	return s.DeletedResource, true
+}
+
+// NewDeletedResourceListedScore returns new ListedScore from DeletedResource.
+func NewDeletedResourceListedScore(v DeletedResource) ListedScore {
+	var s ListedScore
+	s.SetDeletedResource(v)
+	return s
+}
+
 // A set as the change window lists it: whole while it exists, and as nothing but its id and when it
 // was deleted once it is gone.
 // Ref: #
@@ -1088,6 +1181,52 @@ func (s *OAuth2) SetScopes(val []string) {
 	s.Scopes = val
 }
 
+// NewOptBool returns new OptBool with value set to v.
+func NewOptBool(v bool) OptBool {
+	return OptBool{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptBool is optional bool.
+type OptBool struct {
+	Value bool
+	Set   bool
+}
+
+// IsSet returns true if OptBool was set.
+func (o OptBool) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptBool) Reset() {
+	var v bool
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptBool) SetTo(v bool) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptBool) Get() (v bool, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptBool) Or(d bool) bool {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptFloat64 returns new OptFloat64 with value set to v.
 func NewOptFloat64(v float64) OptFloat64 {
 	return OptFloat64{
@@ -1128,6 +1267,52 @@ func (o OptFloat64) Get() (v float64, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptFloat64) Or(d float64) float64 {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptInt returns new OptInt with value set to v.
+func NewOptInt(v int) OptInt {
+	return OptInt{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptInt is optional int.
+type OptInt struct {
+	Value int
+	Set   bool
+}
+
+// IsSet returns true if OptInt was set.
+func (o OptInt) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptInt) Reset() {
+	var v int
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptInt) SetTo(v int) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptInt) Get() (v int, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptInt) Or(d int) int {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -1257,8 +1442,21 @@ type ProblemDetails struct {
 	ErrorCode ProblemDetailsErrorCode `json:"errorCode"`
 	// An extension member, only on `score_already_in_collection`: the entry the collection already holds
 	// the score in, so that a client can point at that one rather than put the score in again.
-	EntryId         OptUUID `json:"entryId"`
-	AdditionalProps ProblemDetailsAdditional
+	EntryId OptUUID `json:"entryId"`
+	// An extension member, only on `score_in_use`: the sets the score is in that the caller can read,
+	// their own and the ones shared with them, by title.
+	UsedInSets []TitledResource `json:"usedInSets"`
+	// An extension member, only on `score_in_use`: the collections the score is in that the caller can
+	// read, their own and the ones shared with them, by title.
+	UsedInCollections []TitledResource `json:"usedInCollections"`
+	// An extension member, only on `score_in_use`: how many sets of other people the score is in that the
+	// caller cannot read. They are counted rather than named: what they are called is their owners'
+	// business.
+	UsedInOtherSets OptInt `json:"usedInOtherSets"`
+	// An extension member, only on `score_in_use`: how many collections of other people the score is in
+	// that the caller cannot read. They are counted rather than named, for the same reason as the sets.
+	UsedInOtherCollections OptInt `json:"usedInOtherCollections"`
+	AdditionalProps        ProblemDetailsAdditional
 }
 
 // GetType returns the value of Type.
@@ -1294,6 +1492,26 @@ func (s *ProblemDetails) GetErrorCode() ProblemDetailsErrorCode {
 // GetEntryId returns the value of EntryId.
 func (s *ProblemDetails) GetEntryId() OptUUID {
 	return s.EntryId
+}
+
+// GetUsedInSets returns the value of UsedInSets.
+func (s *ProblemDetails) GetUsedInSets() []TitledResource {
+	return s.UsedInSets
+}
+
+// GetUsedInCollections returns the value of UsedInCollections.
+func (s *ProblemDetails) GetUsedInCollections() []TitledResource {
+	return s.UsedInCollections
+}
+
+// GetUsedInOtherSets returns the value of UsedInOtherSets.
+func (s *ProblemDetails) GetUsedInOtherSets() OptInt {
+	return s.UsedInOtherSets
+}
+
+// GetUsedInOtherCollections returns the value of UsedInOtherCollections.
+func (s *ProblemDetails) GetUsedInOtherCollections() OptInt {
+	return s.UsedInOtherCollections
 }
 
 // GetAdditionalProps returns the value of AdditionalProps.
@@ -1334,6 +1552,26 @@ func (s *ProblemDetails) SetErrorCode(val ProblemDetailsErrorCode) {
 // SetEntryId sets the value of EntryId.
 func (s *ProblemDetails) SetEntryId(val OptUUID) {
 	s.EntryId = val
+}
+
+// SetUsedInSets sets the value of UsedInSets.
+func (s *ProblemDetails) SetUsedInSets(val []TitledResource) {
+	s.UsedInSets = val
+}
+
+// SetUsedInCollections sets the value of UsedInCollections.
+func (s *ProblemDetails) SetUsedInCollections(val []TitledResource) {
+	s.UsedInCollections = val
+}
+
+// SetUsedInOtherSets sets the value of UsedInOtherSets.
+func (s *ProblemDetails) SetUsedInOtherSets(val OptInt) {
+	s.UsedInOtherSets = val
+}
+
+// SetUsedInOtherCollections sets the value of UsedInOtherCollections.
+func (s *ProblemDetails) SetUsedInOtherCollections(val OptInt) {
+	s.UsedInOtherCollections = val
 }
 
 // SetAdditionalProps sets the value of AdditionalProps.
@@ -1380,6 +1618,7 @@ const (
 	ProblemDetailsErrorCodeInvalidCollectionEntry   ProblemDetailsErrorCode = "invalid_collection_entry"
 	ProblemDetailsErrorCodeNotCollectionOwner       ProblemDetailsErrorCode = "not_collection_owner"
 	ProblemDetailsErrorCodeScoreAlreadyInCollection ProblemDetailsErrorCode = "score_already_in_collection"
+	ProblemDetailsErrorCodeScoreInUse               ProblemDetailsErrorCode = "score_in_use"
 	ProblemDetailsErrorCodeInvalidScoreMetadata     ProblemDetailsErrorCode = "invalid_score_metadata"
 	ProblemDetailsErrorCodeCollectionCoverNotFound  ProblemDetailsErrorCode = "collection_cover_not_found"
 	ProblemDetailsErrorCodeInvalidCollectionCover   ProblemDetailsErrorCode = "invalid_collection_cover"
@@ -1412,6 +1651,7 @@ func (ProblemDetailsErrorCode) AllValues() []ProblemDetailsErrorCode {
 		ProblemDetailsErrorCodeInvalidCollectionEntry,
 		ProblemDetailsErrorCodeNotCollectionOwner,
 		ProblemDetailsErrorCodeScoreAlreadyInCollection,
+		ProblemDetailsErrorCodeScoreInUse,
 		ProblemDetailsErrorCodeInvalidScoreMetadata,
 		ProblemDetailsErrorCodeCollectionCoverNotFound,
 		ProblemDetailsErrorCodeInvalidCollectionCover,
@@ -1463,6 +1703,8 @@ func (s ProblemDetailsErrorCode) MarshalText() ([]byte, error) {
 	case ProblemDetailsErrorCodeNotCollectionOwner:
 		return []byte(s), nil
 	case ProblemDetailsErrorCodeScoreAlreadyInCollection:
+		return []byte(s), nil
+	case ProblemDetailsErrorCodeScoreInUse:
 		return []byte(s), nil
 	case ProblemDetailsErrorCodeInvalidScoreMetadata:
 		return []byte(s), nil
@@ -1544,6 +1786,9 @@ func (s *ProblemDetailsErrorCode) UnmarshalText(data []byte) error {
 		return nil
 	case ProblemDetailsErrorCodeScoreAlreadyInCollection:
 		*s = ProblemDetailsErrorCodeScoreAlreadyInCollection
+		return nil
+	case ProblemDetailsErrorCodeScoreInUse:
+		*s = ProblemDetailsErrorCodeScoreInUse
 		return nil
 	case ProblemDetailsErrorCodeInvalidScoreMetadata:
 		*s = ProblemDetailsErrorCodeInvalidScoreMetadata
@@ -2399,6 +2644,36 @@ func (s *SetEntry) SetView(val EntryView) {
 }
 
 func (*SetEntry) putSetEntryRes() {}
+
+// A set or collection named by its id and its title, for when an answer has to say which one it means
+// and a person has to recognise it.
+// Ref: #
+type TitledResource struct {
+	// The id the set or collection is stored under.
+	ID uuid.UUID `json:"id"`
+	// What its owner calls it. Empty when they have not called it anything.
+	Title string `json:"title"`
+}
+
+// GetID returns the value of ID.
+func (s *TitledResource) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetTitle returns the value of Title.
+func (s *TitledResource) GetTitle() string {
+	return s.Title
+}
+
+// SetID sets the value of ID.
+func (s *TitledResource) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetTitle sets the value of Title.
+func (s *TitledResource) SetTitle(val string) {
+	s.Title = val
+}
 
 // A collection as the client states it: what the group of pieces is, and who may read it.
 //

@@ -4,6 +4,7 @@ import 'package:score/features/auth/notifiers/auth_notifier.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
 import 'package:score/features/scores/instruments.dart';
 import 'package:score/features/scores/widgets/score_detail/change_details_button.dart';
+import 'package:score/features/scores/widgets/score_detail/delete_score_button.dart';
 import 'package:score/features/scores/widgets/score_detail/download_score_button.dart';
 import 'package:score/features/scores/widgets/score_detail/perform_button.dart';
 import 'package:score/features/scores/widgets/score_detail/score_metadata_editor.dart';
@@ -17,6 +18,11 @@ class const ScoreAbout({
   required final ScoreController controller,
   required final VoidCallback? onPerform,
   final bool keptAsYourReading = false,
+
+  /// Deleting the score, offered to editors when it is given. Only the page of
+  /// the score itself gives it: a score opened out of a set or a collection is
+  /// in one, and is not deleted while it is.
+  final VoidCallback? onDelete,
 }) extends StatefulWidget {
   @override
   State<ScoreAbout> createState() => _ScoreAboutState();
@@ -125,6 +131,8 @@ class _ScoreAboutState() extends State<ScoreAbout> {
                     ? UploadScoreButton(score: metadata)
                     : const SizedBox(),
               ),
+              if (mayEdit && widget.onDelete != null)
+                DeleteScoreButton(onPressed: widget.onDelete),
             ],
           ),
         ),

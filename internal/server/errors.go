@@ -38,6 +38,17 @@ var (
 		api.ProblemDetailsErrorCodeInvalidScoreMetadata,
 		"the metadata holds something that cannot be written into a music xml document",
 	)
+	// ErrScoreInUse is a score that is not deleted because a set or a
+	// collection plays it. It is a conflict for the same reason
+	// ErrScoreAlreadyInCollection is: there is nothing wrong with the request,
+	// it is at odds with what is stored. What it is at odds with goes along
+	// with it, as the sets and collections the caller can read and a count of
+	// the ones they cannot.
+	ErrScoreInUse = api.NewProblemDetailsError(
+		http.StatusConflict,
+		api.ProblemDetailsErrorCodeScoreInUse,
+		"the score is in a set or a collection; take it out of those before deleting it",
+	)
 	ErrRequestBodyTooLarge = api.NewProblemDetailsError(
 		http.StatusRequestEntityTooLarge,
 		api.ProblemDetailsErrorCodeRequestBodyTooLarge,
@@ -174,6 +185,11 @@ var (
 		http.StatusInternalServerError,
 		api.ProblemDetailsErrorCodeInternalError,
 		"failed to save the metadata of the score",
+	)
+	ErrDeleteScore = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to delete score",
 	)
 	ErrListScores = api.NewProblemDetailsError(
 		http.StatusInternalServerError,

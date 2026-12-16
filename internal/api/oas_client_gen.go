@@ -71,6 +71,26 @@ type Invoker interface {
 	//
 	// DELETE /collections/{collectionId}/entries/{entryId}
 	DeleteCollectionEntry(ctx context.Context, params DeleteCollectionEntryParams) (DeleteCollectionEntryRes, error)
+	// DeleteScore invokes deleteScore operation.
+	//
+	// Deletes the score: its document and its metadata are removed. Its id is kept, with when it was
+	// deleted, and it keeps turning up in every change window of the scores as nothing but its id and
+	// `deleted_at`, so that a client holding a copy learns that it is gone. Fetching it by id answers 404.
+	// Uploading a document under the same id again makes it a score again, listed as changed rather than
+	// deleted.
+	//
+	// A score that is in a set or a collection is not deleted, whoever's set or collection it is: nothing
+	// is taken out of one without its owner doing it. The answer is 409 with `score_in_use`, and it says
+	// where the score is. The sets and collections the caller can read, their own and the ones shared with
+	// them, are named in `usedInSets` and `usedInCollections`; the ones of other people that the caller
+	// cannot read are only counted, in `usedInOtherSets` and `usedInOtherCollections`, because what
+	// somebody else calls a gig the caller is not in is none of the caller's business.
+	//
+	// Requires the `score_editor` role: the same as uploading or replacing a score, since it is the same
+	// library everybody reads from.
+	//
+	// DELETE /scores/{scoreId}
+	DeleteScore(ctx context.Context, params DeleteScoreParams) (DeleteScoreRes, error)
 	// DeleteSet invokes deleteSet operation.
 	//
 	// Deletes the set: its entries, its shares and how anybody reads them are removed. Its id is kept,
@@ -207,6 +227,12 @@ type Invoker interface {
 	// Returns the metadata of every score whose last change falls within the given window, most recently
 	// changed first. Both ends of the window are inclusive and both are required: a client synchronises by
 	// asking for everything since the moment it last asked.
+	//
+	// With `Include-Deleted=true`, a score that was deleted within the window is listed as well, as
+	// nothing but its id and `deleted_at`, in the order of when it was deleted, so that a client holding a
+	// copy knows to drop it. Without it every item is a whole score. Sets and collections list their
+	// deleted ones always; scores only on request, because the clients built before scores could be
+	// deleted read every item as a score and would fail on the first one that is not.
 	//
 	// Requires the `score_viewer` role.
 	//
@@ -953,6 +979,168 @@ func (c *Client) sendDeleteCollectionEntry(ctx context.Context, params DeleteCol
 
 	stage = "DecodeResponse"
 	result, err := decodeDeleteCollectionEntryResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// DeleteScore invokes deleteScore operation.
+//
+// Deletes the score: its document and its metadata are removed. Its id is kept, with when it was
+// deleted, and it keeps turning up in every change window of the scores as nothing but its id and
+// `deleted_at`, so that a client holding a copy learns that it is gone. Fetching it by id answers 404.
+// Uploading a document under the same id again makes it a score again, listed as changed rather than
+// deleted.
+//
+// A score that is in a set or a collection is not deleted, whoever's set or collection it is: nothing
+// is taken out of one without its owner doing it. The answer is 409 with `score_in_use`, and it says
+// where the score is. The sets and collections the caller can read, their own and the ones shared with
+// them, are named in `usedInSets` and `usedInCollections`; the ones of other people that the caller
+// cannot read are only counted, in `usedInOtherSets` and `usedInOtherCollections`, because what
+// somebody else calls a gig the caller is not in is none of the caller's business.
+//
+// Requires the `score_editor` role: the same as uploading or replacing a score, since it is the same
+// library everybody reads from.
+//
+// DELETE /scores/{scoreId}
+func (c *Client) DeleteScore(ctx context.Context, params DeleteScoreParams) (DeleteScoreRes, error) {
+	res, err := c.sendDeleteScore(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendDeleteScore(ctx context.Context, params DeleteScoreParams) (res DeleteScoreRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("deleteScore"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/scores/{scoreId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DeleteScoreOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [2]string
+	pathParts[0] = "/scores/"
+	{
+		// Encode "scoreId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "scoreId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ScoreId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "DELETE", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, DeleteScoreOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeDeleteScoreResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -2544,6 +2732,12 @@ func (c *Client) sendListCollections(ctx context.Context, params ListCollections
 // changed first. Both ends of the window are inclusive and both are required: a client synchronises by
 // asking for everything since the moment it last asked.
 //
+// With `Include-Deleted=true`, a score that was deleted within the window is listed as well, as
+// nothing but its id and `deleted_at`, in the order of when it was deleted, so that a client holding a
+// copy knows to drop it. Without it every item is a whole score. Sets and collections list their
+// deleted ones always; scores only on request, because the clients built before scores could be
+// deleted read every item as a score and would fail on the first one that is not.
+//
 // Requires the `score_viewer` role.
 //
 // GET /scores
@@ -2619,6 +2813,23 @@ func (c *Client) sendListScores(ctx context.Context, params ListScoresParams) (r
 
 		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
 			return e.EncodeValue(conv.DateTimeToString(params.ChangesUntil))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	{
+		// Encode "Include-Deleted" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "Include-Deleted",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.IncludeDeleted.Get(); ok {
+				return e.EncodeValue(conv.BoolToString(val))
+			}
+			return nil
 		}); err != nil {
 			return res, errors.Wrap(err, "encode query")
 		}

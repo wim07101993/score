@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 import 'package:score/features/observability/get_it.dart';
+import 'package:score/features/scores/behaviours/delete_score.dart';
 import 'package:score/features/scores/behaviours/download_score.dart';
 import 'package:score/features/scores/behaviours/get_music_xml.dart';
 import 'package:score/features/scores/behaviours/get_score.dart';
@@ -50,6 +51,7 @@ extension ScoresGetItExtensions on GetIt {
         syncDates: get(),
         authNotifier: get(),
         isSyncing: get(),
+        documents: get(),
       ),
     );
     registerFactory(
@@ -89,6 +91,10 @@ extension ScoresGetItExtensions on GetIt {
         db: get(),
         cacheMusicXml: get(),
       ),
+    );
+    registerFactory(
+      () =>
+          DeleteScore(monitor: get(), api: get(), db: get(), documents: get()),
     );
     registerFactory(
       () => MarkScoreViewed(monitor: get(), store: get(), getScore: get()),

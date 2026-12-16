@@ -25,6 +25,15 @@ extension ProblemDetailsExtensions on ProblemDetails {
       entryId: entryId ?? '',
       problem: this,
     ),
+    ErrorCode.scoreInUse => ScoreInUseException(
+      sets: [...?usedInSets?.map((set) => set.title)],
+      collections: [
+        ...?usedInCollections?.map((collection) => collection.title),
+      ],
+      otherSets: usedInOtherSets ?? 0,
+      otherCollections: usedInOtherCollections ?? 0,
+      problem: this,
+    ),
     _ => ApiException.fromProblemDetails(problem: this),
   };
 }

@@ -205,8 +205,9 @@ func TestUnsupportedMethodsAreRejected(t *testing.T) {
 		method string
 		path   string
 	}{
-		{method: http.MethodDelete, path: "/scores/" + uuid.NewString()},
+		{method: http.MethodPatch, path: "/scores/" + uuid.NewString()},
 		{method: http.MethodPost, path: "/scores/" + uuid.NewString()},
+		{method: http.MethodDelete, path: "/scores"},
 		{method: http.MethodPost, path: "/scores"},
 		{method: http.MethodPut, path: "/scores"},
 	}
@@ -280,7 +281,7 @@ func TestFailuresAreAnsweredAsProblemDetails(t *testing.T) {
 		},
 		{
 			name:      "a method the endpoint does not answer",
-			request:   helpers.Request{Method: http.MethodDelete, Path: "/scores/" + uuid.NewString(), Token: token},
+			request:   helpers.Request{Method: http.MethodPatch, Path: "/scores/" + uuid.NewString(), Token: token},
 			errorCode: "method_not_allowed",
 		},
 		{

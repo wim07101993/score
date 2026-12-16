@@ -5,7 +5,9 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"score/internal"
 	"score/internal/api"
+	"score/internal/oidc"
 	"score/internal/score"
 	"strings"
 
@@ -145,20 +147,105 @@ func (h *Handler) ListScores(ctx context.Context, params api.ListScoresParams) (
 	}
 	defer dbConn.Release()
 
-	scores, err := score.List(ctx, dbConn, params.ChangesSince, params.ChangesUntil)
+	// Only for a client that asks: one built before scores could be deleted
+	// reads every item as a whole score, and fails on the first one that is
+	// not. Without the parameter the listing is what it was before then.
+	scores, err := score.List(ctx, dbConn, params.ChangesSince, params.ChangesUntil,
+		params.IncludeDeleted.Or(false))
 	if err != nil {
 		return nil, ErrListScores.WithParent(err)
 	}
 
 	page := make(api.GetScoresResponse, 0, len(scores))
 	for _, stored := range scores {
-		apiScore, err := mapScoreToApi(stored)
+		item, err := mapListedScoreToApi(stored)
 		if err != nil {
 			return nil, err
 		}
-		page = append(page, *apiScore)
+		page = append(page, item)
 	}
 	return &page, nil
+}
+
+// DeleteScore removes a score for everybody; see score.Delete. A score that is
+// in somebody's set or collection is refused, and the refusal says where it is.
+func (h *Handler) DeleteScore(ctx context.Context, params api.DeleteScoreParams) (api.DeleteScoreRes, error) {
+	user, err := scoreCallerOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	dbConn, err := h.db.Provide(ctx)
+	if err != nil {
+		return nil, ErrDeleteScore.WithParent(err)
+	}
+	defer dbConn.Release()
+
+	err = score.Delete(ctx, dbConn, params.ScoreId.String(), user)
+	if err == nil {
+		return &api.DeleteScoreNoContent{}, nil
+	}
+
+	var inUse *score.ErrScoreInUse
+	if errors.As(err, &inUse) {
+		sets, err := mapSetsOrCollectionsToApi(inUse.Sets)
+		if err != nil {
+			return nil, err
+		}
+		collections, err := mapSetsOrCollectionsToApi(inUse.Collections)
+		if err != nil {
+			return nil, err
+		}
+		return nil, ErrScoreInUse.
+			WithAdditionalData("usedInSets", sets).
+			WithAdditionalData("usedInCollections", collections).
+			WithAdditionalData("usedInOtherSets", inUse.OtherSets).
+			WithAdditionalData("usedInOtherCollections", inUse.OtherCollections).
+			WithParent(err)
+	}
+	if errors.Is(err, score.ErrScoreNotFound) {
+		return nil, ErrScoreNotFound
+	}
+	return nil, ErrDeleteScore.WithParent(err)
+}
+
+// scoreCallerOf is who is asking, as the scores know a caller: the same person
+// the sets and collections know, with only the address the provider verified,
+// since it is what tells whether a set shared by address is theirs to read.
+func scoreCallerOf(ctx context.Context) (score.User, error) {
+	user, ok := ctx.Value(internal.UserInfoKey).(*oidc.UserInfo)
+	if !ok {
+		return score.User{}, ErrNoUserInfo
+	}
+	return score.NewUser(user.Subject, user.VerifiedEmail()), nil
+}
+
+func mapSetsOrCollectionsToApi(stored []score.SetOrCollection) ([]api.TitledResource, error) {
+	mapped := make([]api.TitledResource, 0, len(stored))
+	for _, item := range stored {
+		id, err := uuid.Parse(item.Id)
+		if err != nil {
+			return nil, ErrUnknown.WithParent(err)
+		}
+		mapped = append(mapped, api.TitledResource{ID: id, Title: item.Title})
+	}
+	return mapped, nil
+}
+
+func mapListedScoreToApi(stored *score.Score) (api.ListedScore, error) {
+	if stored.DeletedAt != nil {
+		deleted, err := mapDeletedToApi(stored.Id, *stored.DeletedAt)
+		if err != nil {
+			return api.ListedScore{}, err
+		}
+		return api.NewDeletedResourceListedScore(deleted), nil
+	}
+
+	apiScore, err := mapScoreToApi(stored)
+	if err != nil {
+		return api.ListedScore{}, err
+	}
+	return api.NewScoreListedScore(*apiScore), nil
 }
 
 func mapScoreToApi(stored *score.Score) (*api.Score, error) {
