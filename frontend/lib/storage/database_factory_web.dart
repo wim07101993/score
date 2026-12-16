@@ -4,11 +4,7 @@ import 'dart:js_interop_unsafe';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:sembast_web/sembast_web.dart';
 
-Future<Database> openDatabase(
-  String name, {
-  // Not needed: each site keeps its own data, see serverDirectory.
-  required Uri server,
-}) {
+Future<Database> openDatabase(String name) {
   _keepOneRevisionChannel();
   return databaseFactoryWeb.openDatabase(name);
 }

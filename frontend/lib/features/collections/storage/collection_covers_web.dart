@@ -4,10 +4,7 @@ import 'package:score/features/collections/models/collection_cover.dart';
 import 'package:score/features/collections/storage/collection_covers.dart';
 import 'package:web/web.dart' as web;
 
-Future<CollectionCovers> openCollectionCovers({
-  // Not needed: each site keeps its own data, see serverDirectory.
-  required Uri server,
-}) async {
+Future<CollectionCovers> openCollectionCovers() async {
   try {
     final root = await web.window.navigator.storage.getDirectory().toDart;
     final directory = await root

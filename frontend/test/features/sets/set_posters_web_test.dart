@@ -12,9 +12,7 @@ void main() {
     () async {
       final monday = DateTime.utc(2026, 7, 6);
       final tuesday = DateTime.utc(2026, 7, 7);
-      final posters = await openSetPosters(
-        server: Uri.parse('http://localhost:7001'),
-      );
+      final posters = await openSetPosters();
       await posters.remove('gig');
 
       expect(await posters.read('gig'), isNull);
@@ -30,12 +28,7 @@ void main() {
         setLastChangedAt: monday,
       ), Uint8List.fromList([4, 5, 6]));
       expect(await posters.read('gig'), [4, 5, 6]);
-      expect(
-        await (await openSetPosters(
-          server: Uri.parse('http://localhost:7001'),
-        )).read('gig'),
-        [4, 5, 6],
-      );
+      expect(await (await openSetPosters()).read('gig'), [4, 5, 6]);
 
       await posters.confirm('gig', tuesday);
       expect(

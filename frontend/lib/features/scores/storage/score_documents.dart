@@ -2,8 +2,7 @@ import 'package:score/features/scores/storage/score_documents_io.dart'
     if (dart.library.js_interop) 'package:score/features/scores/storage/score_documents_web.dart';
 
 abstract interface class ScoreDocuments() {
-  static Future<ScoreDocuments> open({required Uri server}) =>
-      openScoreDocuments(server: server);
+  static Future<ScoreDocuments> open() => openScoreDocuments();
 
   Future<String?> read(String scoreId);
 

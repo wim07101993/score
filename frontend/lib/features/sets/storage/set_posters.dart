@@ -16,8 +16,7 @@ import 'package:score/features/sets/storage/set_posters_io.dart'
 /// the name of the file, so a picture and what is known about it are written,
 /// and replaced, in one go.
 abstract interface class SetPosters() {
-  static Future<SetPosters> open({required Uri server}) =>
-      openSetPosters(server: server);
+  static Future<SetPosters> open() => openSetPosters();
 
   /// The picture kept for [setId], or `null` when there is none.
   Future<Uint8List?> read(String setId);

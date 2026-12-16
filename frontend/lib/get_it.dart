@@ -49,21 +49,9 @@ extension GetItExtensions on GetIt {
       ..registerLogging()
       ..registerLogStorage()
       ..registerLazySingletonAsync(() => Config.load())
-      ..registerLazySingletonAsync(
-        () async => await Databases.open(
-          server: (await getAsync<Config>()).api.baseUrl,
-        ),
-      )
-      ..registerLazySingletonAsync(
-        () async => await ScoreDocuments.open(
-          server: (await getAsync<Config>()).api.baseUrl,
-        ),
-      )
-      ..registerLazySingletonAsync(
-        () async => await CollectionCovers.open(
-          server: (await getAsync<Config>()).api.baseUrl,
-        ),
-      )
+      ..registerLazySingletonAsync(() => Databases.open())
+      ..registerLazySingletonAsync(() => ScoreDocuments.open())
+      ..registerLazySingletonAsync(() => CollectionCovers.open())
       ..registerLazySingleton<http.Client>(
         () => TimingOutClient(inner: http.Client()),
         dispose: (client) => client.close(),

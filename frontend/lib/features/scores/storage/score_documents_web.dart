@@ -3,10 +3,7 @@ import 'dart:js_interop';
 import 'package:score/features/scores/storage/score_documents.dart';
 import 'package:web/web.dart' as web;
 
-Future<ScoreDocuments> openScoreDocuments({
-  // Not needed: each site keeps its own data, see serverDirectory.
-  required Uri server,
-}) async {
+Future<ScoreDocuments> openScoreDocuments() async {
   try {
     final root = await web.window.navigator.storage.getDirectory().toDart;
     final directory = await root

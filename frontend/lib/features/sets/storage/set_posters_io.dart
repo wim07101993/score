@@ -2,12 +2,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:score/features/sets/storage/set_posters.dart';
-import 'package:score/storage/server_directory.dart';
 
-Future<SetPosters> openSetPosters({required Uri server}) async {
+Future<SetPosters> openSetPosters() async {
   final directory = Directory(
-    p.join((await serverDirectory(server)).path, 'set_posters'),
+    p.join((await getApplicationSupportDirectory()).path, 'set_posters'),
   );
   await directory.create(recursive: true);
   return FileSetPosters(directory: directory);

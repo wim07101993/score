@@ -1,13 +1,13 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:score/features/collections/models/collection_cover.dart';
 import 'package:score/features/collections/storage/collection_covers.dart';
-import 'package:score/storage/server_directory.dart';
 
-Future<CollectionCovers> openCollectionCovers({required Uri server}) async {
+Future<CollectionCovers> openCollectionCovers() async {
   final directory = Directory(
-    p.join((await serverDirectory(server)).path, 'collection_covers'),
+    p.join((await getApplicationSupportDirectory()).path, 'collection_covers'),
   );
   await directory.create(recursive: true);
   return FileCollectionCovers(directory: directory);
