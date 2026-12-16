@@ -33,19 +33,22 @@ class const Starting({
 
   @override
   Widget build(BuildContext context) {
+    // Built rather than routed to: an app with no home, routes or route
+    // generator has no Navigator, and that is the point. On the web a Navigator
+    // asks the engine for single-entry browser history, and the app's router
+    // asks for multi-entry history a moment later. Switching takes the
+    // single-entry history down by going back one entry in the browser, which
+    // raced the router's redirect away from `/` and could go back one entry
+    // too far: off the app, to whatever site the player came from. With no
+    // Navigator here, no history is chosen until the router chooses it, and
+    // nothing has to be taken down. It also leaves the address alone: there is
+    // no route here for a deep link to be read as.
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: theme,
       darkTheme: darkTheme,
       themeMode: themeMode,
-      onGenerateInitialRoutes: (initial) => [
-        MaterialPageRoute<void>(
-          settings: RouteSettings(name: initial),
-          builder: _screen,
-        ),
-      ],
-      onGenerateRoute: (settings) =>
-          MaterialPageRoute<void>(settings: settings, builder: _screen),
+      builder: (context, _) => _screen(context),
     );
   }
 }

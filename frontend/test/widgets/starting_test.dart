@@ -45,6 +45,18 @@ void main() {
     expect(find.byType(Scaffold), findsOneWidget);
   });
 
+  testWidgets(
+    'has no navigator, so the browser history is left to the router',
+    (tester) async {
+      openedAt(tester, '/');
+
+      await tester.pumpWidget(_starting());
+
+      expect(find.byType(Navigator), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    },
+  );
+
   testWidgets('an app that could not start says so instead of spinning', (
     tester,
   ) async {
