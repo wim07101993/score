@@ -1,14 +1,22 @@
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logging/logging.dart';
 import 'package:score/features/collections/behaviours/delete_collection.dart';
+import 'package:score/features/collections/behaviours/delete_collection_cover.dart';
 import 'package:score/features/collections/behaviours/delete_collection_entry.dart';
 import 'package:score/features/collections/behaviours/get_collection.dart';
+import 'package:score/features/collections/behaviours/get_collection_cover.dart';
 import 'package:score/features/collections/behaviours/save_collection.dart';
+import 'package:score/features/collections/behaviours/save_collection_cover.dart';
 import 'package:score/features/collections/behaviours/save_collection_entry.dart';
 import 'package:score/features/collections/behaviours/save_collection_entry_view.dart';
+import 'package:score/features/collections/behaviours/sync_collection_covers.dart';
 import 'package:score/features/collections/behaviours/sync_collections.dart';
 import 'package:score/features/collections/models.dart';
 import 'package:score/features/collections/models/collection.dart';
+import 'package:score/features/collections/models/collection_cover.dart';
 import 'package:score/features/collections/models/collection_entry.dart';
 import 'package:score/features/collections/notifiers/is_syncing_collections_notifier.dart';
 import 'package:score/features/collections/storage/collections_api.dart';
@@ -136,7 +144,78 @@ class _Api() extends CollectionsApi {
     collections.remove(collectionId);
     deleted[collectionId] = DateTime.utc(2026, 11);
   }
+
+  /// The covers on the server, by collection: the image and the media type
+  /// it was sent as.
+  final Map<String, (Uint8List, String)> covers = {};
+
+  /// Every time a cover was asked for, by collection, and whether it came
+  /// back as unchanged rather than sent.
+  final List<(String, {bool notModified})> coverRequests = [];
+
+  DateTime _changedAt = DateTime.utc(2026, 10);
+
+  /// Changes the collection on the server, the way writing anything about it
+  /// does: later than the last time.
+  void touch(String collectionId, {String? title, bool? hasCover}) {
+    _changedAt = _changedAt.add(const Duration(minutes: 1));
+    collections[collectionId] = _collection(collectionId).copyWith(
+      title: title,
+      hasCover: hasCover,
+      lastChangedAt: _changedAt,
+    );
+  }
+
+  static String etagOf(List<int> image) => '"${sha256.convert(image)}"';
+
+  @override
+  Future<CollectionCover?> getCover(
+    Collection collection, {
+    CollectionCover? kept,
+  }) async {
+    _failIfAsked();
+    final stored = covers[collection.id];
+    if (stored == null) {
+      coverRequests.add((collection.id, notModified: false));
+      return null;
+    }
+    final etag = etagOf(stored.$1);
+    final notModified = kept?.etag == etag;
+    coverRequests.add((collection.id, notModified: notModified));
+    return notModified
+        ? kept!.copyWith(collectionLastChangedAt: collection.lastChangedAt)
+        : CollectionCover(
+            image: stored.$1,
+            etag: etag,
+            collectionLastChangedAt: collection.lastChangedAt,
+          );
+  }
+
+  @override
+  Future<String> putCover(
+    String collectionId,
+    String mediaType,
+    List<int> image,
+  ) async {
+    _failIfAsked();
+    covers[collectionId] = (Uint8List.fromList(image), mediaType);
+    touch(collectionId, hasCover: true);
+    return etagOf(image);
+  }
+
+  @override
+  Future<void> deleteCover(String collectionId) async {
+    _failIfAsked();
+    if (covers.remove(collectionId) != null) {
+      touch(collectionId, hasCover: false);
+    }
+  }
 }
+
+final _png = Uint8List.fromList(const [
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, //
+]);
+final _jpeg = Uint8List.fromList(const [0xFF, 0xD8, 0xFF, 4, 5, 6]);
 
 class _Collections({
   required final Stores store,
@@ -151,6 +230,11 @@ class _Collections({
     db: store.collections,
     api: api,
     syncDates: store.syncDates,
+    covers: SyncCollectionCovers(
+      db: store.collections,
+      covers: store.covers,
+      api: api,
+    ),
   ).action(null);
 
   Future<Collection?> getCollection(String collectionId) => GetCollection(
@@ -193,6 +277,28 @@ class _Collections({
     api: api,
     db: store.collections,
   ).action(collectionId, null);
+
+  Future<Collection> saveCover(String collectionId, Uint8List image) =>
+      SaveCollectionCover(
+        api: api,
+        db: store.collections,
+        covers: store.covers,
+      ).action(
+        SaveCollectionCoverParams(collectionId: collectionId, image: image),
+        null,
+      );
+
+  Future<Collection> deleteCover(String collectionId) => DeleteCollectionCover(
+    api: api,
+    db: store.collections,
+    covers: store.covers,
+    fetch: _fetch,
+  ).action(collectionId, null);
+
+  Future<Uint8List?> getCover(Collection collection) => GetCollectionCover(
+    covers: store.covers,
+    api: api,
+  ).action(collection, null);
 }
 
 void main() {
@@ -412,5 +518,182 @@ void main() {
         DateTime.utc(2026, 11),
       );
     });
+  });
+
+  group('the cover of a collection', () {
+    setUp(() async {
+      await collections.saveCollection(
+        const SaveCollectionParams(id: 'book', title: 'The Real Book'),
+      );
+    });
+
+    Future<Collection> stored() async => (await store.collections.get('book'))!;
+
+    test('is kept here with its tag once the server has it', () async {
+      final collection = await collections.saveCover('book', _png);
+
+      expect(collection.hasCover, isTrue);
+      expect((await stored()).hasCover, isTrue);
+      final kept = (await store.covers.read('book'))!;
+      expect(kept.image, _png);
+      expect(kept.etag, _Api.etagOf(_png));
+      expect(await collections.getCover(collection), _png);
+      expect(
+        api.coverRequests,
+        isEmpty,
+        reason: 'the device that uploaded a cover has no reason to fetch it',
+      );
+    });
+
+    test('that is replaced is shown and kept as the one for the collection '
+        'as the server now has it', () async {
+      final first = await collections.saveCover('book', _png);
+
+      final replaced = await collections.saveCover('book', _jpeg);
+
+      expect(
+        replaced.lastChangedAt.isAfter(first.lastChangedAt),
+        isTrue,
+        reason: 'what shows the cover redraws when the collection changes',
+      );
+      expect((await stored()).lastChangedAt, replaced.lastChangedAt);
+      expect(
+        (await store.covers.read('book'))!.collectionLastChangedAt,
+        replaced.lastChangedAt,
+      );
+      expect(await collections.getCover(replaced), _jpeg);
+
+      await collections.sync();
+      expect(
+        api.coverRequests,
+        isEmpty,
+        reason:
+            'the device that replaced a cover has no reason to ask about it',
+      );
+    });
+
+    test('is sent as the kind of image it is', () async {
+      await collections.saveCover('book', _jpeg);
+
+      expect(api.covers['book']!.$2, CollectionCover.jpeg);
+    });
+
+    test('that is not an image is refused before it is sent', () async {
+      await expectLater(
+        collections.saveCover('book', Uint8List.fromList('GIF89a'.codeUnits)),
+        throwsA(isA<CoverIsNotAnImageException>()),
+      );
+      expect(api.covers, isEmpty);
+    });
+
+    test('that is too large is refused before it is sent', () async {
+      final tooLarge = Uint8List(CollectionCover.maxBytes + 1)
+        ..setAll(0, _jpeg);
+
+      await expectLater(
+        collections.saveCover('book', tooLarge),
+        throwsA(isA<CoverIsTooLargeException>()),
+      );
+      expect(api.covers, isEmpty);
+    });
+
+    test('is taken off on the server and here', () async {
+      await collections.saveCover('book', _png);
+
+      final collection = await collections.deleteCover('book');
+
+      expect(collection.hasCover, isFalse);
+      expect((await stored()).hasCover, isFalse);
+      expect(await store.covers.read('book'), isNull);
+      expect(await collections.getCover(collection), isNull);
+    });
+
+    test('is fetched by a sync, and not asked about again while the '
+        'collection has not changed', () async {
+      await api.putCover('book', CollectionCover.png, _png);
+
+      await collections.sync();
+      await collections.sync();
+
+      expect(api.coverRequests, [('book', notModified: false)]);
+      expect((await store.covers.read('book'))!.image, _png);
+    });
+
+    test('is asked about, not fetched, when the collection changed but the '
+        'cover did not', () async {
+      await api.putCover('book', CollectionCover.png, _png);
+      await collections.sync();
+
+      api.touch('book', title: 'The Real Book, vol. 1');
+      await collections.sync();
+      await collections.sync();
+
+      expect(api.coverRequests, [
+        ('book', notModified: false),
+        ('book', notModified: true),
+      ]);
+      expect((await store.covers.read('book'))!.image, _png);
+    });
+
+    test('that was replaced is fetched again by a sync', () async {
+      await collections.saveCover('book', _png);
+      await api.putCover('book', CollectionCover.jpeg, _jpeg);
+
+      await collections.sync();
+
+      expect(api.coverRequests, [('book', notModified: false)]);
+      expect((await store.covers.read('book'))!.image, _jpeg);
+    });
+
+    test('that was taken off elsewhere is let go of by a sync', () async {
+      await collections.saveCover('book', _png);
+      await api.deleteCover('book');
+
+      await collections.sync();
+
+      expect(await store.covers.collectionIds(), isEmpty);
+      expect(api.coverRequests, isEmpty);
+    });
+
+    test('of a collection that is gone is let go of by a sync', () async {
+      await collections.saveCover('book', _png);
+      api.collections.remove('book');
+      api.deleted['book'] = DateTime.utc(2026, 12);
+
+      await collections.sync();
+
+      expect(await store.covers.collectionIds(), isEmpty);
+    });
+
+    test('is read from here while the collection has not changed', () async {
+      final collection = await collections.saveCover('book', _png);
+      api.reachable = false;
+
+      expect(await collections.getCover(collection), _png);
+    });
+
+    test('is asked about when the collection changed since it was kept, and '
+        'shown as it is when nobody can be asked', () async {
+      await collections.saveCover('book', _png);
+      await api.putCover('book', CollectionCover.jpeg, _jpeg);
+      final changed = api.collections['book']!;
+
+      api.reachable = false;
+      expect(await collections.getCover(changed), _png);
+
+      api.reachable = true;
+      expect(await collections.getCover(changed), _jpeg);
+      expect((await store.covers.read('book'))!.image, _jpeg);
+    });
+
+    test(
+      'that is not here is nothing when the server cannot be reached',
+      () async {
+        await api.putCover('book', CollectionCover.png, _png);
+        api.reachable = false;
+
+        expect(await collections.getCover(api.collections['book']!), isNull);
+      },
+    );
   });
 }
