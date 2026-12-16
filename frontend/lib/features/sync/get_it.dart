@@ -30,6 +30,7 @@ extension SyncGetItExtensions on GetIt {
         monitor: get(),
         sets: get(),
         collections: get(),
+        covers: get(),
         syncDates: get(),
       ),
     );

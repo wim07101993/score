@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:score/features/collections/models/collection.dart';
+import 'package:score/features/collections/models/collection_cover.dart';
 import 'package:score/features/collections/models/collection_entry.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/sync/models/syncable.dart';
@@ -204,6 +207,118 @@ class const CollectionsApi({
     };
   }
 
+  /// The cover art of [collection] as it is now, or nothing when it has none
+  /// — or when the collection is not one the caller can read any more, which
+  /// a sync will say soon enough.
+  ///
+  /// A copy that is [kept] is asked about rather than fetched again: while its
+  /// tag still holds the server says so, and the copy is the answer. Whatever
+  /// comes back is marked as fetched for the collection as it stands here.
+  Future<CollectionCover?> getCover(
+    Collection collection, {
+    CollectionCover? kept,
+  }) async {
+    final result = await _api.getCollectionCover(
+      collectionId: collection.id,
+      ifNoneMatch: kept?.etag,
+    );
+    return switch (result) {
+      TonikSuccess(:final value) => switch (value) {
+        api.GetCollectionCoverResponse200(:final body) => CollectionCover(
+          image: switch (body) {
+            api.CollectionsCollectionIdCoverGet200ResponsePng(:final body) ||
+            api.CollectionsCollectionIdCoverGet200ResponseJpeg(
+              :final body,
+            ) => Uint8List.fromList(body.toBytes()),
+          },
+          etag: body.eTag,
+          collectionLastChangedAt: collection.lastChangedAt,
+        ),
+        api.GetCollectionCoverResponse304() when kept != null => kept.copyWith(
+          collectionLastChangedAt: collection.lastChangedAt,
+        ),
+        api.GetCollectionCoverResponse304() =>
+          throw ApiException.fromUnexpectedResponse(response: result.response),
+        api.GetCollectionCoverResponse404(:final body)
+            when body.errorCode == ErrorCode.collectionCoverNotFound ||
+                body.errorCode == ErrorCode.collectionNotFound =>
+          null,
+        api.GetCollectionCoverResponse400(:final body) =>
+          throw body.toApiException(),
+        api.GetCollectionCoverResponse401(:final body) =>
+          throw body.toApiException(),
+        api.GetCollectionCoverResponse403(:final body) =>
+          throw body.toApiException(),
+        api.GetCollectionCoverResponse404(:final body) =>
+          throw body.toApiException(),
+        api.GetCollectionCoverResponseDefault(:final body) =>
+          throw body.toApiException(),
+      },
+      TonikError() => throw result.toApiException(),
+    };
+  }
+
+  /// Gives a collection cover art, or replaces it, and answers the tag the
+  /// server serves it under from now on.
+  Future<String> putCover(
+    String collectionId,
+    String mediaType,
+    List<int> image,
+  ) async {
+    final file = TonikFileBytes(image);
+    final result = await _api.putCollectionCover(
+      collectionId: collectionId,
+      body: mediaType == CollectionCover.png
+          ? api.CollectionsCollectionIdCoverPutBodyRequestBodyPng(file)
+          : api.CollectionsCollectionIdCoverPutBodyRequestBodyJpeg(file),
+    );
+    return switch (result) {
+      TonikSuccess(:final value) => switch (value) {
+        api.PutCollectionCoverResponse204(:final body) => body.eTag,
+        api.PutCollectionCoverResponse400(:final body) =>
+          throw body.toApiException(),
+        api.PutCollectionCoverResponse401(:final body) =>
+          throw body.toApiException(),
+        api.PutCollectionCoverResponse403(:final body) =>
+          throw body.toApiException(),
+        api.PutCollectionCoverResponse404(:final body) =>
+          throw body.toApiException(),
+        api.PutCollectionCoverResponse413(:final body) =>
+          throw body.toApiException(),
+        api.PutCollectionCoverResponse415(:final body) =>
+          throw body.toApiException(),
+        api.PutCollectionCoverResponseDefault(:final body) =>
+          throw body.toApiException(),
+      },
+      TonikError() => throw result.toApiException(),
+    };
+  }
+
+  Future<void> deleteCover(String collectionId) async {
+    final result = await _api.deleteCollectionCover(
+      collectionId: collectionId,
+    );
+    switch (result) {
+      case TonikSuccess(:final value):
+        switch (value) {
+          case api.DeleteCollectionCoverResponse204():
+            return;
+          case api.DeleteCollectionCoverResponse400(:final body):
+            throw body.toApiException();
+          case api.DeleteCollectionCoverResponse401(:final body):
+            throw body.toApiException();
+          case api.DeleteCollectionCoverResponse403(:final body):
+            throw body.toApiException();
+          case api.DeleteCollectionCoverResponse404(:final body):
+            throw body.toApiException();
+          case api.DeleteCollectionCoverResponseDefault(:final body):
+            throw body.toApiException();
+        }
+      case TonikError():
+        throw result.toApiException();
+    }
+  }
+
   Future<void> deleteCollection(String collectionId) async {
     final result = await _api.deleteCollection(
       collectionId: collectionId,
@@ -248,6 +363,7 @@ extension on api.Collection {
     sharedWith: sharedWith,
     isOwner: isOwner,
     lastChangedAt: lastChangedAt,
+    hasCover: hasCover,
   );
 }
 

@@ -49,6 +49,10 @@ type Collection struct {
 	IsOwner bool `json:"is_owner"`
 	// When the collection was last written.
 	LastChangedAt time.Time `json:"last_changed_at"`
+	// Whether the collection has cover art. That is all a collection says about it: the image, what kind
+	// it is and which one it is, are at `/collections/{collectionId}/cover`, for everyone who can read the
+	// collection.
+	HasCover bool `json:"has_cover"`
 }
 
 // GetID returns the value of ID.
@@ -86,6 +90,11 @@ func (s *Collection) GetLastChangedAt() time.Time {
 	return s.LastChangedAt
 }
 
+// GetHasCover returns the value of HasCover.
+func (s *Collection) GetHasCover() bool {
+	return s.HasCover
+}
+
 // SetID sets the value of ID.
 func (s *Collection) SetID(val uuid.UUID) {
 	s.ID = val
@@ -119,6 +128,11 @@ func (s *Collection) SetIsOwner(val bool) {
 // SetLastChangedAt sets the value of LastChangedAt.
 func (s *Collection) SetLastChangedAt(val time.Time) {
 	s.LastChangedAt = val
+}
+
+// SetHasCover sets the value of HasCover.
+func (s *Collection) SetHasCover(val bool) {
+	s.HasCover = val
 }
 
 func (*Collection) getCollectionRes() {}
@@ -216,6 +230,27 @@ func (*CollectionEntry) putCollectionEntryRes() {}
 type DeleteCollectionBadRequest ProblemDetails
 
 func (*DeleteCollectionBadRequest) deleteCollectionRes() {}
+
+type DeleteCollectionCoverBadRequest ProblemDetails
+
+func (*DeleteCollectionCoverBadRequest) deleteCollectionCoverRes() {}
+
+type DeleteCollectionCoverForbidden ProblemDetails
+
+func (*DeleteCollectionCoverForbidden) deleteCollectionCoverRes() {}
+
+// DeleteCollectionCoverNoContent is response for DeleteCollectionCover operation.
+type DeleteCollectionCoverNoContent struct{}
+
+func (*DeleteCollectionCoverNoContent) deleteCollectionCoverRes() {}
+
+type DeleteCollectionCoverNotFound ProblemDetails
+
+func (*DeleteCollectionCoverNotFound) deleteCollectionCoverRes() {}
+
+type DeleteCollectionCoverUnauthorized ProblemDetails
+
+func (*DeleteCollectionCoverUnauthorized) deleteCollectionCoverRes() {}
 
 type DeleteCollectionEntryBadRequest ProblemDetails
 
@@ -405,6 +440,105 @@ func (*EntryView) putSetEntryViewRes()        {}
 type GetCollectionBadRequest ProblemDetails
 
 func (*GetCollectionBadRequest) getCollectionRes() {}
+
+type GetCollectionCoverBadRequest ProblemDetails
+
+func (*GetCollectionCoverBadRequest) getCollectionCoverRes() {}
+
+type GetCollectionCoverForbidden ProblemDetails
+
+func (*GetCollectionCoverForbidden) getCollectionCoverRes() {}
+
+type GetCollectionCoverImageJpegOK GetCollectionCoverOKImageJpegHeaders
+
+func (*GetCollectionCoverImageJpegOK) getCollectionCoverRes() {}
+
+type GetCollectionCoverImagePNGOK GetCollectionCoverOKImageJpegHeaders
+
+func (*GetCollectionCoverImagePNGOK) getCollectionCoverRes() {}
+
+type GetCollectionCoverNotFound ProblemDetails
+
+func (*GetCollectionCoverNotFound) getCollectionCoverRes() {}
+
+// GetCollectionCoverNotModified is response for GetCollectionCover operation.
+type GetCollectionCoverNotModified struct {
+	ETag string
+}
+
+// GetETag returns the value of ETag.
+func (s *GetCollectionCoverNotModified) GetETag() string {
+	return s.ETag
+}
+
+// SetETag sets the value of ETag.
+func (s *GetCollectionCoverNotModified) SetETag(val string) {
+	s.ETag = val
+}
+
+func (*GetCollectionCoverNotModified) getCollectionCoverRes() {}
+
+// A PNG or JPEG image.
+// Ref: #
+type GetCollectionCoverOKImageJpeg struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s GetCollectionCoverOKImageJpeg) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+// GetCollectionCoverOKImageJpegHeaders wraps GetCollectionCoverOKImageJpeg with response headers.
+type GetCollectionCoverOKImageJpegHeaders struct {
+	ETag     string
+	Response GetCollectionCoverOKImageJpeg
+}
+
+// GetETag returns the value of ETag.
+func (s *GetCollectionCoverOKImageJpegHeaders) GetETag() string {
+	return s.ETag
+}
+
+// GetResponse returns the value of Response.
+func (s *GetCollectionCoverOKImageJpegHeaders) GetResponse() GetCollectionCoverOKImageJpeg {
+	return s.Response
+}
+
+// SetETag sets the value of ETag.
+func (s *GetCollectionCoverOKImageJpegHeaders) SetETag(val string) {
+	s.ETag = val
+}
+
+// SetResponse sets the value of Response.
+func (s *GetCollectionCoverOKImageJpegHeaders) SetResponse(val GetCollectionCoverOKImageJpeg) {
+	s.Response = val
+}
+
+// A PNG or JPEG image.
+// Ref: #
+type GetCollectionCoverOKImagePNG struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s GetCollectionCoverOKImagePNG) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+type GetCollectionCoverUnauthorized ProblemDetails
+
+func (*GetCollectionCoverUnauthorized) getCollectionCoverRes() {}
 
 type GetCollectionForbidden ProblemDetails
 
@@ -1047,6 +1181,8 @@ const (
 	ProblemDetailsErrorCodeNotCollectionOwner       ProblemDetailsErrorCode = "not_collection_owner"
 	ProblemDetailsErrorCodeScoreAlreadyInCollection ProblemDetailsErrorCode = "score_already_in_collection"
 	ProblemDetailsErrorCodeInvalidScoreMetadata     ProblemDetailsErrorCode = "invalid_score_metadata"
+	ProblemDetailsErrorCodeCollectionCoverNotFound  ProblemDetailsErrorCode = "collection_cover_not_found"
+	ProblemDetailsErrorCodeInvalidCollectionCover   ProblemDetailsErrorCode = "invalid_collection_cover"
 	ProblemDetailsErrorCodeEndpointNotFound         ProblemDetailsErrorCode = "endpoint_not_found"
 	ProblemDetailsErrorCodeMethodNotAllowed         ProblemDetailsErrorCode = "method_not_allowed"
 	ProblemDetailsErrorCodeUnsupportedMediaType     ProblemDetailsErrorCode = "unsupported_media_type"
@@ -1075,6 +1211,8 @@ func (ProblemDetailsErrorCode) AllValues() []ProblemDetailsErrorCode {
 		ProblemDetailsErrorCodeNotCollectionOwner,
 		ProblemDetailsErrorCodeScoreAlreadyInCollection,
 		ProblemDetailsErrorCodeInvalidScoreMetadata,
+		ProblemDetailsErrorCodeCollectionCoverNotFound,
+		ProblemDetailsErrorCodeInvalidCollectionCover,
 		ProblemDetailsErrorCodeEndpointNotFound,
 		ProblemDetailsErrorCodeMethodNotAllowed,
 		ProblemDetailsErrorCodeUnsupportedMediaType,
@@ -1121,6 +1259,10 @@ func (s ProblemDetailsErrorCode) MarshalText() ([]byte, error) {
 	case ProblemDetailsErrorCodeScoreAlreadyInCollection:
 		return []byte(s), nil
 	case ProblemDetailsErrorCodeInvalidScoreMetadata:
+		return []byte(s), nil
+	case ProblemDetailsErrorCodeCollectionCoverNotFound:
+		return []byte(s), nil
+	case ProblemDetailsErrorCodeInvalidCollectionCover:
 		return []byte(s), nil
 	case ProblemDetailsErrorCodeEndpointNotFound:
 		return []byte(s), nil
@@ -1194,6 +1336,12 @@ func (s *ProblemDetailsErrorCode) UnmarshalText(data []byte) error {
 	case ProblemDetailsErrorCodeInvalidScoreMetadata:
 		*s = ProblemDetailsErrorCodeInvalidScoreMetadata
 		return nil
+	case ProblemDetailsErrorCodeCollectionCoverNotFound:
+		*s = ProblemDetailsErrorCodeCollectionCoverNotFound
+		return nil
+	case ProblemDetailsErrorCodeInvalidCollectionCover:
+		*s = ProblemDetailsErrorCodeInvalidCollectionCover
+		return nil
 	case ProblemDetailsErrorCodeEndpointNotFound:
 		*s = ProblemDetailsErrorCodeEndpointNotFound
 		return nil
@@ -1245,6 +1393,83 @@ func (*ProblemDetailsStatusCode) healthzRes() {}
 type PutCollectionBadRequest ProblemDetails
 
 func (*PutCollectionBadRequest) putCollectionRes() {}
+
+type PutCollectionCoverBadRequest ProblemDetails
+
+func (*PutCollectionCoverBadRequest) putCollectionCoverRes() {}
+
+type PutCollectionCoverForbidden ProblemDetails
+
+func (*PutCollectionCoverForbidden) putCollectionCoverRes() {}
+
+// PutCollectionCoverNoContent is response for PutCollectionCover operation.
+type PutCollectionCoverNoContent struct {
+	ETag string
+}
+
+// GetETag returns the value of ETag.
+func (s *PutCollectionCoverNoContent) GetETag() string {
+	return s.ETag
+}
+
+// SetETag sets the value of ETag.
+func (s *PutCollectionCoverNoContent) SetETag(val string) {
+	s.ETag = val
+}
+
+func (*PutCollectionCoverNoContent) putCollectionCoverRes() {}
+
+type PutCollectionCoverNotFound ProblemDetails
+
+func (*PutCollectionCoverNotFound) putCollectionCoverRes() {}
+
+// A PNG or JPEG image.
+// Ref: #
+type PutCollectionCoverReqImageJpeg struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s PutCollectionCoverReqImageJpeg) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+func (*PutCollectionCoverReqImageJpeg) putCollectionCoverReq() {}
+
+// A PNG or JPEG image.
+// Ref: #
+type PutCollectionCoverReqImagePNG struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s PutCollectionCoverReqImagePNG) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+func (*PutCollectionCoverReqImagePNG) putCollectionCoverReq() {}
+
+type PutCollectionCoverRequestEntityTooLarge ProblemDetails
+
+func (*PutCollectionCoverRequestEntityTooLarge) putCollectionCoverRes() {}
+
+type PutCollectionCoverUnauthorized ProblemDetails
+
+func (*PutCollectionCoverUnauthorized) putCollectionCoverRes() {}
+
+type PutCollectionCoverUnsupportedMediaType ProblemDetails
+
+func (*PutCollectionCoverUnsupportedMediaType) putCollectionCoverRes() {}
 
 type PutCollectionEntryBadRequest ProblemDetails
 

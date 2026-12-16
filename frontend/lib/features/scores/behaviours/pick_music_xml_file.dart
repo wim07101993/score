@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:behaviour/behaviour.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:score/features/scores/musicxml_file.dart';
 
 class PickMusicXmlFile({
   required super.monitor,
@@ -12,15 +12,17 @@ class PickMusicXmlFile({
 
   @override
   FutureOr<String?> action(BehaviourTrack? track) async {
-    final picked = await FilePicker.pickFiles(
+    final file = await FilePicker.pickFile(
       type: FileType.custom,
-      allowedExtensions: const ['musicxml', 'xml'],
+      // `mxl` is MusicXML compressed, which a good many notation programs
+      // export to and scores are shared online as. Leaving it out does not
+      // make those files go away; it only greys them out in the picker of
+      // somebody who has nothing else to upload.
+      allowedExtensions: const ['musicxml', 'xml', 'mxl'],
     );
-    final file = picked.firstOrNull;
     if (file == null) {
       return null;
     }
-    final bytes = await file.readAsBytes();
-    return utf8.decode(bytes);
+    return readMusicXmlFile(await file.readAsBytes());
   }
 }

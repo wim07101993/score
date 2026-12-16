@@ -30,6 +30,21 @@ func (UnimplementedHandler) DeleteCollection(ctx context.Context, params DeleteC
 	return r, ht.ErrNotImplemented
 }
 
+// DeleteCollectionCover implements deleteCollectionCover operation.
+//
+// Removes the collection's cover. A collection that has no cover is answered the same way: what the
+// caller asked for is a collection without a cover, and that is what there is.
+//
+// Only the owner of a collection can take its cover off. The collection counts as changed when there
+// was a cover to take off, so that everyone it is shared with hears about it at their next sync.
+//
+// Requires the `score_viewer` role.
+//
+// DELETE /collections/{collectionId}/cover
+func (UnimplementedHandler) DeleteCollectionCover(ctx context.Context, params DeleteCollectionCoverParams) (r DeleteCollectionCoverRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // DeleteCollectionEntry implements deleteCollectionEntry operation.
 //
 // Removes the entry. What every player said about how they look at it goes with it: it was about a
@@ -96,6 +111,26 @@ func (UnimplementedHandler) DeleteSetEntry(ctx context.Context, params DeleteSet
 //
 // GET /collections/{collectionId}
 func (UnimplementedHandler) GetCollection(ctx context.Context, params GetCollectionParams) (r GetCollectionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// GetCollectionCover implements getCollectionCover operation.
+//
+// Returns the image, in the media type it was uploaded in, with an `ETag` that names it: the same tag
+// is the same image. A caller that sends the tag of the copy it has in `If-None-Match` is answered
+// `304 Not Modified`, with no body, while that is still the cover — which is what lets a client
+// check its copy without downloading it again.
+//
+// Whoever can read the collection can read its cover: the owner, and everyone it is shared with.
+// Whether there is one is in the collection's `has_cover`.
+//
+// A collection the caller cannot read is answered as one that is not there, and one without a cover
+// with `collection_cover_not_found`.
+//
+// Requires the `score_viewer` role.
+//
+// GET /collections/{collectionId}/cover
+func (UnimplementedHandler) GetCollectionCover(ctx context.Context, params GetCollectionCoverParams) (r GetCollectionCoverRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -198,6 +233,28 @@ func (UnimplementedHandler) ListSets(ctx context.Context, params ListSetsParams)
 //
 // PUT /collections/{collectionId}
 func (UnimplementedHandler) PutCollection(ctx context.Context, req *WriteCollection, params PutCollectionParams) (r PutCollectionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// PutCollectionCover implements putCollectionCover operation.
+//
+// Stores the image as the collection's cover, replacing whatever cover it had, and answers with the
+// `ETag` it is served under from now on — so the client that uploaded it can keep its copy without
+// downloading it.
+//
+// A cover is a PNG or a JPEG — what a phone camera and a scanner write — of at most 8 MiB and at
+// most 8192 pixels on either side, which is any photo a phone takes of a book. The image is read
+// before it is stored: a body that is not an image of the media type it was sent as is refused with
+// `invalid_collection_cover`, a larger one with `request_body_too_large`, and any other media type
+// with `unsupported_media_type`.
+//
+// Only the owner of a collection can change its cover. The collection counts as changed, so that
+// everyone it is shared with hears about the new cover at their next sync.
+//
+// Requires the `score_viewer` role.
+//
+// PUT /collections/{collectionId}/cover
+func (UnimplementedHandler) PutCollectionCover(ctx context.Context, req PutCollectionCoverReq, params PutCollectionCoverParams) (r PutCollectionCoverRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

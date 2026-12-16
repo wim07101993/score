@@ -48,6 +48,8 @@ enum ProblemDetailsErrorCodeModel
   notCollectionOwner(r'not_collection_owner'),
   scoreAlreadyInCollection(r'score_already_in_collection'),
   invalidScoreMetadata(r'invalid_score_metadata'),
+  collectionCoverNotFound(r'collection_cover_not_found'),
+  invalidCollectionCover(r'invalid_collection_cover'),
   endpointNotFound(r'endpoint_not_found'),
   methodNotAllowed(r'method_not_allowed'),
   unsupportedMediaType(r'unsupported_media_type'),

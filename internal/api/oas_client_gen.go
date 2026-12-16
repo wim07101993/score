@@ -43,6 +43,18 @@ type Invoker interface {
 	//
 	// DELETE /collections/{collectionId}
 	DeleteCollection(ctx context.Context, params DeleteCollectionParams) (DeleteCollectionRes, error)
+	// DeleteCollectionCover invokes deleteCollectionCover operation.
+	//
+	// Removes the collection's cover. A collection that has no cover is answered the same way: what the
+	// caller asked for is a collection without a cover, and that is what there is.
+	//
+	// Only the owner of a collection can take its cover off. The collection counts as changed when there
+	// was a cover to take off, so that everyone it is shared with hears about it at their next sync.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// DELETE /collections/{collectionId}/cover
+	DeleteCollectionCover(ctx context.Context, params DeleteCollectionCoverParams) (DeleteCollectionCoverRes, error)
 	// DeleteCollectionEntry invokes deleteCollectionEntry operation.
 	//
 	// Removes the entry. What every player said about how they look at it goes with it: it was about a
@@ -100,6 +112,23 @@ type Invoker interface {
 	//
 	// GET /collections/{collectionId}
 	GetCollection(ctx context.Context, params GetCollectionParams) (GetCollectionRes, error)
+	// GetCollectionCover invokes getCollectionCover operation.
+	//
+	// Returns the image, in the media type it was uploaded in, with an `ETag` that names it: the same tag
+	// is the same image. A caller that sends the tag of the copy it has in `If-None-Match` is answered
+	// `304 Not Modified`, with no body, while that is still the cover — which is what lets a client
+	// check its copy without downloading it again.
+	//
+	// Whoever can read the collection can read its cover: the owner, and everyone it is shared with.
+	// Whether there is one is in the collection's `has_cover`.
+	//
+	// A collection the caller cannot read is answered as one that is not there, and one without a cover
+	// with `collection_cover_not_found`.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// GET /collections/{collectionId}/cover
+	GetCollectionCover(ctx context.Context, params GetCollectionCoverParams) (GetCollectionCoverRes, error)
 	// GetScore invokes getScore operation.
 	//
 	// Returns either the metadata of the score or the MusicXML document it was extracted from, whichever
@@ -181,6 +210,25 @@ type Invoker interface {
 	//
 	// PUT /collections/{collectionId}
 	PutCollection(ctx context.Context, request *WriteCollection, params PutCollectionParams) (PutCollectionRes, error)
+	// PutCollectionCover invokes putCollectionCover operation.
+	//
+	// Stores the image as the collection's cover, replacing whatever cover it had, and answers with the
+	// `ETag` it is served under from now on — so the client that uploaded it can keep its copy without
+	// downloading it.
+	//
+	// A cover is a PNG or a JPEG — what a phone camera and a scanner write — of at most 8 MiB and at
+	// most 8192 pixels on either side, which is any photo a phone takes of a book. The image is read
+	// before it is stored: a body that is not an image of the media type it was sent as is refused with
+	// `invalid_collection_cover`, a larger one with `request_body_too_large`, and any other media type
+	// with `unsupported_media_type`.
+	//
+	// Only the owner of a collection can change its cover. The collection counts as changed, so that
+	// everyone it is shared with hears about the new cover at their next sync.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// PUT /collections/{collectionId}/cover
+	PutCollectionCover(ctx context.Context, request PutCollectionCoverReq, params PutCollectionCoverParams) (PutCollectionCoverRes, error)
 	// PutCollectionEntry invokes putCollectionEntry operation.
 	//
 	// Stores the entry under the given id and returns it as it now reads, including how the caller looks
@@ -515,6 +563,161 @@ func (c *Client) sendDeleteCollection(ctx context.Context, params DeleteCollecti
 
 	stage = "DecodeResponse"
 	result, err := decodeDeleteCollectionResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// DeleteCollectionCover invokes deleteCollectionCover operation.
+//
+// Removes the collection's cover. A collection that has no cover is answered the same way: what the
+// caller asked for is a collection without a cover, and that is what there is.
+//
+// Only the owner of a collection can take its cover off. The collection counts as changed when there
+// was a cover to take off, so that everyone it is shared with hears about it at their next sync.
+//
+// Requires the `score_viewer` role.
+//
+// DELETE /collections/{collectionId}/cover
+func (c *Client) DeleteCollectionCover(ctx context.Context, params DeleteCollectionCoverParams) (DeleteCollectionCoverRes, error) {
+	res, err := c.sendDeleteCollectionCover(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendDeleteCollectionCover(ctx context.Context, params DeleteCollectionCoverParams) (res DeleteCollectionCoverRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("deleteCollectionCover"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}/cover"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DeleteCollectionCoverOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/collections/"
+	{
+		// Encode "collectionId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "collectionId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.CollectionId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/cover"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "DELETE", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, DeleteCollectionCoverOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeDeleteCollectionCoverResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -1178,6 +1381,180 @@ func (c *Client) sendGetCollection(ctx context.Context, params GetCollectionPara
 
 	stage = "DecodeResponse"
 	result, err := decodeGetCollectionResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// GetCollectionCover invokes getCollectionCover operation.
+//
+// Returns the image, in the media type it was uploaded in, with an `ETag` that names it: the same tag
+// is the same image. A caller that sends the tag of the copy it has in `If-None-Match` is answered
+// `304 Not Modified`, with no body, while that is still the cover — which is what lets a client
+// check its copy without downloading it again.
+//
+// Whoever can read the collection can read its cover: the owner, and everyone it is shared with.
+// Whether there is one is in the collection's `has_cover`.
+//
+// A collection the caller cannot read is answered as one that is not there, and one without a cover
+// with `collection_cover_not_found`.
+//
+// Requires the `score_viewer` role.
+//
+// GET /collections/{collectionId}/cover
+func (c *Client) GetCollectionCover(ctx context.Context, params GetCollectionCoverParams) (GetCollectionCoverRes, error) {
+	res, err := c.sendGetCollectionCover(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendGetCollectionCover(ctx context.Context, params GetCollectionCoverParams) (res GetCollectionCoverRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getCollectionCover"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}/cover"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetCollectionCoverOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/collections/"
+	{
+		// Encode "collectionId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "collectionId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.CollectionId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/cover"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "If-None-Match",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.IfNoneMatch.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, GetCollectionCoverOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeGetCollectionCoverResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -2261,6 +2638,171 @@ func (c *Client) sendPutCollection(ctx context.Context, request *WriteCollection
 
 	stage = "DecodeResponse"
 	result, err := decodePutCollectionResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// PutCollectionCover invokes putCollectionCover operation.
+//
+// Stores the image as the collection's cover, replacing whatever cover it had, and answers with the
+// `ETag` it is served under from now on — so the client that uploaded it can keep its copy without
+// downloading it.
+//
+// A cover is a PNG or a JPEG — what a phone camera and a scanner write — of at most 8 MiB and at
+// most 8192 pixels on either side, which is any photo a phone takes of a book. The image is read
+// before it is stored: a body that is not an image of the media type it was sent as is refused with
+// `invalid_collection_cover`, a larger one with `request_body_too_large`, and any other media type
+// with `unsupported_media_type`.
+//
+// Only the owner of a collection can change its cover. The collection counts as changed, so that
+// everyone it is shared with hears about the new cover at their next sync.
+//
+// Requires the `score_viewer` role.
+//
+// PUT /collections/{collectionId}/cover
+func (c *Client) PutCollectionCover(ctx context.Context, request PutCollectionCoverReq, params PutCollectionCoverParams) (PutCollectionCoverRes, error) {
+	res, err := c.sendPutCollectionCover(ctx, request, params)
+	return res, err
+}
+
+func (c *Client) sendPutCollectionCover(ctx context.Context, request PutCollectionCoverReq, params PutCollectionCoverParams) (res PutCollectionCoverRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putCollectionCover"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}/cover"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutCollectionCoverOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/collections/"
+	{
+		// Encode "collectionId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "collectionId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.CollectionId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/cover"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodePutCollectionCoverRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, PutCollectionCoverOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodePutCollectionCoverResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

@@ -130,6 +130,18 @@ var (
 		api.ProblemDetailsErrorCodeScoreAlreadyInCollection,
 		"the collection already holds this score",
 	)
+	// ErrCollectionCoverNotFound is a collection the caller can read that has
+	// no cover. One they cannot read is ErrCollectionNotFound, cover or not.
+	ErrCollectionCoverNotFound = api.NewProblemDetailsError(
+		http.StatusNotFound,
+		api.ProblemDetailsErrorCodeCollectionCoverNotFound,
+		"the collection has no cover",
+	)
+	ErrInvalidCollectionCover = api.NewProblemDetailsError(
+		http.StatusBadRequest,
+		api.ProblemDetailsErrorCodeInvalidCollectionCover,
+		"invalid collection cover",
+	)
 
 	ErrReadRequestBody = api.NewProblemDetailsError(
 		http.StatusInternalServerError,
@@ -225,6 +237,21 @@ var (
 		http.StatusInternalServerError,
 		api.ProblemDetailsErrorCodeInternalError,
 		"failed to save the view of a collection entry",
+	)
+	ErrGetCollectionCover = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to get the cover of a collection",
+	)
+	ErrSaveCollectionCover = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to save the cover of a collection",
+	)
+	ErrDeleteCollectionCover = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to delete the cover of a collection",
 	)
 	// ErrNoUserInfo is a request that got past the security handler without a
 	// caller on it. Nothing should be able to arrange that, so it is a fault
