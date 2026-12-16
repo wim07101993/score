@@ -22,6 +22,14 @@ func AddOrUpdate(ctx context.Context, db *pgxpool.Conn, id string, mxml string) 
 	slogctx.Info(ctx, "adding/updating score document",
 		slog.String("id", id))
 
+	// Some programs start a UTF-8 file with a byte order mark. XML allows it,
+	// and it is not part of the document: it says what the bytes are written
+	// in. encoding/xml does not know it, though, and reads it as text before
+	// the root element, which refuses a perfectly good score as "not
+	// MusicXML". It is not stored either, so that what is handed back is the
+	// document and only the document.
+	mxml = strings.TrimPrefix(mxml, "\ufeff")
+
 	reader := strings.NewReader(mxml)
 	score, err := musicxml.DeserializeMusicXml(xml.NewDecoder(reader))
 	if err != nil {
