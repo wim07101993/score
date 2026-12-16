@@ -16,34 +16,56 @@ Future<SetPosters> openSetPosters() async {
 class FileSetPosters({
   required final Directory directory,
 }) implements SetPosters {
-  File _file(String setId, String digest) {
-    return File(p.join(directory.path, setPosterName(setId, digest)));
+  File _file(KeptPoster poster) {
+    return File(p.join(directory.path, setPosterName(poster)));
   }
 
   @override
-  Future<Uint8List?> read(String setId, String digest) async {
-    final file = _file(setId, digest);
-    return await file.exists() ? await file.readAsBytes() : null;
+  Future<Uint8List?> read(String setId) async {
+    for (final poster in await kept()) {
+      if (poster.setId != setId) continue;
+      try {
+        return await _file(poster).readAsBytes();
+      } on PathNotFoundException {
+        // Replaced between listing it and reading it.
+      }
+    }
+    return null;
   }
 
   @override
-  Future<void> write(String setId, String digest, Uint8List picture) async {
-    final file = _file(setId, digest);
+  Future<void> write(KeptPoster poster, Uint8List picture) async {
+    final file = _file(poster);
     final writing = File('${file.path}.writing');
     await writing.writeAsBytes(picture, flush: true);
     await writing.rename(file.path);
     for (final other in await kept()) {
-      if (other.setId == setId && other.digest != digest) {
-        await _delete(_file(other.setId, other.digest));
+      if (other.setId == poster.setId &&
+          setPosterName(other) != setPosterName(poster)) {
+        await _delete(_file(other));
       }
     }
   }
 
   @override
+  Future<void> confirm(String setId, DateTime setLastChangedAt) async {
+    for (final poster in await kept()) {
+      if (poster.setId != setId) continue;
+      final confirmed = (
+        setId: setId,
+        etag: poster.etag,
+        setLastChangedAt: setLastChangedAt,
+      );
+      if (setPosterName(confirmed) == setPosterName(poster)) continue;
+      await _file(poster).rename(_file(confirmed).path);
+    }
+  }
+
+  @override
   Future<void> remove(String setId) async {
-    for (final other in await kept()) {
-      if (other.setId == setId) {
-        await _delete(_file(other.setId, other.digest));
+    for (final poster in await kept()) {
+      if (poster.setId == setId) {
+        await _delete(_file(poster));
       }
     }
   }
@@ -62,7 +84,7 @@ class FileSetPosters({
   @override
   Future<void> clear() async {
     for (final poster in await kept()) {
-      await _delete(_file(poster.setId, poster.digest));
+      await _delete(_file(poster));
     }
   }
 

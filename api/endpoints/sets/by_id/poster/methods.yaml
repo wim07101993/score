@@ -2,8 +2,9 @@
 #
 # This file is not a document of its own. It is what the poster of one set
 # answers to, and it is read through the reference openapi-spec.yaml makes into
-# it. The picture it reads and writes is in the file next to this one; what the
-# set says about it is set_poster.yaml, next to the set.
+# it. The picture it reads and writes, and the entity tag it is named by, are in
+# the files next to this one. The set says nothing about it but whether there is
+# one.
 
 parameters:
   - $ref: '../../../../parameters/set_id.yaml'
@@ -13,10 +14,15 @@ get:
   operationId: getSetPoster
   summary: Fetch the poster of a set.
   description: |
-    Returns the picture, in the media type it was uploaded in. Which one that
-    is, and the digest that tells this picture from any other, are in the
-    `poster` of the set; a client that has the picture with that digest
-    already has nothing to fetch.
+    Returns the picture, in the media type it was uploaded in, with its entity
+    tag in `ETag`.
+
+    The set says only whether it has a poster. A client that kept the picture
+    sends the tag it was given in `If-None-Match`, and is answered
+    `304 Not Modified` with nothing in it while that is still the poster: the
+    picture is fetched once per poster rather than once per sync. A set changes
+    whenever its poster does, so a client only has to ask after the sets whose
+    `last_changed_at` moved.
 
     Everyone who can read the set can read its poster: it is what the gig
     looks like on the wall, and the band is playing it.
@@ -28,9 +34,14 @@ get:
   tags: [sets]
   security:
     - oauth2: [score_viewer]
+  parameters:
+    - $ref: '../../../../parameters/if_none_match.yaml'
   responses:
     '200':
       description: The picture.
+      headers:
+        ETag:
+          $ref: 'etag_header.yaml'
       content:
         image/jpeg:
           schema:
@@ -41,6 +52,13 @@ get:
         image/webp:
           schema:
             $ref: 'poster_image.yaml'
+    '304':
+      description: |
+        The picture the caller has is still the poster. Nothing is sent but
+        its entity tag.
+      headers:
+        ETag:
+          $ref: 'etag_header.yaml'
     '400':
       $ref: '../../../../responses/400_bad_request.yaml'
     '401':
@@ -57,7 +75,8 @@ put:
   summary: Put up a poster for a set, or replace it.
   description: |
     Stores the picture as the poster of the set, replacing the one it had, and
-    returns what the set now says about it. The set counts as changed, so that
+    answers with nothing but its entity tag in `ETag`, which is what a client
+    keeps the picture it sent under. The set counts as changed, so that
     everyone it is shared with hears about the new poster at their next sync.
 
     A poster is a JPEG, a PNG or a WebP, sent as what it is: the body has to be
@@ -96,12 +115,11 @@ put:
         schema:
           $ref: 'poster_image.yaml'
   responses:
-    '200':
-      description: What the set now says about its poster.
-      content:
-        application/json:
-          schema:
-            $ref: '../../set_poster.yaml'
+    '204':
+      description: The picture is the poster of the set.
+      headers:
+        ETag:
+          $ref: 'etag_header.yaml'
     '400':
       $ref: '../../../../responses/400_bad_request.yaml'
     '401':

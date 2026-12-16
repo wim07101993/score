@@ -6,10 +6,11 @@ import 'dart:core' as _i3;
 
 import 'package:http/http.dart' as _i5;
 import 'package:score_api/src/model/problem_details.dart' as _i8;
-import 'package:score_api/src/model/set_poster.dart' as _i7;
 import 'package:score_api/src/operation/http_operation.dart' as _i1;
 import 'package:score_api/src/request_body/sets_set_id_poster_put_body_request_body.dart'
     as _i6;
+import 'package:score_api/src/response/sets_set_id_poster_put204_response.dart'
+    as _i7;
 import 'package:score_api/src/response_wrapper/put_set_poster_response.dart'
     as _i2;
 import 'package:tonik_util/tonik_util.dart' as _i4;
@@ -67,7 +68,7 @@ final class PutSetPoster extends _i1.HttpOperation<_i2.PutSetPosterResponse> {
       _i6.SetsSetIdPosterPutBodyRequestBodyWebp _ => r'image/webp',
     };
     final _$headers = <_i3.String, _i3.String>{};
-    _$headers['Accept'] = r'application/json';
+    _$headers['Accept'] = r'*/*';
     if (correlationId != null) {
       _$headers[r'X-Correlation-ID'] = correlationId.toSimple(
         explode: false,
@@ -82,10 +83,13 @@ final class PutSetPoster extends _i1.HttpOperation<_i2.PutSetPosterResponse> {
   _i2.PutSetPosterResponse _parseResponse(_i5.Response response) {
     final _$mediaType = _i4.extractMediaType(response.headers['content-type']);
     switch ((response.statusCode, _$mediaType)) {
-      case (200, r'application/json'):
-        final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
-        final _$body = _i7.SetPoster.fromJson(_$json);
-        return _i2.PutSetPosterResponse200(body: _$body);
+      case (204, _):
+        return _i2.PutSetPosterResponse204(
+          body: _i7.SetsSetIdPosterPut204Response(
+            eTag: (response.headersSplitValues[r'etag']?.join(','))
+                .decodeSimpleString(context: r'ETag'),
+          ),
+        );
       case (400, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
         final _$body = _i8.ProblemDetails.fromJson(_$json);

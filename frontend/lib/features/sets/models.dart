@@ -11,7 +11,7 @@ class const ScoreSet({
   required final List<SetEntry> entries,
   required final List<String> sharedWith,
   required final bool isOwner,
-  final SetPoster? poster,
+  final bool hasPoster = false,
 }) implements SyncableModel {
   factory fromJson(Map json) {
     return ScoreSet(
@@ -24,7 +24,7 @@ class const ScoreSet({
           .toList(growable: false),
       sharedWith: json.getList('shared_with'),
       isOwner: json.get<bool>('is_owner') ?? true,
-      poster: json.getObject('poster', SetPoster.fromJson),
+      hasPoster: json.get<bool>('has_poster') ?? false,
       lastChangedAt:
           json.get(lastChangedAtFieldKey, parser: DateTime.tryParse) ??
           beginningOfTime,
@@ -42,6 +42,7 @@ class const ScoreSet({
     List<SetEntry>? entries,
     List<String>? sharedWith,
     bool? isOwner,
+    bool? hasPoster,
     DateTime? lastChangedAt,
   }) => ScoreSet(
     id: id,
@@ -50,21 +51,8 @@ class const ScoreSet({
     entries: entries ?? this.entries,
     sharedWith: sharedWith ?? this.sharedWith,
     isOwner: isOwner ?? this.isOwner,
-    poster: poster,
+    hasPoster: hasPoster ?? this.hasPoster,
     lastChangedAt: lastChangedAt ?? this.lastChangedAt,
-  );
-
-  /// The same set with another poster up, or none at all for `null` — which
-  /// [copyWith] cannot say, since to it `null` is leaving the poster alone.
-  ScoreSet withPoster(SetPoster? poster) => ScoreSet(
-    id: id,
-    title: title,
-    description: description,
-    entries: entries,
-    sharedWith: sharedWith,
-    isOwner: isOwner,
-    poster: poster,
-    lastChangedAt: lastChangedAt,
   );
 
   Map<String, Object?> toJson() => {
@@ -74,54 +62,25 @@ class const ScoreSet({
     'entries': entries.map((entry) => entry.toJson()).toList(growable: false),
     'shared_with': sharedWith,
     'is_owner': isOwner,
-    'poster': poster?.toJson(),
+    'has_poster': hasPoster,
     lastChangedAtFieldKey: lastChangedAt.toUtc().toIso8601String(),
   };
 }
 
-/// What a set says about the poster of the gig: what kind of picture it is,
-/// its shape, and the digest that names the picture.
-///
-/// The picture itself is not here. It is kept on the device on its own, under
-/// its digest, and fetched only when a set names a digest the device has not
-/// kept — which is once per poster rather than once per sync.
-class const SetPoster({
-  required final String mediaType,
-  required final int width,
-  required final int height,
-  required final String digest,
-}) {
-  factory fromJson(Map json) {
-    return SetPoster(
-      mediaType: json.get<String>('media_type') ?? '',
-      width: json.get<int>('width') ?? 0,
-      height: json.get<int>('height') ?? 0,
-      digest: json.get<String>('digest') ?? '',
-    );
-  }
+/// The kinds of picture the server takes as a poster.
+const posterMediaTypes = ['image/jpeg', 'image/png', 'image/webp'];
 
-  /// The kinds of picture the server takes as a poster.
-  static const mediaTypes = ['image/jpeg', 'image/png', 'image/webp'];
+/// The extensions the file picker offers, for the kinds in [posterMediaTypes].
+const posterFileExtensions = ['jpg', 'jpeg', 'png', 'webp'];
 
-  /// The extensions the file picker offers, for the kinds in [mediaTypes].
-  static const extensions = ['jpg', 'jpeg', 'png', 'webp'];
-
-  /// How wide the poster is for how high it is. A poster the server has not
-  /// said the shape of is taken to be the shape posters usually are: an A-size
-  /// sheet, upright.
-  double get aspectRatio =>
-      width > 0 && height > 0 ? width / height : 1 / 1.4142;
-
-  Map<String, Object?> toJson() => {
-    'media_type': mediaType,
-    'width': width,
-    'height': height,
-    'digest': digest,
-  };
-}
+/// How wide a poster is drawn for how high, wherever it is laid out: an A-size
+/// sheet, upright, which is what a poster usually is. A set says only whether
+/// it has one, so the frame a poster is laid out in has this shape whatever the
+/// picture turns out to be, and a picture of another shape is cropped to it.
+const posterAspectRatio = 1 / 1.4142;
 
 /// The kind of picture [picture] is, by what is in it rather than what it is
-/// called: one of [SetPoster.mediaTypes], or `null` for anything else.
+/// called: one of [posterMediaTypes], or `null` for anything else.
 ///
 /// It is what a poster is sent to the server as, and the server holds it to
 /// the same test. Reading it here means a file that is no picture is turned

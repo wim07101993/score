@@ -6,17 +6,20 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 
 	"score/internal/api"
 	"score/internal/set"
 )
 
 // GetSetPoster hands over the picture a set's poster is, in the media type it
-// was uploaded in, to anyone who can read the set.
+// was uploaded in and with its digest as its entity tag, to anyone who can read
+// the set.
 //
-// What the set says about the poster — and the digest that tells a client
-// whether it already has this picture — comes with the set. This is only ever
-// asked for by a client that has seen a digest it has not kept.
+// The set says only whether it has a poster, so a client that kept the picture
+// asks again whenever the set changed, with the tag it was given. While that is
+// still the poster it is answered 304 and nothing else, and the picture is not
+// even read out of the database.
 func (h *Handler) GetSetPoster(ctx context.Context, params api.GetSetPosterParams) (api.GetSetPosterRes, error) {
 	user, err := callerOf(ctx)
 	if err != nil {
@@ -29,24 +32,44 @@ func (h *Handler) GetSetPoster(ctx context.Context, params api.GetSetPosterParam
 	}
 	defer dbConn.Release()
 
-	poster, err := set.GetPoster(ctx, dbConn, params.SetId.String(), user)
-	switch {
-	case errors.Is(err, set.ErrSetNotFound):
-		return nil, ErrSetNotFound
-	case errors.Is(err, set.ErrSetPosterNotFound):
-		return nil, ErrSetPosterNotFound
-	case err != nil:
-		return nil, ErrGetSetPoster.WithParent(err)
+	posterLookupFailed := func(err error) error {
+		switch {
+		case errors.Is(err, set.ErrSetNotFound):
+			return ErrSetNotFound
+		case errors.Is(err, set.ErrSetPosterNotFound):
+			return ErrSetPosterNotFound
+		}
+		return ErrGetSetPoster.WithParent(err)
 	}
 
-	picture := bytes.NewReader(poster.Content)
-	switch api.SetPosterMediaType(poster.MediaType) {
-	case api.SetPosterMediaTypeImageJpeg:
-		return &api.GetSetPosterOKImageJpeg{Data: picture}, nil
-	case api.SetPosterMediaTypeImagePNG:
-		return &api.GetSetPosterOKImagePNG{Data: picture}, nil
-	case api.SetPosterMediaTypeImageWEBP:
-		return &api.GetSetPosterOKImageWEBP{Data: picture}, nil
+	if ifNoneMatch, asked := params.IfNoneMatch.Get(); asked {
+		digest, err := set.GetPosterDigest(ctx, dbConn, params.SetId.String(), user)
+		if err != nil {
+			return nil, posterLookupFailed(err)
+		}
+		if entityTagIsAmong(digest, ifNoneMatch) {
+			return &api.GetSetPosterNotModified{ETag: entityTagOf(digest)}, nil
+		}
+	}
+
+	poster, err := set.GetPoster(ctx, dbConn, params.SetId.String(), user)
+	if err != nil {
+		return nil, posterLookupFailed(err)
+	}
+
+	// The three are one type underneath, the picture and its tag; which of
+	// them it is decides the Content-Type it is answered with.
+	picture := api.GetSetPosterOKImagePNGHeaders{
+		ETag:     entityTagOf(poster.Digest),
+		Response: api.GetSetPosterOKImagePNG{Data: bytes.NewReader(poster.Content)},
+	}
+	switch poster.MediaType {
+	case set.PosterMediaTypeJpeg:
+		return (*api.GetSetPosterImageJpegOK)(&picture), nil
+	case set.PosterMediaTypePng:
+		return (*api.GetSetPosterImagePNGOK)(&picture), nil
+	case set.PosterMediaTypeWebp:
+		return (*api.GetSetPosterImageWEBPOK)(&picture), nil
 	default:
 		// Nothing is stored that was not one of the three, so a fourth is a
 		// fault here rather than anything the caller can act on.
@@ -54,7 +77,8 @@ func (h *Handler) GetSetPoster(ctx context.Context, params api.GetSetPosterParam
 	}
 }
 
-// PutSetPoster puts up a poster for a set, or replaces it.
+// PutSetPoster puts up a poster for a set, or replaces it, and answers with
+// nothing but the entity tag the picture is now known by.
 //
 // The picture is read whole, but never more of it than a poster may be: the
 // server's own bound on a body is there for the largest score, which is a good
@@ -72,16 +96,16 @@ func (h *Handler) PutSetPoster(
 	}
 
 	var (
-		mediaType api.SetPosterMediaType
+		mediaType string
 		picture   io.Reader
 	)
 	switch body := req.(type) {
 	case *api.PutSetPosterReqImageJpeg:
-		mediaType, picture = api.SetPosterMediaTypeImageJpeg, body.Data
+		mediaType, picture = set.PosterMediaTypeJpeg, body.Data
 	case *api.PutSetPosterReqImagePNG:
-		mediaType, picture = api.SetPosterMediaTypeImagePNG, body.Data
+		mediaType, picture = set.PosterMediaTypePng, body.Data
 	case *api.PutSetPosterReqImageWEBP:
-		mediaType, picture = api.SetPosterMediaTypeImageWEBP, body.Data
+		mediaType, picture = set.PosterMediaTypeWebp, body.Data
 	default:
 		return nil, ErrUnsupportedMediaType
 	}
@@ -107,8 +131,8 @@ func (h *Handler) PutSetPoster(
 	}
 	defer dbConn.Release()
 
-	saved, err := set.SavePoster(ctx, dbConn, params.SetId.String(), user, set.WritePoster{
-		MediaType: string(mediaType),
+	digest, err := set.SavePoster(ctx, dbConn, params.SetId.String(), user, set.WritePoster{
+		MediaType: mediaType,
 		Content:   content,
 	})
 	if err != nil {
@@ -127,8 +151,7 @@ func (h *Handler) PutSetPoster(
 		return nil, ErrSaveSetPoster.WithParent(err)
 	}
 
-	poster := mapPosterToApi(saved)
-	return &poster.Value, nil
+	return &api.PutSetPosterNoContent{ETag: entityTagOf(digest)}, nil
 }
 
 // DeleteSetPoster takes the poster of a set down.
@@ -160,16 +183,22 @@ func (h *Handler) DeleteSetPoster(
 	return &api.DeleteSetPosterNoContent{}, nil
 }
 
-// mapPosterToApi is what a set says about its poster, which is null for a set
-// that has none.
-func mapPosterToApi(poster *set.Poster) api.NilSetPoster {
-	if poster == nil {
-		return api.NilSetPoster{Null: true}
+// entityTagOf is the entity tag of a poster with the given digest, which is
+// the digest, quoted, as RFC 9110 writes a strong tag.
+func entityTagOf(digest string) string {
+	return `"` + digest + `"`
+}
+
+// entityTagIsAmong answers whether an If-None-Match header names the poster
+// with the given digest: `*`, which is any poster at all, or a list of tags one
+// of which is its own. A weak tag is compared as the strong one it is weak
+// for, which is the comparison RFC 9110 asks of If-None-Match.
+func entityTagIsAmong(digest string, ifNoneMatch string) bool {
+	for _, tag := range strings.Split(ifNoneMatch, ",") {
+		tag = strings.TrimPrefix(strings.TrimSpace(tag), "W/")
+		if tag == "*" || tag == entityTagOf(digest) {
+			return true
+		}
 	}
-	return api.NewNilSetPoster(api.SetPoster{
-		MediaType: api.SetPosterMediaType(poster.MediaType),
-		Width:     poster.Width,
-		Height:    poster.Height,
-		Digest:    poster.Digest,
-	})
+	return false
 }

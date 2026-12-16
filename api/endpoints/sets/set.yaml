@@ -13,7 +13,7 @@ required:
   - entries
   - shared_with
   - is_owner
-  - poster
+  - has_poster
   - last_changed_at
 properties:
   id:
@@ -48,17 +48,18 @@ properties:
     description: |
       Whether this set is the caller's to change. A set that is only shared
       with the caller can be read but not written or deleted.
-  poster:
+  has_poster:
+    type: boolean
     description: |
-      The poster of the gig, or `null` for a set that has none.
+      Whether the gig has a poster, and nothing else about it.
 
-      It is what the picture is, never the picture: that is fetched from
-      `/sets/{setId}/poster`, once per digest. Putting up a poster, replacing
-      it or taking it down is a change to the set, so a client hears about it
-      the way it hears about anything else the set says.
-    oneOf:
-      - $ref: 'set_poster.yaml'
-      - type: 'null'
+      The poster is a resource of its own, at `/sets/{setId}/poster`, and a
+      set never carries any of it: a set is synced every time a song is moved,
+      and its poster changes about once per gig. Putting up a poster,
+      replacing it or taking it down is a change to the set all the same, so
+      a client hears that there is something to look at the way it hears
+      about anything else the set says — and asks the poster itself whether
+      the picture it kept is still the one that is up.
   last_changed_at:
     type: string
     format: date-time

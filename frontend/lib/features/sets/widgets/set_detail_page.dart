@@ -344,7 +344,7 @@ class _SetDetailPageState() extends State<SetDetailPage> {
   }
 
   Widget _poster(ScoreSet? set) {
-    final poster = set?.poster;
+    final hasPoster = set?.hasPoster ?? false;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -366,12 +366,12 @@ class _SetDetailPageState() extends State<SetDetailPage> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              if (poster != null) ...[
+              if (hasPoster) ...[
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: SizedBox(
                     width: 96,
-                    height: 96 / poster.aspectRatio.clamp(0.5, 2),
+                    height: 96 / posterAspectRatio,
                     child: SetPosterImage(set: set),
                   ),
                 ),
@@ -384,10 +384,10 @@ class _SetDetailPageState() extends State<SetDetailPage> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     ChoosePosterButton(
-                      replacing: poster != null,
+                      replacing: hasPoster,
                       onPressed: _changingPoster ? null : _choosePoster,
                     ),
-                    if (poster != null)
+                    if (hasPoster)
                       TakePosterDownButton(
                         onPressed: _changingPoster ? null : _takePosterDown,
                       ),
@@ -659,8 +659,6 @@ class const _SetOverview({
     final theme = Theme.of(context);
     final entries = set.entries;
     final description = set.description.trim();
-    final poster = set.poster;
-
     final running = <Widget>[
       if (description.isNotEmpty) ...[
         Text(description),
@@ -708,7 +706,7 @@ class const _SetOverview({
       ],
     ];
 
-    if (poster == null) {
+    if (!set.hasPoster) {
       return ListView(padding: const EdgeInsets.all(16), children: running);
     }
 
@@ -720,7 +718,7 @@ class const _SetOverview({
     Widget posterWithin(BoxConstraints bounds) => ConstrainedBox(
       constraints: bounds,
       child: AspectRatio(
-        aspectRatio: poster.aspectRatio,
+        aspectRatio: posterAspectRatio,
         child: Material(
           clipBehavior: Clip.antiAlias,
           borderRadius: BorderRadius.circular(12),

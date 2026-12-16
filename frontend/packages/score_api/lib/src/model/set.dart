@@ -2,13 +2,12 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
-import 'dart:convert' as _i7;
+import 'dart:convert' as _i6;
 import 'dart:core' as _i3;
 
-import 'package:collection/collection.dart' as _i6;
+import 'package:collection/collection.dart' as _i5;
 import 'package:meta/meta.dart' as _i2;
 import 'package:score_api/src/model/set_entry.dart' as _i4;
-import 'package:score_api/src/model/set_poster_one_of_model.dart' as _i5;
 import 'package:tonik_util/tonik_util.dart' as _i1;
 
 /// A playlist for a gig: an ordered list of scores, each with the key it is
@@ -27,7 +26,7 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     required this.entries,
     required this.sharedWith,
     required this.isOwner,
-    required this.poster,
+    required this.hasPoster,
     required this.lastChangedAt,
   });
 
@@ -53,9 +52,9 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
         context: r'Set.shared_with',
       ),
       isOwner: _$map[r'is_owner'].decodeJsonBool(context: r'Set.is_owner'),
-      poster: _$map[r'poster'] == null
-          ? null
-          : _i5.SetPosterOneOfModel.fromJson(_$map[r'poster']),
+      hasPoster: _$map[r'has_poster'].decodeJsonBool(
+        context: r'Set.has_poster',
+      ),
       lastChangedAt: _$map[r'last_changed_at'].decodeJsonDateTime(
         context: r'Set.last_changed_at',
       ),
@@ -102,14 +101,17 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
   ///
   final _i3.bool isOwner;
 
-  /// The poster of the gig, or `null` for a set that has none.
+  /// Whether the gig has a poster, and nothing else about it.
   ///
-  /// It is what the picture is, never the picture: that is fetched from
-  /// `/sets/{setId}/poster`, once per digest. Putting up a poster, replacing
-  /// it or taking it down is a change to the set, so a client hears about it
-  /// the way it hears about anything else the set says.
+  /// The poster is a resource of its own, at `/sets/{setId}/poster`, and a
+  /// set never carries any of it: a set is synced every time a song is moved,
+  /// and its poster changes about once per gig. Putting up a poster,
+  /// replacing it or taking it down is a change to the set all the same, so
+  /// a client hears that there is something to look at the way it hears
+  /// about anything else the set says — and asks the poster itself whether
+  /// the picture it kept is still the one that is up.
   ///
-  final _i5.SetPosterOneOfModel poster;
+  final _i3.bool hasPoster;
 
   /// When the set was last written.
   final _i3.DateTime lastChangedAt;
@@ -122,7 +124,7 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     r'entries': entries.map((e) => e.toJson()).toList(),
     r'shared_with': sharedWith,
     r'is_owner': isOwner,
-    r'poster': poster?.toJson(),
+    r'has_poster': hasPoster,
     r'last_changed_at': lastChangedAt.toTimeZonedIso8601String(),
   };
 
@@ -131,7 +133,7 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
     if (_i3.identical(this, other)) return true;
-    const _$deepEquals = _i6.DeepCollectionEquality();
+    const _$deepEquals = _i5.DeepCollectionEquality();
     return other is Set &&
         other.id == this.id &&
         other.title == this.title &&
@@ -139,13 +141,13 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
         _$deepEquals.equals(other.entries, this.entries) &&
         _$deepEquals.equals(other.sharedWith, this.sharedWith) &&
         other.isOwner == this.isOwner &&
-        other.poster == this.poster &&
+        other.hasPoster == this.hasPoster &&
         other.lastChangedAt == this.lastChangedAt;
   }
 
   @_i3.override
   _i3.int get hashCode {
-    const deepEquals = _i6.DeepCollectionEquality();
+    const deepEquals = _i5.DeepCollectionEquality();
     return _i3.Object.hashAll([
       id,
       title,
@@ -153,7 +155,7 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
       deepEquals.hash(entries),
       deepEquals.hash(sharedWith),
       isOwner,
-      poster,
+      hasPoster,
       lastChangedAt,
     ]);
   }
@@ -170,7 +172,7 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
   @_i3.override
   _i3.String uriEncode({
     required _i3.bool allowEmpty,
-    required _i7.Encoding textEncoding,
+    required _i6.Encoding textEncoding,
     _i3.bool useQueryComponent = false,
     _i3.bool allowReserved = false,
   }) {
@@ -190,7 +192,7 @@ abstract class $$SetCopyWith<$Res> {
     _i3.List<_i4.SetEntry>? entries,
     _i3.List<_i3.String>? sharedWith,
     _i3.bool? isOwner,
-    _i5.SetPosterOneOfModel? poster,
+    _i3.bool? hasPoster,
     _i3.DateTime? lastChangedAt,
   });
   _i3.String get id;
@@ -199,7 +201,7 @@ abstract class $$SetCopyWith<$Res> {
   _i3.List<_i4.SetEntry> get entries;
   _i3.List<_i3.String> get sharedWith;
   _i3.bool get isOwner;
-  _i5.SetPosterOneOfModel get poster;
+  _i3.bool get hasPoster;
   _i3.DateTime get lastChangedAt;
 }
 
@@ -229,7 +231,7 @@ class _SetCopyWith<$Res> implements $$SetCopyWith<$Res> {
   _i3.bool get isOwner => _value.isOwner;
 
   @_i3.override
-  _i5.SetPosterOneOfModel get poster => _value.poster;
+  _i3.bool get hasPoster => _value.hasPoster;
 
   @_i3.override
   _i3.DateTime get lastChangedAt => _value.lastChangedAt;
@@ -242,7 +244,7 @@ class _SetCopyWith<$Res> implements $$SetCopyWith<$Res> {
     _i3.Object? entries = _sentinel,
     _i3.Object? sharedWith = _sentinel,
     _i3.Object? isOwner = _sentinel,
-    _i3.Object? poster = _sentinel,
+    _i3.Object? hasPoster = _sentinel,
     _i3.Object? lastChangedAt = _sentinel,
   }) {
     return (Set(
@@ -262,9 +264,9 @@ class _SetCopyWith<$Res> implements $$SetCopyWith<$Res> {
       isOwner: _i3.identical(isOwner, _sentinel)
           ? this.isOwner
           : (isOwner as _i3.bool),
-      poster: _i3.identical(poster, _sentinel)
-          ? this.poster
-          : (poster as _i5.SetPosterOneOfModel),
+      hasPoster: _i3.identical(hasPoster, _sentinel)
+          ? this.hasPoster
+          : (hasPoster as _i3.bool),
       lastChangedAt: _i3.identical(lastChangedAt, _sentinel)
           ? this.lastChangedAt
           : (lastChangedAt as _i3.DateTime),

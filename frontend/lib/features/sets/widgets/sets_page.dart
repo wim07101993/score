@@ -168,7 +168,7 @@ class const _SetCard({
         // than across the top of it: as tall as an A-size sheet is for its
         // width, and cut to that shape when it is not one, so that every card
         // with a poster is the same height and the list reads as a list.
-        child: set.poster == null
+        child: !set.hasPoster
             ? Padding(padding: const EdgeInsets.all(16), child: about)
             : Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

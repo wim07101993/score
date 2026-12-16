@@ -9,6 +9,7 @@ import 'package:score/features/sets/behaviours/delete_set_entry.dart';
 import 'package:score/features/sets/behaviours/delete_set_poster.dart';
 import 'package:score/features/sets/behaviours/get_set.dart';
 import 'package:score/features/sets/behaviours/get_set_poster.dart';
+import 'package:score/features/sets/behaviours/refresh_set_poster.dart';
 import 'package:score/features/sets/behaviours/save_set.dart';
 import 'package:score/features/sets/behaviours/save_set_entry.dart';
 import 'package:score/features/sets/behaviours/save_set_entry_view.dart';
@@ -36,8 +37,17 @@ class _Api() extends SetsApi {
   final List<Map<String, Object?>> viewWrites = [];
   final List<DateTime> since = [];
   final Map<String, Uint8List> posters = {};
-  final List<String> posterFetches = [];
+  final List<({String setId, String? ifNoneMatch})> posterFetches = [];
+  int picturesSent = 0;
   bool postersFail = false;
+
+  /// A change to [setId] on the server, which it says by a later moment.
+  void change(String setId, ScoreSet Function(ScoreSet set) changed) {
+    final set = changed(_set(setId));
+    sets[setId] = set.copyWith(
+      lastChangedAt: _set(setId).lastChangedAt.add(const Duration(minutes: 1)),
+    );
+  }
 
   ScoreSet _set(String setId) =>
       sets[setId] ?? (throw StateError('no set $setId on the server'));
@@ -146,26 +156,20 @@ class _Api() extends SetsApi {
   }
 
   @override
-  Future<SetPoster> putPoster(
+  Future<String> putPoster(
     String setId,
     String mediaType,
     Uint8List picture,
   ) async {
     _failIfAsked();
     posters[setId] = picture;
-    final poster = SetPoster(
-      mediaType: mediaType,
-      width: 2,
-      height: 3,
-      digest: sha256.convert(picture).toString(),
-    );
-    sets[setId] = _set(setId).withPoster(poster);
-    return poster;
+    change(setId, (set) => set.copyWith(hasPoster: true));
+    return _etagOf(picture);
   }
 
   @override
-  Future<Uint8List?> getPoster(String setId) async {
-    posterFetches.add(setId);
+  Future<FetchedPoster?> getPoster(String setId, {String? ifNoneMatch}) async {
+    posterFetches.add((setId: setId, ifNoneMatch: ifNoneMatch));
     if (postersFail) {
       throw ApiException(
         message: 'nothing answered',
@@ -173,14 +177,19 @@ class _Api() extends SetsApi {
         problem: null,
       );
     }
-    return posters[setId];
+    final picture = posters[setId];
+    if (picture == null) return null;
+    final etag = _etagOf(picture);
+    if (etag == ifNoneMatch) return PosterNotModified(etag: etag);
+    picturesSent++;
+    return PosterPicture(etag: etag, picture: picture);
   }
 
   @override
   Future<void> deletePoster(String setId) async {
     _failIfAsked();
     posters.remove(setId);
-    sets[setId] = _set(setId).withPoster(null);
+    change(setId, (set) => set.copyWith(hasPoster: false));
   }
 }
 
@@ -190,14 +199,17 @@ final _png = Uint8List.fromList([
 ]);
 final _otherPng = Uint8List.fromList([..._png, 4]);
 
-String _digestOf(Uint8List picture) => sha256.convert(picture).toString();
+String _etagOf(Uint8List picture) => '"${sha256.convert(picture)}"';
 
 class _Sets({
   required final Stores store,
   required final _Api api,
 }) {
   late final _fetch = FetchSet(api: api, db: store.sets);
-  late final _getPoster = GetSetPoster(posters: store.posters, api: api);
+  late final _refreshPoster = RefreshSetPoster(
+    posters: store.posters,
+    api: api,
+  );
 
   Future<void> sync() async => await SyncSets(
     logger: Logger('test'),
@@ -210,17 +222,19 @@ class _Sets({
       logger: Logger('test'),
       db: store.sets,
       posters: store.posters,
-      getPoster: _getPoster,
+      refresh: _refreshPoster,
     ),
   ).action(null);
 
-  Future<Uint8List?> getPoster(ScoreSet set) => _getPoster.action(set, null);
+  Future<Uint8List?> getPoster(ScoreSet set) => GetSetPoster(
+    posters: store.posters,
+    refresh: _refreshPoster,
+  ).action(set, null);
 
   Future<ScoreSet> savePoster(String setId, Uint8List picture) => SaveSetPoster(
     api: api,
     db: store.sets,
     posters: store.posters,
-    fetch: _fetch,
   ).action(SaveSetPosterParams(setId: setId, picture: picture), null);
 
   Future<ScoreSet> deletePoster(String setId) => DeleteSetPoster(
@@ -493,10 +507,23 @@ void main() {
       final set = await sets.savePoster('gig', _png);
 
       expect(api.posters['gig'], _png);
-      expect(set.poster?.mediaType, 'image/png');
-      expect(set.poster?.digest, _digestOf(_png));
-      expect((await store.sets.get('gig'))!.poster?.digest, _digestOf(_png));
-      expect(await store.posters.read('gig', _digestOf(_png)), _png);
+      expect(set.hasPoster, isTrue);
+      expect(set.lastChangedAt, api.sets['gig']!.lastChangedAt);
+      expect((await store.sets.get('gig'))!.hasPoster, isTrue);
+      expect(await store.posters.read('gig'), _png);
+      expect(
+        await store.posters.kept(),
+        [
+          (
+            setId: 'gig',
+            etag: _etagOf(_png),
+            setLastChangedAt: set.lastChangedAt,
+          ),
+        ],
+        reason:
+            'the picture is kept against the set as the server changed it, so'
+            ' that nothing asks after it again',
+      );
     });
 
     test('that is no picture is turned down before it is sent', () async {
@@ -506,15 +533,20 @@ void main() {
       );
 
       expect(api.posters, isEmpty);
-      expect((await store.sets.get('gig'))!.poster, isNull);
+      expect((await store.sets.get('gig'))!.hasPoster, isFalse);
     });
 
     test('replaced, leaves only the new picture here', () async {
       await sets.savePoster('gig', _png);
-      await sets.savePoster('gig', _otherPng);
+      final set = await sets.savePoster('gig', _otherPng);
 
+      expect(await store.posters.read('gig'), _otherPng);
       expect(await store.posters.kept(), [
-        (setId: 'gig', digest: _digestOf(_otherPng)),
+        (
+          setId: 'gig',
+          etag: _etagOf(_otherPng),
+          setLastChangedAt: set.lastChangedAt,
+        ),
       ]);
     });
 
@@ -524,8 +556,8 @@ void main() {
       final set = await sets.deletePoster('gig');
 
       expect(api.posters, isEmpty);
-      expect(set.poster, isNull);
-      expect((await store.sets.get('gig'))!.poster, isNull);
+      expect(set.hasPoster, isFalse);
+      expect((await store.sets.get('gig'))!.hasPoster, isFalse);
       expect(await store.posters.kept(), isEmpty);
     });
 
@@ -537,11 +569,24 @@ void main() {
       expect(await store.posters.kept(), isEmpty);
     });
 
-    test('is read from here once it is kept, network or not', () async {
+    test('is not asked after while the set has not changed', () async {
       final set = await sets.savePoster('gig', _png);
-      api.reachable = false;
 
       expect(await sets.getPoster(set), _png);
+      expect(api.posterFetches, isEmpty);
+    });
+
+    test('is read from here once it is kept, network or not', () async {
+      await sets.savePoster('gig', _png);
+      api.change('gig', (set) => set.copyWith(title: 'Saturday'));
+      api.reachable = false;
+
+      expect(
+        await sets.getPoster(api.sets['gig']!),
+        _png,
+        reason:
+            'a poster from before the set changed is shown rather than none',
+      );
       expect(api.posterFetches, isEmpty);
     });
 
@@ -552,6 +597,18 @@ void main() {
 
       expect(await sets.getPoster(set), isNull);
     });
+
+    test(
+      'replaced elsewhere, is drawn anew once the set has changed',
+      () async {
+        await sets.savePoster('gig', _png);
+        api.posters['gig'] = _otherPng;
+        api.change('gig', (set) => set);
+
+        expect(await sets.getPoster(api.sets['gig']!), _otherPng);
+        expect(api.posterFetches, [(setId: 'gig', ifNoneMatch: _etagOf(_png))]);
+      },
+    );
   });
 
   group('a sync of the posters', () {
@@ -565,40 +622,56 @@ void main() {
     test('fetches a poster this device does not have', () async {
       await sets.sync();
 
-      expect(await store.posters.read('gig', _digestOf(_png)), _png);
-      expect(api.posterFetches, ['gig']);
+      expect(await store.posters.read('gig'), _png);
+      expect(api.posterFetches, [(setId: 'gig', ifNoneMatch: null)]);
     });
 
-    test('does not fetch a poster this device already has', () async {
+    test('does not ask after a poster while its set has not changed', () async {
       await sets.sync();
       await sets.sync();
 
-      expect(api.posterFetches, ['gig']);
+      expect(api.posterFetches, hasLength(1));
+    });
+
+    test('asks with its tag once the set changed, and keeps the picture it'
+        ' has while that is still the poster', () async {
+      await sets.sync();
+      api.change('gig', (set) => set.copyWith(title: 'Saturday'));
+
+      await sets.sync();
+      await sets.sync();
+
+      expect(api.posterFetches, [
+        (setId: 'gig', ifNoneMatch: null),
+        (setId: 'gig', ifNoneMatch: _etagOf(_png)),
+      ]);
+      expect(api.picturesSent, 1);
+      expect(await store.posters.kept(), [
+        (
+          setId: 'gig',
+          etag: _etagOf(_png),
+          setLastChangedAt: api.sets['gig']!.lastChangedAt,
+        ),
+      ]);
     });
 
     test('fetches it again once it is replaced', () async {
       await sets.sync();
-      api.posters['gig'] = _otherPng;
-      api.sets['gig'] = api.sets['gig']!.withPoster(
-        SetPoster(
-          mediaType: 'image/png',
-          width: 2,
-          height: 3,
-          digest: _digestOf(_otherPng),
-        ),
-      );
+      await api.putPoster('gig', 'image/png', _otherPng);
 
       await sets.sync();
 
-      expect(api.posterFetches, ['gig', 'gig']);
-      expect(await store.posters.kept(), [
-        (setId: 'gig', digest: _digestOf(_otherPng)),
-      ]);
+      expect(api.picturesSent, 2);
+      expect(await store.posters.read('gig'), _otherPng);
+      expect(
+        (await store.posters.kept()).map((kept) => kept.etag),
+        [_etagOf(_otherPng)],
+      );
     });
 
     test('forgets the poster of a set that has none any more', () async {
       await sets.sync();
-      api.sets['gig'] = api.sets['gig']!.withPoster(null);
+      await api.deletePoster('gig');
 
       await sets.sync();
 

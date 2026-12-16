@@ -37,7 +37,11 @@ void main() {
         lastChangedAt: DateTime.utc(2026),
       ),
     );
-    await stores.posters.write('set', 'digest', Uint8List.fromList([1]));
+    await stores.posters.write((
+      setId: 'set',
+      etag: '"etag"',
+      setLastChangedAt: DateTime.utc(2026),
+    ), Uint8List.fromList([1]));
     await stores.syncDates.keepLastSyncedAt(SyncSets.key, DateTime.utc(2026));
   });
 

@@ -6,22 +6,23 @@ import 'dart:core' as _i3;
 
 import 'package:meta/meta.dart' as _i1;
 import 'package:score_api/src/model/problem_details.dart' as _i4;
-import 'package:score_api/src/model/set_poster.dart' as _i2;
+import 'package:score_api/src/response/sets_set_id_poster_put204_response.dart'
+    as _i2;
 
 sealed class PutSetPosterResponse {
   const PutSetPosterResponse();
 }
 
 @_i1.immutable
-class PutSetPosterResponse200 extends PutSetPosterResponse {
-  const PutSetPosterResponse200({required this.body});
+class PutSetPosterResponse204 extends PutSetPosterResponse {
+  const PutSetPosterResponse204({required this.body});
 
-  final _i2.SetPoster body;
+  final _i2.SetsSetIdPosterPut204Response body;
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
     if (_i3.identical(this, other)) return true;
-    return other is PutSetPosterResponse200 && other.body == this.body;
+    return other is PutSetPosterResponse204 && other.body == this.body;
   }
 
   @_i3.override

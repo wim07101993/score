@@ -62,42 +62,49 @@ func PngPoster(picture []byte) *api.PutSetPosterReqImagePNG {
 	return &api.PutSetPosterReqImagePNG{Data: bytes.NewReader(picture)}
 }
 
-// MustPutPoster puts up a PNG poster the test expects to be accepted.
-func MustPutPoster(t *testing.T, client *ApiClient, setId uuid.UUID, picture []byte) *api.SetPoster {
+// MustPutPoster puts up a PNG poster the test expects to be accepted, and
+// answers the entity tag it was given.
+func MustPutPoster(t *testing.T, client *ApiClient, setId uuid.UUID, picture []byte) string {
 	t.Helper()
 
 	res, err := client.PutSetPoster(t.Context(), PngPoster(picture), api.PutSetPosterParams{SetId: setId})
 	require.NoErrorf(t, err, "failed to put up the poster of set %s", setId)
 
-	saved, ok := res.(*api.SetPoster)
+	saved, ok := res.(*api.PutSetPosterNoContent)
 	require.Truef(t, ok, "failed to put up the poster of set %s: %#v", setId, res)
-	return saved
+	return saved.ETag
 }
 
-// MustGetPoster fetches the picture of a poster the test expects to be there,
-// and answers it together with the media type it came back in.
-func MustGetPoster(t *testing.T, client *ApiClient, setId uuid.UUID) ([]byte, string) {
+// FetchedPoster is a poster as GET /sets/{setId}/poster answered it.
+type FetchedPoster struct {
+	Content   []byte
+	MediaType string
+	ETag      string
+}
+
+// MustGetPoster fetches the picture of a poster the test expects to be there.
+func MustGetPoster(t *testing.T, client *ApiClient, setId uuid.UUID) FetchedPoster {
 	t.Helper()
 
 	res, err := client.GetSetPoster(t.Context(), api.GetSetPosterParams{SetId: setId})
 	require.NoErrorf(t, err, "failed to fetch the poster of set %s", setId)
 
 	var (
-		picture   io.Reader
+		picture   *api.GetSetPosterOKImagePNGHeaders
 		mediaType string
 	)
 	switch found := res.(type) {
-	case *api.GetSetPosterOKImageJpeg:
-		picture, mediaType = found.Data, "image/jpeg"
-	case *api.GetSetPosterOKImagePNG:
-		picture, mediaType = found.Data, "image/png"
-	case *api.GetSetPosterOKImageWEBP:
-		picture, mediaType = found.Data, "image/webp"
+	case *api.GetSetPosterImageJpegOK:
+		picture, mediaType = (*api.GetSetPosterOKImagePNGHeaders)(found), "image/jpeg"
+	case *api.GetSetPosterImagePNGOK:
+		picture, mediaType = (*api.GetSetPosterOKImagePNGHeaders)(found), "image/png"
+	case *api.GetSetPosterImageWEBPOK:
+		picture, mediaType = (*api.GetSetPosterOKImagePNGHeaders)(found), "image/webp"
 	default:
 		require.Failf(t, "no poster", "expected the poster of set %s, got %#v", setId, res)
 	}
 
-	content, err := io.ReadAll(picture)
+	content, err := io.ReadAll(picture.Response.Data)
 	require.NoError(t, err, "failed to read the poster")
-	return content, mediaType
+	return FetchedPoster{Content: content, MediaType: mediaType, ETag: picture.ETag}
 }

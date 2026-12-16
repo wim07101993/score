@@ -236,10 +236,15 @@ class SetsApi {
   );
 
   /// Fetch the poster of a set.
-  /// Returns the picture, in the media type it was uploaded in. Which one that
-  /// is, and the digest that tells this picture from any other, are in the
-  /// `poster` of the set; a client that has the picture with that digest
-  /// already has nothing to fetch.
+  /// Returns the picture, in the media type it was uploaded in, with its entity
+  /// tag in `ETag`.
+  ///
+  /// The set says only whether it has a poster. A client that kept the picture
+  /// sends the tag it was given in `If-None-Match`, and is answered
+  /// `304 Not Modified` with nothing in it while that is still the poster: the
+  /// picture is fetched once per poster rather than once per sync. A set changes
+  /// whenever its poster does, so a client only has to ask after the sets whose
+  /// `last_changed_at` moved.
   ///
   /// Everyone who can read the set can read its poster: it is what the gig
   /// looks like on the wall, and the band is playing it.
@@ -261,20 +266,29 @@ class SetsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
+  /// [ifNoneMatch] The entity tags of the representations the caller already has, as RFC 9110
+  /// writes them: quoted, separated by commas, `*` for any at all. An operation
+  /// that honours it answers `304 Not Modified` with no body when what it would
+  /// send has one of these tags, so a client that kept a picture asks whether it
+  /// is still the right one without fetching it again.
+  ///
   _i12.Future<_i13.TonikResult<_i20.GetSetPosterResponse, _i15.Response>>
   getSetPoster({
     required _i12.String setId,
     _i12.String? correlationId,
+    _i12.String? ifNoneMatch,
     _i13.TonikCancellation? cancellation,
   }) async => _getSetPoster(
     setId: setId,
     correlationId: correlationId,
+    ifNoneMatch: ifNoneMatch,
     cancellation: cancellation,
   );
 
   /// Put up a poster for a set, or replace it.
   /// Stores the picture as the poster of the set, replacing the one it had, and
-  /// returns what the set now says about it. The set counts as changed, so that
+  /// answers with nothing but its entity tag in `ETag`, which is what a client
+  /// keeps the picture it sent under. The set counts as changed, so that
   /// everyone it is shared with hears about the new poster at their next sync.
   ///
   /// A poster is a JPEG, a PNG or a WebP, sent as what it is: the body has to be

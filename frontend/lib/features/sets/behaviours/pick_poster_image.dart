@@ -20,7 +20,7 @@ class PickPosterImage({
   FutureOr<Uint8List?> action(BehaviourTrack? track) async {
     final picked = await FilePicker.pickFiles(
       type: FileType.custom,
-      allowedExtensions: SetPoster.extensions,
+      allowedExtensions: posterFileExtensions,
     );
     final file = picked.firstOrNull;
     if (file == null) {

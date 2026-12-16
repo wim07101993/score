@@ -129,11 +129,11 @@ api/
 │   │   ├── set.yaml             what more than one of these is written in
 │   │   ├── listed_set.yaml      a set, or what is left of a deleted one
 │   │   ├── set_entry.yaml
-│   │   ├── set_poster.yaml      what a set says about its poster
 │   │   └── by_id/               a resource under a resource is a directory
 │   │       ├── methods.yaml         under a directory: the path is the path
 │   │       ├── poster/
 │   │       │   ├── methods.yaml
+│   │       │   ├── etag_header.yaml
 │   │       │   └── poster_image.yaml
 │   │       └── entries/
 │   │           └── by_id/
@@ -372,21 +372,30 @@ shared with sees it: on the list of sets, beside or above the running order,
 and on the whole screen with a tap.
 
 ```
-GET    /sets/{setId}/poster                       the picture    everyone
-PUT    /sets/{setId}/poster                                      the owner
-DELETE /sets/{setId}/poster
+GET    /sets/{setId}/poster     200 the picture and its ETag     everyone
+                                304 when If-None-Match names it
+PUT    /sets/{setId}/poster     204 and the new ETag             the owner
+DELETE /sets/{setId}/poster     204, also when there was none
 ```
 
 The picture is kept in the database, as a score's document is, in a table of
-its own so that listing the sets never drags one along. A set says what its
-poster is rather than carrying it: the media type, the size in pixels, and the
-SHA-256 of the picture. That digest is what keeps a sync cheap. A set changes
-every time a song is moved and its poster about once per gig, so the device
-keeps the picture under the digest it has and fetches it only when a set names
-one it has not kept — after the sync that brought the set in, so that it is
-there before the gig rather than when the set is opened at it. Putting up or
-taking down a poster is a change to the set, which is how everybody hears
-about it.
+its own so that listing the sets never drags one along. A set says nothing
+about its poster but `has_poster`: everything else is on the poster's own
+path, and nothing about it is written with the set. Its entity tag is the
+SHA-256 of the picture, quoted, so the same picture has the same tag and a
+replaced one never has the tag of the one before.
+
+That tag and the set's `last_changed_at` are what keep a sync cheap. Putting
+up, replacing or taking down a poster is a change to the set, which is how
+everybody hears about it; but a set also changes every time a song is moved,
+and its poster about once per gig. So the device keeps each picture with its
+tag and the `last_changed_at` of the set it was fetched for, and after a sync
+of the sets asks again only for the sets with a poster whose `last_changed_at`
+moved since — with the tag in `If-None-Match`, so that a poster that is still
+the same is answered `304 Not Modified` and is not sent again. The pictures of
+sets that no longer have one, or are gone, are forgotten. All of that happens
+after the sync that brought the sets in, so that a poster is there before the
+gig rather than when the set is opened at it.
 
 A poster is a JPEG, a PNG or a WebP, the kinds every platform the app runs on
 draws without help, and the server reads the picture to make sure it is the
@@ -397,7 +406,9 @@ decodes it no larger than it is drawn for the same reason.
 
 Like everything else about a set, it is written as it is picked: there is no
 save button for it, and it needs a network, since the server has to take it
-before the device keeps it.
+before the device keeps it. The set says nothing of the poster's shape, so it
+is laid out in an upright A-size frame and the picture is cropped to it; held
+up on the whole screen, it keeps its own shape.
 
 ### Three resources, not one
 

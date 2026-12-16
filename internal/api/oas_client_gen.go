@@ -136,9 +136,12 @@ type Invoker interface {
 	GetSet(ctx context.Context, params GetSetParams) (GetSetRes, error)
 	// GetSetPoster invokes getSetPoster operation.
 	//
-	// Returns the picture, in the media type it was uploaded in. Which one that is, and the digest that
-	// tells this picture from any other, are in the `poster` of the set; a client that has the picture
-	// with that digest already has nothing to fetch.
+	// Returns the picture, in the media type it was uploaded in, with its entity tag in `ETag`.
+	//
+	// The set says only whether it has a poster. A client that kept the picture sends the tag it was given
+	// in `If-None-Match`, and is answered `304 Not Modified` with nothing in it while that is still the
+	// poster: the picture is fetched once per poster rather than once per sync. A set changes whenever its
+	// poster does, so a client only has to ask after the sets whose `last_changed_at` moved.
 	//
 	// Everyone who can read the set can read its poster: it is what the gig looks like on the wall, and
 	// the band is playing it.
@@ -323,9 +326,9 @@ type Invoker interface {
 	PutSetEntryView(ctx context.Context, request *WriteEntryView, params PutSetEntryViewParams) (PutSetEntryViewRes, error)
 	// PutSetPoster invokes putSetPoster operation.
 	//
-	// Stores the picture as the poster of the set, replacing the one it had, and returns what the set now
-	// says about it. The set counts as changed, so that everyone it is shared with hears about the new
-	// poster at their next sync.
+	// Stores the picture as the poster of the set, replacing the one it had, and answers with nothing but
+	// its entity tag in `ETag`, which is what a client keeps the picture it sent under. The set counts as
+	// changed, so that everyone it is shared with hears about the new poster at their next sync.
 	//
 	// A poster is a JPEG, a PNG or a WebP, sent as what it is: the body has to be a picture of the type
 	// its `Content-Type` names, and it has to be one that can be read, or it is refused as
@@ -1685,9 +1688,12 @@ func (c *Client) sendGetSet(ctx context.Context, params GetSetParams) (res GetSe
 
 // GetSetPoster invokes getSetPoster operation.
 //
-// Returns the picture, in the media type it was uploaded in. Which one that is, and the digest that
-// tells this picture from any other, are in the `poster` of the set; a client that has the picture
-// with that digest already has nothing to fetch.
+// Returns the picture, in the media type it was uploaded in, with its entity tag in `ETag`.
+//
+// The set says only whether it has a poster. A client that kept the picture sends the tag it was given
+// in `If-None-Match`, and is answered `304 Not Modified` with nothing in it while that is still the
+// poster: the picture is fetched once per poster rather than once per sync. A set changes whenever its
+// poster does, so a client only has to ask after the sets whose `last_changed_at` moved.
 //
 // Everyone who can read the set can read its poster: it is what the gig looks like on the wall, and
 // the band is playing it.
@@ -1771,6 +1777,20 @@ func (c *Client) sendGetSetPoster(ctx context.Context, params GetSetPosterParams
 
 	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "If-None-Match",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.IfNoneMatch.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
 			Name:    "X-Correlation-ID",
@@ -3667,9 +3687,9 @@ func (c *Client) sendPutSetEntryView(ctx context.Context, request *WriteEntryVie
 
 // PutSetPoster invokes putSetPoster operation.
 //
-// Stores the picture as the poster of the set, replacing the one it had, and returns what the set now
-// says about it. The set counts as changed, so that everyone it is shared with hears about the new
-// poster at their next sync.
+// Stores the picture as the poster of the set, replacing the one it had, and answers with nothing but
+// its entity tag in `ETag`, which is what a client keeps the picture it sent under. The set counts as
+// changed, so that everyone it is shared with hears about the new poster at their next sync.
 //
 // A poster is a JPEG, a PNG or a WebP, sent as what it is: the body has to be a picture of the type
 // its `Content-Type` names, and it has to be one that can be read, or it is refused as

@@ -91,28 +91,22 @@ void main() {
           entries: const [],
           sharedWith: const [],
           isOwner: true,
-          poster: const SetPoster(
-            mediaType: 'image/png',
-            width: 2,
-            height: 3,
-            digest: 'abc',
-          ),
+          hasPoster: true,
           lastChangedAt: DateTime.utc(2026),
         ).toJson(),
       );
 
-      expect(set.poster?.digest, 'abc');
-      expect(set.poster?.aspectRatio, 2 / 3);
-      expect(set.withPoster(null).poster, isNull);
+      expect(set.hasPoster, isTrue);
+      expect(set.copyWith(hasPoster: false).hasPoster, isFalse);
       expect(
-        set.copyWith(title: 'Gig').poster?.digest,
-        'abc',
+        set.copyWith(title: 'Gig').hasPoster,
+        isTrue,
         reason: 'changing something else about a set leaves its poster up',
       );
     });
 
     test('stored by a version without posters is none', () {
-      expect(ScoreSet.fromJson({'id': 's'}).poster, isNull);
+      expect(ScoreSet.fromJson({'id': 's'}).hasPoster, isFalse);
     });
 
     test('is told by what is in the file rather than what it is called', () {
@@ -138,12 +132,16 @@ void main() {
   });
 
   test('a kept poster is found again by the name it was kept under', () {
-    const setId = 'a set/with odd.characters';
-    expect(keptPosterOfName(setPosterName(setId, 'abc')), (
-      setId: setId,
-      digest: 'abc',
-    ));
+    final poster = (
+      setId: 'a set/with odd.characters',
+      etag: '"an.etag", with odd characters',
+      setLastChangedAt: DateTime.utc(2026, 7, 12, 21, 30, 0, 0, 123),
+    );
+    expect(keptPosterOfName(setPosterName(poster)), poster);
     expect(keptPosterOfName('something.else'), isNull);
-    expect(keptPosterOfName('${setPosterName(setId, 'abc')}.writing'), isNull);
+    expect(keptPosterOfName('a.notanumber.b.poster'), isNull);
+    expect(keptPosterOfName('a.1.%zz.poster'), isNull);
+    expect(keptPosterOfName('a.1.%FF.poster'), isNull);
+    expect(keptPosterOfName('${setPosterName(poster)}.writing'), isNull);
   });
 }

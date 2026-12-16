@@ -24,7 +24,7 @@ class DeleteSetPoster({
 
     final updated = await db.updateExisting(
       setId,
-      (current) => current.withPoster(null),
+      (current) => current.copyWith(hasPoster: false),
     );
     return updated ??
         await fetch.action(setId, track) ??

@@ -29,10 +29,10 @@ type Set struct {
 	// IsOwner tells the caller whether this set is theirs to change.
 	IsOwner bool `json:"is_owner"`
 
-	// Poster is what the set says about the poster of the gig, and nil for a
-	// set that has none. The picture itself is not here: it is read on its own,
-	// by GetPoster, and only by whoever asks for it.
-	Poster *Poster `json:"poster"`
+	// HasPoster is whether the gig has a poster, and all a set says about it.
+	// The poster is a resource of its own — GetPoster — so that the sets,
+	// which are synced every time a song moves, never carry any of it.
+	HasPoster bool `json:"has_poster"`
 
 	LastChangedAt time.Time  `json:"last_changed_at"`
 	DeletedAt     *time.Time `json:"deleted_at"`
@@ -119,32 +119,24 @@ type WriteEntryView struct {
 	Zoom          float64  `json:"zoom"`
 }
 
-// Poster is what a set says about its poster: enough for a client to lay it out
-// and to tell whether the picture it kept is still the one that is up, and
-// nothing of the picture itself.
-type Poster struct {
-	// MediaType is what the picture is stored as, which is one of
-	// PosterMediaTypes.
-	MediaType string `json:"media_type"`
-	Width     int    `json:"width"`
-	Height    int    `json:"height"`
-
-	// Digest is the SHA-256 of the picture, in lower-case hex. It names this
-	// picture and no other, so the same picture uploaded twice has the same
-	// one, and a replaced picture never has the digest of the one before.
-	Digest string `json:"digest"`
-}
-
 // WritePoster is a poster as the owner of a set puts it up: the picture, and
-// what they say it is. What the server says about it — its size, its digest —
-// is read out of the picture rather than taken from them.
+// what they say it is. What the server says about it — its digest — is worked
+// out from the picture rather than taken from them.
 type WritePoster struct {
 	MediaType string
 	Content   []byte
 }
 
-// PosterImage is the picture a poster is, as it is handed to whoever asks.
+// PosterImage is the picture a poster is, as it is handed to whoever asks,
+// together with the digest that names it.
 type PosterImage struct {
 	MediaType string
 	Content   []byte
+
+	// Digest is the SHA-256 of Content, in lower-case hex. It names this
+	// picture and no other, so the same picture uploaded twice has the same
+	// one, and a replaced picture never has the digest of the one before:
+	// which is what lets a client ask whether the picture it kept is still
+	// the poster without fetching it again.
+	Digest string
 }

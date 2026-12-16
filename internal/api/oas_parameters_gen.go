@@ -1130,6 +1130,11 @@ func decodeGetSetParams(args [1]string, argsEscaped bool, r *http.Request) (para
 
 // GetSetPosterParams is parameters of getSetPoster operation.
 type GetSetPosterParams struct {
+	// The entity tags of the representations the caller already has, as RFC 9110 writes them: quoted,
+	// separated by commas, `*` for any at all. An operation that honours it answers `304 Not Modified`
+	// with no body when what it would send has one of these tags, so a client that kept a picture asks
+	// whether it is still the right one without fetching it again.
+	IfNoneMatch OptString `json:",omitempty,omitzero"`
 	// The id the set is stored under.
 	SetId uuid.UUID
 	// An id a caller ties its own requests together with. The server logs the request under it and answers
@@ -1139,6 +1144,15 @@ type GetSetPosterParams struct {
 }
 
 func unpackGetSetPosterParams(packed middleware.Parameters) (params GetSetPosterParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "If-None-Match",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.IfNoneMatch = v.(OptString)
+		}
+	}
 	{
 		key := middleware.ParameterKey{
 			Name: "setId",
@@ -1160,6 +1174,45 @@ func unpackGetSetPosterParams(packed middleware.Parameters) (params GetSetPoster
 
 func decodeGetSetPosterParams(args [1]string, argsEscaped bool, r *http.Request) (params GetSetPosterParams, _ error) {
 	h := uri.NewHeaderDecoder(r.Header)
+	// Decode header: If-None-Match.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "If-None-Match",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotIfNoneMatchVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotIfNoneMatchVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.IfNoneMatch.SetTo(paramsDotIfNoneMatchVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "If-None-Match",
+			In:   "header",
+			Err:  err,
+		}
+	}
 	// Decode path: setId.
 	if err := func() error {
 		param := args[0]

@@ -38,9 +38,9 @@ func NormalizeEmail(email string) string {
 // caller owns the set or their address is on it, which the clauses below ask
 // as `shared`.
 //
-// What the set says about its poster is joined in rather than read afterwards:
-// it is one row per set at most, and none of it is the picture, which stays in
-// set_posters until somebody asks for it by itself.
+// Whether the set has a poster is all the set says about it: the picture, and
+// the digest a client tells it apart by, stay in set_posters until somebody
+// asks for the poster by itself.
 //
 // A set is last changed at the later of two moments, and which two depends on
 // who is asking. One is when the set itself was written, which is the same for
@@ -50,18 +50,14 @@ func NormalizeEmail(email string) string {
 // wrote on another device is exactly that — while somebody else writing theirs
 // is not, and does not turn up here.
 const selectSets = `
-	SELECT id, owner_subject, title, description,
-	       poster_media_type, poster_width, poster_height, poster_digest,
-	       last_changed_at
+	SELECT id, owner_subject, title, description, has_poster, last_changed_at
 	FROM (
 		SELECT s.id, s.owner_subject, s.title, s.description,
-		       p.media_type AS poster_media_type, p.width AS poster_width,
-		       p.height AS poster_height, p.digest AS poster_digest,
+		       EXISTS (SELECT 1 FROM set_posters AS p WHERE p.set_id = s.id) AS has_poster,
 		       (sh.email IS NOT NULL) AS shared,
 		       GREATEST(s.lastChangedAt, COALESCE(v.last_changed_at, s.lastChangedAt)) AS last_changed_at
 		FROM sets AS s
 		LEFT JOIN set_shares AS sh ON sh.set_id = s.id AND sh.email = @email
-		LEFT JOIN set_posters AS p ON p.set_id = s.id
 		LEFT JOIN LATERAL (
 			SELECT max(ev.last_changed_at) AS last_changed_at
 			FROM set_entry_views AS ev
@@ -76,32 +72,15 @@ func scanSets(rows pgx.Rows, user User) ([]*Set, error) {
 	sets := make([]*Set, 0)
 	for rows.Next() {
 		var (
-			id              string
-			ownerSubject    string
-			title           string
-			description     string
-			posterMediaType *string
-			posterWidth     *int32
-			posterHeight    *int32
-			posterDigest    *string
-			lastChangedAt   time.Time
+			id            string
+			ownerSubject  string
+			title         string
+			description   string
+			hasPoster     bool
+			lastChangedAt time.Time
 		)
-		if err := rows.Scan(&id, &ownerSubject, &title, &description,
-			&posterMediaType, &posterWidth, &posterHeight, &posterDigest,
-			&lastChangedAt); err != nil {
+		if err := rows.Scan(&id, &ownerSubject, &title, &description, &hasPoster, &lastChangedAt); err != nil {
 			return nil, err
-		}
-
-		// The columns of the poster are all there or all missing: they come
-		// from one row of set_posters, whose columns are none of them null.
-		var poster *Poster
-		if posterMediaType != nil {
-			poster = &Poster{
-				MediaType: *posterMediaType,
-				Width:     int(*posterWidth),
-				Height:    int(*posterHeight),
-				Digest:    *posterDigest,
-			}
 		}
 
 		// The store hands a moment back in whatever zone the process runs in.
@@ -117,7 +96,7 @@ func scanSets(rows pgx.Rows, user User) ([]*Set, error) {
 			Entries:       make([]Entry, 0),
 			SharedWith:    make([]string, 0),
 			IsOwner:       ownerSubject == user.Subject,
-			Poster:        poster,
+			HasPoster:     hasPoster,
 			LastChangedAt: lastChangedAt,
 		})
 	}

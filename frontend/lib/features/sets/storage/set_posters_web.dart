@@ -27,23 +27,26 @@ class OriginSetPosters({
   required final web.FileSystemDirectoryHandle directory,
 }) implements SetPosters {
   @override
-  Future<Uint8List?> read(String setId, String digest) async {
-    final web.FileSystemFileHandle handle;
-    try {
-      handle = await directory
-          .getFileHandle(setPosterName(setId, digest))
-          .toDart;
-    } catch (_) {
-      return null;
+  Future<Uint8List?> read(String setId) async {
+    for (final poster in await kept()) {
+      if (poster.setId != setId) continue;
+      final web.FileSystemFileHandle handle;
+      try {
+        handle = await directory.getFileHandle(setPosterName(poster)).toDart;
+      } catch (_) {
+        // Replaced between listing it and reading it.
+        continue;
+      }
+      final file = await handle.getFile().toDart;
+      final picture = (await file.arrayBuffer().toDart).toDart.asUint8List();
+      return picture.isEmpty ? null : picture;
     }
-    final file = await handle.getFile().toDart;
-    final picture = (await file.arrayBuffer().toDart).toDart.asUint8List();
-    return picture.isEmpty ? null : picture;
+    return null;
   }
 
   @override
-  Future<void> write(String setId, String digest, Uint8List picture) async {
-    final name = setPosterName(setId, digest);
+  Future<void> write(KeptPoster poster, Uint8List picture) async {
+    final name = setPosterName(poster);
     final writingName = '$name.writing';
     try {
       final writing = await directory
@@ -68,9 +71,27 @@ class OriginSetPosters({
       rethrow;
     }
     for (final other in await kept()) {
-      if (other.setId == setId && other.digest != digest) {
-        await _removeIfThere(setPosterName(other.setId, other.digest));
+      if (other.setId == poster.setId &&
+          setPosterName(other) != setPosterName(poster)) {
+        await _removeIfThere(setPosterName(other));
       }
+    }
+  }
+
+  @override
+  Future<void> confirm(String setId, DateTime setLastChangedAt) async {
+    for (final poster in await kept()) {
+      if (poster.setId != setId) continue;
+      final confirmed = (
+        setId: setId,
+        etag: poster.etag,
+        setLastChangedAt: setLastChangedAt,
+      );
+      if (setPosterName(confirmed) == setPosterName(poster)) continue;
+      final handle = await directory
+          .getFileHandle(setPosterName(poster))
+          .toDart;
+      await handle._moveTo(directory, setPosterName(confirmed).toJS).toDart;
     }
   }
 
@@ -82,9 +103,9 @@ class OriginSetPosters({
 
   @override
   Future<void> remove(String setId) async {
-    for (final other in await kept()) {
-      if (other.setId == setId) {
-        await _removeIfThere(setPosterName(other.setId, other.digest));
+    for (final poster in await kept()) {
+      if (poster.setId == setId) {
+        await _removeIfThere(setPosterName(poster));
       }
     }
   }
@@ -105,7 +126,7 @@ class OriginSetPosters({
   @override
   Future<void> clear() async {
     for (final poster in await kept()) {
-      await _removeIfThere(setPosterName(poster.setId, poster.digest));
+      await _removeIfThere(setPosterName(poster));
     }
   }
 }

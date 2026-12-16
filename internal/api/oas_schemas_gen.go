@@ -519,9 +519,38 @@ type GetSetPosterForbidden ProblemDetails
 
 func (*GetSetPosterForbidden) getSetPosterRes() {}
 
+type GetSetPosterImageJpegOK GetSetPosterOKImagePNGHeaders
+
+func (*GetSetPosterImageJpegOK) getSetPosterRes() {}
+
+type GetSetPosterImagePNGOK GetSetPosterOKImagePNGHeaders
+
+func (*GetSetPosterImagePNGOK) getSetPosterRes() {}
+
+type GetSetPosterImageWEBPOK GetSetPosterOKImagePNGHeaders
+
+func (*GetSetPosterImageWEBPOK) getSetPosterRes() {}
+
 type GetSetPosterNotFound ProblemDetails
 
 func (*GetSetPosterNotFound) getSetPosterRes() {}
+
+// GetSetPosterNotModified is response for GetSetPoster operation.
+type GetSetPosterNotModified struct {
+	ETag string
+}
+
+// GetETag returns the value of ETag.
+func (s *GetSetPosterNotModified) GetETag() string {
+	return s.ETag
+}
+
+// SetETag sets the value of ETag.
+func (s *GetSetPosterNotModified) SetETag(val string) {
+	s.ETag = val
+}
+
+func (*GetSetPosterNotModified) getSetPosterRes() {}
 
 // A JPEG, PNG or WebP picture.
 // Ref: #
@@ -539,8 +568,6 @@ func (s GetSetPosterOKImageJpeg) Read(p []byte) (n int, err error) {
 	return s.Data.Read(p)
 }
 
-func (*GetSetPosterOKImageJpeg) getSetPosterRes() {}
-
 // A JPEG, PNG or WebP picture.
 // Ref: #
 type GetSetPosterOKImagePNG struct {
@@ -557,7 +584,31 @@ func (s GetSetPosterOKImagePNG) Read(p []byte) (n int, err error) {
 	return s.Data.Read(p)
 }
 
-func (*GetSetPosterOKImagePNG) getSetPosterRes() {}
+// GetSetPosterOKImagePNGHeaders wraps GetSetPosterOKImagePNG with response headers.
+type GetSetPosterOKImagePNGHeaders struct {
+	ETag     string
+	Response GetSetPosterOKImagePNG
+}
+
+// GetETag returns the value of ETag.
+func (s *GetSetPosterOKImagePNGHeaders) GetETag() string {
+	return s.ETag
+}
+
+// GetResponse returns the value of Response.
+func (s *GetSetPosterOKImagePNGHeaders) GetResponse() GetSetPosterOKImagePNG {
+	return s.Response
+}
+
+// SetETag sets the value of ETag.
+func (s *GetSetPosterOKImagePNGHeaders) SetETag(val string) {
+	s.ETag = val
+}
+
+// SetResponse sets the value of Response.
+func (s *GetSetPosterOKImagePNGHeaders) SetResponse(val GetSetPosterOKImagePNG) {
+	s.Response = val
+}
 
 // A JPEG, PNG or WebP picture.
 // Ref: #
@@ -574,8 +625,6 @@ func (s GetSetPosterOKImageWEBP) Read(p []byte) (n int, err error) {
 	}
 	return s.Data.Read(p)
 }
-
-func (*GetSetPosterOKImageWEBP) getSetPosterRes() {}
 
 type GetSetPosterUnauthorized ProblemDetails
 
@@ -775,51 +824,6 @@ func NewDeletedResourceListedSet(v DeletedResource) ListedSet {
 	var s ListedSet
 	s.SetDeletedResource(v)
 	return s
-}
-
-// NewNilSetPoster returns new NilSetPoster with value set to v.
-func NewNilSetPoster(v SetPoster) NilSetPoster {
-	return NilSetPoster{
-		Value: v,
-	}
-}
-
-// NilSetPoster is nullable SetPoster.
-type NilSetPoster struct {
-	Value SetPoster
-	Null  bool
-}
-
-// SetTo sets value to v.
-func (o *NilSetPoster) SetTo(v SetPoster) {
-	o.Null = false
-	o.Value = v
-}
-
-// IsNull returns true if value is Null.
-func (o NilSetPoster) IsNull() bool { return o.Null }
-
-// SetToNull sets value to null.
-func (o *NilSetPoster) SetToNull() {
-	o.Null = true
-	var v SetPoster
-	o.Value = v
-}
-
-// Get returns value and boolean that denotes whether value was set.
-func (o NilSetPoster) Get() (v SetPoster, ok bool) {
-	if o.Null {
-		return v, false
-	}
-	return o.Value, true
-}
-
-// Or returns value if set, or given parameter if does not.
-func (o NilSetPoster) Or(d SetPoster) SetPoster {
-	if v, ok := o.Get(); ok {
-		return v
-	}
-	return d
 }
 
 // NewNilUUID returns new NilUUID with value set to v.
@@ -1582,6 +1586,23 @@ type PutSetPosterForbidden ProblemDetails
 
 func (*PutSetPosterForbidden) putSetPosterRes() {}
 
+// PutSetPosterNoContent is response for PutSetPoster operation.
+type PutSetPosterNoContent struct {
+	ETag string
+}
+
+// GetETag returns the value of ETag.
+func (s *PutSetPosterNoContent) GetETag() string {
+	return s.ETag
+}
+
+// SetETag sets the value of ETag.
+func (s *PutSetPosterNoContent) SetETag(val string) {
+	s.ETag = val
+}
+
+func (*PutSetPosterNoContent) putSetPosterRes() {}
+
 type PutSetPosterNotFound ProblemDetails
 
 func (*PutSetPosterNotFound) putSetPosterRes() {}
@@ -1867,12 +1888,14 @@ type Set struct {
 	// Whether this set is the caller's to change. A set that is only shared with the caller can be read
 	// but not written or deleted.
 	IsOwner bool `json:"is_owner"`
-	// The poster of the gig, or `null` for a set that has none.
+	// Whether the gig has a poster, and nothing else about it.
 	//
-	// It is what the picture is, never the picture: that is fetched from `/sets/{setId}/poster`, once per
-	// digest. Putting up a poster, replacing it or taking it down is a change to the set, so a client
-	// hears about it the way it hears about anything else the set says.
-	Poster NilSetPoster `json:"poster"`
+	// The poster is a resource of its own, at `/sets/{setId}/poster`, and a set never carries any of it: a
+	// set is synced every time a song is moved, and its poster changes about once per gig. Putting up a
+	// poster, replacing it or taking it down is a change to the set all the same, so a client hears that
+	// there is something to look at the way it hears about anything else the set says — and asks the
+	// poster itself whether the picture it kept is still the one that is up.
+	HasPoster bool `json:"has_poster"`
 	// When the set was last written.
 	LastChangedAt time.Time `json:"last_changed_at"`
 }
@@ -1907,9 +1930,9 @@ func (s *Set) GetIsOwner() bool {
 	return s.IsOwner
 }
 
-// GetPoster returns the value of Poster.
-func (s *Set) GetPoster() NilSetPoster {
-	return s.Poster
+// GetHasPoster returns the value of HasPoster.
+func (s *Set) GetHasPoster() bool {
+	return s.HasPoster
 }
 
 // GetLastChangedAt returns the value of LastChangedAt.
@@ -1947,9 +1970,9 @@ func (s *Set) SetIsOwner(val bool) {
 	s.IsOwner = val
 }
 
-// SetPoster sets the value of Poster.
-func (s *Set) SetPoster(val NilSetPoster) {
-	s.Poster = val
+// SetHasPoster sets the value of HasPoster.
+func (s *Set) SetHasPoster(val bool) {
+	s.HasPoster = val
 }
 
 // SetLastChangedAt sets the value of LastChangedAt.
@@ -2060,123 +2083,6 @@ func (s *SetEntry) SetView(val EntryView) {
 }
 
 func (*SetEntry) putSetEntryRes() {}
-
-// The poster of a gig, as the set says it has one: what it is and how big it is, never the picture
-// itself.
-//
-// The picture is at `/sets/{setId}/poster`, and it is fetched on its own because it is a thousand
-// times the size of everything else about the set. A set is synced every time it changes, which is
-// every time a song is moved; the poster changes about once per gig. So a set carries enough to tell
-// whether the picture a client already has is the one that is up, and nothing more.
-// Ref: #
-type SetPoster struct {
-	// What the picture is stored as, which is what it was uploaded as and what `/sets/{setId}/poster`
-	// answers in.
-	MediaType SetPosterMediaType `json:"media_type"`
-	// How wide the picture is, in pixels. Together with `height` it is the shape of the poster, which a
-	// client can lay out before it has the picture: a poster is usually portrait, but not always.
-	Width int `json:"width"`
-	// How high the picture is, in pixels.
-	Height int `json:"height"`
-	// The SHA-256 of the picture, in lower-case hex.
-	//
-	// It names this picture and no other, so a client that has kept the picture under its digest knows it
-	// still has the right one without asking, and one that sees a digest it has not kept knows the poster
-	// was replaced. Uploading the same picture again leaves it the same.
-	Digest string `json:"digest"`
-}
-
-// GetMediaType returns the value of MediaType.
-func (s *SetPoster) GetMediaType() SetPosterMediaType {
-	return s.MediaType
-}
-
-// GetWidth returns the value of Width.
-func (s *SetPoster) GetWidth() int {
-	return s.Width
-}
-
-// GetHeight returns the value of Height.
-func (s *SetPoster) GetHeight() int {
-	return s.Height
-}
-
-// GetDigest returns the value of Digest.
-func (s *SetPoster) GetDigest() string {
-	return s.Digest
-}
-
-// SetMediaType sets the value of MediaType.
-func (s *SetPoster) SetMediaType(val SetPosterMediaType) {
-	s.MediaType = val
-}
-
-// SetWidth sets the value of Width.
-func (s *SetPoster) SetWidth(val int) {
-	s.Width = val
-}
-
-// SetHeight sets the value of Height.
-func (s *SetPoster) SetHeight(val int) {
-	s.Height = val
-}
-
-// SetDigest sets the value of Digest.
-func (s *SetPoster) SetDigest(val string) {
-	s.Digest = val
-}
-
-func (*SetPoster) putSetPosterRes() {}
-
-// What the picture is stored as, which is what it was uploaded as and what `/sets/{setId}/poster`
-// answers in.
-type SetPosterMediaType string
-
-const (
-	SetPosterMediaTypeImageJpeg SetPosterMediaType = "image/jpeg"
-	SetPosterMediaTypeImagePNG  SetPosterMediaType = "image/png"
-	SetPosterMediaTypeImageWEBP SetPosterMediaType = "image/webp"
-)
-
-// AllValues returns all SetPosterMediaType values.
-func (SetPosterMediaType) AllValues() []SetPosterMediaType {
-	return []SetPosterMediaType{
-		SetPosterMediaTypeImageJpeg,
-		SetPosterMediaTypeImagePNG,
-		SetPosterMediaTypeImageWEBP,
-	}
-}
-
-// MarshalText implements encoding.TextMarshaler.
-func (s SetPosterMediaType) MarshalText() ([]byte, error) {
-	switch s {
-	case SetPosterMediaTypeImageJpeg:
-		return []byte(s), nil
-	case SetPosterMediaTypeImagePNG:
-		return []byte(s), nil
-	case SetPosterMediaTypeImageWEBP:
-		return []byte(s), nil
-	default:
-		return nil, errors.Errorf("invalid value: %q", s)
-	}
-}
-
-// UnmarshalText implements encoding.TextUnmarshaler.
-func (s *SetPosterMediaType) UnmarshalText(data []byte) error {
-	switch SetPosterMediaType(data) {
-	case SetPosterMediaTypeImageJpeg:
-		*s = SetPosterMediaTypeImageJpeg
-		return nil
-	case SetPosterMediaTypeImagePNG:
-		*s = SetPosterMediaTypeImagePNG
-		return nil
-	case SetPosterMediaTypeImageWEBP:
-		*s = SetPosterMediaTypeImageWEBP
-		return nil
-	default:
-		return errors.Errorf("invalid value: %q", data)
-	}
-}
 
 // A collection as the client states it: what the group of pieces is, and who may read it.
 //

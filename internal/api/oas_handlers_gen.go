@@ -1736,9 +1736,12 @@ func (s *Server) handleGetSetRequest(args [1]string, argsEscaped bool, w http.Re
 
 // handleGetSetPosterRequest handles getSetPoster operation.
 //
-// Returns the picture, in the media type it was uploaded in. Which one that is, and the digest that
-// tells this picture from any other, are in the `poster` of the set; a client that has the picture
-// with that digest already has nothing to fetch.
+// Returns the picture, in the media type it was uploaded in, with its entity tag in `ETag`.
+//
+// The set says only whether it has a poster. A client that kept the picture sends the tag it was given
+// in `If-None-Match`, and is answered `304 Not Modified` with nothing in it while that is still the
+// poster: the picture is fetched once per poster rather than once per sync. A set changes whenever its
+// poster does, so a client only has to ask after the sets whose `last_changed_at` moved.
 //
 // Everyone who can read the set can read its poster: it is what the gig looks like on the wall, and
 // the band is playing it.
@@ -1889,6 +1892,10 @@ func (s *Server) handleGetSetPosterRequest(args [1]string, argsEscaped bool, w h
 			Body:             nil,
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
+				{
+					Name: "If-None-Match",
+					In:   "header",
+				}: params.IfNoneMatch,
 				{
 					Name: "setId",
 					In:   "path",
@@ -4382,9 +4389,9 @@ func (s *Server) handlePutSetEntryViewRequest(args [2]string, argsEscaped bool, 
 
 // handlePutSetPosterRequest handles putSetPoster operation.
 //
-// Stores the picture as the poster of the set, replacing the one it had, and returns what the set now
-// says about it. The set counts as changed, so that everyone it is shared with hears about the new
-// poster at their next sync.
+// Stores the picture as the poster of the set, replacing the one it had, and answers with nothing but
+// its entity tag in `ETag`, which is what a client keeps the picture it sent under. The set counts as
+// changed, so that everyone it is shared with hears about the new poster at their next sync.
 //
 // A poster is a JPEG, a PNG or a WebP, sent as what it is: the body has to be a picture of the type
 // its `Content-Type` names, and it has to be one that can be read, or it is refused as

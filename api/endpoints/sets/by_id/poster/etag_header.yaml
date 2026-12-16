@@ -1,0 +1,15 @@
+# The entity tag of the poster.
+#
+# This file is not a document of its own. It is the header the get and the put
+# of a poster both answer with, and it is read through the references they make
+# into it.
+
+description: |
+  The entity tag of the picture: its SHA-256 in lower-case hex, quoted. It names
+  this picture and no other, so the same picture uploaded twice has the same
+  tag and a replaced one never has the tag of the one before. A client keeps it
+  with the picture and sends it back in `If-None-Match`.
+required: true
+schema:
+  type: string
+  examples: ['"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"']

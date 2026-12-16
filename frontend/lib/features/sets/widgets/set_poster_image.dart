@@ -8,11 +8,12 @@ import 'package:score/features/sets/models.dart';
 
 /// The poster of a set, filling the space it is given.
 ///
-/// It is drawn from the picture this device kept, and fetched first only when
-/// there is none: a sync keeps every poster on the device, so at a gig this is
-/// the picture that was already here. Until there is a picture — or when there
-/// is none to be had, offline — it is a plain sheet the shape of the space, so
-/// that nothing around it moves when the picture comes in.
+/// It is drawn from the picture this device kept, which is asked after again
+/// first only when the set changed since: a sync keeps every poster on the
+/// device, so at a gig this is the picture that was already here. Until there
+/// is a picture — or when there is none to be had, offline — it is a plain
+/// sheet the shape of the space, so that nothing around it moves when the
+/// picture comes in.
 ///
 /// The picture is decoded no larger than it is drawn. A poster may be thousands
 /// of pixels on a side, and a list of them on a phone would otherwise hold every
@@ -28,7 +29,10 @@ class const SetPosterImage({
 
 class _SetPosterImageState() extends State<SetPosterImage> {
   Uint8List? _picture;
-  String? _digest;
+
+  /// The set as it was when the picture was last asked for: a set that
+  /// changed may have another poster, or none.
+  ({String id, bool hasPoster, DateTime lastChangedAt})? _readFor;
 
   @override
   void initState() {
@@ -39,25 +43,34 @@ class _SetPosterImageState() extends State<SetPosterImage> {
   @override
   void didUpdateWidget(SetPosterImage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.set.id != oldWidget.set.id ||
-        widget.set.poster?.digest != _digest) {
+    final set = widget.set;
+    if (_readFor !=
+        (
+          id: set.id,
+          hasPoster: set.hasPoster,
+          lastChangedAt: set.lastChangedAt,
+        )) {
       _read();
     }
   }
 
   Future<void> _read() async {
     final set = widget.set;
-    final digest = set.poster?.digest;
-    _digest = digest;
-    if (digest == null) {
+    final readFor = (
+      id: set.id,
+      hasPoster: set.hasPoster,
+      lastChangedAt: set.lastChangedAt,
+    );
+    _readFor = readFor;
+    if (!set.hasPoster) {
       if (_picture != null) setState(() => _picture = null);
       return;
     }
 
     final picture = (await GetIt.I<GetSetPoster>()(set)).valueOrNull;
-    // Another poster may have been put up while this one was being read, and
-    // it is the one to show.
-    if (!mounted || _digest != digest) return;
+    // The set may have changed while this was being read, and what it says
+    // now is what to show.
+    if (!mounted || _readFor != readFor) return;
     setState(() => _picture = picture);
   }
 
@@ -85,11 +98,13 @@ class _SetPosterImageState() extends State<SetPosterImage> {
         // Decoded to one side of the space and left to keep its shape: to
         // the side it fills exactly. Covering the space, a picture that is
         // wider than the space is cut at the sides and fills its height;
-        // fitting inside it, the same picture fills its width.
+        // fitting inside it, the same picture fills its width. The set does
+        // not say the shape of its poster, and the picture is only measured
+        // by decoding it, so it is taken to be the shape posters usually are.
         final wider =
             width != null &&
             height != null &&
-            (widget.set.poster?.aspectRatio ?? 1) > width / height;
+            posterAspectRatio > width / height;
         final toHeight =
             height != null && wider == (widget.fit == BoxFit.cover);
         return Image.memory(
@@ -122,12 +137,9 @@ Future<void> showSetPoster(BuildContext context, ScoreSet set) {
           Positioned.fill(
             child: InteractiveViewer(
               maxScale: 8,
-              child: Center(
-                child: AspectRatio(
-                  aspectRatio: set.poster?.aspectRatio ?? 1,
-                  child: SetPosterImage(set: set, fit: BoxFit.contain),
-                ),
-              ),
+              // The whole screen, rather than a frame the shape of a poster:
+              // the picture keeps its own shape inside it, whatever that is.
+              child: SetPosterImage(set: set, fit: BoxFit.contain),
             ),
           ),
           Positioned(

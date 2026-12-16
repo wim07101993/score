@@ -14,7 +14,7 @@ const _viewer = {
   'roles': {'score_viewer': <String, dynamic>{}},
 };
 
-ScoreSet _set({required bool isOwner, SetPoster? poster}) => ScoreSet(
+ScoreSet _set({required bool isOwner, bool hasPoster = false}) => ScoreSet(
   id: 'friday',
   title: 'Friday',
   description: 'Two sets of 45',
@@ -28,15 +28,8 @@ ScoreSet _set({required bool isOwner, SetPoster? poster}) => ScoreSet(
   ],
   sharedWith: const [],
   isOwner: isOwner,
-  poster: poster,
+  hasPoster: hasPoster,
   lastChangedAt: DateTime.utc(2026),
-);
-
-const _poster = SetPoster(
-  mediaType: 'image/png',
-  width: 1240,
-  height: 1754,
-  digest: 'kept',
 );
 
 Future<void> _open(WidgetTester tester, Size size, ScoreSet set) async {
@@ -71,7 +64,7 @@ void main() {
     ('a tablet on its side', const Size(1200, 800), true),
   ]) {
     testWidgets('the poster of a set is shown on $screen', (tester) async {
-      await _open(tester, size, _set(isOwner: false, poster: _poster));
+      await _open(tester, size, _set(isOwner: false, hasPoster: true));
 
       final poster = find.byType(SetPosterImage);
       expect(poster, findsOneWidget);
@@ -112,7 +105,7 @@ void main() {
     await _open(
       tester,
       const Size(400, 800),
-      _set(isOwner: true, poster: _poster),
+      _set(isOwner: true, hasPoster: true),
     );
 
     await tester.tap(find.byTooltip('Change the set'));

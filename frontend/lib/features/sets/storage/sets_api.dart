@@ -184,22 +184,31 @@ class const SetsApi({
     };
   }
 
-  /// The picture of the poster of [setId], or `null` when the set has none —
-  /// or is not there, or is not one this user can read, which to a device that
-  /// is asking after a poster comes to the same thing.
-  Future<Uint8List?> getPoster(String setId) async {
-    final result = await _api.getSetPoster(setId: setId);
+  /// The poster of [setId]: its picture and entity tag, or only the tag
+  /// when it is one of those in [ifNoneMatch] — the picture the caller kept is
+  /// still the poster. `null` when the set has none, or is not there, or is
+  /// not one this user can read, which to a device that is asking after a
+  /// poster comes to the same thing.
+  Future<FetchedPoster?> getPoster(String setId, {String? ifNoneMatch}) async {
+    final result = await _api.getSetPoster(
+      setId: setId,
+      ifNoneMatch: ifNoneMatch,
+    );
     return switch (result) {
       TonikSuccess(:final value) => switch (value) {
-        api.GetSetPosterResponse200(:final body) => switch (body) {
-          api.SetsSetIdPosterGet200ResponseJpeg(:final body) ||
-          api.SetsSetIdPosterGet200ResponsePng(:final body) ||
-          api.SetsSetIdPosterGet200ResponseWebp(
-            :final body,
-          ) => Uint8List.fromList(
-            body.toBytes(),
-          ),
-        },
+        api.GetSetPosterResponse200(:final body) => PosterPicture(
+          etag: body.eTag,
+          picture: switch (body) {
+            api.SetsSetIdPosterGet200ResponseJpeg(:final body) ||
+            api.SetsSetIdPosterGet200ResponsePng(:final body) ||
+            api.SetsSetIdPosterGet200ResponseWebp(
+              :final body,
+            ) => Uint8List.fromList(body.toBytes()),
+          },
+        ),
+        api.GetSetPosterResponse304(:final body) => PosterNotModified(
+          etag: body.eTag,
+        ),
         api.GetSetPosterResponse404(:final body)
             when body.errorCode == ErrorCode.setPosterNotFound ||
                 body.errorCode == ErrorCode.setNotFound =>
@@ -216,8 +225,8 @@ class const SetsApi({
   }
 
   /// Puts [picture] up as the poster of [setId], sent as [mediaType], which is
-  /// one of [SetPoster.mediaTypes].
-  Future<SetPoster> putPoster(
+  /// one of [posterMediaTypes], and answers the entity tag it is now known by.
+  Future<String> putPoster(
     String setId,
     String mediaType,
     Uint8List picture,
@@ -238,7 +247,7 @@ class const SetsApi({
     );
     return switch (result) {
       TonikSuccess(:final value) => switch (value) {
-        api.PutSetPosterResponse200(:final body) => body.toSetPoster(),
+        api.PutSetPosterResponse204(:final body) => body.eTag,
         api.PutSetPosterResponse400(:final body) => throw body.toApiException(),
         api.PutSetPosterResponse401(:final body) => throw body.toApiException(),
         api.PutSetPosterResponse403(:final body) => throw body.toApiException(),
@@ -314,20 +323,8 @@ extension on api.Set {
     entries: entries.map((el) => el.toSetEntry()).toList(growable: false),
     sharedWith: sharedWith,
     isOwner: isOwner,
-    poster: switch (poster) {
-      api.$RawSetPosterOneOfModelSetPoster(:final value) => value.toSetPoster(),
-      null => null,
-    },
+    hasPoster: hasPoster,
     lastChangedAt: lastChangedAt,
-  );
-}
-
-extension on api.SetPoster {
-  SetPoster toSetPoster() => SetPoster(
-    mediaType: mediaType.toJson(),
-    width: width,
-    height: height,
-    digest: digest,
   );
 }
 
@@ -348,3 +345,17 @@ extension on api.EntryView {
     zoom: zoom,
   );
 }
+
+/// What the server answers when asked for the poster of a set, with the
+/// entity tag of the poster that is up.
+sealed class const FetchedPoster({required final String etag});
+
+/// The poster, picture and all: the caller had none, or not this one.
+final class const PosterPicture({
+  required super.etag,
+  required final Uint8List picture,
+}) extends FetchedPoster;
+
+/// The picture the caller kept is still the poster, and is not sent again.
+final class const PosterNotModified({required super.etag})
+    extends FetchedPoster;

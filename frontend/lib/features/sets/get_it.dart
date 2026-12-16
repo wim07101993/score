@@ -6,6 +6,7 @@ import 'package:score/features/sets/behaviours/delete_set_poster.dart';
 import 'package:score/features/sets/behaviours/get_set.dart';
 import 'package:score/features/sets/behaviours/get_set_poster.dart';
 import 'package:score/features/sets/behaviours/pick_poster_image.dart';
+import 'package:score/features/sets/behaviours/refresh_set_poster.dart';
 import 'package:score/features/sets/behaviours/save_set.dart';
 import 'package:score/features/sets/behaviours/save_set_entry.dart';
 import 'package:score/features/sets/behaviours/save_set_entry_view.dart';
@@ -63,7 +64,7 @@ extension SetsGetItExtensions on GetIt {
         logger: logger('Sets'),
         db: get(),
         posters: get(),
-        getPoster: get(),
+        refresh: get(),
       ),
     );
     registerFactory(() => FetchSet(monitor: get(), api: get(), db: get()));
@@ -99,7 +100,10 @@ extension SetsGetItExtensions on GetIt {
       () => DeleteSet(monitor: get(), api: get(), db: get(), posters: get()),
     );
     registerFactory(
-      () => GetSetPoster(monitor: get(), posters: get(), api: get()),
+      () => GetSetPoster(monitor: get(), posters: get(), refresh: get()),
+    );
+    registerFactory(
+      () => RefreshSetPoster(monitor: get(), posters: get(), api: get()),
     );
     registerFactory(
       () => SaveSetPoster(
@@ -107,7 +111,6 @@ extension SetsGetItExtensions on GetIt {
         api: get(),
         db: get(),
         posters: get(),
-        fetch: get(),
       ),
     );
     registerFactory(

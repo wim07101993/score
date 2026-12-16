@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"net/http"
 	"testing"
 	"time"
@@ -31,18 +32,18 @@ func countPosters(t *testing.T, setId uuid.UUID) int {
 	return count
 }
 
-func digestOf(picture []byte) string {
+// entityTagOf is the entity tag a picture is known by: its SHA-256, quoted.
+func entityTagOf(picture []byte) string {
 	sum := sha256.Sum256(picture)
-	return hex.EncodeToString(sum[:])
+	return `"` + hex.EncodeToString(sum[:]) + `"`
 }
 
 // ---------------------------------------------------------------------------
 // A SET CAN HAVE A POSTER
 // ---------------------------------------------------------------------------
 
-// What a set says about its poster is enough to lay it out and to tell whether
-// the picture a client kept is still the one that is up; the picture itself
-// comes back exactly as it went in.
+// A set says only that it has a poster; the picture comes back exactly as it
+// went in, under the entity tag putting it up answered.
 func TestAPosterComesBackAsItWasPutUp(t *testing.T) {
 	t.Parallel()
 
@@ -51,21 +52,16 @@ func TestAPosterComesBackAsItWasPutUp(t *testing.T) {
 	helpers.MustPutSet(t, owner.ApiClient, setId, helpers.WriteSetOf("Zomerbar 12 juli", nil))
 
 	picture := helpers.PosterPng(t, 60, 90)
-	saved := helpers.MustPutPoster(t, owner.ApiClient, setId, picture)
-
-	assert.Equal(t, api.SetPosterMediaTypeImagePNG, saved.MediaType)
-	assert.Equal(t, 60, saved.Width)
-	assert.Equal(t, 90, saved.Height)
-	assert.Equal(t, digestOf(picture), saved.Digest, "the digest should be the sha-256 of the picture")
+	etag := helpers.MustPutPoster(t, owner.ApiClient, setId, picture)
+	assert.Equal(t, entityTagOf(picture), etag, "the entity tag should be the sha-256 of the picture, quoted")
 
 	set := helpers.MustGetSet(t, owner.ApiClient, setId)
-	poster, hasOne := set.Poster.Get()
-	require.True(t, hasOne, "the set should say it has a poster")
-	assert.Equal(t, *saved, poster, "the set should say what putting it up answered")
+	assert.True(t, set.HasPoster, "the set should say it has a poster")
 
-	content, mediaType := helpers.MustGetPoster(t, owner.ApiClient, setId)
-	assert.Equal(t, "image/png", mediaType)
-	assert.True(t, bytes.Equal(picture, content), "the picture should come back byte for byte")
+	fetched := helpers.MustGetPoster(t, owner.ApiClient, setId)
+	assert.Equal(t, "image/png", fetched.MediaType)
+	assert.Equal(t, etag, fetched.ETag, "the poster should be fetched under the tag it was put up under")
+	assert.True(t, bytes.Equal(picture, fetched.Content), "the picture should come back byte for byte")
 }
 
 func TestEveryKindOfPosterIsHandedBackAsWhatItIs(t *testing.T) {
@@ -111,13 +107,12 @@ func TestEveryKindOfPosterIsHandedBackAsWhatItIs(t *testing.T) {
 			res, err := owner.PutSetPoster(t.Context(), tt.body(tt.picture),
 				api.PutSetPosterParams{SetId: setId})
 			require.NoError(t, err)
-			saved, ok := res.(*api.SetPoster)
+			_, ok := res.(*api.PutSetPosterNoContent)
 			require.Truef(t, ok, "a %s should be taken as a poster, got %#v", tt.mediaType, res)
-			assert.Equal(t, tt.mediaType, string(saved.MediaType))
 
-			content, mediaType := helpers.MustGetPoster(t, owner.ApiClient, setId)
-			assert.Equal(t, tt.mediaType, mediaType, "a poster should come back in the type it went in")
-			assert.True(t, bytes.Equal(tt.picture, content), "the picture should come back byte for byte")
+			fetched := helpers.MustGetPoster(t, owner.ApiClient, setId)
+			assert.Equal(t, tt.mediaType, fetched.MediaType, "a poster should come back in the type it went in")
+			assert.True(t, bytes.Equal(tt.picture, fetched.Content), "the picture should come back byte for byte")
 		})
 	}
 }
@@ -130,18 +125,21 @@ func TestASetWithoutAPosterSaysSo(t *testing.T) {
 	helpers.MustPutSet(t, owner.ApiClient, setId, helpers.WriteSetOf("Bare", nil))
 
 	set := helpers.MustGetSet(t, owner.ApiClient, setId)
-	assert.True(t, set.Poster.IsNull(), "a set without a poster should say null")
+	assert.False(t, set.HasPoster, "a set without a poster should say so")
 
-	res, err := owner.GetSetPoster(t.Context(), api.GetSetPosterParams{SetId: setId})
-	require.NoError(t, err)
-	notFound, ok := res.(*api.GetSetPosterNotFound)
-	require.Truef(t, ok, "a set without a poster has no picture to fetch, got %#v", res)
-	assert.Equal(t, api.ProblemDetailsErrorCodeSetPosterNotFound, notFound.ErrorCode)
+	for _, ifNoneMatch := range []api.OptString{{}, api.NewOptString("*")} {
+		res, err := owner.GetSetPoster(t.Context(),
+			api.GetSetPosterParams{SetId: setId, IfNoneMatch: ifNoneMatch})
+		require.NoError(t, err)
+		notFound, ok := res.(*api.GetSetPosterNotFound)
+		require.Truef(t, ok, "a set without a poster has no picture to fetch, got %#v", res)
+		assert.Equal(t, api.ProblemDetailsErrorCodeSetPosterNotFound, notFound.ErrorCode)
+	}
 }
 
-// Replacing a poster is a new picture with a new digest, which is what tells a
-// client holding the old one that it has something to fetch.
-func TestReplacingAPosterGivesItANewDigest(t *testing.T) {
+// Replacing a poster is a new picture with a new entity tag, which is what tells
+// a client holding the old one that it has something to fetch.
+func TestReplacingAPosterGivesItANewEntityTag(t *testing.T) {
 	t.Parallel()
 
 	owner := aPlayer(t)
@@ -152,12 +150,88 @@ func TestReplacingAPosterGivesItANewDigest(t *testing.T) {
 	again := helpers.MustPutPoster(t, owner.ApiClient, setId, helpers.PosterPng(t, 10, 14))
 	second := helpers.MustPutPoster(t, owner.ApiClient, setId, helpers.PosterPng(t, 20, 28))
 
-	assert.Equal(t, first.Digest, again.Digest, "the same picture should have the same digest")
-	assert.NotEqual(t, first.Digest, second.Digest, "another picture should have another digest")
+	assert.Equal(t, first, again, "the same picture should have the same entity tag")
+	assert.NotEqual(t, first, second, "another picture should have another entity tag")
 	assert.Equal(t, 1, countPosters(t, setId), "a set has one poster, however often it is replaced")
 
-	content, _ := helpers.MustGetPoster(t, owner.ApiClient, setId)
-	assert.Equal(t, second.Digest, digestOf(content), "the poster should be the last one put up")
+	fetched := helpers.MustGetPoster(t, owner.ApiClient, setId)
+	assert.Equal(t, second, entityTagOf(fetched.Content), "the poster should be the last one put up")
+	assert.Equal(t, second, fetched.ETag)
+}
+
+// ---------------------------------------------------------------------------
+// A CLIENT THAT KEPT THE PICTURE ASKS WHETHER IT IS STILL THE POSTER
+// ---------------------------------------------------------------------------
+
+func TestAPictureThatIsStillThePosterIsNotSentAgain(t *testing.T) {
+	t.Parallel()
+
+	owner := aPlayer(t)
+	setId := uuid.New()
+	helpers.MustPutSet(t, owner.ApiClient, setId, helpers.WriteSetOf("Kept", nil))
+	etag := helpers.MustPutPoster(t, owner.ApiClient, setId, helpers.PosterPng(t, 10, 14))
+
+	tests := []struct {
+		name        string
+		ifNoneMatch string
+	}{
+		{name: "the tag it was given", ifNoneMatch: etag},
+		{name: "the tag among others", ifNoneMatch: `"elsewhere", ` + etag + `, "another"`},
+		{name: "the tag as a weak one", ifNoneMatch: "W/" + etag},
+		{name: "any tag at all", ifNoneMatch: "*"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			res, err := owner.GetSetPoster(t.Context(),
+				api.GetSetPosterParams{SetId: setId, IfNoneMatch: api.NewOptString(tt.ifNoneMatch)})
+			require.NoError(t, err)
+			notModified, ok := res.(*api.GetSetPosterNotModified)
+			require.Truef(t, ok, "asking with %s should be answered 304, got %#v", tt.name, res)
+			assert.Equal(t, etag, notModified.ETag, "a 304 should say the tag of the poster")
+		})
+	}
+}
+
+func TestAPictureThatIsNoLongerThePosterIsReplaced(t *testing.T) {
+	t.Parallel()
+
+	owner := aPlayer(t)
+	setId := uuid.New()
+	helpers.MustPutSet(t, owner.ApiClient, setId, helpers.WriteSetOf("Stale", nil))
+	kept := helpers.MustPutPoster(t, owner.ApiClient, setId, helpers.PosterPng(t, 10, 14))
+	replacement := helpers.PosterPng(t, 20, 28)
+	etag := helpers.MustPutPoster(t, owner.ApiClient, setId, replacement)
+
+	res, err := owner.GetSetPoster(t.Context(),
+		api.GetSetPosterParams{SetId: setId, IfNoneMatch: api.NewOptString(kept)})
+	require.NoError(t, err)
+	picture, ok := res.(*api.GetSetPosterImagePNGOK)
+	require.Truef(t, ok, "a client holding the old poster should be sent the new one, got %#v", res)
+	assert.Equal(t, etag, picture.ETag)
+	content, err := io.ReadAll(picture.Response.Data)
+	require.NoError(t, err)
+	assert.True(t, bytes.Equal(replacement, content), "the new poster should be sent")
+}
+
+// A client that asks after the poster of a set it can no longer see is told
+// the set is not there, not that the picture it has is still good.
+func TestAStrangerIsNotToldTheirPictureIsStillThePoster(t *testing.T) {
+	t.Parallel()
+
+	owner, stranger := aPlayer(t), aPlayer(t)
+	setId := uuid.New()
+	helpers.MustPutSet(t, owner.ApiClient, setId, helpers.WriteSetOf("Private", nil))
+	etag := helpers.MustPutPoster(t, owner.ApiClient, setId, helpers.PosterPng(t, 10, 14))
+
+	res, err := stranger.GetSetPoster(t.Context(),
+		api.GetSetPosterParams{SetId: setId, IfNoneMatch: api.NewOptString(etag)})
+	require.NoError(t, err)
+	notFound, ok := res.(*api.GetSetPosterNotFound)
+	require.Truef(t, ok, "a stranger should not hear about the poster, got %#v", res)
+	assert.Equal(t, api.ProblemDetailsErrorCodeSetNotFound, notFound.ErrorCode)
 }
 
 func TestTakingAPosterDownLeavesTheSetWithout(t *testing.T) {
@@ -176,7 +250,7 @@ func TestTakingAPosterDownLeavesTheSetWithout(t *testing.T) {
 	}
 
 	set := helpers.MustGetSet(t, owner.ApiClient, setId)
-	assert.True(t, set.Poster.IsNull(), "the set should no longer say it has a poster")
+	assert.False(t, set.HasPoster, "the set should no longer say it has a poster")
 	assert.Zero(t, countPosters(t, setId))
 }
 
@@ -196,9 +270,9 @@ func TestEveryoneTheSetIsSharedWithSeesThePoster(t *testing.T) {
 	helpers.MustPutPoster(t, owner.ApiClient, setId, picture)
 
 	shared := helpers.MustGetSet(t, bandMember.ApiClient, setId)
-	assert.False(t, shared.Poster.IsNull(), "the set should say it has a poster to everyone it is shared with")
-	content, _ := helpers.MustGetPoster(t, bandMember.ApiClient, setId)
-	assert.True(t, bytes.Equal(picture, content))
+	assert.True(t, shared.HasPoster, "the set should say it has a poster to everyone it is shared with")
+	fetched := helpers.MustGetPoster(t, bandMember.ApiClient, setId)
+	assert.True(t, bytes.Equal(picture, fetched.Content))
 
 	res, err := stranger.GetSetPoster(t.Context(), api.GetSetPosterParams{SetId: setId})
 	require.NoError(t, err)
@@ -215,7 +289,7 @@ func TestOnlyTheOwnerPutsUpOrTakesDownAPoster(t *testing.T) {
 	setId := uuid.New()
 	helpers.MustPutSet(t, owner.ApiClient, setId,
 		helpers.WriteSetOf("Mine", []string{bandMember.Email}))
-	helpers.MustPutPoster(t, owner.ApiClient, setId, helpers.PosterPng(t, 10, 14))
+	etag := helpers.MustPutPoster(t, owner.ApiClient, setId, helpers.PosterPng(t, 10, 14))
 
 	put, err := bandMember.PutSetPoster(t.Context(),
 		helpers.PngPoster(helpers.PosterPng(t, 20, 28)), api.PutSetPosterParams{SetId: setId})
@@ -229,9 +303,8 @@ func TestOnlyTheOwnerPutsUpOrTakesDownAPoster(t *testing.T) {
 	assert.IsTypef(t, &api.DeleteSetPosterForbidden{}, deleted,
 		"a band member should not take the poster down, got %#v", deleted)
 
-	set := helpers.MustGetSet(t, owner.ApiClient, setId)
-	poster, _ := set.Poster.Get()
-	assert.Equal(t, 10, poster.Width, "the owner's poster should still be up")
+	fetched := helpers.MustGetPoster(t, owner.ApiClient, setId)
+	assert.Equal(t, etag, fetched.ETag, "the owner's poster should still be up")
 }
 
 func TestASetHasToExistBeforeItHasAPoster(t *testing.T) {
@@ -280,7 +353,7 @@ func TestAPosterPutsTheSetInEverybodysWindow(t *testing.T) {
 		api.ListSetsParams{ChangesSince: sincePutting, ChangesUntil: soon()})
 	found, ok := helpers.FindSet(listed, setId)
 	require.True(t, ok, "the set should be in the band member's window once the poster is up")
-	assert.False(t, found.Poster.IsNull(), "the window should say the set has a poster")
+	assert.True(t, found.HasPoster, "the window should say the set has a poster")
 
 	sinceTakingDown := nextSecond()
 	res, err := owner.DeleteSetPoster(t.Context(), api.DeleteSetPosterParams{SetId: setId})
@@ -291,7 +364,7 @@ func TestAPosterPutsTheSetInEverybodysWindow(t *testing.T) {
 		api.ListSetsParams{ChangesSince: sinceTakingDown, ChangesUntil: soon()})
 	found, ok = helpers.FindSet(listed, setId)
 	require.True(t, ok, "the set should be in the band member's window once the poster is down")
-	assert.True(t, found.Poster.IsNull(), "the window should say the set has no poster")
+	assert.False(t, found.HasPoster, "the window should say the set has no poster")
 }
 
 func TestASetThatIsBroughtBackHasNoPoster(t *testing.T) {
@@ -307,7 +380,7 @@ func TestASetThatIsBroughtBackHasNoPoster(t *testing.T) {
 
 	helpers.MustPutSet(t, owner.ApiClient, setId, helpers.WriteSetOf("Friday again", nil))
 	revived := helpers.MustGetSet(t, owner.ApiClient, setId)
-	assert.True(t, revived.Poster.IsNull(), "a set that is brought back should come back without a poster")
+	assert.False(t, revived.HasPoster, "a set that is brought back should come back without a poster")
 }
 
 // ---------------------------------------------------------------------------

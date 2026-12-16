@@ -2729,6 +2729,19 @@ func (s *ListedSet) Decode(d *jx.Decoder) error {
 				}
 				found = true
 				s.Type = match
+			case "has_poster":
+				// Type-based discrimination: check if field has expected JSON type
+				if typ := d.Next(); typ != jx.Bool {
+					// Field exists but has wrong type, not a match for this variant
+					return d.Skip()
+				}
+				match := SetListedSet
+				if found && s.Type != match {
+					s.Type = ""
+					return errors.Errorf("multiple oneOf matches: (%v, %v)", s.Type, match)
+				}
+				found = true
+				s.Type = match
 			case "is_owner":
 				// Type-based discrimination: check if field has expected JSON type
 				if typ := d.Next(); typ != jx.Bool {
@@ -2743,20 +2756,6 @@ func (s *ListedSet) Decode(d *jx.Decoder) error {
 				found = true
 				s.Type = match
 			case "last_changed_at":
-				match := SetListedSet
-				if found && s.Type != match {
-					s.Type = ""
-					return errors.Errorf("multiple oneOf matches: (%v, %v)", s.Type, match)
-				}
-				found = true
-				s.Type = match
-			case "poster":
-				// Type-based discrimination: check if field has expected JSON type (nullable)
-				typ := d.Next()
-				if typ != jx.Object && typ != jx.Null {
-					// Field exists but has wrong type, not a match for this variant
-					return d.Skip()
-				}
 				match := SetListedSet
 				if found && s.Type != match {
 					s.Type = ""
@@ -2823,50 +2822,6 @@ func (s ListedSet) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *ListedSet) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SetPoster as json.
-func (o NilSetPoster) Encode(e *jx.Encoder) {
-	if o.Null {
-		e.Null()
-		return
-	}
-	o.Value.Encode(e)
-}
-
-// Decode decodes SetPoster from json.
-func (o *NilSetPoster) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode NilSetPoster to nil")
-	}
-	if d.Next() == jx.Null {
-		if err := d.Null(); err != nil {
-			return err
-		}
-
-		var v SetPoster
-		o.Value = v
-		o.Null = true
-		return nil
-	}
-	o.Null = false
-	if err := o.Value.Decode(d); err != nil {
-		return err
-	}
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s NilSetPoster) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *NilSetPoster) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -5742,8 +5697,8 @@ func (s *Set) encodeFields(e *jx.Encoder) {
 		e.Bool(s.IsOwner)
 	}
 	{
-		e.FieldStart("poster")
-		s.Poster.Encode(e)
+		e.FieldStart("has_poster")
+		e.Bool(s.HasPoster)
 	}
 	{
 		e.FieldStart("last_changed_at")
@@ -5758,7 +5713,7 @@ var jsonFieldsNameOfSet = [8]string{
 	3: "entries",
 	4: "shared_with",
 	5: "is_owner",
-	6: "poster",
+	6: "has_poster",
 	7: "last_changed_at",
 }
 
@@ -5857,15 +5812,17 @@ func (s *Set) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"is_owner\"")
 			}
-		case "poster":
+		case "has_poster":
 			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
-				if err := s.Poster.Decode(d); err != nil {
+				v, err := d.Bool()
+				s.HasPoster = bool(v)
+				if err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"poster\"")
+				return errors.Wrap(err, "decode field \"has_poster\"")
 			}
 		case "last_changed_at":
 			requiredBitSet[0] |= 1 << 7
@@ -6108,193 +6065,6 @@ func (s *SetEntry) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *SetEntry) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *SetPoster) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *SetPoster) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("media_type")
-		s.MediaType.Encode(e)
-	}
-	{
-		e.FieldStart("width")
-		e.Int(s.Width)
-	}
-	{
-		e.FieldStart("height")
-		e.Int(s.Height)
-	}
-	{
-		e.FieldStart("digest")
-		e.Str(s.Digest)
-	}
-}
-
-var jsonFieldsNameOfSetPoster = [4]string{
-	0: "media_type",
-	1: "width",
-	2: "height",
-	3: "digest",
-}
-
-// Decode decodes SetPoster from json.
-func (s *SetPoster) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SetPoster to nil")
-	}
-	var requiredBitSet [1]uint8
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "media_type":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				if err := s.MediaType.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"media_type\"")
-			}
-		case "width":
-			requiredBitSet[0] |= 1 << 1
-			if err := func() error {
-				v, err := d.Int()
-				s.Width = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"width\"")
-			}
-		case "height":
-			requiredBitSet[0] |= 1 << 2
-			if err := func() error {
-				v, err := d.Int()
-				s.Height = int(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"height\"")
-			}
-		case "digest":
-			requiredBitSet[0] |= 1 << 3
-			if err := func() error {
-				v, err := d.Str()
-				s.Digest = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"digest\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode SetPoster")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00001111,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfSetPoster) {
-					name = jsonFieldsNameOfSetPoster[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *SetPoster) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SetPoster) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes SetPosterMediaType as json.
-func (s SetPosterMediaType) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes SetPosterMediaType from json.
-func (s *SetPosterMediaType) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SetPosterMediaType to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch SetPosterMediaType(v) {
-	case SetPosterMediaTypeImageJpeg:
-		*s = SetPosterMediaTypeImageJpeg
-	case SetPosterMediaTypeImagePNG:
-		*s = SetPosterMediaTypeImagePNG
-	case SetPosterMediaTypeImageWEBP:
-		*s = SetPosterMediaTypeImageWEBP
-	default:
-		*s = SetPosterMediaType(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s SetPosterMediaType) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SetPosterMediaType) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

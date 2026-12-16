@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/sets/behaviours/get_set_poster.dart';
+import 'package:score/features/sets/behaviours/refresh_set_poster.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sets/storage/set_posters.dart';
 import 'package:score/features/sets/storage/sets_api.dart';
@@ -21,35 +22,40 @@ final _picture = Uint8List.fromList([
   0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
 ]);
 
-ScoreSet _set({SetPoster? poster}) => ScoreSet(
+ScoreSet _set({bool hasPoster = true, DateTime? lastChangedAt}) => ScoreSet(
   id: 'gig',
   title: 'Zomerbar',
   description: '',
   entries: const [],
   sharedWith: const [],
   isOwner: false,
-  poster: poster,
-  lastChangedAt: DateTime.utc(2026),
+  hasPoster: hasPoster,
+  lastChangedAt: lastChangedAt ?? DateTime.utc(2026),
 );
 
-const _poster = SetPoster(
-  mediaType: 'image/png',
-  width: 1,
-  height: 1,
-  digest: 'kept',
-);
+/// A server that is not there, so that what is drawn is what was kept.
+class _Offline() extends SetsApi {
+  this : super(clientFactory: testClientFactory());
+
+  @override
+  Future<bool> canBeReached() async => false;
+}
 
 void main() {
   late InMemorySetPosters posters;
 
   setUp(() async {
     posters = InMemorySetPosters();
-    await posters.write('gig', 'kept', _picture);
+    await posters.write((
+      setId: 'gig',
+      etag: '"kept"',
+      setLastChangedAt: DateTime.utc(2026),
+    ), _picture);
     GetIt.I.pushNewScope();
     GetIt.I.registerFactory(
       () => GetSetPoster(
         posters: posters,
-        api: SetsApi(clientFactory: testClientFactory()),
+        refresh: RefreshSetPoster(posters: posters, api: _Offline()),
       ),
     );
   });
@@ -68,37 +74,44 @@ void main() {
   }
 
   testWidgets('a poster this device kept is drawn from it', (tester) async {
-    await show(tester, SetPosterImage(set: _set(poster: _poster)));
+    await show(tester, SetPosterImage(set: _set()));
+
+    expect(find.bySemanticsLabel('Poster of Zomerbar'), findsOneWidget);
+  });
+
+  testWidgets('a poster kept from before the set changed is still drawn'
+      ' without a network', (tester) async {
+    await show(
+      tester,
+      SetPosterImage(set: _set(lastChangedAt: DateTime.utc(2026, 7))),
+    );
 
     expect(find.bySemanticsLabel('Poster of Zomerbar'), findsOneWidget);
   });
 
   testWidgets('a set without a poster is a plain sheet', (tester) async {
-    await show(tester, SetPosterImage(set: _set()));
+    await show(tester, SetPosterImage(set: _set(hasPoster: false)));
 
     expect(find.byType(Image), findsNothing);
     expect(find.byIcon(Icons.image_outlined), findsOneWidget);
   });
 
-  testWidgets('a poster that was replaced is drawn anew', (tester) async {
-    await show(
-      tester,
-      SetPosterImage(
-        set: _set(
-          poster: const SetPoster(
-            mediaType: 'image/png',
-            width: 1,
-            height: 1,
-            digest: 'not kept',
-          ),
-        ),
-      ),
-    );
+  testWidgets('a poster that is put up is drawn', (tester) async {
+    await show(tester, SetPosterImage(set: _set(hasPoster: false)));
     expect(find.byType(Image), findsNothing);
 
-    await show(tester, SetPosterImage(set: _set(poster: _poster)));
+    await show(tester, SetPosterImage(set: _set()));
 
     expect(find.byType(Image), findsOneWidget);
+  });
+
+  testWidgets('a poster that is taken down is no longer drawn', (tester) async {
+    await show(tester, SetPosterImage(set: _set()));
+    expect(find.byType(Image), findsOneWidget);
+
+    await show(tester, SetPosterImage(set: _set(hasPoster: false)));
+
+    expect(find.byType(Image), findsNothing);
   });
 
   testWidgets('a poster is held up on the whole screen', (tester) async {
@@ -106,7 +119,7 @@ void main() {
       MaterialApp(
         home: Builder(
           builder: (context) => TextButton(
-            onPressed: () => showSetPoster(context, _set(poster: _poster)),
+            onPressed: () => showSetPoster(context, _set()),
             child: const Text('Show'),
           ),
         ),
