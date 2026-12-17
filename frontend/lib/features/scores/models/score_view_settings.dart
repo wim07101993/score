@@ -1,4 +1,5 @@
 import 'package:score/helpers/json_map_extensions.dart';
+import 'package:songbird_music_notation/songbird_music_notation.dart';
 
 class const ScoreViewSettings._({
   required final int transposition,
@@ -19,7 +20,7 @@ class const ScoreViewSettings._({
     : this._(
         transposition: 0,
         hiddenParts: const [],
-        zoom: 1,
+        zoom: ScoreController.defaultZoom,
       );
 
   factory fromJson(Map json) {
@@ -30,12 +31,11 @@ class const ScoreViewSettings._({
       hiddenParts: json.getList('hidden_parts'),
       zoom:
           json.get<num>('zoom', parser: num.tryParse)?.toDouble() ??
-          defaultZoom,
+          ScoreController.defaultZoom,
     );
   }
 
   static const int defaultTransposition = 0;
-  static const double defaultZoom = 1;
 
   static const double minZoom = 0.5;
   static const double maxZoom = 4;

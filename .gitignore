@@ -69,3 +69,5 @@ node_modules/
 .dev/
 /.idea/workspace.xml
 /.idea/httpRequests/*
+# Claude Code: local settings and worktrees
+.claude/

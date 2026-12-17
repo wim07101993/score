@@ -681,10 +681,10 @@ packages:
     dependency: "direct main"
     description:
       name: material_ui
-      sha256: a18af9f26adffed477925df0217e9a34e0ec932c5a67cc5588a7fa1e21e1cad7
+      sha256: "78e38fa3f51c5210da9f4880a5ced6104286d03bec9852bc36339f204e80c626"
       url: "https://pub.dev"
     source: hosted
-    version: "1.13.0"
+    version: "1.14.0"
   meta:
     dependency: transitive
     description:
@@ -1053,34 +1053,34 @@ packages:
     dependency: "direct main"
     description:
       name: songbird_music_notation
-      sha256: f74aed2f5ae261c6c1f933af19700a9f0adf564dffba6e9f143861d09725aba5
+      sha256: "219278ad34a6114486881b8662919ef11b442e6fb72b4c2550109cd045716852"
       url: "https://pub.dev"
     source: hosted
-    version: "0.1.1"
+    version: "0.1.2"
   songbird_musicxml:
     dependency: "direct main"
     description:
       name: songbird_musicxml
-      sha256: "1c468ec8d875d0f08535a8bc39ae1f6555a438b5b808d0fabc55b1eb6c4d3b2c"
+      sha256: b634b95ead0f0f25a022cd04db6fb02670258aa5a36766313f52624780874909
       url: "https://pub.dev"
     source: hosted
-    version: "0.1.1"
+    version: "0.1.2"
   songbird_score:
     dependency: "direct main"
     description:
       name: songbird_score
-      sha256: fb6124fb31f9a773cba33ccd7e511ce749ed6397d0901038eecd9190846cd65f
+      sha256: "31c616026b2cb05cd46691326f0314bf5595c5931d9b0acd7452cc799caa6f5b"
       url: "https://pub.dev"
     source: hosted
-    version: "0.1.0"
+    version: "0.1.2"
   songbird_smufl:
     dependency: transitive
     description:
       name: songbird_smufl
-      sha256: "1bfe563cf964a76475f05e57e52c7ef060ee11292d764a24d08e137535edc02d"
+      sha256: "086fb58956ddfa99d0ed84e2967cc9e090033096e352afbee8265b9dbd84f457"
       url: "https://pub.dev"
     source: hosted
-    version: "0.1.1"
+    version: "0.1.2"
   source_gen:
     dependency: transitive
     description:

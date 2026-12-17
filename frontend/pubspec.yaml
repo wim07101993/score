@@ -55,9 +55,9 @@ dependencies:
   # The score engine. Reading a MusicXML file, engraving what it says, and
   # writing it back out — the model, the layout and the painter all come from
   # here, so nothing in this app knows what a beam or a ledger line is.
-  songbird_music_notation: ^0.1.1
-  songbird_musicxml: ^0.1.1
-  songbird_score: ^0.1.0
+  songbird_music_notation: ^0.1.2
+  songbird_musicxml: ^0.1.2
+  songbird_score: ^0.1.2
   tonik_util: ^0.10.0
   uuid: ^4.7.0
   web: ^1.1.2
