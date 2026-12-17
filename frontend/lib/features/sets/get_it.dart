@@ -5,6 +5,7 @@ import 'package:score/features/sets/behaviours/delete_set_entry.dart';
 import 'package:score/features/sets/behaviours/delete_set_poster.dart';
 import 'package:score/features/sets/behaviours/get_set.dart';
 import 'package:score/features/sets/behaviours/get_set_poster.dart';
+import 'package:score/features/sets/behaviours/mark_set_viewed.dart';
 import 'package:score/features/sets/behaviours/pick_poster_image.dart';
 import 'package:score/features/sets/behaviours/refresh_set_poster.dart';
 import 'package:score/features/sets/behaviours/save_set.dart';
@@ -18,6 +19,7 @@ import 'package:score/features/sets/notifiers/sets_notifier.dart';
 import 'package:score/features/sets/storage/set_posters.dart';
 import 'package:score/features/sets/storage/sets_api.dart';
 import 'package:score/features/sets/storage/sets_database.dart';
+import 'package:score/features/sets/storage/viewed_sets_store.dart';
 import 'package:score/notifiers/get_it.dart';
 import 'package:score/storage/clients.dart';
 import 'package:score/storage/databases.dart';
@@ -38,9 +40,17 @@ extension SetsGetItExtensions on GetIt {
       () async => await getAsync<SetsDatabase>().then((db) => db.watchAll()),
     );
 
-    registerNotifier(
-      () async => SetsNotifier(setChanges: await getAsync<SetChanges>()),
+    registerLazySingletonAsync(
+      () async => ViewedSetsStore(client: (await getAsync<Databases>()).data),
     );
+
+    registerNotifier(
+      () async => SetsNotifier(
+        setChanges: await getAsync<SetChanges>(),
+        viewedSetChanges: (await getAsync<ViewedSetsStore>()).watchAll(),
+      ),
+    );
+    registerFactory(() => MarkSetViewed(monitor: get(), store: get()));
 
     registerLazySingleton(
       () => IsSyncingSetsNotifier(),

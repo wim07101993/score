@@ -4,6 +4,7 @@ import 'package:score/features/collections/behaviours/delete_collection_cover.da
 import 'package:score/features/collections/behaviours/delete_collection_entry.dart';
 import 'package:score/features/collections/behaviours/get_collection.dart';
 import 'package:score/features/collections/behaviours/get_collection_cover.dart';
+import 'package:score/features/collections/behaviours/mark_collection_viewed.dart';
 import 'package:score/features/collections/behaviours/pick_cover_image.dart';
 import 'package:score/features/collections/behaviours/save_collection.dart';
 import 'package:score/features/collections/behaviours/save_collection_cover.dart';
@@ -15,6 +16,7 @@ import 'package:score/features/collections/notifiers/collections_notifier.dart';
 import 'package:score/features/collections/notifiers/is_syncing_collections_notifier.dart';
 import 'package:score/features/collections/storage/collections_api.dart';
 import 'package:score/features/collections/storage/collections_database.dart';
+import 'package:score/features/collections/storage/viewed_collections_store.dart';
 import 'package:score/features/observability/get_it.dart';
 import 'package:score/notifiers/get_it.dart';
 import 'package:score/storage/clients.dart';
@@ -37,11 +39,19 @@ extension CollectionsGetItExtensions on GetIt {
           await getAsync<CollectionsDatabase>().then((db) => db.watchAll()),
     );
 
+    registerLazySingletonAsync(
+      () async =>
+          ViewedCollectionsStore(client: (await getAsync<Databases>()).data),
+    );
+
     registerNotifier(
       () async => CollectionsNotifier(
         collectionsChanges: await getAsync<CollectionsChanges>(),
+        viewedCollectionChanges: (await getAsync<ViewedCollectionsStore>())
+            .watchAll(),
       ),
     );
+    registerFactory(() => MarkCollectionViewed(monitor: get(), store: get()));
 
     registerLazySingleton(
       () => IsSyncingCollectionsNotifier(),

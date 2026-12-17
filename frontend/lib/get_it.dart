@@ -16,6 +16,7 @@ import 'package:score/features/collections/notifiers/collections_notifier.dart';
 import 'package:score/features/collections/storage/collection_covers.dart';
 import 'package:score/features/collections/storage/collections_api.dart';
 import 'package:score/features/collections/storage/collections_database.dart';
+import 'package:score/features/collections/storage/viewed_collections_store.dart';
 import 'package:score/features/observability/get_it.dart';
 import 'package:score/features/scores/get_it.dart';
 import 'package:score/features/scores/notifiers/scores_notifier.dart';
@@ -27,6 +28,7 @@ import 'package:score/features/sets/notifiers/sets_notifier.dart';
 import 'package:score/features/sets/storage/set_posters.dart';
 import 'package:score/features/sets/storage/sets_api.dart';
 import 'package:score/features/sets/storage/sets_database.dart';
+import 'package:score/features/sets/storage/viewed_sets_store.dart';
 import 'package:score/features/settings/get_it.dart';
 import 'package:score/features/settings/notifiers/settings_notifier.dart';
 import 'package:score/features/settings/storage/settings_store.dart';
@@ -100,8 +102,10 @@ extension GetItExtensions on GetIt {
     await get<BringOverScoreDocuments>()();
     await Future.wait([
       getAsync<SetsDatabase>(),
+      getAsync<ViewedSetsStore>(),
       getAsync<SetPosters>(),
       getAsync<CollectionsDatabase>(),
+      getAsync<ViewedCollectionsStore>(),
       getAsync<SyncDatesStore>(),
       getAsync<SettingsStore>(),
       getAsync<OidcUserManager>(),

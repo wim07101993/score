@@ -7,6 +7,7 @@ import 'package:score/behaviours/exception_or.dart';
 import 'package:score/features/auth/notifiers/auth_notifier.dart';
 import 'package:score/features/collections/behaviours/delete_collection.dart';
 import 'package:score/features/collections/behaviours/delete_collection_entry.dart';
+import 'package:score/features/collections/behaviours/mark_collection_viewed.dart';
 import 'package:score/features/collections/behaviours/save_collection.dart';
 import 'package:score/features/collections/behaviours/save_collection_entry.dart';
 import 'package:score/features/collections/behaviours/save_collection_entry_view.dart';
@@ -108,6 +109,10 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
     if (!mounted) return;
     _readFromStored();
     final stored = _collections.getCollection(_collectionId);
+    // Opened, so it goes on top of the list, as a score does.
+    if (stored != null) {
+      unawaited(Future(() => GetIt.I<MarkCollectionViewed>()(_collectionId)));
+    }
     setState(() {
       _loading = false;
       _editing =

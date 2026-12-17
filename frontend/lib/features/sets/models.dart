@@ -1,4 +1,5 @@
 import 'package:score/features/scores/models/score_view_settings.dart';
+import 'package:score/features/scores/search.dart';
 import 'package:score/features/sync/models/syncable.dart';
 import 'package:score/helpers/json_map_extensions.dart';
 import 'package:score/storage/clients.dart';
@@ -35,6 +36,13 @@ class const ScoreSet({
   static const String idFieldKey = 'id';
 
   String get displayTitle => title.trim().isEmpty ? 'Untitled set' : title;
+
+  /// Whether every word of [query] is in the title or the description,
+  /// whatever their case or accents, as a score is searched.
+  bool matches(String query) {
+    final text = forSearch('$displayTitle $description');
+    return searchWords(query).every(text.contains);
+  }
 
   ScoreSet copyWith({
     String? title,

@@ -24,6 +24,7 @@ class const CollectionsPage({
 class _CollectionsPageState() extends State<CollectionsPage> {
   final _auth = GetIt.I<AuthNotifier>();
   final _collections = GetIt.I<CollectionsNotifier>();
+  final _query = TextEditingController();
 
   bool _offline = false;
 
@@ -31,6 +32,12 @@ class _CollectionsPageState() extends State<CollectionsPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+  }
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
   }
 
   Future<void> _sync() async {
@@ -93,11 +100,14 @@ class _CollectionsPageState() extends State<CollectionsPage> {
       body: !mayView
           ? const Center(child: Text('Collections are for score viewers.'))
           : ListenableBuilder(
-              listenable: _collections,
+              listenable: Listenable.merge([_collections, _query]),
               builder: (context, _) {
                 final collections = _collections.collections;
+                final matching = collections
+                    .where((collection) => collection.matches(_query.text))
+                    .toList(growable: false);
 
-                return RefreshIndicator(
+                final list = RefreshIndicator(
                   onRefresh: _sync,
                   child: collections.isEmpty
                       ? ListView(
@@ -117,18 +127,52 @@ class _CollectionsPageState() extends State<CollectionsPage> {
                             ),
                           ],
                         )
+                      : matching.isEmpty
+                      ? ListView(
+                          children: [
+                            if (_offline) const OfflineNotice(),
+                            Padding(
+                              padding: const EdgeInsets.all(32),
+                              child: Text(
+                                'No collection matches'
+                                ' “${_query.text.trim()}”.',
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ],
+                        )
                       : ListView.builder(
                           padding: const EdgeInsets.all(12),
-                          itemCount: collections.length + (_offline ? 1 : 0),
+                          itemCount: matching.length + (_offline ? 1 : 0),
                           itemBuilder: (context, index) {
                             if (_offline && index == 0) {
                               return const OfflineNotice();
                             }
                             final collection =
-                                collections[index - (_offline ? 1 : 0)];
+                                matching[index - (_offline ? 1 : 0)];
                             return _CollectionCard(collection: collection);
                           },
                         ),
+                );
+
+                // Nothing to search before there is something to find.
+                if (collections.isEmpty) return list;
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                      child: TextField(
+                        controller: _query,
+                        decoration: const InputDecoration(
+                          prefixIcon: Icon(Icons.search),
+                          hintText: 'title or description',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    Expanded(child: list),
+                  ],
                 );
               },
             ),

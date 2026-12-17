@@ -14,6 +14,7 @@ import 'package:score/features/scores/widgets/score_list/filter/score_search_fie
 import 'package:score/features/sets/behaviours/delete_set.dart';
 import 'package:score/features/sets/behaviours/delete_set_entry.dart';
 import 'package:score/features/sets/behaviours/delete_set_poster.dart';
+import 'package:score/features/sets/behaviours/mark_set_viewed.dart';
 import 'package:score/features/sets/behaviours/pick_poster_image.dart';
 import 'package:score/features/sets/behaviours/save_set.dart';
 import 'package:score/features/sets/behaviours/save_set_entry.dart';
@@ -117,6 +118,10 @@ class _SetDetailPageState() extends State<SetDetailPage> {
     if (!mounted) return;
     _readFromStored();
     final stored = _sets.getSet(_setId);
+    // Opened, so it goes on top of the list, as a score does.
+    if (stored != null) {
+      unawaited(Future(() => GetIt.I<MarkSetViewed>()(_setId)));
+    }
     setState(() {
       _loading = false;
       _editing =
