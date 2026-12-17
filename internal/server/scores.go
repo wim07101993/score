@@ -71,6 +71,12 @@ func (h *Handler) PutScoreMetadata(
 	}
 	defer dbConn.Release()
 
+	// Left out, the copyright is left as it is; see score.Metadata.
+	var copyright *string
+	if value, ok := req.Copyright.Get(); ok {
+		copyright = &value
+	}
+
 	updated, err := score.UpdateMetadata(ctx, dbConn, params.ScoreId.String(), score.Metadata{
 		Work: score.Work{
 			Title:  req.Work.Title,
@@ -84,7 +90,8 @@ func (h *Handler) PutScoreMetadata(
 			Composers: req.Creators.Composers,
 			Lyricists: req.Creators.Lyricists,
 		},
-		Tags: req.Tags,
+		Tags:      req.Tags,
+		Copyright: copyright,
 	})
 	if err != nil {
 		switch {
@@ -272,5 +279,6 @@ func mapScoreToApi(stored *score.Score) (*api.Score, error) {
 		Instruments:   stored.Instruments,
 		LastChangedAt: stored.LastChangedAt,
 		Tags:          stored.Tags,
+		Copyright:     api.NewOptString(stored.Copyright),
 	}, nil
 }

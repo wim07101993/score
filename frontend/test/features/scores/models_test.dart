@@ -128,6 +128,52 @@ void main() {
     });
   });
 
+  group('the copyright of a score', () {
+    test('is remembered with the score', () {
+      final stored = Score.fromJson(
+        Score(
+          id: 'abc',
+          lastChangedAt: DateTime.utc(2026),
+          copyright: '© 1878 Hamelle\nWords © 1878',
+        ).toJson(),
+      );
+      expect(stored.copyright, '© 1878 Hamelle\nWords © 1878');
+      expect(stored.copyWith().copyright, '© 1878 Hamelle\nWords © 1878');
+    });
+
+    test('of a score stored before there was one is not known', () {
+      final json = Score(id: 'abc', lastChangedAt: DateTime.utc(2026)).toJson()
+        ..remove('copyright');
+      expect(Score.fromJson(json).copyright, isNull);
+    });
+
+    test('is in lines, each trimmed, without the blank ones', () {
+      expect(copyrightLines(' © 1878 Hamelle \n\n  Words © 1878\n '), [
+        '© 1878 Hamelle',
+        'Words © 1878',
+      ]);
+      expect(copyrightLines(''), isEmpty);
+    });
+
+    test('is part of what an editor says about the score', () {
+      final score = Score(
+        id: 'abc',
+        lastChangedAt: DateTime.utc(2026),
+        copyright: '© 1878 Hamelle',
+      );
+      expect(ScoreMetadata.ofScore(score).copyright, '© 1878 Hamelle');
+      expect(
+        ScoreMetadata.ofScore(score) == const ScoreMetadata(copyright: ''),
+        isFalse,
+      );
+      expect(
+        const ScoreMetadata(copyright: '') == const ScoreMetadata(),
+        isFalse,
+        reason: 'none is not the same as not known',
+      );
+    });
+  });
+
   group('what an editor says about a score', () {
     final score = Score(
       id: 'abc',

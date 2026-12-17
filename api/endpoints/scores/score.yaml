@@ -77,3 +77,14 @@ properties:
     description: The tags the score is filed under.
     items:
       type: string
+  copyright:
+    type: string
+    description: |
+      Whose rights the score is under: what the `rights` elements of its
+      document say, a line for each, without the space around them and without
+      the blank ones. An empty string when it says nothing.
+
+      Not required, so that a client reads the scores of a server from before
+      there was a copyright; such a server leaves it out, and that means none.
+    examples:
+      - "© 1958 Peer International"

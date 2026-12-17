@@ -132,7 +132,8 @@ const getScoresQuery = `
 		score.creators_lyricists,
 		score.languages,
 		score.instruments,
-		score.tags
+		score.tags,
+		score.copyright
 	FROM scores AS score
 	WHERE score.lastchangedat >= $1 AND score.lastchangedat <= $2
 	ORDER BY score.lastchangedat DESC

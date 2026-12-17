@@ -198,6 +198,7 @@ class const ScoresApi({
           lyricists: metadata.lyricists,
         ),
         tags: metadata.tags,
+        copyright: metadata.copyright,
       ),
     );
     return switch (result) {
@@ -239,5 +240,6 @@ extension on api.Score {
     instruments: instruments,
     lastChangedAt: lastChangedAt,
     tags: tags,
+    copyright: copyright,
   );
 }

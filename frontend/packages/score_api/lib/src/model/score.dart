@@ -27,6 +27,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     required this.instruments,
     required this.lastChangedAt,
     required this.tags,
+    this.copyright,
   });
 
   factory Score.fromSimple(_i3.String? value, {required _i3.bool explode}) {
@@ -52,6 +53,9 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
         context: r'Score.last_changed_at',
       ),
       tags: _$map[r'tags'].decodeJsonList<_i3.String>(context: r'Score.tags'),
+      copyright: _$map[r'copyright'].decodeJsonNullableString(
+        context: r'Score.copyright',
+      ),
     );
   }
 
@@ -100,6 +104,20 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
   /// The tags the score is filed under.
   final _i3.List<_i3.String> tags;
 
+  /// Whose rights the score is under: what the `rights` elements of its
+  /// document say, a line for each, without the space around them and without
+  /// the blank ones. An empty string when it says nothing.
+  ///
+  /// Not required, so that a client reads the scores of a server from before
+  /// there was a copyright; such a server leaves it out, and that means none.
+  ///
+  ///
+  /// **Example**:
+  /// ```
+  /// © 1958 Peer International
+  /// ```
+  final _i3.String? copyright;
+
   @_i3.override
   _i3.Object? toJson() => {
     r'id': id,
@@ -110,6 +128,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     r'instruments': instruments,
     r'last_changed_at': lastChangedAt.toTimeZonedIso8601String(),
     r'tags': tags,
+    if (copyright != null) r'copyright': copyright,
   };
 
   $$ScoreCopyWith<Score> get copyWith => _ScoreCopyWith(this);
@@ -126,7 +145,8 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
         _$deepEquals.equals(other.languages, this.languages) &&
         _$deepEquals.equals(other.instruments, this.instruments) &&
         other.lastChangedAt == this.lastChangedAt &&
-        _$deepEquals.equals(other.tags, this.tags);
+        _$deepEquals.equals(other.tags, this.tags) &&
+        other.copyright == this.copyright;
   }
 
   @_i3.override
@@ -141,6 +161,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
       deepEquals.hash(instruments),
       lastChangedAt,
       deepEquals.hash(tags),
+      copyright,
     ]);
   }
 
@@ -178,6 +199,7 @@ abstract class $$ScoreCopyWith<$Res> {
     _i3.List<_i3.String>? instruments,
     _i3.DateTime? lastChangedAt,
     _i3.List<_i3.String>? tags,
+    _i3.String? copyright,
   });
   _i3.String get id;
   _i4.ScoreWorkModel get work;
@@ -187,6 +209,7 @@ abstract class $$ScoreCopyWith<$Res> {
   _i3.List<_i3.String> get instruments;
   _i3.DateTime get lastChangedAt;
   _i3.List<_i3.String> get tags;
+  _i3.String? get copyright;
 }
 
 class _ScoreCopyWith<$Res> implements $$ScoreCopyWith<$Res> {
@@ -221,6 +244,9 @@ class _ScoreCopyWith<$Res> implements $$ScoreCopyWith<$Res> {
   _i3.List<_i3.String> get tags => _value.tags;
 
   @_i3.override
+  _i3.String? get copyright => _value.copyright;
+
+  @_i3.override
   $Res call({
     _i3.Object? id = _sentinel,
     _i3.Object? work = _sentinel,
@@ -230,6 +256,7 @@ class _ScoreCopyWith<$Res> implements $$ScoreCopyWith<$Res> {
     _i3.Object? instruments = _sentinel,
     _i3.Object? lastChangedAt = _sentinel,
     _i3.Object? tags = _sentinel,
+    _i3.Object? copyright = _sentinel,
   }) {
     return (Score(
       id: _i3.identical(id, _sentinel) ? this.id : (id as _i3.String),
@@ -254,6 +281,9 @@ class _ScoreCopyWith<$Res> implements $$ScoreCopyWith<$Res> {
       tags: _i3.identical(tags, _sentinel)
           ? this.tags
           : (tags as _i3.List<_i3.String>),
+      copyright: _i3.identical(copyright, _sentinel)
+          ? this.copyright
+          : (copyright as _i3.String?),
     ) as $Res);
   }
 }

@@ -18,6 +18,10 @@ void main() {
     <creator type="lyricist">Romain Bussine</creator>
     <creator type="composer">  </creator>
     <creator>Nobody knows what</creator>
+    <rights type="music">  © 1878 Hamelle </rights>
+    <rights type="words">Words © 1878
+       Romain Bussine</rights>
+    <rights> </rights>
   </identification>
   <defaults>
     <lyric-language xml:lang="it"/>
@@ -54,6 +58,7 @@ void main() {
     expect(score.movement?.number, '1');
     expect(score.creators.composers, ['Gabriel Fauré']);
     expect(score.creators.lyricists, ['Romain Bussine']);
+    expect(score.copyright, '© 1878 Hamelle\nWords © 1878\nRomain Bussine');
     expect(score.languages, ['fr']);
     expect(score.instruments, ['voice.vocals', 'keyboard.piano']);
   });

@@ -56,7 +56,8 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
   late final _movementNumber = TextEditingController(
     text: _stored.movementNumber,
   );
-  late final List<FocusNode> _fieldFocus = List.generate(4, (_) => FocusNode());
+  late final _copyright = TextEditingController(text: _stored.copyright);
+  late final List<FocusNode> _fieldFocus = List.generate(5, (_) => FocusNode());
   late List<String> _composers = _stored.composers;
   late List<String> _lyricists = _stored.lyricists;
   late List<String> _tags = _stored.tags;
@@ -76,15 +77,23 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
   );
   late final AppLifecycleListener _lifecycle;
 
-  ScoreMetadata get _onScreen => ScoreMetadata(
-    workTitle: _workTitle.text.trim(),
-    workNumber: _workNumber.text.trim(),
-    movementTitle: _movementTitle.text.trim(),
-    movementNumber: _movementNumber.text.trim(),
-    composers: _composers,
-    lyricists: _lyricists,
-    tags: _tags,
-  );
+  ScoreMetadata get _onScreen {
+    final copyright = copyrightLines(_copyright.text).join('\n');
+    return ScoreMetadata(
+      workTitle: _workTitle.text.trim(),
+      workNumber: _workNumber.text.trim(),
+      movementTitle: _movementTitle.text.trim(),
+      movementNumber: _movementNumber.text.trim(),
+      composers: _composers,
+      lyricists: _lyricists,
+      tags: _tags,
+      // A copyright this device does not know is shown as an empty field. Left
+      // empty, it says nothing, and the one the document has stays.
+      copyright: _stored.copyright == null && copyright.isEmpty
+          ? null
+          : copyright,
+    );
+  }
 
   bool get _isUnsent => _failure != null && _onScreen != _stored;
 
@@ -149,6 +158,10 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
       before.movementNumber,
       incoming.movementNumber,
     );
+    if (onScreen.copyright == before.copyright &&
+        onScreen.copyright != incoming.copyright) {
+      _copyright.text = incoming.copyright ?? '';
+    }
     if (listEquals(onScreen.composers, before.composers)) {
       _composers = incoming.composers;
     }
@@ -171,6 +184,7 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
     _workNumber.dispose();
     _movementTitle.dispose();
     _movementNumber.dispose();
+    _copyright.dispose();
     super.dispose();
   }
 
@@ -308,6 +322,18 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
             hintText: 'Add a lyricist',
             names: _lyricists,
             onChanged: (names) => _changeNames(() => _lyricists = names),
+          ),
+          TextField(
+            controller: _copyright,
+            focusNode: _fieldFocus[4],
+            keyboardType: TextInputType.multiline,
+            minLines: 1,
+            maxLines: null,
+            decoration: const InputDecoration(
+              isDense: true,
+              labelText: 'Copyright',
+              helperText: 'A line for each rights statement.',
+            ),
           ),
           NameListField(
             label: 'Tags',

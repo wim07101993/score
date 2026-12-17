@@ -17,7 +17,8 @@ import 'package:tonik_util/tonik_util.dart' as _i1;
 
 /// What a score says about itself, as an editor states it: the whole of it, every
 /// time. A field that is left as it was is sent as it was, and an empty string or
-/// an empty list says there is none.
+/// an empty list says there is none. The copyright is the exception: left out, it
+/// is left as it is.
 ///
 /// The languages and the instruments are not here. They are read out of the
 /// music itself, and are changed by uploading a different document.
@@ -30,6 +31,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
     required this.movement,
     required this.creators,
     required this.tags,
+    this.copyright,
   });
 
   factory WriteScoreMetadata.fromSimple(
@@ -53,6 +55,9 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
       ),
       tags: _$map[r'tags'].decodeJsonList<_i3.String>(
         context: r'WriteScoreMetadata.tags',
+      ),
+      copyright: _$map[r'copyright'].decodeJsonNullableString(
+        context: r'WriteScoreMetadata.copyright',
       ),
     );
   }
@@ -89,12 +94,29 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
   /// ```
   final _i3.List<_i3.String> tags;
 
+  /// Whose rights the score is under, a line for each `rights` element it is
+  /// written as. Lines are trimmed, a blank one is dropped, and an empty
+  /// string says there is none.
+  ///
+  /// The one field that may be left out, and leaving it out leaves the
+  /// copyright as it is: a client from before there was one sends the rest of
+  /// the metadata without it, and that is not saying the score has none.
+  ///
+  ///
+  /// **Example**:
+  /// ```
+  /// © 1958 Peer International
+  /// Words © 1960 Someone
+  /// ```
+  final _i3.String? copyright;
+
   @_i3.override
   _i3.Object? toJson() => {
     r'work': work.toJson(),
     r'movement': movement.toJson(),
     r'creators': creators.toJson(),
     r'tags': tags,
+    if (copyright != null) r'copyright': copyright,
   };
 
   $$WriteScoreMetadataCopyWith<WriteScoreMetadata> get copyWith =>
@@ -108,7 +130,8 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
         other.work == this.work &&
         other.movement == this.movement &&
         other.creators == this.creators &&
-        _$deepEquals.equals(other.tags, this.tags);
+        _$deepEquals.equals(other.tags, this.tags) &&
+        other.copyright == this.copyright;
   }
 
   @_i3.override
@@ -119,6 +142,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
       movement,
       creators,
       deepEquals.hash(tags),
+      copyright,
     ]);
   }
 
@@ -153,11 +177,13 @@ abstract class $$WriteScoreMetadataCopyWith<$Res> {
     _i5.WriteScoreMetadataMovementModel? movement,
     _i6.WriteScoreMetadataCreatorsModel? creators,
     _i3.List<_i3.String>? tags,
+    _i3.String? copyright,
   });
   _i4.WriteScoreMetadataWorkModel get work;
   _i5.WriteScoreMetadataMovementModel get movement;
   _i6.WriteScoreMetadataCreatorsModel get creators;
   _i3.List<_i3.String> get tags;
+  _i3.String? get copyright;
 }
 
 class _WriteScoreMetadataCopyWith<$Res>
@@ -181,11 +207,15 @@ class _WriteScoreMetadataCopyWith<$Res>
   _i3.List<_i3.String> get tags => _value.tags;
 
   @_i3.override
+  _i3.String? get copyright => _value.copyright;
+
+  @_i3.override
   $Res call({
     _i3.Object? work = _sentinel,
     _i3.Object? movement = _sentinel,
     _i3.Object? creators = _sentinel,
     _i3.Object? tags = _sentinel,
+    _i3.Object? copyright = _sentinel,
   }) {
     return (WriteScoreMetadata(
       work: _i3.identical(work, _sentinel)
@@ -200,6 +230,9 @@ class _WriteScoreMetadataCopyWith<$Res>
       tags: _i3.identical(tags, _sentinel)
           ? this.tags
           : (tags as _i3.List<_i3.String>),
+      copyright: _i3.identical(copyright, _sentinel)
+          ? this.copyright
+          : (copyright as _i3.String?),
     ) as $Res);
   }
 }

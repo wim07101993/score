@@ -87,6 +87,11 @@ func AddOrUpdate(ctx context.Context, db *pgxpool.Conn, id string, mxml string) 
 		languages = []string{score.Defaults.LyricLanguage}
 	}
 
+	var copyright string
+	if score.Identification != nil {
+		copyright = score.Identification.Copyright()
+	}
+
 	var workTitle, workNumber string
 	if score.Work != nil {
 		workTitle = score.Work.Title
@@ -103,6 +108,7 @@ func AddOrUpdate(ctx context.Context, db *pgxpool.Conn, id string, mxml string) 
 		"creators_lyricists": lyricists,
 		"languages":          languages,
 		"instruments":        instruments,
+		"copyright":          copyright,
 		"lastChangedAt":      time.Now().UTC(),
 	})
 	if err != nil {
@@ -143,6 +149,7 @@ const upsertScoreQuery = `
 		movement_title, movement_number,
 		creators_composers, creators_lyricists,
 		languages, instruments,
+		copyright,
 		lastChangedAt)
 	VALUES (
 		@id,
@@ -150,6 +157,7 @@ const upsertScoreQuery = `
 		@movement_title, @movement_number,
 		@creators_composers, @creators_lyricists,
 		@languages, @instruments,
+		@copyright,
 		@lastChangedAt)
 	ON CONFLICT (id) DO UPDATE SET
 		work_title = EXCLUDED.work_title,
@@ -160,5 +168,6 @@ const upsertScoreQuery = `
 		creators_lyricists = EXCLUDED.creators_lyricists,
 		languages = EXCLUDED.languages,
 		instruments = EXCLUDED.instruments,
+		copyright = EXCLUDED.copyright,
 		lastChangedAt = EXCLUDED.lastChangedAt
 `

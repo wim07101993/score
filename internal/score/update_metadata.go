@@ -44,6 +44,8 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, metad
 	// Space around a value is how it was typed rather than what it says, and a
 	// name that is blank or already in the list names nobody new. Neither is
 	// worth refusing a write over: what the editor meant is perfectly clear.
+	// Nor is a blank line in a copyright, which is written a line at a time.
+	copyright := metadata.Copyright
 	metadata = Metadata{
 		Work: Work{
 			Title:  strings.TrimSpace(metadata.Work.Title),
@@ -58,6 +60,10 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, metad
 			Lyricists: distinctNames(metadata.Creators.Lyricists),
 		},
 		Tags: distinctNames(metadata.Tags),
+	}
+	if copyright != nil {
+		lines := strings.Join(musicxml.CopyrightLines(*copyright), "\n")
+		metadata.Copyright = &lines
 	}
 
 	slogctx.Info(ctx, "updating the metadata of a score",
@@ -85,6 +91,7 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, metad
 		MovementTitle:  metadata.Movement.Title,
 		Composers:      metadata.Creators.Composers,
 		Lyricists:      metadata.Creators.Lyricists,
+		Copyright:      metadata.Copyright,
 	})
 	if err != nil {
 		if errors.Is(err, musicxml.ErrNotWritableText) {
@@ -112,6 +119,7 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, metad
 		"creators_composers": metadata.Creators.Composers,
 		"creators_lyricists": metadata.Creators.Lyricists,
 		"tags":               metadata.Tags,
+		"copyright":          metadata.Copyright,
 	})
 	score, err := scanScore(row)
 	if err != nil {
@@ -163,6 +171,7 @@ const updateScoreMetadataQuery = `
 		creators_composers = @creators_composers,
 		creators_lyricists = @creators_lyricists,
 		tags = @tags,
+		copyright = COALESCE(@copyright, copyright),
 		lastChangedAt = NOW()
 	WHERE id = @id
 	RETURNING
@@ -176,5 +185,6 @@ const updateScoreMetadataQuery = `
 		creators_lyricists,
 		languages,
 		instruments,
-		tags
+		tags,
+		copyright
 `
