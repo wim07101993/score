@@ -12,6 +12,7 @@ String testIdToken(Map<String, Object?> claims) {
 Future<OidcUser> testOidcUser({
   Map<String, Object?> claims = const {'sub': 'player'},
   String accessToken = 'a-token',
+  Map<String, Object?>? userInfo,
 }) => OidcUser.fromIdToken(
   token: OidcToken(
     creationTime: DateTime.now(),
@@ -19,6 +20,7 @@ Future<OidcUser> testOidcUser({
     accessToken: accessToken,
     expiresIn: const Duration(hours: 1),
   ),
+  userInfo: userInfo,
 );
 
 class TestOidcUserManager({var OidcUser? user}) extends OidcUserManager {

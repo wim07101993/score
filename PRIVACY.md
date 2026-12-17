@@ -26,8 +26,16 @@ for Android, Linux, Windows and the web.
 
 Signing in happens on the page of the identity provider (Zitadel) the server
 uses, in your browser. Your account there, with its email address and name, is
-kept by that provider; the app only receives an identifier and the tokens to
-reach the server with.
+kept by that provider. The app receives an identifier, the tokens to reach the
+server with, and your name and email address, which it shows on your profile
+and keeps on your device with the tokens.
+
+## Checking for a newer version
+
+Under Settings, About, the app can check whether a newer version of it is out.
+Only when you ask it to, it asks GitHub, where the app is released, for the
+newest release. GitHub then sees your IP address, as any website you visit
+does; nothing about you or your library is sent.
 
 ## What is not done
 

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:oidc/oidc.dart';
 import 'package:score/behaviours/exception_or.dart';
 import 'package:score/config.dart';
+import 'package:score/features/app_update/get_it.dart';
 import 'package:score/features/auth/authentication_exception.dart';
 import 'package:score/features/auth/behaviours/authenticate.dart';
 import 'package:score/features/auth/get_it.dart';
@@ -76,6 +77,7 @@ extension GetItExtensions on GetIt {
         ),
       )
       ..registerSettings()
+      ..registerAppUpdate()
       ..registerAuth()
       ..registerScores()
       ..registerSets()
