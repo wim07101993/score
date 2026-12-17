@@ -20,7 +20,7 @@ class SaveCollection({
   static const _uuid = Uuid();
 
   @override
-  String get description => 'saving a collection';
+  String get description => 'save collection';
 
   @override
   Future<Collection> action(

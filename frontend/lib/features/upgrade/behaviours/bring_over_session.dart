@@ -14,8 +14,7 @@ class BringOverSession({
   static const _tokenKey = 'auth_token_response';
 
   @override
-  String get description =>
-      'signing in with the session of the previous version';
+  String get description => 'bring over session';
 
   @override
   Future<void> action(BehaviourTrack? track) async {

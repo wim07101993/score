@@ -19,7 +19,7 @@ class GetCollectionCover({
   required final CollectionsApi api,
 }) extends Behaviour<Collection, Uint8List?> {
   @override
-  String get description => 'reading the cover of a collection';
+  String get description => 'get collection cover';
 
   @override
   Future<Uint8List?> action(

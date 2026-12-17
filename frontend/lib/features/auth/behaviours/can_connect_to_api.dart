@@ -8,7 +8,7 @@ class CanConnectToApi({
   required final ScoresApi api,
 }) extends BehaviourWithoutInput<bool> {
   @override
-  String get description => 'checking whether the API can be reached';
+  String get description => 'can connect to api';
 
   @override
   Future<bool> action(BehaviourTrack? track) {

@@ -12,7 +12,7 @@ class SignOut({
   required final Logger logger,
 }) extends BehaviourWithoutInput<void> {
   @override
-  String get description => 'signing out of this device';
+  String get description => 'sign out';
 
   @override
   Future<void> action(BehaviourTrack? track) async {

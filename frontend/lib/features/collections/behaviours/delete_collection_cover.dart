@@ -14,7 +14,7 @@ class DeleteCollectionCover({
   required final FetchCollection fetch,
 }) extends Behaviour<String, Collection> {
   @override
-  String get description => 'taking the cover off a collection';
+  String get description => 'delete collection cover';
 
   @override
   Future<Collection> action(String collectionId, BehaviourTrack? track) async {

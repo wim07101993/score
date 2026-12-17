@@ -13,8 +13,7 @@ class TakeOverOwedChanges({
   static const _doneKey = 'owed_changes_taken_over';
 
   @override
-  String get description =>
-      'taking over what the previous version still owed the server';
+  String get description => 'take over owed changes';
 
   @override
   Future<void> action(BehaviourTrack? track) async {

@@ -24,7 +24,7 @@ class GetMusicXml({
   required final CacheMusicXml cache,
 }) extends Behaviour<String, String?> {
   @override
-  String get description => 'reading a score';
+  String get description => 'get music xml';
 
   @override
   Future<String?> action(String scoreId, BehaviourTrack? track) async {
@@ -80,7 +80,7 @@ class CacheMusicXml({
   required final ScoreDocuments files,
 }) extends Behaviour<(String scoreId, String musicXml), void> {
   @override
-  String get description => 'cache musicxml';
+  String get description => 'cache music xml';
 
   @override
   Future<void> action(

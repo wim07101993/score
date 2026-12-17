@@ -9,7 +9,7 @@ class SetThemeMode({
   required final SettingsStore store,
 }) extends Behaviour<ThemeMode, void> {
   @override
-  String get description => 'setting the theme';
+  String get description => 'set theme mode';
 
   @override
   Future<void> action(ThemeMode input, BehaviourTrack? track) async {
