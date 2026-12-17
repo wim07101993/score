@@ -25,6 +25,10 @@ Score? readScoreDetails({
       .map((creator) => creator.value)
       .toList(growable: false);
 
+  final copyright = (score.identification?.rights ?? const [])
+      .expand((rights) => copyrightLines(rights.value))
+      .join('\n');
+
   final language = score.defaults?.lyricLanguage.lastOrNull?.xmlLang ?? '';
 
   return Score(
@@ -39,6 +43,7 @@ Score? readScoreDetails({
       composers: namesOf('composer'),
       lyricists: namesOf('lyricist'),
     ),
+    copyright: copyright,
     languages: language.isEmpty ? const [] : [language],
     instruments: score.partList.scorePartElements
         .expand((part) => part.scoreInstrumentElements)

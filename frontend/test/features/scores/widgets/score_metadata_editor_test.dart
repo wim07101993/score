@@ -66,6 +66,7 @@ ScoreMetadata _schumann({
   String movementTitle = '',
   List<String> composers = const ['Robert Schumann'],
   List<String> tags = const ['lied', 'romantic'],
+  String? copyright,
 }) => ScoreMetadata(
   workTitle: workTitle,
   workNumber: 'Op. 39',
@@ -73,6 +74,19 @@ ScoreMetadata _schumann({
   composers: composers,
   lyricists: const ['Joseph von Eichendorff'],
   tags: tags,
+  copyright: copyright,
+);
+
+/// [_score], as a device knows it once it knows the copyright.
+Score _withCopyright(String copyright) => Score(
+  id: _score.id,
+  lastChangedAt: _score.lastChangedAt,
+  work: _score.work,
+  creators: _score.creators,
+  languages: _score.languages,
+  instruments: _score.instruments,
+  tags: _score.tags,
+  copyright: copyright,
 );
 
 const _wait = Duration(seconds: 1);
@@ -297,5 +311,73 @@ void main() {
 
     expect(save.written, isEmpty);
     expect(done, 1);
+  });
+
+  group('copyright', () {
+    testWidgets('is shown, and written tidied once the field is left', (
+      tester,
+    ) async {
+      await pumpEditor(tester, _withCopyright('Public domain'));
+      expect(find.text('Public domain'), findsOneWidget);
+
+      await tester.enterText(
+        _field('Copyright'),
+        '  © 1958 Peer International \n\n Words © 1960 ',
+      );
+      await tester.pump(_wait);
+      expect(save.written, isEmpty, reason: 'nothing is written while typing');
+
+      await leaveTheField(tester);
+      await tester.pump(_wait);
+
+      expect(save.written, [
+        _schumann(copyright: '© 1958 Peer International\nWords © 1960'),
+      ]);
+    });
+
+    testWidgets('that this device does not know is not written', (
+      tester,
+    ) async {
+      await pumpEditor(tester, _score);
+
+      await tester.enterText(_field('Work title'), 'Liederkreis II');
+      await leaveTheField(tester);
+      await tester.pump(_wait);
+
+      expect(save.written, [_schumann(workTitle: 'Liederkreis II')]);
+      expect(save.written.single.copyright, isNull);
+    });
+
+    testWidgets('that this device does not know is written once typed', (
+      tester,
+    ) async {
+      await pumpEditor(tester, _score);
+
+      await tester.enterText(_field('Copyright'), 'Public domain');
+      await leaveTheField(tester);
+      await tester.pump(_wait);
+
+      expect(save.written, [_schumann(copyright: 'Public domain')]);
+    });
+
+    testWidgets('that is cleared is written as none', (tester) async {
+      await pumpEditor(tester, _withCopyright('Public domain'));
+
+      await tester.enterText(_field('Copyright'), ' \n ');
+      await leaveTheField(tester);
+      await tester.pump(_wait);
+
+      expect(save.written, [_schumann(copyright: '')]);
+    });
+
+    testWidgets('a sync brings in is shown when the field is untouched', (
+      tester,
+    ) async {
+      await pumpEditor(tester, _score);
+
+      await pumpEditor(tester, _withCopyright('© 1958 Peer International'));
+
+      expect(find.text('© 1958 Peer International'), findsOneWidget);
+    });
   });
 }

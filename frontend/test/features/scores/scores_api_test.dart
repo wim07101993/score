@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:score/config.dart';
+import 'package:score/features/scores/models/score_metadata.dart';
 import 'package:score/features/scores/storage/scores_api.dart';
 import 'package:score/storage/api_exception.dart';
 import 'package:score/storage/clients.dart';
@@ -162,4 +163,60 @@ void main() {
 
     expect(await api.getScoreMusicXml('jesus'), musicXml);
   });
+
+  group('the copyright of a score', () {
+    Map<String, Object?> score({Object? copyright = _leftOut}) => {
+      'id': 'b0b0b0b0-0000-4000-8000-000000000001',
+      'work': {'title': 'Après un rêve', 'number': ''},
+      'movement': {'title': '', 'number': ''},
+      'creators': {'composers': <String>[], 'lyricists': <String>[]},
+      'languages': <String>[],
+      'instruments': <String>[],
+      'last_changed_at': '2026-02-01T00:00:00Z',
+      'tags': <String>[],
+      if (copyright != _leftOut) 'copyright': copyright,
+    };
+
+    test('is read from the server', () async {
+      final api = _apiAnswering(
+        (_) => _json([score(copyright: '© 1878 Hamelle')], 200),
+      );
+
+      final changes = await api.listChanges(since: DateTime.utc(2026));
+
+      expect(changes.changed.single.copyright, '© 1878 Hamelle');
+    });
+
+    test('is not known from a server from before there was one', () async {
+      final api = _apiAnswering((_) => _json([score()], 200));
+
+      final changes = await api.listChanges(since: DateTime.utc(2026));
+
+      expect(changes.changed.single.copyright, isNull);
+    });
+
+    for (final (name, copyright) in [
+      ('is sent when it is known', '© 1878 Hamelle'),
+      ('is sent as none when there is none', ''),
+      ('is left out when it is not known', null),
+    ]) {
+      test(name, () async {
+        late Map<String, Object?> sent;
+        final api = _apiAnswering((request) {
+          sent = jsonDecode(request.body) as Map<String, Object?>;
+          return _json(score(copyright: copyright ?? ''), 200);
+        });
+
+        await api.putScoreMetadata(
+          'b0b0b0b0-0000-4000-8000-000000000001',
+          ScoreMetadata(copyright: copyright),
+        );
+
+        expect(sent.containsKey('copyright'), copyright != null);
+        expect(sent['copyright'], copyright);
+      });
+    }
+  });
 }
+
+const _leftOut = Object();

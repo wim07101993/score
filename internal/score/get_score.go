@@ -63,7 +63,8 @@ const getScoreQuery = `
 		score.creators_lyricists,
 		score.languages,
 		score.instruments,
-		score.tags
+		score.tags,
+		score.copyright
 	FROM scores AS score
 	WHERE score.id = $1
 `

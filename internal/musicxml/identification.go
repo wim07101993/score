@@ -1,6 +1,9 @@
 package musicxml
 
-import "encoding/xml"
+import (
+	"encoding/xml"
+	"strings"
+)
 
 type Identification struct {
 	Creators []*TypedText
@@ -54,4 +57,32 @@ func readIdentification(r xml.TokenReader, element xml.StartElement) (id *Identi
 		return nil, err
 	}
 	return id, err
+}
+
+// Copyright is what the rights of the document say, as one text: the lines of
+// every rights element after one another, each without the space around it,
+// and without the blank ones. The type of a rights element — that it is about
+// the music, or the words — is not part of it.
+func (id *Identification) Copyright() string {
+	if id == nil {
+		return ""
+	}
+	var lines []string
+	for _, rights := range id.Rights {
+		lines = append(lines, CopyrightLines(rights.Value)...)
+	}
+	return strings.Join(lines, "\n")
+}
+
+// CopyrightLines is a copyright as the lines it is written in, each without
+// the space around it, and without the blank ones: what a rights element is
+// written for each of, and what two copyrights are compared by.
+func CopyrightLines(text string) []string {
+	var lines []string
+	for _, line := range strings.Split(text, "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			lines = append(lines, line)
+		}
+	}
+	return lines
 }

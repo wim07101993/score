@@ -17,6 +17,15 @@ class const Score({
   final List<String> instruments = const [],
   final List<String> tags = const [],
 
+  /// Whose rights the score is under: what the rights in its document say, a
+  /// line for each (see [copyrightLines]), and empty when they say nothing.
+  ///
+  /// Null when this device does not know: the score was stored before there
+  /// was a copyright, or came from a server from before then. A copyright
+  /// that is not known is not written either, so that it cannot take away
+  /// the one the document has.
+  final String? copyright,
+
   /// When the document this device holds was last changed, by the server's
   /// clock: the [lastChangedAt] the score had when the document was fetched.
   ///
@@ -41,6 +50,7 @@ class const Score({
           json.get(Score.lastChangedAtFieldKey, parser: DateTime.tryParse) ??
           Score.defaultLastChangedAt,
       tags: json.getList('tags'),
+      copyright: json.get('copyright'),
       fileLastChangedAt: json.get(
         'file_last_changed_at',
         parser: DateTime.tryParse,
@@ -111,6 +121,7 @@ class const Score({
     instruments: instruments,
     lastChangedAt: lastChangedAt,
     tags: tags,
+    copyright: copyright,
     fileLastChangedAt: fileLastChangedAt ?? this.fileLastChangedAt,
     lastViewedAt: lastViewedAt ?? this.lastViewedAt,
   );
@@ -124,7 +135,18 @@ class const Score({
     'instruments': instruments,
     Score.lastChangedAtFieldKey: lastChangedAt.toUtc().toIso8601String(),
     'tags': tags,
+    'copyright': copyright,
     'file_last_changed_at': fileLastChangedAt?.toUtc().toIso8601String(),
     'last_viewed_at': lastViewedAt?.toUtc().toIso8601String(),
   };
 }
+
+/// A copyright as the lines it is written in, each without the space around
+/// it, and without the blank ones: a rights element in the document for each.
+/// It is how the server reads and writes a copyright, so a copyright tidied
+/// this way is the one it hands back.
+List<String> copyrightLines(String text) => text
+    .split('\n')
+    .map((line) => line.trim())
+    .where((line) => line.isNotEmpty)
+    .toList(growable: false);
