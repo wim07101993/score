@@ -144,4 +144,41 @@ void main() {
     expect(keptPosterOfName('a.1.%FF.poster'), isNull);
     expect(keptPosterOfName('${setPosterName(poster)}.writing'), isNull);
   });
+
+  group('searching the sets', () {
+    ScoreSet set({
+      String title = 'Friday at the Lamb',
+      String description = '',
+    }) => ScoreSet(
+      id: 'x',
+      title: title,
+      description: description,
+      entries: const [],
+      sharedWith: const [],
+      isOwner: true,
+      lastChangedAt: DateTime.utc(2026),
+    );
+
+    test('finds a set by a word of its title, whatever its case', () {
+      expect(set().matches('LAMB'), isTrue);
+      expect(set().matches('Sunday'), isFalse);
+    });
+
+    test('finds a set by its description', () {
+      expect(set(description: 'the café gig').matches('cafe'), isTrue);
+    });
+
+    test('wants every word that is asked for', () {
+      expect(set().matches('friday lamb'), isTrue);
+      expect(set().matches('friday sunday'), isFalse);
+    });
+
+    test('finds every set when nothing is asked for', () {
+      expect(set().matches('  '), isTrue);
+    });
+
+    test('finds an untitled set by being untitled', () {
+      expect(set(title: '').matches('untitled'), isTrue);
+    });
+  });
 }

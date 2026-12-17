@@ -99,10 +99,11 @@ class const SelectCollectionDialog({
       children: [
         ValueListenableBuilder(
           valueListenable: GetIt.I<CollectionsNotifier>(),
-          builder: (context, collections, _) {
-            final owningCollections = collections.where(
-              (collection) => collection.isOwner,
-            );
+          builder: (context, _, _) {
+            final owningCollections = GetIt.I<CollectionsNotifier>().collections
+                .where(
+                  (collection) => collection.isOwner,
+                );
             return Column(
               children: [
                 for (final collection in owningCollections)

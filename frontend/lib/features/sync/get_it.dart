@@ -31,8 +31,10 @@ extension SyncGetItExtensions on GetIt {
       () => ForgetSetsAndCollections(
         monitor: get(),
         sets: get(),
+        viewedSets: get(),
         posters: get(),
         collections: get(),
+        viewedCollections: get(),
         covers: get(),
         syncDates: get(),
       ),

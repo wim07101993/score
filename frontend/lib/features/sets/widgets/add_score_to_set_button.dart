@@ -88,9 +88,11 @@ class const SelectSetDialog({
       children: [
         ValueListenableBuilder(
           valueListenable: GetIt.I<SetsNotifier>(),
-          builder: (context, sets, _) => Column(
+          builder: (context, _, _) => Column(
             children: [
-              for (final set in sets.where((set) => set.isOwner))
+              for (final set in GetIt.I<SetsNotifier>().sets.where(
+                (set) => set.isOwner,
+              ))
                 SimpleDialogOption(
                   onPressed: () =>
                       Navigator.of(context).pop(_ExistingSet(set.id)),

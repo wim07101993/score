@@ -246,4 +246,41 @@ void main() {
       expect(CollectionCover.mediaTypeOf(const []), isNull);
     });
   });
+
+  group('searching the collections', () {
+    Collection collection({
+      String title = 'Friday at the Lamb',
+      String description = '',
+    }) => Collection(
+      id: 'x',
+      title: title,
+      description: description,
+      entries: const [],
+      sharedWith: const [],
+      isOwner: true,
+      lastChangedAt: DateTime.utc(2026),
+    );
+
+    test('finds a collection by a word of its title, whatever its case', () {
+      expect(collection().matches('LAMB'), isTrue);
+      expect(collection().matches('Sunday'), isFalse);
+    });
+
+    test('finds a collection by its description', () {
+      expect(collection(description: 'the café gig').matches('cafe'), isTrue);
+    });
+
+    test('wants every word that is asked for', () {
+      expect(collection().matches('friday lamb'), isTrue);
+      expect(collection().matches('friday sunday'), isFalse);
+    });
+
+    test('finds every collection when nothing is asked for', () {
+      expect(collection().matches('  '), isTrue);
+    });
+
+    test('finds an untitled collection by being untitled', () {
+      expect(collection(title: '').matches('untitled'), isTrue);
+    });
+  });
 }

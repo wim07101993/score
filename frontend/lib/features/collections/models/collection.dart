@@ -1,4 +1,5 @@
 import 'package:score/features/collections/models/collection_entry.dart';
+import 'package:score/features/scores/search.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sync/models/syncable.dart';
 import 'package:score/helpers/json_map_extensions.dart';
@@ -40,6 +41,13 @@ class const Collection({
 
   String get displayTitle =>
       title.trim().isEmpty ? 'Untitled collection' : title;
+
+  /// Whether every word of [query] is in the title or the description,
+  /// whatever their case or accents, as a score is searched.
+  bool matches(String query) {
+    final text = forSearch('$displayTitle $description');
+    return searchWords(query).every(text.contains);
+  }
 
   Collection copyWith({
     String? title,

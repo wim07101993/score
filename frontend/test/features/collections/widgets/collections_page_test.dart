@@ -1,0 +1,129 @@
+import 'package:auto_route/auto_route.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:score/features/collections/models/collection.dart';
+import 'package:score/features/collections/storage/collections_database.dart';
+import 'package:score/features/collections/widgets/collections_page.dart';
+
+import 'package:score/router.dart';
+
+import '../../../test_get_it.dart';
+
+const _viewer = {
+  'sub': 'player',
+  'roles': {'score_viewer': <String, dynamic>{}},
+};
+
+Collection _collection(String id, String title, {String description = ''}) =>
+    Collection(
+      id: id,
+      title: title,
+      description: description,
+      entries: const [],
+      sharedWith: const [],
+      isOwner: true,
+      lastChangedAt: DateTime.utc(2026),
+    );
+
+Future<void> _show(WidgetTester tester) async {
+  await tester.runAsync(() async {
+    await GetIt.I.registerForTesting(user: _viewer);
+    for (final collection in [
+      _collection('1', 'Sunday mass'),
+      _collection('2', 'Friday at the Lamb', description: 'the café gig'),
+      _collection('3', 'Christmas concert'),
+    ]) {
+      await GetIt.I<CollectionsDatabase>().put(collection);
+    }
+  });
+  await tester.pumpWidget(const MaterialApp(home: CollectionsPage()));
+  // Not pumpAndSettle: the page syncs with a server that is not there.
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 10));
+  }
+}
+
+List<String> _listed(WidgetTester tester) =>
+    [
+      for (final title in [
+        'Christmas concert',
+        'Friday at the Lamb',
+        'Sunday mass',
+      ])
+        if (find.text(title).evaluate().isNotEmpty) title,
+    ]..sort(
+      (a, b) => tester
+          .getTopLeft(find.text(a))
+          .dy
+          .compareTo(tester.getTopLeft(find.text(b)).dy),
+    );
+
+void main() {
+  tearDown(() => GetIt.I.popScope());
+
+  testWidgets('lists the collections by title', (tester) async {
+    await _show(tester);
+
+    expect(_listed(tester), [
+      'Christmas concert',
+      'Friday at the Lamb',
+      'Sunday mass',
+    ]);
+  });
+
+  testWidgets('shows only the collections that match what is searched', (
+    tester,
+  ) async {
+    await _show(tester);
+
+    await tester.enterText(find.byType(TextField), 'cafe');
+    await tester.pump();
+
+    expect(_listed(tester), ['Friday at the Lamb']);
+  });
+
+  testWidgets('says so when no collection matches', (tester) async {
+    await _show(tester);
+
+    await tester.enterText(find.byType(TextField), 'wedding');
+    await tester.pump();
+
+    expect(_listed(tester), isEmpty);
+    expect(find.text('No collection matches “wedding”.'), findsOneWidget);
+  });
+
+  testWidgets('puts the collection that was opened last on top', (
+    tester,
+  ) async {
+    await _show(tester);
+    final router = AppRouter();
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: router.config(
+          deepLinkBuilder: (_) => DeepLink([
+            const CollectionsRoute(),
+            CollectionDetailRoute(collectionId: '1'),
+          ]),
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    }
+
+    await router.maybePop();
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      // Long enough for the page to have gone.
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    expect(_listed(tester), [
+      'Sunday mass',
+      'Christmas concert',
+      'Friday at the Lamb',
+    ]);
+  });
+}
