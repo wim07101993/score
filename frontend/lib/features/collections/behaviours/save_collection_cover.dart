@@ -32,7 +32,7 @@ class SaveCollectionCover({
   required final CollectionCovers covers,
 }) extends Behaviour<SaveCollectionCoverParams, Collection> {
   @override
-  String get description => 'saving the cover of a collection';
+  String get description => 'save collection cover';
 
   @override
   Future<Collection> action(

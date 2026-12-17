@@ -34,7 +34,7 @@ class SaveScoreMetadata({
   required final CacheMusicXml cacheMusicXml,
 }) extends Behaviour<SaveScoreMetadataParams, Score> {
   @override
-  String get description => 'correcting what a score says about itself';
+  String get description => 'save score metadata';
 
   @override
   Future<Score> action(

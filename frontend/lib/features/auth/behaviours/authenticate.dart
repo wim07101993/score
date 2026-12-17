@@ -23,7 +23,7 @@ class Authenticate({
   required final Logger logger,
 }) extends Behaviour<AuthenticateParams, UserInfo> {
   @override
-  String get description => 'authenticating';
+  String get description => 'authenticate';
 
   @override
   Future<UserInfo> action(

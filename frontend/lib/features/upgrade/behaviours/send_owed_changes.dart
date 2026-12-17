@@ -16,8 +16,7 @@ class SendOwedChanges({
   static const _retriedLater = {401, 408, 429};
 
   @override
-  String get description =>
-      'sending what the previous version still owed the server';
+  String get description => 'send owed changes';
 
   @override
   Future<void> action(BehaviourTrack? track) async {

@@ -14,7 +14,7 @@ class DeleteSetPoster({
   required final FetchSet fetch,
 }) extends Behaviour<String, ScoreSet> {
   @override
-  String get description => 'taking the poster of a set down';
+  String get description => 'delete set poster';
 
   @override
   Future<ScoreSet> action(String setId, BehaviourTrack? track) async {

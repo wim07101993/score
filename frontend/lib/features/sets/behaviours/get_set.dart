@@ -10,7 +10,7 @@ class GetSet({
   required final FetchSet fetch,
 }) extends Behaviour<String, ScoreSet?> {
   @override
-  String get description => 'making sure a set is on this device';
+  String get description => 'get set';
 
   @override
   Future<ScoreSet?> action(String setId, BehaviourTrack? track) async {
@@ -31,7 +31,7 @@ class FetchSet({
   required final SetsDatabase db,
 }) extends Behaviour<String, ScoreSet?> {
   @override
-  String get description => 'fetching a set';
+  String get description => 'fetch set';
 
   @override
   Future<ScoreSet?> action(String setId, BehaviourTrack? track) async {

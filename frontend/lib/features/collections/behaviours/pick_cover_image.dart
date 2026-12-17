@@ -11,7 +11,7 @@ class PickCoverImage({
   required super.monitor,
 }) extends BehaviourWithoutInput<Uint8List?> {
   @override
-  String get description => 'picking a cover image';
+  String get description => 'pick cover image';
 
   @override
   FutureOr<Uint8List?> action(BehaviourTrack? track) async {

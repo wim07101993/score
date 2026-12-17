@@ -10,7 +10,7 @@ class DeleteSet({
   required final SetPosters posters,
 }) extends Behaviour<String, void> {
   @override
-  String get description => 'deleting a set';
+  String get description => 'delete set';
 
   @override
   Future<void> action(String setId, BehaviourTrack? track) async {

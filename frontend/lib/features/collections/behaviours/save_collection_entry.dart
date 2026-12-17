@@ -27,7 +27,7 @@ class SaveCollectionEntry({
   static const _uuid = Uuid();
 
   @override
-  String get description => 'saving a piece of a collection';
+  String get description => 'save collection entry';
 
   @override
   Future<Collection> action(

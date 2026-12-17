@@ -17,7 +17,7 @@ class GetSetPoster({
   required final RefreshSetPoster refresh,
 }) extends Behaviour<ScoreSet, Uint8List?> {
   @override
-  String get description => 'reading the poster of a set';
+  String get description => 'get set poster';
 
   @override
   Future<Uint8List?> action(ScoreSet set, BehaviourTrack? track) async {

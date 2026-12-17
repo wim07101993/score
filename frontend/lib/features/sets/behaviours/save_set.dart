@@ -19,7 +19,7 @@ class SaveSet({
   static const _uuid = Uuid();
 
   @override
-  String get description => 'saving a set';
+  String get description => 'save set';
 
   @override
   Future<ScoreSet> action(SaveSetParams input, BehaviourTrack? track) async {

@@ -18,7 +18,7 @@ class GetNewestRelease({
   );
 
   @override
-  String get description => 'asking GitHub for the newest release';
+  String get description => 'get newest release';
 
   @override
   Future<String> action(BehaviourTrack? track) async {

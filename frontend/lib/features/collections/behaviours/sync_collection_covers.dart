@@ -21,7 +21,7 @@ class SyncCollectionCovers({
   required final CollectionsApi api,
 }) extends BehaviourWithoutInput<void> {
   @override
-  String get description => 'syncing the covers of the collections';
+  String get description => 'sync collection covers';
 
   @override
   Future<void> action(BehaviourTrack? track) async {

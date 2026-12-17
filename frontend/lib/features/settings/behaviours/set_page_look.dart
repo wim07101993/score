@@ -14,7 +14,7 @@ class SetPageLook({
   required final SettingsStore store,
 }) extends Behaviour<SetPageLookParams, void> {
   @override
-  String get description => 'lighting the page';
+  String get description => 'set page look';
 
   @override
   Future<void> action(SetPageLookParams input, BehaviourTrack? track) async {

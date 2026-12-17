@@ -10,7 +10,7 @@ class GetCollection({
   required final FetchCollection fetch,
 }) extends Behaviour<String, Collection?> {
   @override
-  String get description => 'making sure a collection is on this device';
+  String get description => 'get collection';
 
   @override
   Future<Collection?> action(String collectionId, BehaviourTrack? track) async {
@@ -31,7 +31,7 @@ class FetchCollection({
   required final CollectionsDatabase db,
 }) extends Behaviour<String, Collection?> {
   @override
-  String get description => 'fetching a collection';
+  String get description => 'fetch collection';
 
   @override
   Future<Collection?> action(String collectionId, BehaviourTrack? track) async {
