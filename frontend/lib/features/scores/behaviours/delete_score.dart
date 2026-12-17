@@ -21,7 +21,7 @@ class DeleteScore({
   required final ScoreDocuments documents,
 }) extends Behaviour<String, void> {
   @override
-  String get description => 'deleting a score';
+  String get description => 'delete score';
 
   @override
   Future<void> action(String scoreId, BehaviourTrack? track) async {

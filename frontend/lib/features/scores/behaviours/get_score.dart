@@ -12,7 +12,7 @@ class GetScore({
   required final CacheScore cache,
 }) extends Behaviour<String, Score?> {
   @override
-  String get description => 'making sure a score is on this device';
+  String get description => 'get score';
 
   @override
   Future<Score?> action(String scoreId, BehaviourTrack? track) async {

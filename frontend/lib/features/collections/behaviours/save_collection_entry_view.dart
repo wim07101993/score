@@ -20,7 +20,7 @@ class SaveCollectionEntryView({
   required final FetchCollection fetch,
 }) extends Behaviour<SaveCollectionEntryViewParams, Collection> {
   @override
-  String get description => 'keeping how a piece of a collection is read';
+  String get description => 'save collection entry view';
 
   @override
   Future<Collection> action(

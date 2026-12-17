@@ -29,7 +29,7 @@ class SaveSetPoster({
   required final SetPosters posters,
 }) extends Behaviour<SaveSetPosterParams, ScoreSet> {
   @override
-  String get description => 'putting up the poster of a set';
+  String get description => 'save set poster';
 
   @override
   Future<ScoreSet> action(

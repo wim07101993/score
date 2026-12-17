@@ -16,7 +16,7 @@ class ForgetSetsAndCollections({
   required final SyncDatesStore syncDates,
 }) extends BehaviourWithoutInput<void> {
   @override
-  String get description => 'forgetting the sets and collections';
+  String get description => 'forget sets and collections';
 
   @override
   Future<void> action(BehaviourTrack? track) async {

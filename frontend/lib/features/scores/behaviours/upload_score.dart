@@ -17,7 +17,7 @@ class UploadScore({
   required final CacheMusicXml cacheMusicXml,
 }) extends Behaviour<(String scoreId, String musicXml), void> {
   @override
-  String get description => 'uploading a score';
+  String get description => 'upload score';
 
   @override
   Future<void> action(

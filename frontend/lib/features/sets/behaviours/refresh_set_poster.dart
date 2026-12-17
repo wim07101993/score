@@ -20,7 +20,7 @@ class RefreshSetPoster({
   required final SetsApi api,
 }) extends Behaviour<ScoreSet, void> {
   @override
-  String get description => 'bringing the poster of a set up to date';
+  String get description => 'refresh set poster';
 
   @override
   Future<void> action(ScoreSet set, BehaviourTrack? track) async {

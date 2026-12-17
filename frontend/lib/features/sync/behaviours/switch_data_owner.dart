@@ -8,7 +8,7 @@ class SwitchDataOwner({
   required final ForgetSetsAndCollections forget,
 }) extends Behaviour<String, void> {
   @override
-  String get description => "making the data on this device the user's";
+  String get description => 'switch data owner';
 
   @override
   Future<void> action(String subject, BehaviourTrack? track) async {

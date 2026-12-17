@@ -8,7 +8,7 @@ class PickMusicXmlFile({
   required super.monitor,
 }) extends BehaviourWithoutInput<String?> {
   @override
-  String get description => 'picking musicxml file';
+  String get description => 'pick music xml file';
 
   @override
   FutureOr<String?> action(BehaviourTrack? track) async {

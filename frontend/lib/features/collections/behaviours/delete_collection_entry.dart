@@ -16,7 +16,7 @@ class DeleteCollectionEntry({
   required final FetchCollection fetch,
 }) extends Behaviour<DeleteCollectionEntryParams, Collection> {
   @override
-  String get description => 'taking a piece out of a collection';
+  String get description => 'delete collection entry';
 
   @override
   Future<Collection> action(

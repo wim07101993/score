@@ -24,7 +24,7 @@ class SaveSetEntry({
   static const _uuid = Uuid();
 
   @override
-  String get description => 'saving a song of a set';
+  String get description => 'save set entry';
 
   @override
   Future<ScoreSet> action(

@@ -27,7 +27,7 @@ class SyncSetPosters({
   required final RefreshSetPoster refresh,
 }) extends BehaviourWithoutInput<void> {
   @override
-  String get description => 'keeping the posters of the sets on this device';
+  String get description => 'sync set posters';
 
   @override
   Future<void> action(BehaviourTrack? track) async {

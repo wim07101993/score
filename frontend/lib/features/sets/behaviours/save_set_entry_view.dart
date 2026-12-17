@@ -20,7 +20,7 @@ class SaveSetEntryView({
   required final FetchSet fetch,
 }) extends Behaviour<SaveSetEntryViewParams, ScoreSet> {
   @override
-  String get description => 'keeping how a song of a set is read';
+  String get description => 'save set entry view';
 
   @override
   Future<ScoreSet> action(

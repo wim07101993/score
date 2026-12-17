@@ -8,7 +8,7 @@ class DeleteCollection({
   required final CollectionsDatabase db,
 }) extends Behaviour<String, void> {
   @override
-  String get description => 'deleting a collection';
+  String get description => 'delete collection';
 
   @override
   Future<void> action(String collectionId, BehaviourTrack? track) async {
