@@ -21,6 +21,10 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_fox_logging: ^2.2.0
+  # Moving the tokens of a sign-in out of shared_preferences into the
+  # platform's secret store
+  # (lib/features/auth/storage/move_tokens_into_secure_storage.dart).
+  flutter_secure_storage: ^11.2.0
   # Only for the path url strategy, which keeps the web app's addresses plain
   # paths rather than `/#/…`.
   flutter_web_plugins:
@@ -52,6 +56,8 @@ dependencies:
   # the package, read from this version. Moving to another one is a choice to
   # check that name again, not something `pub upgrade` should do on its own.
   sembast_web: 2.4.5+1
+  # Where package:oidc's store kept the tokens before; read once, to move them.
+  shared_preferences: ^2.5.6
   # The score engine. Reading a MusicXML file, engraving what it says, and
   # writing it back out — the model, the layout and the painter all come from
   # here, so nothing in this app knows what a beam or a ledger line is.
@@ -73,6 +79,8 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   lint: ^2.14.0
+  # An in-memory shared_preferences for the tests.
+  shared_preferences_platform_interface: ^2.4.2
   tonik: ^0.10.0
 
 flutter:
