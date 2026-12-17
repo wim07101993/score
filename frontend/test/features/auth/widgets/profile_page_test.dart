@@ -34,7 +34,33 @@ void main() {
     expect(find.byType(SignInButton), findsNothing);
   });
 
-  testWidgets('keeps the technical details folded away', (tester) async {
+  testWidgets(
+    'takes the name and the email from the user info when the ID token '
+    'leaves them out',
+    (tester) async {
+      await tester.runAsync(
+        () => GetIt.I.registerForTesting(
+          user: const {'sub': 'player'},
+          userInfo: const {
+            'sub': 'player',
+            'name': 'Ada Player',
+            'email': 'ada@score.test',
+          },
+        ),
+      );
+
+      await tester.pumpWidget(const MaterialApp(home: ProfilePage()));
+      await tester.pump();
+
+      expect(find.text('Ada Player'), findsOneWidget);
+      expect(find.text('ada@score.test'), findsOneWidget);
+      expect(find.text('No name'), findsNothing);
+    },
+  );
+
+  testWidgets('leaves the technical details to the developer options', (
+    tester,
+  ) async {
     await tester.runAsync(
       () => GetIt.I.registerForTesting(user: const {'sub': 'player'}),
     );
@@ -42,16 +68,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: ProfilePage()));
     await tester.pump();
 
-    expect(find.text('Technical details'), findsOneWidget);
     expect(find.byType(RefreshTokenButton), findsNothing);
     expect(find.text('Client id'), findsNothing);
-
-    await tester.tap(find.text('Technical details'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(RefreshTokenButton), findsOneWidget);
-    expect(find.text('Client id'), findsOneWidget);
-    expect(find.text('player'), findsOneWidget);
   });
 
   testWidgets('asks someone who is not signed in to sign in', (tester) async {

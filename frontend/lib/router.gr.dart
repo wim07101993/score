@@ -168,6 +168,22 @@ class CollectionsRoute extends PageRouteInfo<void> {
 }
 
 /// generated route for
+/// [DeveloperOptionsPage]
+class DeveloperOptionsRoute extends PageRouteInfo<void> {
+  const DeveloperOptionsRoute({List<PageRouteInfo>? children})
+    : super(DeveloperOptionsRoute.name, initialChildren: children);
+
+  static const String name = 'DeveloperOptionsRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const DeveloperOptionsPage();
+    },
+  );
+}
+
+/// generated route for
 /// [LogsPage]
 class LogsRoute extends PageRouteInfo<void> {
   const LogsRoute({List<PageRouteInfo>? children})

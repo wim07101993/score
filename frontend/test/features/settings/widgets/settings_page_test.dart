@@ -17,13 +17,15 @@ Future<void> _show(
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
-        body: Appearance(
-          mode: mode,
-          onModeChanged: onModeChanged ?? (_) {},
-          brightness: brightness,
-          look: look,
-          onLookChanged: onLookChanged ?? (_) {},
-          onLookReset: onLookReset,
+        body: SingleChildScrollView(
+          child: Appearance(
+            mode: mode,
+            onModeChanged: onModeChanged ?? (_) {},
+            brightness: brightness,
+            look: look,
+            onLookChanged: onLookChanged ?? (_) {},
+            onLookReset: onLookReset,
+          ),
         ),
       ),
     ),

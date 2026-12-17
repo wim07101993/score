@@ -40,6 +40,9 @@ dependencies:
   material_ui: ^1.13.0
   oidc: ^5.0.2
   oidc_default_store: ^2.0.0
+  # The version this build is, shown under Settings, About; the release
+  # stamps it with --build-name (.github/workflows/release.yml).
+  package_info_plus: ^10.2.2
   # Where the database and the score files are kept on a device.
   path: ^1.9.0
   path_provider: ^2.1.4

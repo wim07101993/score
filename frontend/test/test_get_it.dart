@@ -11,7 +11,10 @@ import 'package:score/storage/databases.dart';
 import 'test_oidc.dart';
 
 extension TestGetItExtensions on GetIt {
-  Future<void> registerForTesting({Map<String, Object?>? user}) async {
+  Future<void> registerForTesting({
+    Map<String, Object?>? user,
+    Map<String, Object?>? userInfo,
+  }) async {
     pushNewScope();
     registerLazySingletonAsync<Config>(
       () async => Config(
@@ -42,7 +45,9 @@ extension TestGetItExtensions on GetIt {
     unregister<OidcUserManager>();
     registerLazySingletonAsync<OidcUserManager>(
       () async => TestOidcUserManager(
-        user: user == null ? null : await testOidcUser(claims: user),
+        user: user == null
+            ? null
+            : await testOidcUser(claims: user, userInfo: userInfo),
       ),
     );
 

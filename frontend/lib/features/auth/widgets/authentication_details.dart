@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/config.dart';
@@ -93,6 +95,36 @@ class _AuthenticationDetailsState() extends State<AuthenticationDetails> {
           child: Padding(
             padding: const EdgeInsetsGeometry.all(16),
             child: _idToken(theme),
+          ),
+        ),
+        // What the provider answers about the user, apart from the ID token:
+        // where the name and the email come from when the ID token leaves
+        // them out.
+        Card(
+          child: Padding(
+            padding: const EdgeInsetsGeometry.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'User info',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
+                    CopyButton(
+                      value: widget.user == null
+                          ? ''
+                          : jsonEncode(widget.user!.oidcUser.userInfo),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                JsonView(json: widget.user?.oidcUser.userInfo),
+              ],
+            ),
           ),
         ),
       ],
