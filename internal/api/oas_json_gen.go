@@ -3643,41 +3643,6 @@ func (s *OptInt) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes string as json.
-func (o OptString) Encode(e *jx.Encoder) {
-	if !o.Set {
-		return
-	}
-	e.Str(string(o.Value))
-}
-
-// Decode decodes string from json.
-func (o *OptString) Decode(d *jx.Decoder) error {
-	if o == nil {
-		return errors.New("invalid: unable to decode OptString to nil")
-	}
-	o.Set = true
-	v, err := d.Str()
-	if err != nil {
-		return err
-	}
-	o.Value = string(v)
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OptString) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OptString) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes uuid.UUID as json.
 func (o OptUUID) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -6427,10 +6392,8 @@ func (s *Score) encodeFields(e *jx.Encoder) {
 		e.ArrEnd()
 	}
 	{
-		if s.Copyright.Set {
-			e.FieldStart("copyright")
-			s.Copyright.Encode(e)
-		}
+		e.FieldStart("copyright")
+		e.Str(s.Copyright)
 	}
 }
 
@@ -6570,9 +6533,11 @@ func (s *Score) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"tags\"")
 			}
 		case "copyright":
+			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
-				s.Copyright.Reset()
-				if err := s.Copyright.Decode(d); err != nil {
+				v, err := d.Str()
+				s.Copyright = string(v)
+				if err != nil {
 					return err
 				}
 				return nil
@@ -6590,7 +6555,7 @@ func (s *Score) Decode(d *jx.Decoder) error {
 	var failures []validate.FieldError
 	for i, mask := range [2]uint8{
 		0b11111111,
-		0b00000000,
+		0b00000001,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -7971,10 +7936,8 @@ func (s *WriteScoreMetadata) encodeFields(e *jx.Encoder) {
 		e.ArrEnd()
 	}
 	{
-		if s.Copyright.Set {
-			e.FieldStart("copyright")
-			s.Copyright.Encode(e)
-		}
+		e.FieldStart("copyright")
+		e.Str(s.Copyright)
 	}
 }
 
@@ -8046,9 +8009,11 @@ func (s *WriteScoreMetadata) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"tags\"")
 			}
 		case "copyright":
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
-				s.Copyright.Reset()
-				if err := s.Copyright.Decode(d); err != nil {
+				v, err := d.Str()
+				s.Copyright = string(v)
+				if err != nil {
 					return err
 				}
 				return nil
@@ -8065,7 +8030,7 @@ func (s *WriteScoreMetadata) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00001111,
+		0b00011111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

@@ -20,10 +20,7 @@ class const ScoreMetadata({
   final List<String> composers = const [],
   final List<String> lyricists = const [],
   final List<String> tags = const [],
-
-  /// Null when it is not known, and then it is not written; see
-  /// [Score.copyright].
-  final String? copyright,
+  final String copyright = '',
 }) {
   factory ofScore(Score score) => ScoreMetadata(
     workTitle: score.work?.title ?? '',

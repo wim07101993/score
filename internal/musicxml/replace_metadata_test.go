@@ -41,6 +41,7 @@ func metadataOf(t *testing.T, document string) Metadata {
 			metadata.Lyricists = append(metadata.Lyricists, lyricist)
 		}
 	}
+	metadata.Copyright = score.Identification.Copyright()
 	return metadata
 }
 
@@ -63,7 +64,8 @@ func equalMetadata(a, b Metadata) bool {
 		a.MovementNumber == b.MovementNumber &&
 		a.MovementTitle == b.MovementTitle &&
 		strings.Join(a.Composers, "\x00") == strings.Join(b.Composers, "\x00") &&
-		strings.Join(a.Lyricists, "\x00") == strings.Join(b.Lyricists, "\x00")
+		strings.Join(a.Lyricists, "\x00") == strings.Join(b.Lyricists, "\x00") &&
+		strings.Join(CopyrightLines(a.Copyright), "\n") == strings.Join(CopyrightLines(b.Copyright), "\n")
 }
 
 // assertOnlyReplaced checks that written is document with exactly one stretch
@@ -111,6 +113,7 @@ func TestReplacingEveryFieldOfARealScore(t *testing.T) {
 		MovementTitle:  "Auf dem Hügel sitz ich spähend",
 		Composers:      []string{"L. van Beethoven"},
 		Lyricists:      []string{"A. Jeitteles", "Somebody Else"},
+		Copyright:      "Public domain",
 	})
 
 	assertOnlyReplaced(t, document, written, `  <work>
@@ -120,6 +123,7 @@ func TestReplacingEveryFieldOfARealScore(t *testing.T) {
   <identification>
     <creator type="composer">Ludwig van Beethoven</creator>
     <creator type="lyricist">Aloys Jeitteles</creator>
+    <rights>Copyright © 2002 MakeMusic, Inc.</rights>
 `, `  <work>
     <work-number>Op. 98a</work-number>
     <work-title>Liederkreis</work-title>
@@ -130,6 +134,7 @@ func TestReplacingEveryFieldOfARealScore(t *testing.T) {
     <creator type="composer">L. van Beethoven</creator>
     <creator type="lyricist">A. Jeitteles</creator>
     <creator type="lyricist">Somebody Else</creator>
+    <rights>Public domain</rights>
 `)
 }
 
@@ -454,8 +459,6 @@ func TestWhatIsNotAScoreIsRefused(t *testing.T) {
 	}
 }
 
-func copyright(text string) *string { return &text }
-
 func TestTheCopyrightIsReadFromEveryRightsElement(t *testing.T) {
 	score, err := parseString(t, `<score-partwise version="4.0">
   <identification>
@@ -478,7 +481,7 @@ func TestTheCopyrightIsReadFromEveryRightsElement(t *testing.T) {
 	}
 }
 
-func TestACopyrightThatIsNotGivenLeavesTheRightsAlone(t *testing.T) {
+func TestTheRightsAreLeftAloneWhenTheCopyrightIsAsItWas(t *testing.T) {
 	metadata := metadataOf(t, creatorsDocument)
 	metadata.Composers = []string{"Other Composer"}
 
@@ -491,7 +494,7 @@ func TestACopyrightThatIsNotGivenLeavesTheRightsAlone(t *testing.T) {
 
 func TestTheSameCopyrightChangesNothing(t *testing.T) {
 	metadata := metadataOf(t, creatorsDocument)
-	metadata.Copyright = copyright("  Public domain \n\n")
+	metadata.Copyright = "  Public domain \n\n"
 
 	written := mustReplace(t, creatorsDocument, metadata)
 
@@ -505,7 +508,7 @@ func TestTheCopyrightIsWrittenWhereTheRightsWere(t *testing.T) {
 		"\n    <rights>Public domain</rights>",
 		"\n    <rights type=\"music\">Old music</rights>\n    <rights type=\"words\">Old words</rights>", 1)
 	metadata := metadataOf(t, document)
-	metadata.Copyright = copyright("© 2026 New Music\n© 2026 New Words")
+	metadata.Copyright = "© 2026 New Music\n© 2026 New Words"
 
 	written := mustReplace(t, document, metadata)
 
@@ -517,7 +520,7 @@ func TestTheCopyrightIsWrittenWhereTheRightsWere(t *testing.T) {
 func TestTheFirstCopyrightIsWrittenAfterTheCreators(t *testing.T) {
 	document := strings.Replace(creatorsDocument, "\n    <rights>Public domain</rights>", "", 1)
 	metadata := metadataOf(t, document)
-	metadata.Copyright = copyright("© 2026 & after")
+	metadata.Copyright = "© 2026 & after"
 
 	written := mustReplace(t, document, metadata)
 
@@ -528,7 +531,7 @@ func TestTheFirstCopyrightIsWrittenAfterTheCreators(t *testing.T) {
 
 func TestAnEmptyCopyrightTakesTheRightsOut(t *testing.T) {
 	metadata := metadataOf(t, creatorsDocument)
-	metadata.Copyright = copyright("")
+	metadata.Copyright = ""
 
 	written := mustReplace(t, creatorsDocument, metadata)
 
@@ -545,7 +548,7 @@ func TestAnIdentificationIsWrittenForACopyright(t *testing.T) {
 </score-partwise>`
 	metadata := metadataOf(t, document)
 	metadata.Composers = []string{"Clara Composer"}
-	metadata.Copyright = copyright("Public domain")
+	metadata.Copyright = "Public domain"
 
 	written := mustReplace(t, document, metadata)
 
@@ -569,7 +572,7 @@ func TestAnIdentificationWithOnlyACopyrightGoesWhenItIsTakenOut(t *testing.T) {
   </part-list>
 </score-partwise>`
 	metadata := metadataOf(t, document)
-	metadata.Copyright = copyright("")
+	metadata.Copyright = ""
 
 	written := mustReplace(t, document, metadata)
 
@@ -579,7 +582,7 @@ func TestAnIdentificationWithOnlyACopyrightGoesWhenItIsTakenOut(t *testing.T) {
 
 func TestACopyrightAnXmlDocumentCannotHoldIsRefused(t *testing.T) {
 	metadata := metadataOf(t, creatorsDocument)
-	metadata.Copyright = copyright("© \x01")
+	metadata.Copyright = "© \x01"
 
 	_, err := ReplaceMetadata(creatorsDocument, metadata)
 

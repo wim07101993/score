@@ -2266,10 +2266,7 @@ type Score struct {
 	Tags []string `json:"tags"`
 	// Whose rights the score is under: what the `rights` elements of its document say, a line for each,
 	// without the space around them and without the blank ones. An empty string when it says nothing.
-	//
-	// Not required, so that a client reads the scores of a server from before there was a copyright; such
-	// a server leaves it out, and that means none.
-	Copyright OptString `json:"copyright"`
+	Copyright string `json:"copyright"`
 }
 
 // GetID returns the value of ID.
@@ -2313,7 +2310,7 @@ func (s *Score) GetTags() []string {
 }
 
 // GetCopyright returns the value of Copyright.
-func (s *Score) GetCopyright() OptString {
+func (s *Score) GetCopyright() string {
 	return s.Copyright
 }
 
@@ -2358,7 +2355,7 @@ func (s *Score) SetTags(val []string) {
 }
 
 // SetCopyright sets the value of Copyright.
-func (s *Score) SetCopyright(val OptString) {
+func (s *Score) SetCopyright(val string) {
 	s.Copyright = val
 }
 
@@ -2842,8 +2839,7 @@ func (s *WriteEntryView) SetZoom(val OptFloat64) {
 }
 
 // What a score says about itself, as an editor states it: the whole of it, every time. A field that is
-// left as it was is sent as it was, and an empty string or an empty list says there is none. The
-// copyright is the exception: left out, it is left as it is.
+// left as it was is sent as it was, and an empty string or an empty list says there is none.
 //
 // The languages and the instruments are not here. They are read out of the music itself, and are
 // changed by uploading a different document.
@@ -2860,11 +2856,7 @@ type WriteScoreMetadata struct {
 	Tags []string `json:"tags"`
 	// Whose rights the score is under, a line for each `rights` element it is written as. Lines are
 	// trimmed, a blank one is dropped, and an empty string says there is none.
-	//
-	// The one field that may be left out, and leaving it out leaves the copyright as it is: a client from
-	// before there was one sends the rest of the metadata without it, and that is not saying the score has
-	// none.
-	Copyright OptString `json:"copyright"`
+	Copyright string `json:"copyright"`
 }
 
 // GetWork returns the value of Work.
@@ -2888,7 +2880,7 @@ func (s *WriteScoreMetadata) GetTags() []string {
 }
 
 // GetCopyright returns the value of Copyright.
-func (s *WriteScoreMetadata) GetCopyright() OptString {
+func (s *WriteScoreMetadata) GetCopyright() string {
 	return s.Copyright
 }
 
@@ -2913,7 +2905,7 @@ func (s *WriteScoreMetadata) SetTags(val []string) {
 }
 
 // SetCopyright sets the value of Copyright.
-func (s *WriteScoreMetadata) SetCopyright(val OptString) {
+func (s *WriteScoreMetadata) SetCopyright(val string) {
 	s.Copyright = val
 }
 

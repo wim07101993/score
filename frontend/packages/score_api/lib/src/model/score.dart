@@ -27,7 +27,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     required this.instruments,
     required this.lastChangedAt,
     required this.tags,
-    this.copyright,
+    required this.copyright,
   });
 
   factory Score.fromSimple(_i3.String? value, {required _i3.bool explode}) {
@@ -53,7 +53,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
         context: r'Score.last_changed_at',
       ),
       tags: _$map[r'tags'].decodeJsonList<_i3.String>(context: r'Score.tags'),
-      copyright: _$map[r'copyright'].decodeJsonNullableString(
+      copyright: _$map[r'copyright'].decodeJsonString(
         context: r'Score.copyright',
       ),
     );
@@ -108,15 +108,12 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
   /// document say, a line for each, without the space around them and without
   /// the blank ones. An empty string when it says nothing.
   ///
-  /// Not required, so that a client reads the scores of a server from before
-  /// there was a copyright; such a server leaves it out, and that means none.
-  ///
   ///
   /// **Example**:
   /// ```
   /// © 1958 Peer International
   /// ```
-  final _i3.String? copyright;
+  final _i3.String copyright;
 
   @_i3.override
   _i3.Object? toJson() => {
@@ -128,7 +125,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     r'instruments': instruments,
     r'last_changed_at': lastChangedAt.toTimeZonedIso8601String(),
     r'tags': tags,
-    if (copyright != null) r'copyright': copyright,
+    r'copyright': copyright,
   };
 
   $$ScoreCopyWith<Score> get copyWith => _ScoreCopyWith(this);
@@ -209,7 +206,7 @@ abstract class $$ScoreCopyWith<$Res> {
   _i3.List<_i3.String> get instruments;
   _i3.DateTime get lastChangedAt;
   _i3.List<_i3.String> get tags;
-  _i3.String? get copyright;
+  _i3.String get copyright;
 }
 
 class _ScoreCopyWith<$Res> implements $$ScoreCopyWith<$Res> {
@@ -244,7 +241,7 @@ class _ScoreCopyWith<$Res> implements $$ScoreCopyWith<$Res> {
   _i3.List<_i3.String> get tags => _value.tags;
 
   @_i3.override
-  _i3.String? get copyright => _value.copyright;
+  _i3.String get copyright => _value.copyright;
 
   @_i3.override
   $Res call({
@@ -283,7 +280,7 @@ class _ScoreCopyWith<$Res> implements $$ScoreCopyWith<$Res> {
           : (tags as _i3.List<_i3.String>),
       copyright: _i3.identical(copyright, _sentinel)
           ? this.copyright
-          : (copyright as _i3.String?),
+          : (copyright as _i3.String),
     ) as $Res);
   }
 }

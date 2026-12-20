@@ -74,8 +74,7 @@ type Metadata struct {
 	Movement Movement
 	Creators Creators
 	Tags     []string
-	// Copyright is nil when the editor did not say: a client from before
-	// there was a copyright sends none, and that is no reason to take the one
-	// the document has away.
-	Copyright *string
+	// Copyright is what the rights of the document should say, a line for
+	// each; see musicxml.Identification.Copyright.
+	Copyright string
 }

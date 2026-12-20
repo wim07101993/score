@@ -19,12 +19,7 @@ class const Score({
 
   /// Whose rights the score is under: what the rights in its document say, a
   /// line for each (see [copyrightLines]), and empty when they say nothing.
-  ///
-  /// Null when this device does not know: the score was stored before there
-  /// was a copyright, or came from a server from before then. A copyright
-  /// that is not known is not written either, so that it cannot take away
-  /// the one the document has.
-  final String? copyright,
+  final String copyright = '',
 
   /// When the document this device holds was last changed, by the server's
   /// clock: the [lastChangedAt] the score had when the document was fetched.
@@ -50,7 +45,7 @@ class const Score({
           json.get(Score.lastChangedAtFieldKey, parser: DateTime.tryParse) ??
           Score.defaultLastChangedAt,
       tags: json.getList('tags'),
-      copyright: json.get('copyright'),
+      copyright: json.get('copyright') ?? '',
       fileLastChangedAt: json.get(
         'file_last_changed_at',
         parser: DateTime.tryParse,

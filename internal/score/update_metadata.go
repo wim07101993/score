@@ -45,7 +45,6 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, metad
 	// name that is blank or already in the list names nobody new. Neither is
 	// worth refusing a write over: what the editor meant is perfectly clear.
 	// Nor is a blank line in a copyright, which is written a line at a time.
-	copyright := metadata.Copyright
 	metadata = Metadata{
 		Work: Work{
 			Title:  strings.TrimSpace(metadata.Work.Title),
@@ -59,11 +58,8 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, metad
 			Composers: distinctNames(metadata.Creators.Composers),
 			Lyricists: distinctNames(metadata.Creators.Lyricists),
 		},
-		Tags: distinctNames(metadata.Tags),
-	}
-	if copyright != nil {
-		lines := strings.Join(musicxml.CopyrightLines(*copyright), "\n")
-		metadata.Copyright = &lines
+		Tags:      distinctNames(metadata.Tags),
+		Copyright: strings.Join(musicxml.CopyrightLines(metadata.Copyright), "\n"),
 	}
 
 	slogctx.Info(ctx, "updating the metadata of a score",
@@ -171,7 +167,7 @@ const updateScoreMetadataQuery = `
 		creators_composers = @creators_composers,
 		creators_lyricists = @creators_lyricists,
 		tags = @tags,
-		copyright = COALESCE(@copyright, copyright),
+		copyright = @copyright,
 		lastChangedAt = NOW()
 	WHERE id = @id
 	RETURNING

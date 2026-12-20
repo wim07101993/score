@@ -141,10 +141,10 @@ void main() {
       expect(stored.copyWith().copyright, '© 1878 Hamelle\nWords © 1878');
     });
 
-    test('of a score stored before there was one is not known', () {
+    test('of a score stored before there was one is none', () {
       final json = Score(id: 'abc', lastChangedAt: DateTime.utc(2026)).toJson()
         ..remove('copyright');
-      expect(Score.fromJson(json).copyright, isNull);
+      expect(Score.fromJson(json).copyright, '');
     });
 
     test('is in lines, each trimmed, without the blank ones', () {
@@ -163,13 +163,8 @@ void main() {
       );
       expect(ScoreMetadata.ofScore(score).copyright, '© 1878 Hamelle');
       expect(
-        ScoreMetadata.ofScore(score) == const ScoreMetadata(copyright: ''),
+        ScoreMetadata.ofScore(score) == const ScoreMetadata(),
         isFalse,
-      );
-      expect(
-        const ScoreMetadata(copyright: '') == const ScoreMetadata(),
-        isFalse,
-        reason: 'none is not the same as not known',
       );
     });
   });

@@ -26,10 +26,8 @@ type Metadata struct {
 	Composers      []string
 	Lyricists      []string
 	// Copyright is written as a rights element for each of its lines; see
-	// Identification.Copyright. Nil leaves the rights the document has as
-	// they are: a client that does not know there is a copyright cannot be
-	// taken to say there is none.
-	Copyright *string
+	// Identification.Copyright.
+	Copyright string
 }
 
 // ErrNotWritableText is a value that cannot be written into an XML document at
@@ -133,10 +131,7 @@ func metadataValues(metadata Metadata) []string {
 	}
 	values = append(values, metadata.Composers...)
 	values = append(values, metadata.Lyricists...)
-	if metadata.Copyright != nil {
-		values = append(values, *metadata.Copyright)
-	}
-	return values
+	return append(values, metadata.Copyright)
 }
 
 // isWritableText says whether every character of value is one XML 1.0 allows
@@ -397,13 +392,10 @@ func (r *rewrite) work(root *node, work Work) {
 	}
 }
 
-// identification writes the composers and the lyricists, into the
-// identification the document has or into one made for them.
-func (r *rewrite) identification(root *node, composers []string, lyricists []string, copyright *string) {
-	var copyrightLines []string
-	if copyright != nil {
-		copyrightLines = CopyrightLines(*copyright)
-	}
+// identification writes the composers, the lyricists and the copyright, into
+// the identification the document has or into one made for them.
+func (r *rewrite) identification(root *node, composers []string, lyricists []string, copyright string) {
+	copyrightLines := CopyrightLines(copyright)
 
 	existing := root.child("identification")
 	if existing == nil || existing.isSelfClosing() {
@@ -424,9 +416,7 @@ func (r *rewrite) identification(root *node, composers []string, lyricists []str
 	before := len(r.edits)
 	cut := r.creators(existing, "composer", composers)
 	cut += r.creators(existing, "lyricist", lyricists)
-	if copyright != nil {
-		cut += r.rights(existing, copyrightLines)
-	}
+	cut += r.rights(existing, copyrightLines)
 	if cut > 0 && cut == len(existing.children) && len(composers) == 0 && len(lyricists) == 0 && len(copyrightLines) == 0 {
 		// An identification that is left with nothing in it says nothing, and
 		// goes. One that was empty already is left as the document had it.
@@ -701,16 +691,15 @@ func readsAs(document string, metadata Metadata) error {
 		}
 	}
 
-	copyright := score.Identification.Copyright()
-	read.Copyright = &copyright
+	read.Copyright = score.Identification.Copyright()
 
 	if read.Work != metadata.Work ||
 		read.MovementNumber != metadata.MovementNumber ||
 		read.MovementTitle != metadata.MovementTitle ||
 		!slices.Equal(read.Composers, metadata.Composers) ||
 		!slices.Equal(read.Lyricists, metadata.Lyricists) ||
-		(metadata.Copyright != nil && copyright != strings.Join(CopyrightLines(*metadata.Copyright), "\n")) {
-		return fmt.Errorf("it reads as %+v, copyright %q", read, copyright)
+		read.Copyright != strings.Join(CopyrightLines(metadata.Copyright), "\n") {
+		return fmt.Errorf("it reads as %+v", read)
 	}
 	return nil
 }

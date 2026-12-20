@@ -2,8 +2,7 @@ type: object
 description: |
   What a score says about itself, as an editor states it: the whole of it, every
   time. A field that is left as it was is sent as it was, and an empty string or
-  an empty list says there is none. The copyright is the exception: left out, it
-  is left as it is.
+  an empty list says there is none.
 
   The languages and the instruments are not here. They are read out of the
   music itself, and are changed by uploading a different document.
@@ -12,6 +11,7 @@ required:
   - movement
   - creators
   - tags
+  - copyright
 properties:
   work:
     type: object
@@ -66,9 +66,5 @@ properties:
       Whose rights the score is under, a line for each `rights` element it is
       written as. Lines are trimmed, a blank one is dropped, and an empty
       string says there is none.
-
-      The one field that may be left out, and leaving it out leaves the
-      copyright as it is: a client from before there was one sends the rest of
-      the metadata without it, and that is not saying the score has none.
     examples:
       - "© 1958 Peer International\nWords © 1960 Someone"

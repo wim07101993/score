@@ -77,23 +77,16 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
   );
   late final AppLifecycleListener _lifecycle;
 
-  ScoreMetadata get _onScreen {
-    final copyright = copyrightLines(_copyright.text).join('\n');
-    return ScoreMetadata(
-      workTitle: _workTitle.text.trim(),
-      workNumber: _workNumber.text.trim(),
-      movementTitle: _movementTitle.text.trim(),
-      movementNumber: _movementNumber.text.trim(),
-      composers: _composers,
-      lyricists: _lyricists,
-      tags: _tags,
-      // A copyright this device does not know is shown as an empty field. Left
-      // empty, it says nothing, and the one the document has stays.
-      copyright: _stored.copyright == null && copyright.isEmpty
-          ? null
-          : copyright,
-    );
-  }
+  ScoreMetadata get _onScreen => ScoreMetadata(
+    workTitle: _workTitle.text.trim(),
+    workNumber: _workNumber.text.trim(),
+    movementTitle: _movementTitle.text.trim(),
+    movementNumber: _movementNumber.text.trim(),
+    composers: _composers,
+    lyricists: _lyricists,
+    tags: _tags,
+    copyright: copyrightLines(_copyright.text).join('\n'),
+  );
 
   bool get _isUnsent => _failure != null && _onScreen != _stored;
 
@@ -158,10 +151,12 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
       before.movementNumber,
       incoming.movementNumber,
     );
-    if (onScreen.copyright == before.copyright &&
-        onScreen.copyright != incoming.copyright) {
-      _copyright.text = incoming.copyright ?? '';
-    }
+    takeIfUntouched(
+      _copyright,
+      onScreen.copyright,
+      before.copyright,
+      incoming.copyright,
+    );
     if (listEquals(onScreen.composers, before.composers)) {
       _composers = incoming.composers;
     }

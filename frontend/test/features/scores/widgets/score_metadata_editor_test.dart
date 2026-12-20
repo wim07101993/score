@@ -66,7 +66,7 @@ ScoreMetadata _schumann({
   String movementTitle = '',
   List<String> composers = const ['Robert Schumann'],
   List<String> tags = const ['lied', 'romantic'],
-  String? copyright,
+  String copyright = '',
 }) => ScoreMetadata(
   workTitle: workTitle,
   workNumber: 'Op. 39',
@@ -77,7 +77,7 @@ ScoreMetadata _schumann({
   copyright: copyright,
 );
 
-/// [_score], as a device knows it once it knows the copyright.
+/// [_score], with a copyright.
 Score _withCopyright(String copyright) => Score(
   id: _score.id,
   lastChangedAt: _score.lastChangedAt,
@@ -335,20 +335,7 @@ void main() {
       ]);
     });
 
-    testWidgets('that this device does not know is not written', (
-      tester,
-    ) async {
-      await pumpEditor(tester, _score);
-
-      await tester.enterText(_field('Work title'), 'Liederkreis II');
-      await leaveTheField(tester);
-      await tester.pump(_wait);
-
-      expect(save.written, [_schumann(workTitle: 'Liederkreis II')]);
-      expect(save.written.single.copyright, isNull);
-    });
-
-    testWidgets('that this device does not know is written once typed', (
+    testWidgets('is written once typed where there was none', (
       tester,
     ) async {
       await pumpEditor(tester, _score);
@@ -367,7 +354,7 @@ void main() {
       await leaveTheField(tester);
       await tester.pump(_wait);
 
-      expect(save.written, [_schumann(copyright: '')]);
+      expect(save.written, [_schumann()]);
     });
 
     testWidgets('a sync brings in is shown when the field is untouched', (

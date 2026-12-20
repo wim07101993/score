@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"score/internal/api"
 	"score/internal/auth"
 	"score/test/integration_test/helpers"
 
@@ -38,9 +37,9 @@ func TestTheCopyrightIsReadOutOfAnUpload(t *testing.T) {
 	without := uuid.New()
 	helpers.MustPutScore(t, client, without, helpers.MusicXmlWithWorkAndMovement)
 
-	assert.Equal(t, api.NewOptString("© 1958 Peer International\nWords © 1960\nSomeone & Co"),
+	assert.Equal(t, "© 1958 Peer International\nWords © 1960\nSomeone & Co",
 		mustGetScore(t, client, withRights).Copyright)
-	assert.Equal(t, api.NewOptString(""), mustGetScore(t, client, without).Copyright,
+	assert.Equal(t, "", mustGetScore(t, client, without).Copyright,
 		"a document that says nothing has no copyright")
 }
 
@@ -56,10 +55,10 @@ func TestCorrectingTheCopyrightWritesItIntoTheDocument(t *testing.T) {
 	helpers.MustPutScore(t, client, scoreId, musicXmlWithRights)
 
 	metadata := theMetadataOf(mustGetScore(t, client, scoreId))
-	metadata.Copyright = api.NewOptString("  © 2026 New Music \n\n© 2026 New Words")
+	metadata.Copyright = "  © 2026 New Music \n\n© 2026 New Words"
 	corrected := mustPutScoreMetadata(t, client, scoreId, metadata)
 
-	assert.Equal(t, api.NewOptString("© 2026 New Music\n© 2026 New Words"), corrected.Copyright,
+	assert.Equal(t, "© 2026 New Music\n© 2026 New Words", corrected.Copyright,
 		"lines are trimmed and a blank one is dropped")
 	assert.Equal(t, corrected, mustGetScore(t, client, scoreId))
 
@@ -70,32 +69,6 @@ func TestCorrectingTheCopyrightWritesItIntoTheDocument(t *testing.T) {
 			"    <rights>© 2026 New Words</rights>\n", 1)
 	assert.Equal(t, want, mustGetScoreDocument(t, client, scoreId, helpers.MusicXmlContentType),
 		"the rights should be written where they were, and nothing else should change")
-}
-
-// TestACorrectionWithoutACopyrightLeavesItAsItIs is the app from before there
-// was a copyright correcting a title: it does not send one, and that is not
-// saying the score has none.
-func TestACorrectionWithoutACopyrightLeavesItAsItIs(t *testing.T) {
-	t.Parallel()
-
-	h := harness.NewScope()
-	idp := helpers.Ensure(t, h.IdentityProvider, "idp")
-	client := helpers.Ensure(t, h.ApiClient, "ApiClient")
-	client.Security.Token = idp.IssueToken(t, auth.RoleScoreViewer, auth.RoleScoreEditor)
-
-	scoreId := uuid.New()
-	helpers.MustPutScore(t, client, scoreId, musicXmlWithRights)
-	uploaded := mustGetScore(t, client, scoreId)
-
-	metadata := theMetadataOf(uploaded)
-	require.False(t, metadata.Copyright.IsSet(), "the case is wrong: the copyright is sent")
-	metadata.Work.Title = "Corrected title"
-	corrected := mustPutScoreMetadata(t, client, scoreId, metadata)
-
-	assert.Equal(t, uploaded.Copyright, corrected.Copyright)
-	document := mustGetScoreDocument(t, client, scoreId, helpers.MusicXmlContentType)
-	assert.Contains(t, document, "<rights type=\"music\">© 1958 Peer International</rights>")
-	assert.Contains(t, document, "<rights type=\"words\">Words © 1960\n      Someone &amp; Co</rights>")
 }
 
 func TestAnEmptyCopyrightTakesTheRightsOut(t *testing.T) {
@@ -110,10 +83,10 @@ func TestAnEmptyCopyrightTakesTheRightsOut(t *testing.T) {
 	helpers.MustPutScore(t, client, scoreId, musicXmlWithRights)
 
 	metadata := theMetadataOf(mustGetScore(t, client, scoreId))
-	metadata.Copyright = api.NewOptString("")
+	metadata.Copyright = ""
 	corrected := mustPutScoreMetadata(t, client, scoreId, metadata)
 
-	assert.Equal(t, api.NewOptString(""), corrected.Copyright)
+	assert.Equal(t, "", corrected.Copyright)
 	assert.Equal(t, helpers.MusicXmlWithWorkAndMovement,
 		mustGetScoreDocument(t, client, scoreId, helpers.MusicXmlContentType))
 }
