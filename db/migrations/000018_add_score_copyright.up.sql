@@ -2,11 +2,11 @@
 -- line for each line of each, without the space around them and without the
 -- blank ones (musicxml.Identification.Copyright). Read out of the document on
 -- upload and written back into it when an editor corrects it, like the
--- creators.
-ALTER TABLE scores ADD COLUMN copyright TEXT NOT NULL DEFAULT '';
+-- creators. NULL when the document has none.
+ALTER TABLE scores ADD COLUMN copyright TEXT;
 
 -- The scores uploaded before this have it in their documents already. Left
--- empty here, the first correction of one would send the empty copyright the
+-- NULL here, the first correction of one would send the empty copyright the
 -- listing shows and take the rights out of the document. So it is read out of
 -- them now, the way an upload reads it.
 --
@@ -16,8 +16,8 @@ ALTER TABLE scores ADD COLUMN copyright TEXT NOT NULL DEFAULT '';
 -- asked. So its moment moves too.
 --
 -- A document Postgres cannot read as XML is skipped rather than failing the
--- migration, and with it the start of the server: it keeps an empty copyright
--- until it is uploaded again. A byte order mark in front is not XML, and is
+-- migration, and with it the start of the server: it has no copyright until
+-- it is uploaded again. A byte order mark in front is not XML, and is
 -- set aside first.
 --
 -- The documents are sorted out first, in a step of their own: were the check

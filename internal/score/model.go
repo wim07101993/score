@@ -17,7 +17,8 @@ type Score struct {
 	LastChangedAt time.Time `json:"last_changed_at"`
 	Tags          []string  `json:"tags"`
 	// Copyright is what the rights of the document say, a line for each; see
-	// musicxml.Identification.Copyright. Empty when it says nothing.
+	// musicxml.Identification.Copyright. Empty when it says nothing, which is
+	// stored as NULL.
 	Copyright string `json:"copyright"`
 
 	// DeletedAt is only set on a score a listing says is gone, and such a

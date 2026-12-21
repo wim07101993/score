@@ -20,20 +20,25 @@ import (
 
 // scanScore reads a row of score metadata. Looking up a single score and
 // listing a window of them select the same columns, in this order.
+//
+// A nullable column holds NULL for what a score does not have — a work without
+// a number, a score without lyricists — and never an empty text or an empty
+// list: every query that writes one writes an empty value as NULL. Read back,
+// NULL is the empty value again.
 func scanScore(row pgx.Row) (*Score, error) {
 	var (
 		id                   string
 		workTitle            string
-		workNumber           string
-		movementTitle        string
-		movementNumber       string
+		workNumber           pgtype.Text
+		movementTitle        pgtype.Text
+		movementNumber       pgtype.Text
 		lastChangedAt        time.Time
 		creatorsComposersArr pgtype.Array[string]
 		creatorsLyricistsArr pgtype.Array[string]
 		languagesArr         pgtype.Array[string]
 		instrumentsArr       pgtype.Array[string]
 		tagsArr              pgtype.Array[string]
-		copyright            string
+		copyright            pgtype.Text
 	)
 
 	err := row.Scan(
@@ -86,11 +91,11 @@ func scanScore(row pgx.Row) (*Score, error) {
 		Id: id,
 		Work: Work{
 			Title:  workTitle,
-			Number: workNumber,
+			Number: workNumber.String,
 		},
 		Movement: Movement{
-			Title:  movementTitle,
-			Number: movementNumber,
+			Title:  movementTitle.String,
+			Number: movementNumber.String,
 		},
 		Creators: Creators{
 			Composers: creatorsComposers,
@@ -100,6 +105,6 @@ func scanScore(row pgx.Row) (*Score, error) {
 		Instruments:   instruments,
 		LastChangedAt: lastChangedAt,
 		Tags:          tags,
-		Copyright:     copyright,
+		Copyright:     copyright.String,
 	}, nil
 }

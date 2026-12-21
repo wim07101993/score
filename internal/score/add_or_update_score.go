@@ -153,11 +153,11 @@ const upsertScoreQuery = `
 		lastChangedAt)
 	VALUES (
 		@id,
-		@work_title, @work_number,
-		@movement_title, @movement_number,
-		@creators_composers, @creators_lyricists,
-		@languages, @instruments,
-		@copyright,
+		@work_title, NULLIF(@work_number, ''),
+		NULLIF(@movement_title, ''), NULLIF(@movement_number, ''),
+		NULLIF(@creators_composers::text[], '{}'), NULLIF(@creators_lyricists::text[], '{}'),
+		NULLIF(@languages::text[], '{}'), NULLIF(@instruments::instrument[], '{}'),
+		NULLIF(@copyright, ''),
 		@lastChangedAt)
 	ON CONFLICT (id) DO UPDATE SET
 		work_title = EXCLUDED.work_title,

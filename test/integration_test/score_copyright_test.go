@@ -129,16 +129,17 @@ func TestTheCopyrightOfScoresStoredBeforeIsReadOutOfTheirDocuments(t *testing.T)
 	require.NoError(t, migrator.Dependency.Up(), "failed to apply the copyright migration")
 
 	for id, document := range documents {
-		var copyright string
+		var copyright *string
 		var lastChangedAt time.Time
 		err := pool.QueryRow(t.Context(), `SELECT copyright, lastChangedAt FROM scores WHERE id = $1`, id).
 			Scan(&copyright, &lastChangedAt)
 		require.NoError(t, err)
 
 		hasRights := strings.Contains(document, "<rights type=\"music\">")
-		want := ""
+		var want *string
 		if hasRights {
-			want = "© 1958 Peer International\nWords © 1960\nSomeone & Co"
+			copyright := "© 1958 Peer International\nWords © 1960\nSomeone & Co"
+			want = &copyright
 		}
 		assert.Equalf(t, want, copyright, "the copyright of %.40q", document)
 		// A device only fetches what changed since it last asked.

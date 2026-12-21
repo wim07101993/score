@@ -161,13 +161,13 @@ const lockScoreMusicXmlQuery = `
 const updateScoreMetadataQuery = `
 	UPDATE scores SET
 		work_title = @work_title,
-		work_number = @work_number,
-		movement_title = @movement_title,
-		movement_number = @movement_number,
-		creators_composers = @creators_composers,
-		creators_lyricists = @creators_lyricists,
-		tags = @tags,
-		copyright = @copyright,
+		work_number = NULLIF(@work_number, ''),
+		movement_title = NULLIF(@movement_title, ''),
+		movement_number = NULLIF(@movement_number, ''),
+		creators_composers = NULLIF(@creators_composers::text[], '{}'),
+		creators_lyricists = NULLIF(@creators_lyricists::text[], '{}'),
+		tags = NULLIF(@tags::text[], '{}'),
+		copyright = NULLIF(@copyright, ''),
 		lastChangedAt = NOW()
 	WHERE id = @id
 	RETURNING
