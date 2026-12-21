@@ -184,6 +184,79 @@ class DeveloperOptionsRoute extends PageRouteInfo<void> {
 }
 
 /// generated route for
+/// [LinkedScorePage]
+class LinkedScoreRoute extends PageRouteInfo<LinkedScoreRouteArgs> {
+  LinkedScoreRoute({
+    Key? key,
+    required String linkId,
+    bool? isPerforming,
+    List<PageRouteInfo>? children,
+  }) : super(
+         LinkedScoreRoute.name,
+         args: LinkedScoreRouteArgs(
+           key: key,
+           linkId: linkId,
+           isPerforming: isPerforming,
+         ),
+         rawPathParams: {'linkId': linkId},
+         rawQueryParams: {'isPerforming': isPerforming},
+         initialChildren: children,
+       );
+
+  static const String name = 'LinkedScoreRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final pathParams = data.inheritedPathParams;
+      final queryParams = data.queryParams;
+      final args = data.argsAs<LinkedScoreRouteArgs>(
+        orElse: () => LinkedScoreRouteArgs(
+          linkId: pathParams.getString('linkId'),
+          isPerforming: queryParams.optBool('isPerforming'),
+        ),
+      );
+      return LinkedScorePage(
+        key: args.key,
+        linkId: args.linkId,
+        isPerforming: args.isPerforming,
+      );
+    },
+  );
+}
+
+class LinkedScoreRouteArgs {
+  const LinkedScoreRouteArgs({
+    this.key,
+    required this.linkId,
+    this.isPerforming,
+  });
+
+  final Key? key;
+
+  final String linkId;
+
+  final bool? isPerforming;
+
+  @override
+  String toString() {
+    return 'LinkedScoreRouteArgs{key: $key, linkId: $linkId, isPerforming: $isPerforming}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! LinkedScoreRouteArgs) return false;
+    return key == other.key &&
+        linkId == other.linkId &&
+        isPerforming == other.isPerforming;
+  }
+
+  @override
+  int get hashCode => key.hashCode ^ linkId.hashCode ^ isPerforming.hashCode;
+}
+
+/// generated route for
 /// [LogsPage]
 class LogsRoute extends PageRouteInfo<void> {
   const LogsRoute({List<PageRouteInfo>? children})

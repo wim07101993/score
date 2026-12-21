@@ -149,6 +149,7 @@ lib/
 │   ├── scores/          the scores and the documents behind them
 │   ├── sets/            the playlists a gig is played from
 │   ├── collections/     the scores kept together under a name
+│   ├── links/           a score handed to somebody who has no account
 │   ├── sync/            squaring what is on the device with the server
 │   ├── notation/        drawing a score (above)
 │   ├── observability/   logging, kept in the local store across runs, and the logs page
@@ -205,6 +206,12 @@ describes, and a write that cannot reach it fails with what was typed kept.
   the `FRONTEND_PROD_CONFIG` repository variable (Settings → Secrets and
   variables → Actions → Variables), which holds the whole JSON file. It must
   carry both: the release workflow refuses to publish without them.
+- **A link to a score is a page of the web app.** `/links/{linkId}` is the
+  one page that asks nobody who they are and keeps nothing on the device; why
+  is in [the project README](../README.md#a-score-is-handed-on-by-a-link-and-the-link-runs-out).
+  The address a link is handed out as is built on `Config.webApp`, which is
+  read off the redirect address of the web client rather than set, so a desktop
+  or a phone that makes a link makes one that opens in a browser.
 - **The score can be written out as MusicXML, but not yet as a picture.** That
   would be writing what the engraver paints out as SVG, which has not been
   done.

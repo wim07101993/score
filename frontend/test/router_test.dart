@@ -1,5 +1,6 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:score/features/links/models.dart';
 import 'package:score/router.dart';
 
 final _router = AppRouter();
@@ -35,6 +36,13 @@ void main() {
           CollectionEntryRoute.name,
           path: {'collectionId': 'def', 'entryId': 'ghi'},
         ),
+      );
+    });
+
+    test('a link to a score carries the link', () {
+      expect(
+        _at('/links/abc'),
+        _route(LinkedScoreRoute.name, path: {'linkId': 'abc'}),
       );
     });
 
@@ -174,6 +182,8 @@ void main() {
         '/collections/abc',
         '/collections/abc/def',
         '/collections/abc/def?isPerforming=true',
+        '/links/abc',
+        '/links/abc?isPerforming=true',
         '/profile',
         '/settings',
         '/settings/logs',
@@ -202,6 +212,27 @@ void main() {
         '/scores',
         '/scores/abc?isPerforming=true',
       ]);
+    });
+
+    // Whoever is handed a link is handed one score. The library is not
+    // theirs, so there is no list of it to go back to.
+    test('a link to a score has nothing behind it', () {
+      expect(_pathsAt('/links/abc'), ['/links/abc']);
+      expect(_pathsAt('/links/abc?isPerforming=true'), [
+        '/links/abc?isPerforming=true',
+      ]);
+    });
+
+    test('the address a link is handed out as is the page that opens it', () {
+      final address = Link(
+        id: 'abc',
+        expiresAt: DateTime.utc(2026),
+      ).addressIn(Uri.parse('https://score.test/'));
+
+      expect(
+        _at(address.path),
+        _route(LinkedScoreRoute.name, path: {'linkId': 'abc'}),
+      );
     });
 
     test('a set has the list of sets behind it', () {

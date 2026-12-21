@@ -227,6 +227,30 @@ func (s *CollectionEntry) SetView(val EntryView) {
 
 func (*CollectionEntry) putCollectionEntryRes() {}
 
+type CreateScoreLinkBadRequest ProblemDetails
+
+func (*CreateScoreLinkBadRequest) createScoreLinkRes() {}
+
+type CreateScoreLinkForbidden ProblemDetails
+
+func (*CreateScoreLinkForbidden) createScoreLinkRes() {}
+
+type CreateScoreLinkNotFound ProblemDetails
+
+func (*CreateScoreLinkNotFound) createScoreLinkRes() {}
+
+type CreateScoreLinkRequestEntityTooLarge ProblemDetails
+
+func (*CreateScoreLinkRequestEntityTooLarge) createScoreLinkRes() {}
+
+type CreateScoreLinkUnauthorized ProblemDetails
+
+func (*CreateScoreLinkUnauthorized) createScoreLinkRes() {}
+
+type CreateScoreLinkUnsupportedMediaType ProblemDetails
+
+func (*CreateScoreLinkUnsupportedMediaType) createScoreLinkRes() {}
+
 type DeleteCollectionBadRequest ProblemDetails
 
 func (*DeleteCollectionBadRequest) deleteCollectionRes() {}
@@ -620,6 +644,50 @@ type GetCollectionsResponse []ListedCollection
 
 func (*GetCollectionsResponse) listCollectionsRes() {}
 
+type GetLinkBadRequest ProblemDetails
+
+func (*GetLinkBadRequest) getLinkRes() {}
+
+type GetLinkNotFound ProblemDetails
+
+func (*GetLinkNotFound) getLinkRes() {}
+
+// A MusicXML document.
+// Ref: #
+type GetLinkOKApplicationVndRecordareMusicxml struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s GetLinkOKApplicationVndRecordareMusicxml) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+func (*GetLinkOKApplicationVndRecordareMusicxml) getLinkRes() {}
+
+// A MusicXML document.
+// Ref: #
+type GetLinkOKApplicationVndRecordareMusicxmlXML struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s GetLinkOKApplicationVndRecordareMusicxmlXML) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+func (*GetLinkOKApplicationVndRecordareMusicxmlXML) getLinkRes() {}
+
 type GetScoreBadRequest ProblemDetails
 
 func (*GetScoreBadRequest) getScoreRes() {}
@@ -870,6 +938,59 @@ func (s HealthzOK) Read(p []byte) (n int, err error) {
 }
 
 func (*HealthzOK) healthzRes() {}
+
+// A link to one score: a way of reading it that asks for no account and no role, and that stops
+// working by itself.
+//
+// Whoever holds the id of a link can read the score it opens until `expires_at`, and nothing else: not
+// the other scores, not the sets or the collections the score is in. A link that has run out is not
+// there any more, and is answered the way one that never was is.
+// Ref: #
+type Link struct {
+	// The id of the link, given by the server. The link is opened at `/links/{linkId}`, and holding the id
+	// is the whole of what it takes.
+	ID uuid.UUID `json:"id"`
+	// Until when the link works, by the server's clock. From this moment on it opens nothing.
+	ExpiresAt time.Time `json:"expires_at"`
+	// The score the link opens, as it is now: what its document says about itself, corrections included.
+	//
+	// Its `tags` are always empty here. They are what the library files the score under rather than
+	// anything the score says, and a link hands over the score, not the library.
+	Score Score `json:"score"`
+}
+
+// GetID returns the value of ID.
+func (s *Link) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetExpiresAt returns the value of ExpiresAt.
+func (s *Link) GetExpiresAt() time.Time {
+	return s.ExpiresAt
+}
+
+// GetScore returns the value of Score.
+func (s *Link) GetScore() Score {
+	return s.Score
+}
+
+// SetID sets the value of ID.
+func (s *Link) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetExpiresAt sets the value of ExpiresAt.
+func (s *Link) SetExpiresAt(val time.Time) {
+	s.ExpiresAt = val
+}
+
+// SetScore sets the value of Score.
+func (s *Link) SetScore(val Score) {
+	s.Score = val
+}
+
+func (*Link) createScoreLinkRes() {}
+func (*Link) getLinkRes()         {}
 
 type ListCollectionsBadRequest ProblemDetails
 
@@ -1622,6 +1743,7 @@ const (
 	ProblemDetailsErrorCodeInvalidScoreMetadata     ProblemDetailsErrorCode = "invalid_score_metadata"
 	ProblemDetailsErrorCodeCollectionCoverNotFound  ProblemDetailsErrorCode = "collection_cover_not_found"
 	ProblemDetailsErrorCodeInvalidCollectionCover   ProblemDetailsErrorCode = "invalid_collection_cover"
+	ProblemDetailsErrorCodeLinkNotFound             ProblemDetailsErrorCode = "link_not_found"
 	ProblemDetailsErrorCodeEndpointNotFound         ProblemDetailsErrorCode = "endpoint_not_found"
 	ProblemDetailsErrorCodeMethodNotAllowed         ProblemDetailsErrorCode = "method_not_allowed"
 	ProblemDetailsErrorCodeUnsupportedMediaType     ProblemDetailsErrorCode = "unsupported_media_type"
@@ -1655,6 +1777,7 @@ func (ProblemDetailsErrorCode) AllValues() []ProblemDetailsErrorCode {
 		ProblemDetailsErrorCodeInvalidScoreMetadata,
 		ProblemDetailsErrorCodeCollectionCoverNotFound,
 		ProblemDetailsErrorCodeInvalidCollectionCover,
+		ProblemDetailsErrorCodeLinkNotFound,
 		ProblemDetailsErrorCodeEndpointNotFound,
 		ProblemDetailsErrorCodeMethodNotAllowed,
 		ProblemDetailsErrorCodeUnsupportedMediaType,
@@ -1711,6 +1834,8 @@ func (s ProblemDetailsErrorCode) MarshalText() ([]byte, error) {
 	case ProblemDetailsErrorCodeCollectionCoverNotFound:
 		return []byte(s), nil
 	case ProblemDetailsErrorCodeInvalidCollectionCover:
+		return []byte(s), nil
+	case ProblemDetailsErrorCodeLinkNotFound:
 		return []byte(s), nil
 	case ProblemDetailsErrorCodeEndpointNotFound:
 		return []byte(s), nil
@@ -1798,6 +1923,9 @@ func (s *ProblemDetailsErrorCode) UnmarshalText(data []byte) error {
 		return nil
 	case ProblemDetailsErrorCodeInvalidCollectionCover:
 		*s = ProblemDetailsErrorCodeInvalidCollectionCover
+		return nil
+	case ProblemDetailsErrorCodeLinkNotFound:
+		*s = ProblemDetailsErrorCodeLinkNotFound
 		return nil
 	case ProblemDetailsErrorCodeEndpointNotFound:
 		*s = ProblemDetailsErrorCodeEndpointNotFound
@@ -2836,6 +2964,30 @@ func (s *WriteEntryView) SetHiddenParts(val []string) {
 // SetZoom sets the value of Zoom.
 func (s *WriteEntryView) SetZoom(val OptFloat64) {
 	s.Zoom = val
+}
+
+// A link as whoever makes it states it: how long it is to work. Which score it opens is in the path,
+// and what it is called is the server's to say.
+// Ref: #
+type WriteLink struct {
+	// How many days the link works for, counted from the moment it is made.
+	//
+	// It is a number of days rather than a moment, so that it is the server's clock that says when the
+	// link runs out and a device with the wrong time cannot make one that is already over, or one that
+	// lasts a year. A link that never runs out cannot be asked for, and neither can one that outlives a
+	// month: it is for handing a score to somebody for now, and whoever still needs it later is given
+	// another.
+	ExpiresInDays int `json:"expires_in_days"`
+}
+
+// GetExpiresInDays returns the value of ExpiresInDays.
+func (s *WriteLink) GetExpiresInDays() int {
+	return s.ExpiresInDays
+}
+
+// SetExpiresInDays sets the value of ExpiresInDays.
+func (s *WriteLink) SetExpiresInDays(val int) {
+	s.ExpiresInDays = val
 }
 
 // What a score says about itself, as an editor states it: the whole of it, every time. A field that is

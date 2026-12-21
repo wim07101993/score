@@ -1,0 +1,21 @@
+type: object
+description: |
+  A link as whoever makes it states it: how long it is to work. Which score it
+  opens is in the path, and what it is called is the server's to say.
+required:
+  - expires_in_days
+properties:
+  expires_in_days:
+    type: integer
+    minimum: 1
+    maximum: 30
+    description: |
+      How many days the link works for, counted from the moment it is made.
+
+      It is a number of days rather than a moment, so that it is the server's
+      clock that says when the link runs out and a device with the wrong time
+      cannot make one that is already over, or one that lasts a year. A link
+      that never runs out cannot be asked for, and neither can one that
+      outlives a month: it is for handing a score to somebody for now, and
+      whoever still needs it later is given another.
+    examples: [7]

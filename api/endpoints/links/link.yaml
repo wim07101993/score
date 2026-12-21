@@ -1,0 +1,41 @@
+# A link to a score.
+#
+# This file is not a document of its own. It is what making a link answers with
+# and what opening one reads, and it is read through the references both make
+# into it.
+
+type: object
+description: |
+  A link to one score: a way of reading it that asks for no account and no
+  role, and that stops working by itself.
+
+  Whoever holds the id of a link can read the score it opens until
+  `expires_at`, and nothing else: not the other scores, not the sets or the
+  collections the score is in. A link that has run out is not there any more,
+  and is answered the way one that never was is.
+required:
+  - id
+  - expires_at
+  - score
+properties:
+  id:
+    type: string
+    format: uuid
+    description: |
+      The id of the link, given by the server. The link is opened at
+      `/links/{linkId}`, and holding the id is the whole of what it takes.
+  expires_at:
+    type: string
+    format: date-time
+    description: |
+      Until when the link works, by the server's clock. From this moment on it
+      opens nothing.
+  score:
+    description: |
+      The score the link opens, as it is now: what its document says about
+      itself, corrections included.
+
+      Its `tags` are always empty here. They are what the library files the
+      score under rather than anything the score says, and a link hands over
+      the score, not the library.
+    $ref: '../scores/score.yaml'

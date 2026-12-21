@@ -48,6 +48,10 @@ paths:
     $ref: './endpoints/scores/by_id/methods.yaml'
   /scores/{scoreId}/metadata:
     $ref: './endpoints/scores/by_id/metadata/methods.yaml'
+  /scores/{scoreId}/links:
+    $ref: './endpoints/scores/by_id/links/methods.yaml'
+  /links/{linkId}:
+    $ref: './endpoints/links/by_id/methods.yaml'
   /sets:
     $ref: './endpoints/sets/methods.yaml'
   /sets/{setId}:

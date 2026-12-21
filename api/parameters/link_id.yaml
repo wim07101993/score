@@ -1,0 +1,10 @@
+name: linkId
+in: path
+required: true
+description: |
+  The id of the link, which the server gave it when it was made. It is all it
+  takes to read the score the link opens, so it is only handed to whoever that
+  score is meant for.
+schema:
+  type: string
+  format: uuid

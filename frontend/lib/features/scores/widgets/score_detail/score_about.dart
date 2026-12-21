@@ -1,6 +1,7 @@
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/auth/notifiers/auth_notifier.dart';
+import 'package:score/features/links/widgets/share_score_button.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
 import 'package:score/features/scores/instruments.dart';
 import 'package:score/features/scores/widgets/score_detail/change_details_button.dart';
@@ -23,6 +24,12 @@ class const ScoreAbout({
   /// the score itself gives it: a score opened out of a set or a collection is
   /// in one, and is not deleted while it is.
   final VoidCallback? onDelete,
+
+  /// Whether the score is read through a link rather than out of the library.
+  /// Whoever reads it that way was handed this one score, to read: nothing
+  /// about the library is offered next to it, whoever they are, not correcting
+  /// or replacing the score and not handing it on.
+  final bool throughALink = false,
 }) extends StatefulWidget {
   @override
   State<ScoreAbout> createState() => _ScoreAboutState();
@@ -55,7 +62,8 @@ class _ScoreAboutState() extends State<ScoreAbout> {
     final score = widget.score;
     final metadata = score.metadata;
     final creators = score.metadata.creators;
-    final mayEdit = _auth.value?.isScoreEditor == true;
+    final mayEdit = !widget.throughALink && _auth.value?.isScoreEditor == true;
+    final mayShare = !widget.throughALink && _auth.value?.isScoreViewer == true;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
@@ -127,12 +135,8 @@ class _ScoreAboutState() extends State<ScoreAbout> {
                 musicxml: score.musicxml,
                 controller: widget.controller,
               ),
-              ValueListenableBuilder(
-                valueListenable: GetIt.I<AuthNotifier>(),
-                builder: (context, user, _) => user?.isScoreEditor == true
-                    ? UploadScoreButton(score: metadata)
-                    : const SizedBox(),
-              ),
+              if (mayShare) ShareScoreButton(score: metadata),
+              if (mayEdit) UploadScoreButton(score: metadata),
               if (mayEdit && widget.onDelete != null)
                 DeleteScoreButton(onPressed: widget.onDelete),
             ],

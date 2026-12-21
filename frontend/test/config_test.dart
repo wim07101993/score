@@ -99,6 +99,49 @@ void main() {
     );
   });
 
+  group('where the web app is served', () {
+    Config config(Map<String, dynamic> oidcJson) => Config(
+      oidc: OidcConfig.fromJson(oidcJson),
+      api: ApiConfig(baseUrl: Uri.parse('https://api.test/')),
+    );
+
+    test('is where its sign-in comes back to, less the page', () {
+      expect(config(oidc()).webApp, Uri.parse('https://score.test/'));
+    });
+
+    test('is under a path when the web app is', () {
+      expect(
+        config(
+          oidc({
+            'client': {
+              'clientId': 'default-client',
+              'redirectUri': 'https://someone.github.io/score/redirect.html',
+            },
+          }),
+        ).webApp,
+        Uri.parse('https://someone.github.io/score/'),
+      );
+    });
+
+    test("is the web client's, on a device that signs in as another", () {
+      expect(
+        config(
+          oidc({
+            'client': {
+              'clientId': 'default-client',
+              'redirectUri': 'app.wvl.score://callback',
+            },
+            'webClient': {
+              'clientId': 'web-client',
+              'redirectUri': 'https://score.test/redirect.html',
+            },
+          }),
+        ).webApp,
+        Uri.parse('https://score.test/'),
+      );
+    });
+  });
+
   test('a client without an id is invalid', () {
     expect(
       () => OidcConfig.fromJson(

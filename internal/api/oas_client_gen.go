@@ -29,6 +29,27 @@ func trimTrailingSlashes(u *url.URL) {
 
 // Invoker invokes operations described by OpenAPI v3 specification.
 type Invoker interface {
+	// CreateScoreLink invokes createScoreLink operation.
+	//
+	// Makes a link that opens this score for whoever holds it, without an account and without a role, and
+	// answers with it. It is how a score is handed to somebody who is not a `score_viewer`: the dep who
+	// fills in on Saturday, the singer who wants to practise at home.
+	//
+	// The link stops working by itself, `expires_in_days` days after it is made; `expires_at` in the
+	// answer is that moment by the server's clock.
+	//
+	// Every call makes a link of its own, whichever were made before, and each runs out on its own. The
+	// server names it rather than the client, unlike a set or an entry: the id of a link is all it takes
+	// to read the score, so it has to be one nobody could have guessed.
+	//
+	// A link opens the score and not a copy of it. Whoever opens it reads the score as it is at that
+	// moment, and a score that is deleted takes its links along.
+	//
+	// Requires the `score_viewer` role. A link hands out nothing its maker could not already download and
+	// pass on, so making one asks no more of a user than reading the score does.
+	//
+	// POST /scores/{scoreId}/links
+	CreateScoreLink(ctx context.Context, request *WriteLink, params CreateScoreLinkParams) (CreateScoreLinkRes, error)
 	// DeleteCollection invokes deleteCollection operation.
 	//
 	// Deletes the collection: its pieces, its shares and how anybody reads them are removed. Its id is
@@ -163,6 +184,22 @@ type Invoker interface {
 	//
 	// GET /collections/{collectionId}/cover
 	GetCollectionCover(ctx context.Context, params GetCollectionCoverParams) (GetCollectionCoverRes, error)
+	// GetLink invokes getLink operation.
+	//
+	// Returns either the link with the metadata of the score it opens, or the MusicXML document of that
+	// score, whichever the `Accept` header asks for, the way `/scores/{scoreId}` does. Anything that is
+	// not one of the MusicXML media types is answered with the JSON.
+	//
+	// Public: it asks for no token and no role. The link is the proof — whoever was given its id was
+	// given the score, and that is the only thing the id opens. This is the one path besides `/healthz` a
+	// caller does not have to say who they are on.
+	//
+	// A link that has run out, one whose score was deleted, and one that never was are all answered `404`
+	// with `link_not_found`. They are not told apart: a link that is over is not kept, so there is nothing
+	// left to tell them apart by.
+	//
+	// GET /links/{linkId}
+	GetLink(ctx context.Context, params GetLinkParams) (GetLinkRes, error)
 	// GetScore invokes getScore operation.
 	//
 	// Returns either the metadata of the score or the MusicXML document it was extracted from, whichever
@@ -498,6 +535,173 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 		return c.serverURL
 	}
 	return u
+}
+
+// CreateScoreLink invokes createScoreLink operation.
+//
+// Makes a link that opens this score for whoever holds it, without an account and without a role, and
+// answers with it. It is how a score is handed to somebody who is not a `score_viewer`: the dep who
+// fills in on Saturday, the singer who wants to practise at home.
+//
+// The link stops working by itself, `expires_in_days` days after it is made; `expires_at` in the
+// answer is that moment by the server's clock.
+//
+// Every call makes a link of its own, whichever were made before, and each runs out on its own. The
+// server names it rather than the client, unlike a set or an entry: the id of a link is all it takes
+// to read the score, so it has to be one nobody could have guessed.
+//
+// A link opens the score and not a copy of it. Whoever opens it reads the score as it is at that
+// moment, and a score that is deleted takes its links along.
+//
+// Requires the `score_viewer` role. A link hands out nothing its maker could not already download and
+// pass on, so making one asks no more of a user than reading the score does.
+//
+// POST /scores/{scoreId}/links
+func (c *Client) CreateScoreLink(ctx context.Context, request *WriteLink, params CreateScoreLinkParams) (CreateScoreLinkRes, error) {
+	res, err := c.sendCreateScoreLink(ctx, request, params)
+	return res, err
+}
+
+func (c *Client) sendCreateScoreLink(ctx context.Context, request *WriteLink, params CreateScoreLinkParams) (res CreateScoreLinkRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("createScoreLink"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/scores/{scoreId}/links"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, CreateScoreLinkOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/scores/"
+	{
+		// Encode "scoreId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "scoreId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ScoreId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/links"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeCreateScoreLinkRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, CreateScoreLinkOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeCreateScoreLinkResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
 }
 
 // DeleteCollection invokes deleteCollection operation.
@@ -1960,6 +2164,145 @@ func (c *Client) sendGetCollectionCover(ctx context.Context, params GetCollectio
 
 	stage = "DecodeResponse"
 	result, err := decodeGetCollectionCoverResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// GetLink invokes getLink operation.
+//
+// Returns either the link with the metadata of the score it opens, or the MusicXML document of that
+// score, whichever the `Accept` header asks for, the way `/scores/{scoreId}` does. Anything that is
+// not one of the MusicXML media types is answered with the JSON.
+//
+// Public: it asks for no token and no role. The link is the proof — whoever was given its id was
+// given the score, and that is the only thing the id opens. This is the one path besides `/healthz` a
+// caller does not have to say who they are on.
+//
+// A link that has run out, one whose score was deleted, and one that never was are all answered `404`
+// with `link_not_found`. They are not told apart: a link that is over is not kept, so there is nothing
+// left to tell them apart by.
+//
+// GET /links/{linkId}
+func (c *Client) GetLink(ctx context.Context, params GetLinkParams) (GetLinkRes, error) {
+	res, err := c.sendGetLink(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendGetLink(ctx context.Context, params GetLinkParams) (res GetLinkRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getLink"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/links/{linkId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetLinkOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [2]string
+	pathParts[0] = "/links/"
+	{
+		// Encode "linkId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "linkId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.LinkId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Accept",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.Accept.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeGetLinkResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

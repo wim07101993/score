@@ -4,6 +4,8 @@ import 'package:score/features/auth/behaviours/authenticate.dart';
 import 'package:score/features/auth/behaviours/can_connect_to_api.dart';
 import 'package:score/features/auth/behaviours/can_connect_to_oidc_provider.dart';
 import 'package:score/features/collections/behaviours/sync_collections.dart';
+import 'package:score/features/links/behaviours/create_link.dart';
+import 'package:score/features/links/behaviours/open_link.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
 import 'package:score/features/sync/sync_engine.dart';
@@ -22,5 +24,7 @@ void main() {
     expect(GetIt.I.get<Authenticate>, returnsNormally);
     expect(GetIt.I.get<CanConnectToApi>, returnsNormally);
     expect(GetIt.I.get<CanConnectToOidcProvider>, returnsNormally);
+    expect(GetIt.I.get<CreateLink>, returnsNormally);
+    expect(GetIt.I.get<OpenLink>, returnsNormally);
   });
 }

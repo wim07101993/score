@@ -12,6 +12,7 @@ for Android, Linux, Windows and the web.
 - the scores you upload (MusicXML files) and what you write about them: titles,
   creators, tags, notes
 - your sets and collections, and who you share them with
+- the links you make to a score, with who made them and until when they work
 - technical logs of requests, kept to run and repair the server
 
 **Only on your device:**
@@ -41,7 +42,9 @@ does; nothing about you or your library is sent.
 
 No ads, no analytics, no tracking. Nothing is sold, and nothing is given to
 anyone else. A score, set or collection is seen by other people only when you
-share it with them.
+share it with them. A link you make to a score lets anyone who has that link
+read that one score, without an account, until the link runs out: a day, a week
+or 30 days after you made it, as you chose.
 
 Everything between the app and the server is sent encrypted (HTTPS).
 

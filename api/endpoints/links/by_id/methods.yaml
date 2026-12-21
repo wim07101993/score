@@ -1,0 +1,52 @@
+# /links/{linkId}: a score, read through a link to it.
+#
+# This file is not a document of its own. It is what opening a link answers
+# to, and it is read through the reference openapi-spec.yaml makes into it.
+# What a link is, is in the directory above this one; a link is made at
+# /scores/{scoreId}/links, by somebody who can read the score.
+
+parameters:
+  - $ref: '../../../parameters/link_id.yaml'
+  - $ref: '../../../parameters/correlation_id.yaml'
+
+get:
+  operationId: getLink
+  summary: Fetch the score a link opens.
+  description: |
+    Returns either the link with the metadata of the score it opens, or the
+    MusicXML document of that score, whichever the `Accept` header asks for,
+    the way `/scores/{scoreId}` does. Anything that is not one of the MusicXML
+    media types is answered with the JSON.
+
+    Public: it asks for no token and no role. The link is the proof — whoever
+    was given its id was given the score, and that is the only thing the id
+    opens. This is the one path besides `/healthz` a caller does not have to
+    say who they are on.
+
+    A link that has run out, one whose score was deleted, and one that never
+    was are all answered `404` with `link_not_found`. They are not told apart:
+    a link that is over is not kept, so there is nothing left to tell them
+    apart by.
+  tags: [scores]
+  security: []
+  parameters:
+    - $ref: '../../../parameters/accept.yaml'
+  responses:
+    '200':
+      description: The link and the score it opens, or the document of that score.
+      content:
+        application/json:
+          schema:
+            $ref: '../link.yaml'
+        application/vnd.recordare.musicxml:
+          schema:
+            $ref: '../../scores/musicxml.yaml'
+        application/vnd.recordare.musicxml+xml:
+          schema:
+            $ref: '../../scores/musicxml.yaml'
+    '400':
+      $ref: '../../../responses/400_bad_request.yaml'
+    '404':
+      $ref: '../../../responses/404_not_found.yaml'
+    default:
+      $ref: '../../../responses/xxx_unknown_error.yaml'

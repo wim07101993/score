@@ -53,6 +53,7 @@ enum ProblemDetailsErrorCodeModel
   invalidScoreMetadata(r'invalid_score_metadata'),
   collectionCoverNotFound(r'collection_cover_not_found'),
   invalidCollectionCover(r'invalid_collection_cover'),
+  linkNotFound(r'link_not_found'),
   endpointNotFound(r'endpoint_not_found'),
   methodNotAllowed(r'method_not_allowed'),
   unsupportedMediaType(r'unsupported_media_type'),
