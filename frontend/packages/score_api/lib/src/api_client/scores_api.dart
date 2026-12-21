@@ -221,14 +221,15 @@ class ScoresApi {
   );
 
   /// Correct what a score says about itself.
-  /// Replaces the title, number and creators of the score, and the tags it is
-  /// filed under, and returns the score as it now reads.
+  /// Replaces the title, number, creators and copyright of the score, and the
+  /// tags it is filed under, and returns the score as it now reads.
   ///
   /// Everything but the tags is written into the MusicXML document as well as
   /// into the metadata the scores are listed by, so that a document downloaded
   /// afterwards says what the listing says: the `work`, `movement-number`,
-  /// `movement-title` and the composers and lyricists among the `creator`s of
-  /// its `identification`. Only those elements change. Every other byte of the
+  /// `movement-title`, the composers and lyricists among the `creator`s of its
+  /// `identification`, and its `rights`: one for each line of the copyright, in
+  /// place of the ones it had, and only when the copyright changes. Only those elements change. Every other byte of the
   /// document — the notes, the layout, the other creators, the comments an
   /// editor left in it — is the byte it was, and an element the document did not
   /// have yet is put where the MusicXML schema says it goes. A value left empty

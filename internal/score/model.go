@@ -16,6 +16,10 @@ type Score struct {
 	Instruments   []string  `json:"instruments"`
 	LastChangedAt time.Time `json:"last_changed_at"`
 	Tags          []string  `json:"tags"`
+	// Copyright is what the rights of the document say, a line for each; see
+	// musicxml.Identification.Copyright. Empty when it says nothing, which is
+	// stored as NULL.
+	Copyright string `json:"copyright"`
 
 	// DeletedAt is only set on a score a listing says is gone, and such a
 	// score is nothing but its id and this: the same moment as LastChangedAt,
@@ -62,12 +66,16 @@ type Creators struct {
 }
 
 // Metadata is what an editor may say about a score after it has been
-// uploaded: what it is called and numbered, who wrote it, and what it is filed
-// under. What it is played on and what its lyrics are in are not here; they
-// are read out of the music, and are changed by uploading another document.
+// uploaded: what it is called and numbered, who wrote it, whose rights it is
+// under, and what it is filed under. What it is played on and what its lyrics
+// are in are not here; they are read out of the music, and are changed by
+// uploading another document.
 type Metadata struct {
 	Work     Work
 	Movement Movement
 	Creators Creators
 	Tags     []string
+	// Copyright is what the rights of the document should say, a line for
+	// each; see musicxml.Identification.Copyright.
+	Copyright string
 }

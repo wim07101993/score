@@ -11,6 +11,7 @@ required:
   - movement
   - creators
   - tags
+  - copyright
 properties:
   work:
     type: object
@@ -59,3 +60,11 @@ properties:
       type: string
     examples:
       - [kerst, a cappella]
+  copyright:
+    type: string
+    description: |
+      Whose rights the score is under, a line for each `rights` element it is
+      written as. Lines are trimmed, a blank one is dropped, and an empty
+      string says there is none.
+    examples:
+      - "© 1958 Peer International\nWords © 1960 Someone"

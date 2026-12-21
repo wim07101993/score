@@ -12,6 +12,7 @@ required:
   - instruments
   - last_changed_at
   - tags
+  - copyright
 properties:
   id:
     type: string
@@ -77,3 +78,11 @@ properties:
     description: The tags the score is filed under.
     items:
       type: string
+  copyright:
+    type: string
+    description: |
+      Whose rights the score is under: what the `rights` elements of its
+      document say, a line for each, without the space around them and without
+      the blank ones. An empty string when it says nothing.
+    examples:
+      - "© 1958 Peer International"

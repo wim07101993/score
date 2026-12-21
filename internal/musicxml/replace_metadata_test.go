@@ -41,6 +41,7 @@ func metadataOf(t *testing.T, document string) Metadata {
 			metadata.Lyricists = append(metadata.Lyricists, lyricist)
 		}
 	}
+	metadata.Copyright = score.Identification.Copyright()
 	return metadata
 }
 
@@ -63,7 +64,8 @@ func equalMetadata(a, b Metadata) bool {
 		a.MovementNumber == b.MovementNumber &&
 		a.MovementTitle == b.MovementTitle &&
 		strings.Join(a.Composers, "\x00") == strings.Join(b.Composers, "\x00") &&
-		strings.Join(a.Lyricists, "\x00") == strings.Join(b.Lyricists, "\x00")
+		strings.Join(a.Lyricists, "\x00") == strings.Join(b.Lyricists, "\x00") &&
+		strings.Join(CopyrightLines(a.Copyright), "\n") == strings.Join(CopyrightLines(b.Copyright), "\n")
 }
 
 // assertOnlyReplaced checks that written is document with exactly one stretch
@@ -111,6 +113,7 @@ func TestReplacingEveryFieldOfARealScore(t *testing.T) {
 		MovementTitle:  "Auf dem Hügel sitz ich spähend",
 		Composers:      []string{"L. van Beethoven"},
 		Lyricists:      []string{"A. Jeitteles", "Somebody Else"},
+		Copyright:      "Public domain",
 	})
 
 	assertOnlyReplaced(t, document, written, `  <work>
@@ -120,6 +123,7 @@ func TestReplacingEveryFieldOfARealScore(t *testing.T) {
   <identification>
     <creator type="composer">Ludwig van Beethoven</creator>
     <creator type="lyricist">Aloys Jeitteles</creator>
+    <rights>Copyright © 2002 MakeMusic, Inc.</rights>
 `, `  <work>
     <work-number>Op. 98a</work-number>
     <work-title>Liederkreis</work-title>
@@ -130,6 +134,7 @@ func TestReplacingEveryFieldOfARealScore(t *testing.T) {
     <creator type="composer">L. van Beethoven</creator>
     <creator type="lyricist">A. Jeitteles</creator>
     <creator type="lyricist">Somebody Else</creator>
+    <rights>Public domain</rights>
 `)
 }
 
@@ -451,5 +456,137 @@ func TestWhatIsNotAScoreIsRefused(t *testing.T) {
 				t.Error("ReplaceMetadata succeeded, want an error")
 			}
 		})
+	}
+}
+
+func TestTheCopyrightIsReadFromEveryRightsElement(t *testing.T) {
+	score, err := parseString(t, `<score-partwise version="4.0">
+  <identification>
+    <rights>  © 1958 Peer International  </rights>
+    <rights type="words">Words © 1960
+       Someone &amp; Co</rights>
+    <rights>   </rights>
+  </identification>
+  <part-list/>
+</score-partwise>`)
+	if err != nil {
+		t.Fatalf("failed to parse the document: %v", err)
+	}
+
+	got := score.Identification.Copyright()
+
+	want := "© 1958 Peer International\nWords © 1960\nSomeone & Co"
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestTheRightsAreLeftAloneWhenTheCopyrightIsAsItWas(t *testing.T) {
+	metadata := metadataOf(t, creatorsDocument)
+	metadata.Composers = []string{"Other Composer"}
+
+	written := mustReplace(t, creatorsDocument, metadata)
+
+	if !strings.Contains(written, "<rights>Public domain</rights>") {
+		t.Errorf("the rights were touched:\n%s", written)
+	}
+}
+
+func TestTheSameCopyrightChangesNothing(t *testing.T) {
+	metadata := metadataOf(t, creatorsDocument)
+	metadata.Copyright = "  Public domain \n\n"
+
+	written := mustReplace(t, creatorsDocument, metadata)
+
+	if written != creatorsDocument {
+		t.Errorf("the document changed:\n%s", written)
+	}
+}
+
+func TestTheCopyrightIsWrittenWhereTheRightsWere(t *testing.T) {
+	document := strings.Replace(creatorsDocument,
+		"\n    <rights>Public domain</rights>",
+		"\n    <rights type=\"music\">Old music</rights>\n    <rights type=\"words\">Old words</rights>", 1)
+	metadata := metadataOf(t, document)
+	metadata.Copyright = "© 2026 New Music\n© 2026 New Words"
+
+	written := mustReplace(t, document, metadata)
+
+	assertOnlyReplaced(t, document, written,
+		"\n    <rights type=\"music\">Old music</rights>\n    <rights type=\"words\">Old words</rights>",
+		"\n    <rights>© 2026 New Music</rights>\n    <rights>© 2026 New Words</rights>")
+}
+
+func TestTheFirstCopyrightIsWrittenAfterTheCreators(t *testing.T) {
+	document := strings.Replace(creatorsDocument, "\n    <rights>Public domain</rights>", "", 1)
+	metadata := metadataOf(t, document)
+	metadata.Copyright = "© 2026 & after"
+
+	written := mustReplace(t, document, metadata)
+
+	assertOnlyReplaced(t, document, written,
+		"\n    <creator type=\"lyricist\">Only Lyricist</creator>",
+		"\n    <creator type=\"lyricist\">Only Lyricist</creator>\n    <rights>© 2026 &amp; after</rights>")
+}
+
+func TestAnEmptyCopyrightTakesTheRightsOut(t *testing.T) {
+	metadata := metadataOf(t, creatorsDocument)
+	metadata.Copyright = ""
+
+	written := mustReplace(t, creatorsDocument, metadata)
+
+	assertOnlyReplaced(t, creatorsDocument, written, "\n    <rights>Public domain</rights>", "")
+}
+
+func TestAnIdentificationIsWrittenForACopyright(t *testing.T) {
+	document := `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <movement-title>Untitled</movement-title>
+  <part-list>
+    <score-part id="P1"><part-name>Voice</part-name></score-part>
+  </part-list>
+</score-partwise>`
+	metadata := metadataOf(t, document)
+	metadata.Composers = []string{"Clara Composer"}
+	metadata.Copyright = "Public domain"
+
+	written := mustReplace(t, document, metadata)
+
+	assertOnlyReplaced(t, document, written,
+		"\n  <part-list>",
+		"\n  <identification>"+
+			"\n    <creator type=\"composer\">Clara Composer</creator>"+
+			"\n    <rights>Public domain</rights>"+
+			"\n  </identification>"+
+			"\n  <part-list>")
+}
+
+func TestAnIdentificationWithOnlyACopyrightGoesWhenItIsTakenOut(t *testing.T) {
+	document := `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <identification>
+    <rights>Public domain</rights>
+  </identification>
+  <part-list>
+    <score-part id="P1"><part-name>Voice</part-name></score-part>
+  </part-list>
+</score-partwise>`
+	metadata := metadataOf(t, document)
+	metadata.Copyright = ""
+
+	written := mustReplace(t, document, metadata)
+
+	assertOnlyReplaced(t, document, written,
+		"\n  <identification>\n    <rights>Public domain</rights>\n  </identification>", "")
+}
+
+func TestACopyrightAnXmlDocumentCannotHoldIsRefused(t *testing.T) {
+	metadata := metadataOf(t, creatorsDocument)
+	metadata.Copyright = "© \x01"
+
+	_, err := ReplaceMetadata(creatorsDocument, metadata)
+
+	if !errors.Is(err, ErrNotWritableText) {
+		t.Errorf("got %v, want ErrNotWritableText", err)
 	}
 }

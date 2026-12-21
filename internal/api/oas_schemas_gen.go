@@ -2264,6 +2264,9 @@ type Score struct {
 	LastChangedAt time.Time `json:"last_changed_at"`
 	// The tags the score is filed under.
 	Tags []string `json:"tags"`
+	// Whose rights the score is under: what the `rights` elements of its document say, a line for each,
+	// without the space around them and without the blank ones. An empty string when it says nothing.
+	Copyright string `json:"copyright"`
 }
 
 // GetID returns the value of ID.
@@ -2306,6 +2309,11 @@ func (s *Score) GetTags() []string {
 	return s.Tags
 }
 
+// GetCopyright returns the value of Copyright.
+func (s *Score) GetCopyright() string {
+	return s.Copyright
+}
+
 // SetID sets the value of ID.
 func (s *Score) SetID(val uuid.UUID) {
 	s.ID = val
@@ -2344,6 +2352,11 @@ func (s *Score) SetLastChangedAt(val time.Time) {
 // SetTags sets the value of Tags.
 func (s *Score) SetTags(val []string) {
 	s.Tags = val
+}
+
+// SetCopyright sets the value of Copyright.
+func (s *Score) SetCopyright(val string) {
+	s.Copyright = val
 }
 
 func (*Score) getScoreRes()         {}
@@ -2841,6 +2854,9 @@ type WriteScoreMetadata struct {
 	Creators WriteScoreMetadataCreators `json:"creators"`
 	// The tags the score is filed under.
 	Tags []string `json:"tags"`
+	// Whose rights the score is under, a line for each `rights` element it is written as. Lines are
+	// trimmed, a blank one is dropped, and an empty string says there is none.
+	Copyright string `json:"copyright"`
 }
 
 // GetWork returns the value of Work.
@@ -2863,6 +2879,11 @@ func (s *WriteScoreMetadata) GetTags() []string {
 	return s.Tags
 }
 
+// GetCopyright returns the value of Copyright.
+func (s *WriteScoreMetadata) GetCopyright() string {
+	return s.Copyright
+}
+
 // SetWork sets the value of Work.
 func (s *WriteScoreMetadata) SetWork(val WriteScoreMetadataWork) {
 	s.Work = val
@@ -2881,6 +2902,11 @@ func (s *WriteScoreMetadata) SetCreators(val WriteScoreMetadataCreators) {
 // SetTags sets the value of Tags.
 func (s *WriteScoreMetadata) SetTags(val []string) {
 	s.Tags = val
+}
+
+// SetCopyright sets the value of Copyright.
+func (s *WriteScoreMetadata) SetCopyright(val string) {
+	s.Copyright = val
 }
 
 // Who wrote the score, in the order they should be named. Only the composers and lyricists are

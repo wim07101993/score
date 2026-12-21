@@ -44,6 +44,7 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, metad
 	// Space around a value is how it was typed rather than what it says, and a
 	// name that is blank or already in the list names nobody new. Neither is
 	// worth refusing a write over: what the editor meant is perfectly clear.
+	// Nor is a blank line in a copyright, which is written a line at a time.
 	metadata = Metadata{
 		Work: Work{
 			Title:  strings.TrimSpace(metadata.Work.Title),
@@ -57,7 +58,8 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, metad
 			Composers: distinctNames(metadata.Creators.Composers),
 			Lyricists: distinctNames(metadata.Creators.Lyricists),
 		},
-		Tags: distinctNames(metadata.Tags),
+		Tags:      distinctNames(metadata.Tags),
+		Copyright: strings.Join(musicxml.CopyrightLines(metadata.Copyright), "\n"),
 	}
 
 	slogctx.Info(ctx, "updating the metadata of a score",
@@ -85,6 +87,7 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, metad
 		MovementTitle:  metadata.Movement.Title,
 		Composers:      metadata.Creators.Composers,
 		Lyricists:      metadata.Creators.Lyricists,
+		Copyright:      metadata.Copyright,
 	})
 	if err != nil {
 		if errors.Is(err, musicxml.ErrNotWritableText) {
@@ -112,6 +115,7 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, metad
 		"creators_composers": metadata.Creators.Composers,
 		"creators_lyricists": metadata.Creators.Lyricists,
 		"tags":               metadata.Tags,
+		"copyright":          metadata.Copyright,
 	})
 	score, err := scanScore(row)
 	if err != nil {
@@ -157,12 +161,13 @@ const lockScoreMusicXmlQuery = `
 const updateScoreMetadataQuery = `
 	UPDATE scores SET
 		work_title = @work_title,
-		work_number = @work_number,
-		movement_title = @movement_title,
-		movement_number = @movement_number,
-		creators_composers = @creators_composers,
-		creators_lyricists = @creators_lyricists,
-		tags = @tags,
+		work_number = NULLIF(@work_number, ''),
+		movement_title = NULLIF(@movement_title, ''),
+		movement_number = NULLIF(@movement_number, ''),
+		creators_composers = NULLIF(@creators_composers::text[], '{}'),
+		creators_lyricists = NULLIF(@creators_lyricists::text[], '{}'),
+		tags = NULLIF(@tags::text[], '{}'),
+		copyright = NULLIF(@copyright, ''),
 		lastChangedAt = NOW()
 	WHERE id = @id
 	RETURNING
@@ -176,5 +181,6 @@ const updateScoreMetadataQuery = `
 		creators_lyricists,
 		languages,
 		instruments,
-		tags
+		tags,
+		copyright
 `

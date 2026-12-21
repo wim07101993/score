@@ -40,7 +40,8 @@ func theMetadataOf(score *api.Score) *api.WriteScoreMetadata {
 			Composers: score.Creators.Composers,
 			Lyricists: score.Creators.Lyricists,
 		},
-		Tags: score.Tags,
+		Tags:      score.Tags,
+		Copyright: score.Copyright,
 	}
 }
 
@@ -67,7 +68,8 @@ func TestCorrectingMetadataWritesTheDocumentAndTheListing(t *testing.T) {
 			Composers: []string{"Ludwig van Beethoven"},
 			Lyricists: []string{"Alois Isidor Jeitteles"},
 		},
-		Tags: []string{"liederkreis", "voice and piano"},
+		Tags:      []string{"liederkreis", "voice and piano"},
+		Copyright: "Copyright © 2002 MakeMusic, Inc.",
 	})
 
 	listed := mustGetScore(t, client, scoreId)
@@ -80,6 +82,7 @@ func TestCorrectingMetadataWritesTheDocumentAndTheListing(t *testing.T) {
 	assert.Equal(t, []string{"Ludwig van Beethoven"}, listed.Creators.Composers, "composers")
 	assert.Equal(t, []string{"Alois Isidor Jeitteles"}, listed.Creators.Lyricists, "lyricists")
 	assert.Equal(t, []string{"liederkreis", "voice and piano"}, listed.Tags, "tags")
+	assert.Equal(t, "Copyright © 2002 MakeMusic, Inc.", listed.Copyright, "copyright")
 	// Read out of the music, and not written here.
 	assert.Equal(t, []string{"de"}, listed.Languages, "languages")
 	assert.Equal(t, []string{"voice.vocals", "keyboard.piano"}, listed.Instruments, "instruments")

@@ -80,6 +80,8 @@ class _ScoreAboutState() extends State<ScoreAbout> {
             _textProperty(theme, 'Composed by', creators.composers.join(', ')),
           if (creators.lyricists.isNotEmpty)
             _textProperty(theme, 'Lyrics by', creators.lyricists.join(', ')),
+          if (metadata.copyright.isNotEmpty)
+            _textProperty(theme, 'Copyright', metadata.copyright),
           if (metadata.work?.number?.isEmpty == false)
             _textProperty(theme, 'Work Number', metadata.work?.number ?? ''),
           if (metadata.work?.title?.isEmpty == false)
