@@ -16,6 +16,12 @@ class Debouncer<T>({
     timer = Timer(delay, flush);
   }
 
+  /// Forgets what is waiting. What is already running is not stopped.
+  void cancel() {
+    timer?.cancel();
+    waiting = null;
+  }
+
   void flush() {
     timer?.cancel();
     final value = waiting;
