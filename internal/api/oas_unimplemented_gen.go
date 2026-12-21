@@ -13,6 +13,30 @@ type UnimplementedHandler struct{}
 
 var _ Handler = UnimplementedHandler{}
 
+// CreateScoreLink implements createScoreLink operation.
+//
+// Makes a link that opens this score for whoever holds it, without an account and without a role, and
+// answers with it. It is how a score is handed to somebody who is not a `score_viewer`: the dep who
+// fills in on Saturday, the singer who wants to practise at home.
+//
+// The link stops working by itself, `expires_in_days` days after it is made; `expires_at` in the
+// answer is that moment by the server's clock.
+//
+// Every call makes a link of its own, whichever were made before, and each runs out on its own. The
+// server names it rather than the client, unlike a set or an entry: the id of a link is all it takes
+// to read the score, so it has to be one nobody could have guessed.
+//
+// A link opens the score and not a copy of it. Whoever opens it reads the score as it is at that
+// moment, and a score that is deleted takes its links along.
+//
+// Requires the `score_viewer` role. A link hands out nothing its maker could not already download and
+// pass on, so making one asks no more of a user than reading the score does.
+//
+// POST /scores/{scoreId}/links
+func (UnimplementedHandler) CreateScoreLink(ctx context.Context, req *WriteLink, params CreateScoreLinkParams) (r CreateScoreLinkRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // DeleteCollection implements deleteCollection operation.
 //
 // Deletes the collection: its pieces, its shares and how anybody reads them are removed. Its id is
@@ -171,6 +195,25 @@ func (UnimplementedHandler) GetCollection(ctx context.Context, params GetCollect
 //
 // GET /collections/{collectionId}/cover
 func (UnimplementedHandler) GetCollectionCover(ctx context.Context, params GetCollectionCoverParams) (r GetCollectionCoverRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// GetLink implements getLink operation.
+//
+// Returns either the link with the metadata of the score it opens, or the MusicXML document of that
+// score, whichever the `Accept` header asks for, the way `/scores/{scoreId}` does. Anything that is
+// not one of the MusicXML media types is answered with the JSON.
+//
+// Public: it asks for no token and no role. The link is the proof — whoever was given its id was
+// given the score, and that is the only thing the id opens. This is the one path besides `/healthz` a
+// caller does not have to say who they are on.
+//
+// A link that has run out, one whose score was deleted, and one that never was are all answered `404`
+// with `link_not_found`. They are not told apart: a link that is over is not kept, so there is nothing
+// left to tell them apart by.
+//
+// GET /links/{linkId}
+func (UnimplementedHandler) GetLink(ctx context.Context, params GetLinkParams) (r GetLinkRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

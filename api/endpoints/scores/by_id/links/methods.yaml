@@ -1,0 +1,66 @@
+# /scores/{scoreId}/links: the links to one score.
+#
+# This file is not a document of its own. It is what making a link to a score
+# answers to, and it is read through the reference openapi-spec.yaml makes into
+# it. What a link is made with is in the file next to this one. What a link is,
+# is in endpoints/links/, next to the path it is opened at.
+
+parameters:
+  - $ref: '../../../../parameters/score_id.yaml'
+  - $ref: '../../../../parameters/correlation_id.yaml'
+
+post:
+  operationId: createScoreLink
+  summary: Make a link to a score.
+  description: |
+    Makes a link that opens this score for whoever holds it, without an
+    account and without a role, and answers with it. It is how a score is
+    handed to somebody who is not a `score_viewer`: the dep who fills in on
+    Saturday, the singer who wants to practise at home.
+
+    The link stops working by itself, `expires_in_days` days after it is made;
+    `expires_at` in the answer is that moment by the server's clock.
+
+    Every call makes a link of its own, whichever were made before, and each
+    runs out on its own. The server names it rather than the client, unlike a
+    set or an entry: the id of a link is all it takes to read the score, so it
+    has to be one nobody could have guessed.
+
+    A link opens the score and not a copy of it. Whoever opens it reads the
+    score as it is at that moment, and a score that is deleted takes its links
+    along.
+
+    Requires the `score_viewer` role. A link hands out nothing its maker could
+    not already download and pass on, so making one asks no more of a user
+    than reading the score does.
+  tags: [scores]
+  security:
+    - oauth2: [score_viewer]
+  requestBody:
+    required: true
+    description: How long the link is to work.
+    content:
+      application/json:
+        schema:
+          $ref: 'write_link.yaml'
+  responses:
+    '201':
+      description: The link that was made.
+      content:
+        application/json:
+          schema:
+            $ref: '../../../links/link.yaml'
+    '400':
+      $ref: '../../../../responses/400_bad_request.yaml'
+    '401':
+      $ref: '../../../../responses/401_unauthorized.yaml'
+    '403':
+      $ref: '../../../../responses/403_forbidden.yaml'
+    '404':
+      $ref: '../../../../responses/404_not_found.yaml'
+    '413':
+      $ref: '../../../../responses/413_content_too_large.yaml'
+    '415':
+      $ref: '../../../../responses/415_unsupported_media_type.yaml'
+    default:
+      $ref: '../../../../responses/xxx_unknown_error.yaml'

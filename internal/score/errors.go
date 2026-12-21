@@ -11,7 +11,20 @@ var (
 	// ErrInvalidMetadata is metadata that cannot be written into a document:
 	// a value holding a character XML has no way of writing down.
 	ErrInvalidMetadata = errors.New("invalid score metadata")
+	// ErrLinkNotFound is a link that opens nothing: it never was, it has run
+	// out, or the score it opened is gone. Which of those it is, is not said,
+	// and could not be: a link that is over is not kept.
+	ErrLinkNotFound = errors.New("no link found with the given id")
 )
+
+// ErrInvalidLink is a link that cannot be made the way it was asked for.
+type ErrInvalidLink struct {
+	Reason string
+}
+
+func (err *ErrInvalidLink) Error() string {
+	return fmt.Sprintf("invalid link: %s", err.Reason)
+}
 
 // ErrScoreInUse is a score that is not deleted because a set or a collection
 // still plays it. Nothing is taken out of somebody's set or collection behind

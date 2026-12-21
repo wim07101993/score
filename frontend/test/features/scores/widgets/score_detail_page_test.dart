@@ -380,6 +380,45 @@ void main() {
     });
   }
 
+  // Handing a score on takes no more than reading it does: whoever may read
+  // the library may make a link to a score of it. What the link does is the
+  // links feature's to say; that it is offered here is this page's.
+  for (final (who, user) in [('a viewer', _viewer), ('an editor', _editor)]) {
+    testWidgets('offers $who a link to share the score by', (tester) async {
+      tester.view
+        ..physicalSize = const Size(1200, 900)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.runAsync(() async {
+        await GetIt.I.registerForTesting(user: user);
+        await GetIt.I<ScoreDocuments>().write(
+          'beethoven',
+          File(
+            '../test/example_data/BeetAnGeSample.musicxml',
+          ).readAsStringSync(),
+        );
+        await GetIt.I<ScoresDatabase>().put(
+          Score(
+            id: 'beethoven',
+            lastChangedAt: DateTime.utc(2026),
+            fileLastChangedAt: DateTime.utc(2026),
+            work: const Work(title: 'Sample'),
+          ),
+        );
+      });
+      await tester.pumpWidget(
+        _app(AppRouter(), ScoreDetailRoute(scoreId: 'beethoven')),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      }
+      await tester.pump();
+
+      expect(find.text('Share a link'), findsOneWidget);
+    });
+  }
+
   group('deleting the score', () {
     late _Api api;
     late AppRouter router;

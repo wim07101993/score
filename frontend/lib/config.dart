@@ -21,6 +21,15 @@ class const Config({
     );
   }
 
+  /// Where the web app is served, which is where a link to a score is opened
+  /// whichever platform made it.
+  ///
+  /// It is not a setting of its own. The page sign-in comes back to on the web,
+  /// `redirect.html`, is a file of the web app and served next to it, so the
+  /// directory that address is in is the web app's: on every deployment, the
+  /// one under a repository's path on GitHub Pages included.
+  Uri get webApp => (oidc.webClient ?? oidc.client!).redirectUri.resolve('.');
+
   /// Where a deployment puts its settings; the release replaces this file
   /// with the production one (.github/workflows/build-web.yml).
   static const String deployedAsset = 'assets/config.json';

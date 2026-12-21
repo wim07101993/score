@@ -49,6 +49,25 @@ var (
 		api.ProblemDetailsErrorCodeScoreInUse,
 		"the score is in a set or a collection; take it out of those before deleting it",
 	)
+	// ErrLinkNotFound is a link that opens nothing: one that never was, one
+	// that has run out, and one whose score was deleted. They are answered
+	// alike because they cannot be told apart: a link that is over is not
+	// kept.
+	ErrLinkNotFound = api.NewProblemDetailsError(
+		http.StatusNotFound,
+		api.ProblemDetailsErrorCodeLinkNotFound,
+		"no link found with the given id; it may have run out",
+	)
+	// ErrInvalidLink is a link asked to work for no time at all, or for longer
+	// than one may. It has no code of its own: how long a link may work is in
+	// the document, so the generated server turns such a request down as any
+	// other that is not what the document says, before a handler is reached.
+	// This is that same answer, for the day the two disagree.
+	ErrInvalidLink = api.NewProblemDetailsError(
+		http.StatusBadRequest,
+		api.ProblemDetailsErrorCodeInvalidRequest,
+		"invalid link",
+	)
 	ErrRequestBodyTooLarge = api.NewProblemDetailsError(
 		http.StatusRequestEntityTooLarge,
 		api.ProblemDetailsErrorCodeRequestBodyTooLarge,
@@ -195,6 +214,16 @@ var (
 		http.StatusInternalServerError,
 		api.ProblemDetailsErrorCodeInternalError,
 		"failed to get scores page",
+	)
+	ErrCreateLink = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to make a link to the score",
+	)
+	ErrGetLink = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to get the score a link opens",
 	)
 	ErrGetSet = api.NewProblemDetailsError(
 		http.StatusInternalServerError,

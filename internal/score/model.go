@@ -43,6 +43,27 @@ func NormalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }
 
+const (
+	// MinLinkDays and MaxLinkDays are how long a link to a score may be asked
+	// to work for. There is no link that never runs out, and none that
+	// outlives a month: a link is for handing a score to somebody for now, and
+	// whoever still needs it later is given another.
+	MinLinkDays = 1
+	MaxLinkDays = 30
+)
+
+// Link is a way of reading one score that asks for no account and no role:
+// whoever holds its id can read the score until it expires, and nothing else.
+// It is how a score is handed to somebody who is not a viewer.
+//
+// It points at the score rather than holding any of it, so what it opens is
+// the score as it is when it is opened.
+type Link struct {
+	Id        string
+	ScoreId   string
+	ExpiresAt time.Time
+}
+
 // SetOrCollection is a set or a collection as an answer about a score names
 // it: by its id, and by what its owner calls it.
 type SetOrCollection struct {

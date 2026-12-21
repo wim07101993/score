@@ -6,6 +6,7 @@ package api
 type OperationName = string
 
 const (
+	CreateScoreLinkOperation        OperationName = "CreateScoreLink"
 	DeleteCollectionOperation       OperationName = "DeleteCollection"
 	DeleteCollectionCoverOperation  OperationName = "DeleteCollectionCover"
 	DeleteCollectionEntryOperation  OperationName = "DeleteCollectionEntry"
@@ -15,6 +16,7 @@ const (
 	DeleteSetPosterOperation        OperationName = "DeleteSetPoster"
 	GetCollectionOperation          OperationName = "GetCollection"
 	GetCollectionCoverOperation     OperationName = "GetCollectionCover"
+	GetLinkOperation                OperationName = "GetLink"
 	GetScoreOperation               OperationName = "GetScore"
 	GetSetOperation                 OperationName = "GetSet"
 	GetSetPosterOperation           OperationName = "GetSetPoster"

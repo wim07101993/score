@@ -125,9 +125,16 @@ api/
 │   │       ├── methods.yaml     what GET, PUT and DELETE /scores/{scoreId} answer to
 │   │       ├── metadata/
 │   │       │   └── methods.yaml what PUT /scores/{scoreId}/metadata answers to
+│   │       ├── links/
+│   │       │   ├── methods.yaml what POST /scores/{scoreId}/links answers to
+│   │       │   └── write_link.yaml
 │   │       ├── get_score_response.yaml
 │   │       ├── put_score_request.yaml
 │   │       └── musicxml_document.yaml
+│   ├── links/                   a score, for whoever was handed a link to it
+│   │   ├── link.yaml
+│   │   └── by_id/
+│   │       └── methods.yaml     what GET /links/{linkId} answers to
 │   ├── sets/
 │   │   ├── methods.yaml         what GET /sets answers to
 │   │   ├── set.yaml             what more than one of these is written in
@@ -367,6 +374,59 @@ of the listing as a score, so without the parameter the listing is what it was
 before. A device drops the score at its next sync, and the document it kept of
 it along with it. Uploading a
 document under the same id again makes it a score again, listed as changed.
+
+### A score is handed on by a link, and the link runs out
+
+Not everybody who plays a score is in the library. A dep who covers one gig, or
+a singer who joins for one song, needs that one score for a while, and making
+them a viewer would hand them every score there is, for good. So a viewer hands
+a score on by a link: from the page of the score, choosing how long it is to
+work for — a day, a week or 30 days — and getting an address to pass on.
+
+`POST /scores/{scoreId}/links` makes one, with `expires_in_days` from 1 to 30,
+and takes the role reading the score takes: whoever may read a score may show it
+to somebody, as they could by turning their screen around. The server names the
+link — a random UUID, which is all that stands between a stranger and the
+score, so it is never one a client made up — and answers with it and with when
+it runs out. Every request makes another link, so the one given to the singer
+and the one given to the dep run out separately.
+
+`GET /links/{linkId}` is what a link opens, and next to `/healthz` it is the one
+path that asks for no token: having the link is the permission. It answers like
+`/scores/{scoreId}` does, with the score or with its document, depending on what
+is asked for, with two differences:
+
+- **It is the score as it is now.** A link points at the score rather than at a
+  copy of it, so a wrong note that is corrected is corrected for whoever reads
+  it through a link too, and a score that is deleted takes its links with it.
+- **It leaves out the tags.** They are how the library files a score, not
+  something the score says, and the library is not what was handed over.
+
+A link that has run out answers `404` with `link_not_found`, and so does one
+that never was and one whose score is gone: which of those it is, is nothing a
+stranger needs to be told. What has run out is cleared whenever a link is made;
+nothing else has to run for it.
+
+There is no list of the links to a score and no taking one back. A link ends
+when it runs out or when its score is deleted, which is why a month is the
+longest one can be asked for. Its id is part of an address, so it is in the
+request log of the server like every address is — another reason for it not to
+live long.
+
+In the app a link is a page of the web app, `/links/{linkId}`, whichever
+platform it was made on: whoever is handed one has a browser and may have
+nothing else. That page is the one that asks nobody who they are. It draws the
+score as every page does — transposed, with parts hidden, on the stand — with
+nothing of the library around it, and says until when the link works. It is
+also the one page that does wait on the network: nothing of a linked score is
+kept on the device, since a copy kept there would go on being read after the
+link ran out. What it cannot stop is somebody keeping the score while the link
+works; the document is what is sent, and it can be downloaded.
+
+Where the web app is, is not a setting of its own. It is read off the address
+sign-in comes back to on the web (the `redirectUri` of `webClient`, or of
+`client`): `redirect.html` is a file of the web app, so the directory it is in
+is the web app's.
 
 ### A set is a gig; a collection is a book
 
@@ -741,6 +801,12 @@ Client must be configured to use an Authorization code grant with PKCE with
 refresh tokens enabled. The redirect uri of the web-application is the root. A
 device and a desktop each need one of their own — `nativeRedirectUri` and
 `desktopRedirectUri` — because an app cannot be sent back to a web page.
+
+That redirect uri is also where the links to a score point, less its last
+segment — see
+[above](#a-score-is-handed-on-by-a-link-and-the-link-runs-out) — so it has to
+be the address people reach the web app at, and not one only the machine it
+runs on knows.
 
 The web build is published as a docker image by
 [.github/workflows/release-dockerhub-web.yml](.github/workflows/release-dockerhub-web.yml),

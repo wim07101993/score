@@ -267,6 +267,10 @@ final class const ScoreDetailBody({
   required final bool isSidebarOpen,
   final bool keptAsYourReading = false,
   final VoidCallback? delete,
+
+  /// Whether the score is read through a link rather than out of the library;
+  /// see [ScoreAbout].
+  final bool throughALink = false,
   super.key,
 }) extends StatelessWidget {
   static const double minAboutWidth = 280;
@@ -283,6 +287,7 @@ final class const ScoreDetailBody({
         onPerform: startPerforming,
         keptAsYourReading: keptAsYourReading,
         onDelete: delete,
+        throughALink: throughALink,
       ),
     );
 

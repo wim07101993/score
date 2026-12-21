@@ -17,6 +17,8 @@ import 'package:score/features/collections/storage/collection_covers.dart';
 import 'package:score/features/collections/storage/collections_api.dart';
 import 'package:score/features/collections/storage/collections_database.dart';
 import 'package:score/features/collections/storage/viewed_collections_store.dart';
+import 'package:score/features/links/get_it.dart';
+import 'package:score/features/links/storage/links_api.dart';
 import 'package:score/features/observability/get_it.dart';
 import 'package:score/features/scores/get_it.dart';
 import 'package:score/features/scores/notifiers/scores_notifier.dart';
@@ -82,6 +84,7 @@ extension GetItExtensions on GetIt {
       ..registerAppUpdate()
       ..registerAuth()
       ..registerScores()
+      ..registerLinks()
       ..registerSets()
       ..registerCollections()
       ..registerUpgrade()
@@ -111,6 +114,7 @@ extension GetItExtensions on GetIt {
       getAsync<OidcUserManager>(),
       getAsync<DataOwnerStore>(),
       getAsync<ScoresApi>(),
+      getAsync<LinksApi>(),
       getAsync<SetsApi>(),
       getAsync<CollectionsApi>(),
       getAsync<SettingsNotifier>(),

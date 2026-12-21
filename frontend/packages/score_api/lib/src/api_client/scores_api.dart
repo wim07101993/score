@@ -2,27 +2,33 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
-import 'dart:core' as _i7;
+import 'dart:core' as _i9;
 
-import 'package:http/http.dart' as _i10;
-import 'package:score_api/src/model/write_score_metadata.dart' as _i16;
+import 'package:http/http.dart' as _i12;
+import 'package:score_api/src/model/write_link.dart' as _i20;
+import 'package:score_api/src/model/write_score_metadata.dart' as _i18;
+import 'package:score_api/src/operation/create_score_link.dart' as _i7;
 import 'package:score_api/src/operation/delete_score.dart' as _i5;
+import 'package:score_api/src/operation/get_link.dart' as _i8;
 import 'package:score_api/src/operation/get_score.dart' as _i3;
 import 'package:score_api/src/operation/list_scores.dart' as _i2;
 import 'package:score_api/src/operation/put_score.dart' as _i4;
 import 'package:score_api/src/operation/put_score_metadata.dart' as _i6;
 import 'package:score_api/src/request_body/scores_score_id_put_body_request_body.dart'
-    as _i13;
-import 'package:score_api/src/response_wrapper/delete_score_response.dart'
-    as _i14;
-import 'package:score_api/src/response_wrapper/get_score_response.dart' as _i11;
-import 'package:score_api/src/response_wrapper/list_scores_response.dart'
-    as _i9;
-import 'package:score_api/src/response_wrapper/put_score_metadata_response.dart'
     as _i15;
-import 'package:score_api/src/response_wrapper/put_score_response.dart' as _i12;
+import 'package:score_api/src/response_wrapper/create_score_link_response.dart'
+    as _i19;
+import 'package:score_api/src/response_wrapper/delete_score_response.dart'
+    as _i16;
+import 'package:score_api/src/response_wrapper/get_link_response.dart' as _i21;
+import 'package:score_api/src/response_wrapper/get_score_response.dart' as _i13;
+import 'package:score_api/src/response_wrapper/list_scores_response.dart'
+    as _i11;
+import 'package:score_api/src/response_wrapper/put_score_metadata_response.dart'
+    as _i17;
+import 'package:score_api/src/response_wrapper/put_score_response.dart' as _i14;
 import 'package:score_api/src/server/server.dart' as _i1;
-import 'package:tonik_util/tonik_util.dart' as _i8;
+import 'package:tonik_util/tonik_util.dart' as _i10;
 
 /// Sheet music and the metadata extracted from it.
 class ScoresApi {
@@ -34,7 +40,12 @@ class ScoresApi {
       _putScoreMetadata = _i6.PutScoreMetadata(
         server.baseUrl,
         () => server.client,
-      );
+      ),
+      _createScoreLink = _i7.CreateScoreLink(
+        server.baseUrl,
+        () => server.client,
+      ),
+      _getLink = _i8.GetLink(server.baseUrl, () => server.client);
 
   final _i2.ListScores _listScores;
 
@@ -45,6 +56,10 @@ class ScoresApi {
   final _i5.DeleteScore _deleteScore;
 
   final _i6.PutScoreMetadata _putScoreMetadata;
+
+  final _i7.CreateScoreLink _createScoreLink;
+
+  final _i8.GetLink _getLink;
 
   /// List the scores that changed within a window.
   /// Returns the metadata of every score whose last change falls within the
@@ -99,13 +114,13 @@ class ScoresApi {
   /// ```json
   /// true
   /// ```
-  _i7.Future<_i8.TonikResult<_i9.ListScoresResponse, _i10.Response>>
+  _i9.Future<_i10.TonikResult<_i11.ListScoresResponse, _i12.Response>>
   listScores({
-    required _i7.DateTime changesSince,
-    required _i7.DateTime changesUntil,
-    _i7.bool includeDeleted = _i2.ListScores.includeDeletedDefault,
-    _i7.String? correlationId,
-    _i8.TonikCancellation? cancellation,
+    required _i9.DateTime changesSince,
+    required _i9.DateTime changesUntil,
+    _i9.bool includeDeleted = _i2.ListScores.includeDeletedDefault,
+    _i9.String? correlationId,
+    _i10.TonikCancellation? cancellation,
   }) async => _listScores(
     changesSince: changesSince,
     changesUntil: changesUntil,
@@ -134,10 +149,10 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i7.Future<_i8.TonikResult<_i11.GetScoreResponse, _i10.Response>> getScore({
-    required _i7.String scoreId,
-    _i7.String? correlationId,
-    _i8.TonikCancellation? cancellation,
+  _i9.Future<_i10.TonikResult<_i13.GetScoreResponse, _i12.Response>> getScore({
+    required _i9.String scoreId,
+    _i9.String? correlationId,
+    _i10.TonikCancellation? cancellation,
   }) async => _getScore(
     scoreId: scoreId,
     correlationId: correlationId,
@@ -165,11 +180,11 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i7.Future<_i8.TonikResult<_i12.PutScoreResponse, _i10.Response>> putScore({
-    required _i13.ScoresScoreIdPutBodyRequestBody body,
-    required _i7.String scoreId,
-    _i7.String? correlationId,
-    _i8.TonikCancellation? cancellation,
+  _i9.Future<_i10.TonikResult<_i14.PutScoreResponse, _i12.Response>> putScore({
+    required _i15.ScoresScoreIdPutBodyRequestBody body,
+    required _i9.String scoreId,
+    _i9.String? correlationId,
+    _i10.TonikCancellation? cancellation,
   }) async => _putScore(
     body: body,
     scoreId: scoreId,
@@ -209,11 +224,11 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i7.Future<_i8.TonikResult<_i14.DeleteScoreResponse, _i10.Response>>
+  _i9.Future<_i10.TonikResult<_i16.DeleteScoreResponse, _i12.Response>>
   deleteScore({
-    required _i7.String scoreId,
-    _i7.String? correlationId,
-    _i8.TonikCancellation? cancellation,
+    required _i9.String scoreId,
+    _i9.String? correlationId,
+    _i10.TonikCancellation? cancellation,
   }) async => _deleteScore(
     scoreId: scoreId,
     correlationId: correlationId,
@@ -270,15 +285,97 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i7.Future<_i8.TonikResult<_i15.PutScoreMetadataResponse, _i10.Response>>
+  _i9.Future<_i10.TonikResult<_i17.PutScoreMetadataResponse, _i12.Response>>
   putScoreMetadata({
-    required _i16.WriteScoreMetadata body,
-    required _i7.String scoreId,
-    _i7.String? correlationId,
-    _i8.TonikCancellation? cancellation,
+    required _i18.WriteScoreMetadata body,
+    required _i9.String scoreId,
+    _i9.String? correlationId,
+    _i10.TonikCancellation? cancellation,
   }) async => _putScoreMetadata(
     body: body,
     scoreId: scoreId,
+    correlationId: correlationId,
+    cancellation: cancellation,
+  );
+
+  /// Make a link to a score.
+  /// Makes a link that opens this score for whoever holds it, without an
+  /// account and without a role, and answers with it. It is how a score is
+  /// handed to somebody who is not a `score_viewer`: the dep who fills in on
+  /// Saturday, the singer who wants to practise at home.
+  ///
+  /// The link stops working by itself, `expires_in_days` days after it is made;
+  /// `expires_at` in the answer is that moment by the server's clock.
+  ///
+  /// Every call makes a link of its own, whichever were made before, and each
+  /// runs out on its own. The server names it rather than the client, unlike a
+  /// set or an entry: the id of a link is all it takes to read the score, so it
+  /// has to be one nobody could have guessed.
+  ///
+  /// A link opens the score and not a copy of it. Whoever opens it reads the
+  /// score as it is at that moment, and a score that is deleted takes its links
+  /// along.
+  ///
+  /// Requires the `score_viewer` role. A link hands out nothing its maker could
+  /// not already download and pass on, so making one asks no more of a user
+  /// than reading the score does.
+  ///
+  ///
+  /// Security:
+  /// - OAuth2: An access token of the OIDC provider the server is configured against, sent as
+  /// `Authorization: Bearer {token}`.
+  ///
+  ///   Required scopes: score_viewer, score_editor
+  /// [scoreId] The id the score is stored under.
+  /// [correlationId] An id a caller ties its own requests together with. The server logs the
+  /// request under it and answers a failure with it as the `instance` of the
+  /// problem, so that reporting a failure is enough to find it. A caller that
+  /// sends nothing, or sends something that is not a uuid, is given one.
+  ///
+  _i9.Future<_i10.TonikResult<_i19.CreateScoreLinkResponse, _i12.Response>>
+  createScoreLink({
+    required _i20.WriteLink body,
+    required _i9.String scoreId,
+    _i9.String? correlationId,
+    _i10.TonikCancellation? cancellation,
+  }) async => _createScoreLink(
+    body: body,
+    scoreId: scoreId,
+    correlationId: correlationId,
+    cancellation: cancellation,
+  );
+
+  /// Fetch the score a link opens.
+  /// Returns either the link with the metadata of the score it opens, or the
+  /// MusicXML document of that score, whichever the `Accept` header asks for,
+  /// the way `/scores/{scoreId}` does. Anything that is not one of the MusicXML
+  /// media types is answered with the JSON.
+  ///
+  /// Public: it asks for no token and no role. The link is the proof — whoever
+  /// was given its id was given the score, and that is the only thing the id
+  /// opens. This is the one path besides `/healthz` a caller does not have to
+  /// say who they are on.
+  ///
+  /// A link that has run out, one whose score was deleted, and one that never
+  /// was are all answered `404` with `link_not_found`. They are not told apart:
+  /// a link that is over is not kept, so there is nothing left to tell them
+  /// apart by.
+  ///
+  /// [linkId] The id of the link, which the server gave it when it was made. It is all it
+  /// takes to read the score the link opens, so it is only handed to whoever that
+  /// score is meant for.
+  ///
+  /// [correlationId] An id a caller ties its own requests together with. The server logs the
+  /// request under it and answers a failure with it as the `instance` of the
+  /// problem, so that reporting a failure is enough to find it. A caller that
+  /// sends nothing, or sends something that is not a uuid, is given one.
+  ///
+  _i9.Future<_i10.TonikResult<_i21.GetLinkResponse, _i12.Response>> getLink({
+    required _i9.String linkId,
+    _i9.String? correlationId,
+    _i10.TonikCancellation? cancellation,
+  }) async => _getLink(
+    linkId: linkId,
     correlationId: correlationId,
     cancellation: cancellation,
   );

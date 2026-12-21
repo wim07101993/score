@@ -227,7 +227,9 @@ class const ScoresApi({
   Future<bool> canBeReached() => clientFactory.canBeReached();
 }
 
-extension on api.Score {
+/// A score as the app holds it, from one as the API writes it. A link answers
+/// with the same score a listing does, so it is read the same way there.
+extension ScoreFromApi on api.Score {
   Score toScore() => Score(
     id: id,
     work: Work(title: work.title, number: work.number),
