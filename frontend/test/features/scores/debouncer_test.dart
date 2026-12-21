@@ -54,6 +54,28 @@ void main() {
     expect(ran, isEmpty);
   });
 
+  test('forgets what is waiting when cancelled', () async {
+    final ran = <int>[];
+    final debouncer = Debouncer<int>(
+      delay: _delay,
+      func: (value) async => ran.add(value),
+    );
+
+    debouncer
+      ..invoke(1)
+      ..cancel();
+    expect(debouncer.isPending, isFalse);
+
+    await _wait();
+    debouncer.flush();
+    await _wait();
+    expect(ran, isEmpty);
+
+    debouncer.invoke(2);
+    await _wait();
+    expect(ran, [2]);
+  });
+
   test('never runs twice at the same time, and runs the latest last', () async {
     final started = <int>[];
     final running = <Completer<void>>[];

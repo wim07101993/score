@@ -25,7 +25,9 @@ import 'package:score/features/collections/widgets/delete_collection_button.dart
 import 'package:score/features/collections/widgets/open_collection_entry_button.dart';
 import 'package:score/features/collections/widgets/remove_collection_entry_button.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
+import 'package:score/features/scores/debouncer.dart';
 import 'package:score/features/scores/models/score.dart';
+import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/scores/notifiers/scores_notifier.dart';
 import 'package:score/features/scores/widgets/score_list/filter/score_search_field.dart';
 import 'package:score/features/scores/widgets/score_list/score_library.dart';
@@ -233,7 +235,8 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
     }
   }
 
-  Future<void> _writeEntry({
+  /// Answers whether it was written.
+  Future<bool> _writeEntry({
     String? id,
     String? scoreId,
     String? description,
@@ -249,6 +252,7 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
           transposition: transposition,
         ),
       )).orThrow();
+      return true;
     } on ScoreAlreadyInCollectionException catch (already) {
       if (id != null && mounted) {
         _say(
@@ -257,10 +261,12 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
         );
       }
       _pointAt(already.entryId);
+      return false;
     } catch (error) {
       if (mounted) {
         _say('That piece could not be put into the collection: $error');
       }
+      return false;
     }
   }
 
@@ -704,30 +710,125 @@ class const _EntryCard({
   required final bool pointedAt,
   required final Score? score,
   required final void Function(String description) onDescription,
-  required final void Function(int semitones) onGroupTransposition,
+
+  /// Answers whether it was written.
+  required final Future<bool> Function(int semitones) onGroupTransposition,
   required final Future<void> Function() onRemove,
-}) extends StatelessWidget {
-  Future<void> _saveMyView(
-    BuildContext context, {
+}) extends StatefulWidget {
+  @override
+  State<_EntryCard> createState() => _EntryCardState();
+}
+
+class _EntryCardState() extends State<_EntryCard> {
+  static const writeDelay = Duration(milliseconds: 500);
+
+  /// What the two counters show, which is not always what is stored yet.
+  ///
+  /// A write is done once the server has answered it, and a counter that
+  /// waited for that could be pressed once for every answer. So a counter
+  /// follows its buttons at once and is written a moment after the last press:
+  /// five semitones up is five presses and one write. Whatever is still
+  /// waiting goes out when the card goes away or the app is put away.
+  late int _groupTransposition = widget.entry.transposition;
+  late int _myTransposition = widget.entry.view.transposition;
+
+  late final _groupWrites = Debouncer<int>(
+    delay: writeDelay,
+    func: _writeGroupTransposition,
+  );
+  late final _myWrites = Debouncer<int>(
+    delay: writeDelay,
+    func: _writeMyTransposition,
+  );
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onHide: _flush, onPause: _flush);
+  }
+
+  @override
+  void didUpdateWidget(_EntryCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // What the store says now — the answer to a write, or a sync bringing in
+    // what was changed elsewhere — is shown, unless presses are still waiting
+    // to be written: those are the player's, and are written over it.
+    if (oldWidget.entry.transposition != widget.entry.transposition &&
+        _groupWrites.waiting == null) {
+      _groupTransposition = widget.entry.transposition;
+    }
+    if (oldWidget.entry.view.transposition != widget.entry.view.transposition &&
+        _myWrites.waiting == null) {
+      _myTransposition = widget.entry.view.transposition;
+    }
+  }
+
+  @override
+  void dispose() {
+    _flush();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _flush() {
+    _groupWrites.flush();
+    _myWrites.flush();
+  }
+
+  Future<void> _writeGroupTransposition(int semitones) async {
+    final written = await widget.onGroupTransposition(semitones);
+    // Not written, and nothing waiting that would be: the counter says what
+    // is stored again rather than what was meant.
+    if (!written && mounted && _groupWrites.waiting == null) {
+      setState(() => _groupTransposition = widget.entry.transposition);
+    }
+  }
+
+  Future<void> _writeMyTransposition(int semitones) async {
+    final written = await _saveMyView(transposition: semitones);
+    if (!written && mounted && _myWrites.waiting == null) {
+      setState(() => _myTransposition = widget.entry.view.transposition);
+    }
+  }
+
+  /// Answers whether it was saved.
+  Future<bool> _saveMyView({
     int? transposition,
     List<String>? hiddenParts,
   }) async {
     try {
       (await GetIt.I<SaveCollectionEntryView>()(
         SaveCollectionEntryViewParams(
-          collectionId: collectionId,
-          entryId: entry.id,
+          collectionId: widget.collectionId,
+          entryId: widget.entry.id,
           transposition: transposition,
           hiddenParts: hiddenParts,
         ),
       )).orThrow();
+      return true;
     } catch (error) {
-      if (context.mounted) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           errorSnackBar('How you read this one could not be saved: $error'),
         );
       }
+      return false;
     }
+  }
+
+  /// A press that is still waiting is about a piece that is being taken out,
+  /// and written after the piece is gone it would put it back in. So it is
+  /// dropped, and the counters say what is stored for as long as the card is
+  /// still there.
+  Future<void> _remove() async {
+    _groupWrites.cancel();
+    _myWrites.cancel();
+    setState(() {
+      _groupTransposition = widget.entry.transposition;
+      _myTransposition = widget.entry.view.transposition;
+    });
+    await widget.onRemove();
   }
 
   Widget _name(ThemeData theme) {
@@ -735,7 +836,7 @@ class const _EntryCard({
       color: theme.colorScheme.outline,
       fontStyle: FontStyle.italic,
     );
-    return switch (score) {
+    return switch (widget.score) {
       final score? => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -748,7 +849,7 @@ class const _EntryCard({
         ],
       ),
       null => Tooltip(
-        message: entry.scoreId,
+        message: widget.entry.scoreId,
         child: Text('Not on this device yet', style: muted),
       ),
     };
@@ -757,12 +858,16 @@ class const _EntryCard({
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final read = entry.combinedTransposition;
-    final sum = entry.transposition + entry.view.transposition;
+    final entry = widget.entry;
+    final sum = _groupTransposition + _myTransposition;
+    final read = sum.clamp(
+      ScoreViewSettings.minTransposition,
+      ScoreViewSettings.maxTransposition,
+    );
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
-      color: pointedAt ? theme.colorScheme.secondaryContainer : null,
+      color: widget.pointedAt ? theme.colorScheme.secondaryContainer : null,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -774,19 +879,20 @@ class const _EntryCard({
                 OpenCollectionEntryButton(
                   onPressed: () => context.router.push(
                     CollectionEntryRoute(
-                      collectionId: collectionId,
+                      collectionId: widget.collectionId,
                       entryId: entry.id,
                     ),
                   ),
                 ),
-                if (owner) RemoveCollectionEntryButton(onPressed: onRemove),
+                if (widget.owner)
+                  RemoveCollectionEntryButton(onPressed: _remove),
               ],
             ),
             const SizedBox(height: 8),
             CollectionEntryDescriptionField(
               initialValue: entry.description,
-              enabled: owner,
-              onSubmitted: onDescription,
+              enabled: widget.owner,
+              onSubmitted: widget.onDescription,
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -800,9 +906,12 @@ class const _EntryCard({
                       'The key this one is played in, counted in'
                       ' semitones from where it is written. Everyone sees'
                       ' this.',
-                  value: entry.transposition,
-                  enabled: owner,
-                  onChanged: onGroupTransposition,
+                  value: _groupTransposition,
+                  enabled: widget.owner,
+                  onChanged: (semitones) {
+                    setState(() => _groupTransposition = semitones);
+                    _groupWrites.invoke(semitones);
+                  },
                 ),
                 const Text('+'),
                 Semitones(
@@ -810,10 +919,12 @@ class const _EntryCard({
                   tooltip:
                       'How far you read it on top of that, again in'
                       ' semitones. Only you see this.',
-                  value: entry.view.transposition,
+                  value: _myTransposition,
                   enabled: true,
-                  onChanged: (semitones) =>
-                      _saveMyView(context, transposition: semitones),
+                  onChanged: (semitones) {
+                    setState(() => _myTransposition = semitones);
+                    _myWrites.invoke(semitones);
+                  },
                 ),
                 Tooltip(
                   message:
@@ -842,8 +953,7 @@ class const _EntryCard({
                 ),
                 if (entry.view.hiddenParts.isNotEmpty)
                   ShowAllPartsButton(
-                    onPressed: () =>
-                        _saveMyView(context, hiddenParts: const []),
+                    onPressed: () => _saveMyView(hiddenParts: const []),
                   ),
               ],
             ),
