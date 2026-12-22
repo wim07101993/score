@@ -202,9 +202,16 @@ void main() {
         await api.putScoreMetadata(
           'b0b0b0b0-0000-4000-8000-000000000001',
           ScoreMetadata(copyright: copyright),
+          before: const ScoreMetadata(lyricists: ['Aloys Jeitteles']),
         );
 
         expect(sent['copyright'], copyright);
+        final before = sent['before']! as Map<String, Object?>;
+        expect(
+          (before['creators']! as Map<String, Object?>)['lyricists'],
+          ['Aloys Jeitteles'],
+          reason: 'what the correction started from is sent along',
+        );
       });
     }
   });

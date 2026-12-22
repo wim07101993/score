@@ -107,11 +107,22 @@ func (h *Harness) NewHttpClient(ctx context.Context) (*http.Client, error) {
 	}, nil
 }
 
+// NewTestServer serves the API the way main does, recalculations included:
+// the recalculator the handler queues them with runs for the whole test run,
+// as it runs for as long as the process does in main.
 func (h *Harness) NewTestServer(ctx context.Context) (*httptest.Server, error) {
 	handler, err := h.HttpHandler.Provide(ctx)
 	if err != nil {
 		return nil, err
 	}
+
+	recalculator, err := h.Recalculator.Provide(ctx)
+	if err != nil {
+		return nil, err
+	}
+	// Not ctx: that is the context of whichever test happened to start the
+	// server first, and ends with it.
+	go recalculator.Run(context.Background(), true)
 
 	return httptest.NewServer(handler), nil
 }

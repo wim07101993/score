@@ -15,20 +15,33 @@ put:
   operationId: putScoreMetadata
   summary: Correct what a score says about itself.
   description: |
-    Replaces the title, number, creators and copyright of the score, and the
+    Corrects the title, number, creators and copyright of the score, and the
     tags it is filed under, and returns the score as it now reads.
 
-    Everything but the tags is written into the MusicXML document as well as
-    into the metadata the scores are listed by, so that a document downloaded
-    afterwards says what the listing says: the `work`, `movement-number`,
-    `movement-title`, the composers and lyricists among the `creator`s of its
-    `identification`, and its `rights`: one for each line of the copyright, in
-    place of the ones it had, and only when the copyright changes. Only those elements change. Every other byte of the
-    document — the notes, the layout, the other creators, the comments an
-    editor left in it — is the byte it was, and an element the document did not
-    have yet is put where the MusicXML schema says it goes. A value left empty
-    takes the element out, and a `work` or `identification` with nothing left in
-    it goes with it.
+    The body is the metadata as the editor wants it to read, and it is compared
+    with the score as it is listed — what the editor was shown — to tell what
+    they changed. Only that is written into the MusicXML document: a field that
+    is the same as in the listing leaves its element alone, whatever the
+    document says there, and of the composers and lyricists only the ones that
+    were added or taken out are. A listing can say less than its document, when
+    it was read by an older server, and correcting the title of such a score
+    does not take out of the document the lyricist the editor was never shown.
+
+    What changed is written into the `work`, `movement-number` and
+    `movement-title`, the `creator`s of the `identification`, and its `rights`.
+    A composer or lyricist that is added gets a `creator` of their own after the
+    last one of their kind, and one that is taken out takes out only the
+    `creator` that names them; the others stay as they were written. A changed
+    copyright is written as one `rights` for each of its lines, in place of the
+    ones there were. Every other byte of the document — the notes, the layout,
+    the other creators, the comments an editor left in it — is the byte it was,
+    and an element the document did not have yet is put where the MusicXML
+    schema says it goes. A value emptied takes the element out, and a `work` or
+    `identification` with nothing left in it goes with it.
+
+    The listing is then read out of the document again, the way an upload reads
+    it, so the score that comes back is what the document says — including what
+    it kept that the editor was not shown.
 
     The tags are not in the document. MusicXML has no element for what a band
     files a piece under, and they are the one thing about a score that is

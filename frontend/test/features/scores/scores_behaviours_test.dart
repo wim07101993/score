@@ -51,6 +51,9 @@ class _Api() extends ScoresApi {
 
   final List<ScoreMetadata> corrected = [];
 
+  /// What each correction in [corrected] said it started from.
+  final List<ScoreMetadata> correctedFrom = [];
+
   @override
   Future<bool> canBeReached() async => reachable;
 
@@ -94,9 +97,11 @@ class _Api() extends ScoresApi {
   @override
   Future<Score> putScoreMetadata(
     String scoreId,
-    ScoreMetadata metadata,
-  ) async {
+    ScoreMetadata metadata, {
+    required ScoreMetadata before,
+  }) async {
     corrected.add(metadata);
+    correctedFrom.add(before);
     return scores[scoreId]!;
   }
 
@@ -156,14 +161,22 @@ class _Scores({
     getScore: _getScore,
   ).action(scoreId, null);
 
-  Future<Score> saveMetadata(String scoreId, ScoreMetadata metadata) =>
+  Future<Score> saveMetadata(
+    String scoreId,
+    ScoreMetadata metadata, {
+    ScoreMetadata before = const ScoreMetadata(),
+  }) =>
       SaveScoreMetadata(
         logger: Logger('test'),
         api: api,
         db: store.scores,
         cacheMusicXml: _cacheMusicXml,
       ).action(
-        SaveScoreMetadataParams(scoreId: scoreId, metadata: metadata),
+        SaveScoreMetadataParams(
+          scoreId: scoreId,
+          metadata: metadata,
+          before: before,
+        ),
         null,
       );
 
@@ -521,12 +534,17 @@ void main() {
       final store = await storeHolding();
       final api = apiAnswering();
 
+      const before = ScoreMetadata(workTitle: 'Après un rêve (Page 1)');
       final saved = await _Scores(store: store, api: api).saveMetadata(
         'abc',
         metadata,
+        before: before,
       );
 
       expect(api.corrected, [metadata]);
+      expect(api.correctedFrom, [
+        before,
+      ], reason: 'what it started from is sent');
       expect(saved.title, 'Après un rêve');
       expect(await store.documents.read('abc'), '<corrected/>');
       final kept = await store.scores.get('abc');

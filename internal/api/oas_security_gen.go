@@ -63,6 +63,9 @@ var oauth2ScopesOAuth2 = map[string][]string{
 	GetCollectionCoverOperation: []string{
 		"score_viewer",
 	},
+	GetMetadataRecalculationOperation: []string{
+		"score_editor",
+	},
 	GetScoreOperation: []string{
 		"score_viewer",
 	},
@@ -110,6 +113,9 @@ var oauth2ScopesOAuth2 = map[string][]string{
 	},
 	PutSetPosterOperation: []string{
 		"score_viewer",
+	},
+	RequestMetadataRecalculationOperation: []string{
+		"score_editor",
 	},
 }
 

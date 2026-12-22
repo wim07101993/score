@@ -6,5 +6,6 @@
   "rolesKey": "urn:zitadel:iam:org:project:roles",
   "tokenIntrospectionClientId": "<your-client-id>",
   "tokenIntrospectionClientSecret": "<your-client-secret>",
-  "maxRequestBodyBytes": 33554432
+  "maxRequestBodyBytes": 33554432,
+  "skipInterruptedRecalculation": false
 }

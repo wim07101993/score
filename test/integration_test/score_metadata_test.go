@@ -311,3 +311,126 @@ func TestCorrectingTheMetadataOfAnUnknownScoreReturnsNotFound(t *testing.T) {
 	require.Truef(t, ok, "expected not found, got %#v", res)
 	assert.Equal(t, api.ProblemDetailsErrorCodeScoreNotFound, notFound.ErrorCode)
 }
+
+// TestAddingALyricistAddsOneLineToTheDocument is the smallest correction there
+// is, made through the API: one name more is one creator more in the document,
+// and every other byte of it is the byte it was.
+func TestAddingALyricistAddsOneLineToTheDocument(t *testing.T) {
+	t.Parallel()
+
+	h := harness.NewScope()
+	idp := helpers.Ensure(t, h.IdentityProvider, "idp")
+	client := helpers.Ensure(t, h.ApiClient, "ApiClient")
+
+	client.Security.Token = idp.IssueToken(t, auth.RoleScoreViewer, auth.RoleScoreEditor)
+
+	document := helpers.ExampleMusicXml(t, helpers.ExampleWithWork)
+	scoreId := uuid.New()
+	helpers.MustPutScore(t, client, scoreId, document)
+
+	metadata := theMetadataOf(mustGetScore(t, client, scoreId))
+	metadata.Creators.Lyricists = append(metadata.Creators.Lyricists, "Second Lyricist")
+	corrected := mustPutScoreMetadata(t, client, scoreId, metadata)
+
+	assert.Equal(t, []string{"Aloys Jeitteles", "Second Lyricist"}, corrected.Creators.Lyricists)
+	want := strings.Replace(document,
+		"<creator type=\"lyricist\">Aloys Jeitteles</creator>\n",
+		"<creator type=\"lyricist\">Aloys Jeitteles</creator>\n"+
+			"    <creator type=\"lyricist\">Second Lyricist</creator>\n", 1)
+	require.NotEqual(t, document, want, "the case is wrong: the lyricist is not in the document")
+	assert.Equal(t, want, mustGetScoreDocument(t, client, scoreId, helpers.MusicXmlContentType),
+		"the document should have gained the lyricist and nothing else")
+}
+
+// TestCorrectingAScoreKeepsWhatItsListingDidNotShow is a listing that says
+// less than its document: one stored by a server that did not read the
+// lyricist. The editor was never shown the lyricist, and correcting the title
+// is not asking for them to be taken out of the document; the listing shows
+// them afterwards, because it is read out of the document again.
+func TestCorrectingAScoreKeepsWhatItsListingDidNotShow(t *testing.T) {
+	t.Parallel()
+
+	h := harness.NewScope()
+	idp := helpers.Ensure(t, h.IdentityProvider, "idp")
+	client := helpers.Ensure(t, h.ApiClient, "ApiClient")
+	pool := helpers.Ensure(t, h.PgxPool, "database pool")
+
+	client.Security.Token = idp.IssueToken(t, auth.RoleScoreViewer, auth.RoleScoreEditor)
+
+	document := helpers.ExampleMusicXml(t, helpers.ExampleWithWork)
+	scoreId := uuid.New()
+	helpers.MustPutScore(t, client, scoreId, document)
+	_, err := pool.Exec(t.Context(), `UPDATE scores SET creators_lyricists = NULL WHERE id = $1`, scoreId)
+	require.NoError(t, err, "failed to store the listing the way an earlier server did")
+
+	shown := mustGetScore(t, client, scoreId)
+	require.Empty(t, shown.Creators.Lyricists, "the case is wrong: the listing should show no lyricist")
+	metadata := theMetadataOf(shown)
+	metadata.Work.Title = "An die ferne Geliebte"
+	corrected := mustPutScoreMetadata(t, client, scoreId, metadata)
+
+	assert.Equal(t, "An die ferne Geliebte", corrected.Work.Title)
+	assert.Equal(t, []string{"Aloys Jeitteles"}, corrected.Creators.Lyricists,
+		"the listing should show the lyricist the document kept")
+	assert.Equal(t,
+		strings.Replace(document,
+			"<work-title>An die ferne Geliebte (Page 1)</work-title>",
+			"<work-title>An die ferne Geliebte</work-title>", 1),
+		mustGetScoreDocument(t, client, scoreId, helpers.MusicXmlContentType),
+		"only the title should have changed in the document")
+}
+
+// TestAWriteBasedOnAnEarlierOneOnlyWritesWhatItChanged is a second write that
+// was queued while the first was being answered. The first kept the lyricist
+// the listing did not show, and the listing shows them now; the second still
+// carries the lyricists from before, and says so in before. Compared with the
+// listing it would read as taking the lyricist out; compared with what it was
+// based on it changes the movement title and nothing else.
+func TestAWriteBasedOnAnEarlierOneOnlyWritesWhatItChanged(t *testing.T) {
+	t.Parallel()
+
+	h := harness.NewScope()
+	idp := helpers.Ensure(t, h.IdentityProvider, "idp")
+	client := helpers.Ensure(t, h.ApiClient, "ApiClient")
+	pool := helpers.Ensure(t, h.PgxPool, "database pool")
+
+	client.Security.Token = idp.IssueToken(t, auth.RoleScoreViewer, auth.RoleScoreEditor)
+
+	scoreId := uuid.New()
+	helpers.MustPutScore(t, client, scoreId, helpers.ExampleMusicXml(t, helpers.ExampleWithWork))
+	_, err := pool.Exec(t.Context(), `UPDATE scores SET creators_lyricists = NULL WHERE id = $1`, scoreId)
+	require.NoError(t, err, "failed to store the listing the way an earlier server did")
+
+	shown := theMetadataOf(mustGetScore(t, client, scoreId))
+	first := theMetadataOf(mustGetScore(t, client, scoreId))
+	first.Work.Title = "An die ferne Geliebte"
+	first.Before = api.NewOptWriteScoreMetadataBefore(beforeOf(shown))
+	afterFirst := mustPutScoreMetadata(t, client, scoreId, first)
+	require.Equal(t, []string{"Aloys Jeitteles"}, afterFirst.Creators.Lyricists,
+		"the case is wrong: the first write should have kept the lyricist")
+
+	second := *first
+	second.Movement.Title = "Auf dem Hügel sitz ich spähend"
+	second.Before = api.NewOptWriteScoreMetadataBefore(beforeOf(first))
+	afterSecond := mustPutScoreMetadata(t, client, scoreId, &second)
+
+	assert.Equal(t, []string{"Aloys Jeitteles"}, afterSecond.Creators.Lyricists,
+		"a write that did not touch the lyricists should not take them out")
+	assert.Equal(t, "Auf dem Hügel sitz ich spähend", afterSecond.Movement.Title)
+	assert.Contains(t, mustGetScoreDocument(t, client, scoreId, helpers.MusicXmlContentType),
+		`<creator type="lyricist">Aloys Jeitteles</creator>`)
+}
+
+// beforeOf is what a client sends as before for metadata it last wrote or was
+// shown.
+func beforeOf(metadata *api.WriteScoreMetadata) api.WriteScoreMetadataBefore {
+	return api.WriteScoreMetadataBefore{
+		Work:     api.WriteScoreMetadataBeforeWork{Title: metadata.Work.Title, Number: metadata.Work.Number},
+		Movement: api.WriteScoreMetadataBeforeMovement{Title: metadata.Movement.Title, Number: metadata.Movement.Number},
+		Creators: api.WriteScoreMetadataBeforeCreators{
+			Composers: metadata.Creators.Composers,
+			Lyricists: metadata.Creators.Lyricists,
+		},
+		Copyright: metadata.Copyright,
+	}
+}

@@ -57,7 +57,9 @@ enum ProblemDetailsErrorCodeModel
   methodNotAllowed(r'method_not_allowed'),
   unsupportedMediaType(r'unsupported_media_type'),
   requestBodyTooLarge(r'request_body_too_large'),
-  internalError(r'internal_error');
+  internalError(r'internal_error'),
+  recalculationAlreadyPending(r'recalculation_already_pending'),
+  recalculationNotFound(r'recalculation_not_found');
 
   const ProblemDetailsErrorCodeModel(this._$rawValue);
 

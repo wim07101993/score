@@ -14,7 +14,7 @@ import (
 // Metadata is what a score says about itself that an editor of the library
 // may want it to say differently: what the piece is called and numbered, who
 // wrote it, and whose rights it is under. It is the part of the score header
-// ReplaceMetadata writes.
+// ChangeMetadata writes.
 //
 // What the score is played on and what its lyrics are in are not here. They
 // are read out of the parts and the lyrics, and a document that said otherwise
@@ -30,6 +30,82 @@ type Metadata struct {
 	Copyright string
 }
 
+// MetadataChanges is what an editor changed about the metadata of a score. A
+// field left nil is one they did not touch, and a name in neither list of its
+// kind is one they did not add or take out.
+//
+// It is the change rather than the metadata as it should read because what
+// an editor saw is not always what the document says — a listing read by an
+// older server, a name it did not know to read — and making the document say
+// exactly what was on their screen would take out what they were never shown.
+type MetadataChanges struct {
+	WorkTitle        *string
+	WorkNumber       *string
+	MovementNumber   *string
+	MovementTitle    *string
+	AddedComposers   []string
+	RemovedComposers []string
+	AddedLyricists   []string
+	RemovedLyricists []string
+	// Copyright is written as a rights element for each of its lines, in place
+	// of the ones there were; see Identification.Copyright.
+	Copyright *string
+}
+
+// MetadataChangesBetween is what changed from before to after. Every value is
+// compared without the space around it, and the copyright line by line: a
+// document that wrote a title with a space after it, and an editor whose
+// field trims it, have not changed the title between them.
+func MetadataChangesBetween(before, after Metadata) MetadataChanges {
+	var changes MetadataChanges
+	if strings.TrimSpace(after.Work.Title) != strings.TrimSpace(before.Work.Title) {
+		changes.WorkTitle = &after.Work.Title
+	}
+	if strings.TrimSpace(after.Work.Number) != strings.TrimSpace(before.Work.Number) {
+		changes.WorkNumber = &after.Work.Number
+	}
+	if strings.TrimSpace(after.MovementNumber) != strings.TrimSpace(before.MovementNumber) {
+		changes.MovementNumber = &after.MovementNumber
+	}
+	if strings.TrimSpace(after.MovementTitle) != strings.TrimSpace(before.MovementTitle) {
+		changes.MovementTitle = &after.MovementTitle
+	}
+	changes.AddedComposers, changes.RemovedComposers = addedAndRemoved(before.Composers, after.Composers)
+	changes.AddedLyricists, changes.RemovedLyricists = addedAndRemoved(before.Lyricists, after.Lyricists)
+	if !slices.Equal(CopyrightLines(after.Copyright), CopyrightLines(before.Copyright)) {
+		changes.Copyright = &after.Copyright
+	}
+	return changes
+}
+
+// addedAndRemoved are the names in after that are not in before, and the ones
+// in before that are not in after, trimmed, each once, in the order they come
+// in. A blank name is no name.
+func addedAndRemoved(before, after []string) (added, removed []string) {
+	trimmed := func(names []string) []string {
+		var out []string
+		for _, name := range names {
+			name = strings.TrimSpace(name)
+			if name != "" && !slices.Contains(out, name) {
+				out = append(out, name)
+			}
+		}
+		return out
+	}
+	before, after = trimmed(before), trimmed(after)
+	for _, name := range after {
+		if !slices.Contains(before, name) {
+			added = append(added, name)
+		}
+	}
+	for _, name := range before {
+		if !slices.Contains(after, name) {
+			removed = append(removed, name)
+		}
+	}
+	return added, removed
+}
+
 // ErrNotWritableText is a value that cannot be written into an XML document at
 // all: a control character, or bytes that are not UTF-8. XML 1.0 has no way of
 // escaping either — `&#1;` is as much an error as the character itself — so the
@@ -41,7 +117,7 @@ var ErrNotWritableText = errors.New("text holds a character an XML document cann
 // front of what is written: it is not this package's to take away.
 const byteOrderMark = "\ufeff"
 
-// The order MusicXML puts the elements ReplaceMetadata writes in, and the ones
+// The order MusicXML puts the elements ChangeMetadata writes in, and the ones
 // around them, by the name of the element that holds them. A new element is put
 // in front of the first one already there that comes after it, which is where
 // the schema (musicxml.xsd) says it goes. A name that is not listed is an
@@ -53,8 +129,8 @@ var (
 	identificationOrder = []string{"creator", "rights", "encoding", "source", "relation", "miscellaneous"}
 )
 
-// ReplaceMetadata is the document, saying what metadata says about the work,
-// the movement, the composers, the lyricists and the copyright, and with
+// ChangeMetadata is the document with changes made to what it says about the
+// work, the movement, the composers, the lyricists and the copyright, and with
 // nothing else about it changed.
 //
 // It is an edit of the text rather than a document written back out of a
@@ -67,23 +143,31 @@ var (
 // it was — the declaration, the doctype, the indentation, the comments, and the
 // way each attribute was quoted.
 //
-// Only what differs is touched. A field that already says what metadata says
-// leaves its element as it was, even where it was written with a CDATA section
-// or a comment in it. An empty value takes its element out, and a `work` or an
+// Only what changes is touched. A field the changes leave alone leaves its
+// element alone, whatever it says, and so does one that already says what it
+// is changed to, even where it was written with a CDATA section or a comment
+// in it. An empty value takes its element out, and a `work` or an
 // `identification` left with nothing in it goes with it; a value the document
 // has no element for gets one, put where the schema says it goes and indented
-// like the elements around it. The composers and the lyricists are written as
-// a run of `creator` elements where the first of their kind was; any other
-// creator — an arranger, a translator, one with no type — is left alone. The
-// copyright is written as a run of `rights` elements where the first one was,
-// in place of all of them; a type one of them had is not kept, because the
-// lines it is written from say nothing about which line was about what.
+// like the elements around it.
+//
+// A composer or lyricist that is taken out takes out the `creator` elements
+// that name them, and nothing else. One that is added is given a `creator` of
+// their own after the last one of their kind, or after the last creator when
+// there is none of their kind yet, unless the document names them already; a
+// creator of their kind that names nobody is filled in first. Every other
+// creator — the ones not changed, an arranger, a translator, one with no type
+// — is left as it was written. The copyright is written as a run of `rights`
+// elements where the first one was, in place of all of them; a type one of
+// them had is not kept, because the lines it is written from say nothing about
+// which line was about what.
 //
 // What comes out is read back the way an upload is read before it is handed
-// over, and has to say what metadata says. A document that does not is this
-// function's bug rather than the caller's, and is refused rather than stored.
-func ReplaceMetadata(document string, metadata Metadata) (string, error) {
-	for _, value := range metadataValues(metadata) {
+// over, and has to say what the document said with the changes made to it. A
+// document that does not is this function's bug rather than the caller's, and
+// is refused rather than stored.
+func ChangeMetadata(document string, changes MetadataChanges) (string, error) {
+	for _, value := range changes.values() {
 		if !isWritableText(value) {
 			return "", fmt.Errorf("%w: %q", ErrNotWritableText, value)
 		}
@@ -102,36 +186,100 @@ func ReplaceMetadata(document string, metadata Metadata) (string, error) {
 		return "", errors.New("document is an empty score-partwise, with no part list to put anything in front of")
 	}
 
+	before, err := readMetadata(body)
+	if err != nil {
+		return "", err
+	}
+
 	r := rewrite{body: body, unit: indentationStep(body, root)}
-	r.work(root, metadata.Work)
-	r.leaf(root, scoreHeaderOrder, "movement-number", metadata.MovementNumber)
-	r.leaf(root, scoreHeaderOrder, "movement-title", metadata.MovementTitle)
-	r.identification(root, metadata.Composers, metadata.Lyricists, metadata.Copyright)
+	r.work(root, changes.WorkNumber, changes.WorkTitle)
+	if changes.MovementNumber != nil {
+		r.leaf(root, scoreHeaderOrder, "movement-number", *changes.MovementNumber)
+	}
+	if changes.MovementTitle != nil {
+		r.leaf(root, scoreHeaderOrder, "movement-title", *changes.MovementTitle)
+	}
+	r.identification(root, changes)
 
 	written, err := apply(body, r.edits)
 	if err != nil {
 		return "", err
 	}
-	if hadMark {
-		written = byteOrderMark + written
+
+	after, err := readMetadata(written)
+	if err != nil {
+		return "", fmt.Errorf("the rewritten document cannot be read: %w", err)
+	}
+	if want := changes.appliedTo(before); !sameMetadata(after, want) {
+		return "", fmt.Errorf("the rewritten document does not say what was written into it: it reads as %+v, want %+v", after, want)
 	}
 
-	if err := readsAs(strings.TrimPrefix(written, byteOrderMark), metadata); err != nil {
-		return "", fmt.Errorf("the rewritten document does not say what was written into it: %w", err)
+	if hadMark {
+		written = byteOrderMark + written
 	}
 	return written, nil
 }
 
-func metadataValues(metadata Metadata) []string {
-	values := []string{
-		metadata.Work.Title,
-		metadata.Work.Number,
-		metadata.MovementNumber,
-		metadata.MovementTitle,
+// values are every text the changes would write into a document.
+func (changes MetadataChanges) values() []string {
+	var values []string
+	for _, value := range []*string{
+		changes.WorkTitle,
+		changes.WorkNumber,
+		changes.MovementNumber,
+		changes.MovementTitle,
+		changes.Copyright,
+	} {
+		if value != nil {
+			values = append(values, *value)
+		}
 	}
-	values = append(values, metadata.Composers...)
-	values = append(values, metadata.Lyricists...)
-	return append(values, metadata.Copyright)
+	values = append(values, changes.AddedComposers...)
+	return append(values, changes.AddedLyricists...)
+}
+
+// appliedTo is metadata as it reads with the changes made to it: what
+// ChangeMetadata has to make a document that said metadata say.
+func (changes MetadataChanges) appliedTo(metadata Metadata) Metadata {
+	if changes.WorkTitle != nil {
+		metadata.Work.Title = *changes.WorkTitle
+	}
+	if changes.WorkNumber != nil {
+		metadata.Work.Number = *changes.WorkNumber
+	}
+	if changes.MovementNumber != nil {
+		metadata.MovementNumber = *changes.MovementNumber
+	}
+	if changes.MovementTitle != nil {
+		metadata.MovementTitle = *changes.MovementTitle
+	}
+	if changes.Copyright != nil {
+		metadata.Copyright = strings.Join(CopyrightLines(*changes.Copyright), "\n")
+	}
+	metadata.Composers = withNamesChanged(metadata.Composers, changes.AddedComposers, changes.RemovedComposers)
+	metadata.Lyricists = withNamesChanged(metadata.Lyricists, changes.AddedLyricists, changes.RemovedLyricists)
+	return metadata
+}
+
+// withNamesChanged is names with the removed ones taken out and the added ones
+// that are not among them yet put at the end, compared without the space
+// around them.
+func withNamesChanged(names, added, removed []string) []string {
+	var changed []string
+	for _, name := range names {
+		if !slices.Contains(removed, strings.TrimSpace(name)) {
+			changed = append(changed, name)
+		}
+	}
+	for _, name := range added {
+		present := slices.ContainsFunc(changed, func(other string) bool {
+			return strings.TrimSpace(other) == name
+		})
+		if !present {
+			changed = append(changed, name)
+		}
+	}
+	return changed
 }
 
 // isWritableText says whether every character of value is one XML 1.0 allows
@@ -152,7 +300,7 @@ func isWritableText(value string) bool {
 	return true
 }
 
-// node is an element of the document as ReplaceMetadata needs to know it:
+// node is an element of the document as ChangeMetadata needs to know it:
 // where it is, rather than what is in it.
 type node struct {
 	name string
@@ -278,7 +426,7 @@ func outline(body string) (*node, error) {
 }
 
 // isOutlined says whether outline records what is in n, given the elements it
-// is in: the root, the elements of the score header ReplaceMetadata writes, and
+// is in: the root, the elements of the score header ChangeMetadata writes, and
 // the elements of the work and the identification. The text of those is all
 // that is read, so nothing in them is looked into any further.
 func isOutlined(stack []*node, n *node) bool {
@@ -363,26 +511,36 @@ func (r *rewrite) leaf(parent *node, order []string, name string, value string) 
 	return true
 }
 
-// work writes the work number and title, into the work the document has or
-// into one made for them.
-func (r *rewrite) work(root *node, work Work) {
+// work writes the work number and title that are changed, into the work the
+// document has or into one made for them. A nil one is left as it is.
+func (r *rewrite) work(root *node, number, title *string) {
+	if number == nil && title == nil {
+		return
+	}
+
 	existing := root.child("work")
 	if existing == nil || existing.isSelfClosing() {
 		var children []string
-		if work.Number != "" {
-			children = append(children, element("work-number", "", work.Number))
+		if number != nil && *number != "" {
+			children = append(children, element("work-number", "", *number))
 		}
-		if work.Title != "" {
-			children = append(children, element("work-title", "", work.Title))
+		if title != nil && *title != "" {
+			children = append(children, element("work-title", "", *title))
 		}
 		r.container(root, existing, "work", children)
 		return
 	}
 
 	before := len(r.edits)
-	kept := r.leaf(existing, workOrder, "work-number", work.Number)
-	kept = r.leaf(existing, workOrder, "work-title", work.Title) || kept
-	emptied := len(r.edits) > before && !kept
+	numberKept := existing.child("work-number") != nil
+	if number != nil {
+		numberKept = r.leaf(existing, workOrder, "work-number", *number)
+	}
+	titleKept := existing.child("work-title") != nil
+	if title != nil {
+		titleKept = r.leaf(existing, workOrder, "work-title", *title)
+	}
+	emptied := len(r.edits) > before && !numberKept && !titleKept
 	if emptied && len(existing.children) == countNamed(existing.children, "work-number", "work-title") {
 		// Nothing left in it but what was just taken out: a work that names
 		// no work says nothing, and goes. One that was empty already is left
@@ -392,18 +550,22 @@ func (r *rewrite) work(root *node, work Work) {
 	}
 }
 
-// identification writes the composers, the lyricists and the copyright, into
-// the identification the document has or into one made for them.
-func (r *rewrite) identification(root *node, composers []string, lyricists []string, copyright string) {
-	copyrightLines := CopyrightLines(copyright)
+// identification writes the changes to the composers, the lyricists and the
+// copyright, into the identification the document has or into one made for
+// them.
+func (r *rewrite) identification(root *node, changes MetadataChanges) {
+	var copyrightLines []string
+	if changes.Copyright != nil {
+		copyrightLines = CopyrightLines(*changes.Copyright)
+	}
 
 	existing := root.child("identification")
 	if existing == nil || existing.isSelfClosing() {
 		var children []string
-		for _, composer := range composers {
+		for _, composer := range changes.AddedComposers {
 			children = append(children, element("creator", "composer", composer))
 		}
-		for _, lyricist := range lyricists {
+		for _, lyricist := range changes.AddedLyricists {
 			children = append(children, element("creator", "lyricist", lyricist))
 		}
 		for _, line := range copyrightLines {
@@ -414,35 +576,76 @@ func (r *rewrite) identification(root *node, composers []string, lyricists []str
 	}
 
 	before := len(r.edits)
-	cut := r.creators(existing, "composer", composers)
-	cut += r.creators(existing, "lyricist", lyricists)
-	cut += r.rights(existing, copyrightLines)
-	if cut > 0 && cut == len(existing.children) && len(composers) == 0 && len(lyricists) == 0 && len(copyrightLines) == 0 {
-		// An identification that is left with nothing in it says nothing, and
+	cut := r.creators(existing, "composer", changes.AddedComposers, changes.RemovedComposers)
+	cut += r.creators(existing, "lyricist", changes.AddedLyricists, changes.RemovedLyricists)
+	if changes.Copyright != nil {
+		cut += r.rights(existing, copyrightLines)
+	}
+	if cut > 0 && cut == len(existing.children) && len(r.edits)-before == cut {
+		// Everything in it was cut and nothing put in its place: an
+		// identification that is left with nothing in it says nothing, and
 		// goes. One that was empty already is left as the document had it.
 		r.edits = r.edits[:before]
 		r.cut(existing)
 	}
 }
 
-// creators makes the creators of one kind in identification the given names,
-// in that order, and reports how many of its elements are cut out for it.
-func (r *rewrite) creators(identification *node, kind string, names []string) int {
-	var existing []*node
-	var current []string
+// creators takes the creators of one kind that name a removed name out of
+// identification, and puts one in for each added name it does not name yet,
+// and reports how many of its elements are cut out for it. The creators it
+// does not take out are left as they were written.
+//
+// A creator of the kind that names nobody is filled in with the first added
+// names, the way an empty element is filled in for any other field. The rest
+// go after the last creator of the kind, or after the last creator of any
+// kind when there is none of it, so that the creators stay together where the
+// schema has them; with no creator at all, they go where the schema puts the
+// first.
+func (r *rewrite) creators(identification *node, kind string, added, removed []string) int {
+	var ofKind, blank []*node
+	var lastCreator *node
+	var named []string
+	cut := 0
 	for _, child := range identification.children {
-		if child.name != "creator" || child.typ != kind {
+		if child.name != "creator" {
 			continue
 		}
-		existing = append(existing, child)
-		// A creator with no name is not one anybody could find a score by, and
-		// is not read out of the document on upload either; see AddOrUpdate.
-		if strings.TrimSpace(child.text) != "" {
-			current = append(current, child.text)
+		lastCreator = child
+		if child.typ != kind {
+			continue
+		}
+		ofKind = append(ofKind, child)
+		name := strings.TrimSpace(child.text)
+		switch {
+		case name == "":
+			// Not read out of the document on upload either; see AddOrUpdate.
+			blank = append(blank, child)
+		case slices.Contains(removed, name):
+			r.cut(child)
+			cut++
+		default:
+			named = append(named, name)
 		}
 	}
-	if slices.Equal(current, names) {
-		return 0
+
+	var names []string
+	for _, name := range added {
+		if !slices.Contains(named, name) && !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+
+	for len(names) > 0 && len(blank) > 0 {
+		empty := blank[0]
+		if empty.isSelfClosing() {
+			r.add(empty.start, empty.end, openTag(r.body, empty)+escape(names[0])+"</creator>")
+		} else {
+			r.add(empty.openEnd, empty.closeFrom, escape(names[0]))
+		}
+		names, blank = names[1:], blank[1:]
+	}
+	if len(names) == 0 {
+		return cut
 	}
 
 	run := func(indent string, laidOut bool) string {
@@ -453,25 +656,19 @@ func (r *rewrite) creators(identification *node, kind string, names []string) in
 		return strings.Join(elements, separator(indent, laidOut))
 	}
 
-	if len(existing) == 0 {
+	anchor := lastCreator
+	if len(ofKind) > 0 {
+		anchor = ofKind[len(ofKind)-1]
+	}
+	if anchor == nil {
 		r.insert(identification, identificationOrder, "creator", run)
-		return 0
+		return cut
 	}
-
-	first := existing[0]
-	if len(names) == 0 {
-		r.cut(first)
-	} else {
-		indent, laidOut := indentation(r.body, first)
-		r.add(first.start, first.end, run(indent, laidOut))
-	}
-	for _, other := range existing[1:] {
-		r.cut(other)
-	}
-	if len(names) == 0 {
-		return len(existing)
-	}
-	return len(existing) - 1
+	// Right after it, as a line of its own indented the way it is. That holds
+	// as well when it is being cut: the cut ends where this begins.
+	indent, laidOut := indentation(r.body, anchor)
+	r.add(anchor.end, anchor.end, separator(indent, laidOut)+run(indent, laidOut))
+	return cut
 }
 
 // rights makes the rights elements in identification the given lines, one
@@ -663,12 +860,12 @@ func apply(body string, edits []edit) (string, error) {
 	return out.String(), nil
 }
 
-// readsAs reads document the way an upload is read, and says whether it holds
-// metadata.
-func readsAs(document string, metadata Metadata) error {
+// readMetadata reads the metadata out of document the way an upload reads
+// it.
+func readMetadata(document string) (Metadata, error) {
 	score, err := DeserializeMusicXml(xml.NewDecoder(strings.NewReader(document)))
 	if err != nil {
-		return err
+		return Metadata{}, err
 	}
 
 	var read Metadata
@@ -690,16 +887,21 @@ func readsAs(document string, metadata Metadata) error {
 			}
 		}
 	}
-
 	read.Copyright = score.Identification.Copyright()
+	return read, nil
+}
 
-	if read.Work != metadata.Work ||
-		read.MovementNumber != metadata.MovementNumber ||
-		read.MovementTitle != metadata.MovementTitle ||
-		!slices.Equal(read.Composers, metadata.Composers) ||
-		!slices.Equal(read.Lyricists, metadata.Lyricists) ||
-		read.Copyright != strings.Join(CopyrightLines(metadata.Copyright), "\n") {
-		return fmt.Errorf("it reads as %+v", read)
+// sameMetadata says whether a and b say the same. The composers and the
+// lyricists are compared as who they are rather than in which order: a name
+// that fills in an empty creator is read where that creator was.
+func sameMetadata(a, b Metadata) bool {
+	sameNames := func(a, b []string) bool {
+		return slices.Equal(slices.Sorted(slices.Values(a)), slices.Sorted(slices.Values(b)))
 	}
-	return nil
+	return a.Work == b.Work &&
+		a.MovementNumber == b.MovementNumber &&
+		a.MovementTitle == b.MovementTitle &&
+		sameNames(a.Composers, b.Composers) &&
+		sameNames(a.Lyricists, b.Lyricists) &&
+		slices.Equal(CopyrightLines(a.Copyright), CopyrightLines(b.Copyright))
 }

@@ -32,6 +32,9 @@ class _Save(Databases databases) extends SaveScoreMetadata {
 
   final List<ScoreMetadata> written = [];
 
+  /// What each write in [written] said it started from.
+  final List<ScoreMetadata> writtenFrom = [];
+
   Object? failWith;
 
   @override
@@ -43,6 +46,7 @@ class _Save(Databases databases) extends SaveScoreMetadata {
       throw failure;
     }
     written.add(input.metadata);
+    writtenFrom.add(input.before);
     return _score;
   }
 }
@@ -172,6 +176,31 @@ void main() {
     expect(find.text('Saved, in the score file too.'), findsOneWidget);
   });
 
+  testWidgets('starts each write from what the one before it wrote', (
+    tester,
+  ) async {
+    // The server only writes what differs from where a write started, so a
+    // second write has to start from the first: started from the score as it
+    // was opened, it would undo what the first one wrote.
+    await pumpEditor(tester, _score);
+
+    await tester.enterText(_field('Work title'), 'Liederkreis II');
+    await leaveTheField(tester);
+    await tester.pump(_wait);
+    await tester.enterText(_field('Movement title'), 'In der Fremde');
+    await leaveTheField(tester);
+    await tester.pump(_wait);
+
+    expect(save.written, [
+      _schumann(workTitle: 'Liederkreis II'),
+      _schumann(workTitle: 'Liederkreis II', movementTitle: 'In der Fremde'),
+    ]);
+    expect(save.writtenFrom, [
+      _schumann(),
+      _schumann(workTitle: 'Liederkreis II'),
+    ]);
+  });
+
   testWidgets('leaves a field that changed nothing without writing', (
     tester,
   ) async {
@@ -279,6 +308,44 @@ void main() {
         composers: ['Robert Schumann'],
         lyricists: ['Joseph von Eichendorff'],
         tags: ['lied', 'romantic'],
+      ),
+    ]);
+  });
+
+  testWidgets('does not take out what came in while a write was waiting', (
+    tester,
+  ) async {
+    // The server takes out what a write leaves out of where it started, so a
+    // write queued before something came in has to say what came in too.
+    await pumpEditor(tester, _score);
+
+    await tester.enterText(_field('Movement title'), 'In der Fremde');
+    await leaveTheField(tester);
+    final corrected = Score(
+      id: _score.id,
+      lastChangedAt: DateTime.utc(2026, 2),
+      work: _score.work,
+      creators: const Creators(
+        composers: ['Robert Schumann'],
+        lyricists: ['Joseph von Eichendorff', 'Clara Schumann'],
+      ),
+      tags: _score.tags,
+    );
+    await pumpEditor(tester, corrected);
+    expect(save.written, isEmpty, reason: 'the write is still waiting');
+
+    await tester.pump(_wait);
+
+    final cameIn = ScoreMetadata.ofScore(corrected);
+    expect(save.writtenFrom, [cameIn]);
+    expect(save.written, [
+      ScoreMetadata(
+        workTitle: cameIn.workTitle,
+        workNumber: cameIn.workNumber,
+        movementTitle: 'In der Fremde',
+        composers: cameIn.composers,
+        lyricists: cameIn.lyricists,
+        tags: cameIn.tags,
       ),
     ]);
   });

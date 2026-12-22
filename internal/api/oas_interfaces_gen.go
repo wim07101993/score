@@ -37,6 +37,10 @@ type GetCollectionRes interface {
 	getCollectionRes()
 }
 
+type GetMetadataRecalculationRes interface {
+	getMetadataRecalculationRes()
+}
+
 type GetScoreRes interface {
 	getScoreRes()
 }
@@ -115,4 +119,8 @@ type PutSetPosterRes interface {
 
 type PutSetRes interface {
 	putSetRes()
+}
+
+type RequestMetadataRecalculationRes interface {
+	requestMetadataRecalculationRes()
 }

@@ -50,67 +50,9 @@ func AddOrUpdate(ctx context.Context, db *pgxpool.Conn, id string, mxml string) 
 		return fmt.Errorf("failed to execute upsert score file query: %w", err)
 	}
 
-	var composers []string
-	var lyricists []string
-	if score.Identification != nil && score.Identification.Creators != nil {
-		for _, creator := range score.Identification.Creators {
-			// An exporter that knows there is a composer but not who writes
-			// down an empty one. That says nothing anybody could look a score
-			// up by, and stored it would be a blank name in the list.
-			if strings.TrimSpace(creator.Value) == "" {
-				continue
-			}
-			switch creator.Type {
-			case "composer":
-				composers = append(composers, creator.Value)
-			case "lyricist":
-				lyricists = append(lyricists, creator.Value)
-			}
-		}
-	}
-
-	var instruments []string
-	for _, part := range score.PartList {
-		if part.ScorePart == nil {
-			continue
-		}
-		for _, instrument := range part.ScorePart.Instruments {
-			if instrument.Sound == "" {
-				continue
-			}
-			instruments = append(instruments, instrument.Sound)
-		}
-	}
-
-	var languages []string
-	if score.Defaults != nil && score.Defaults.LyricLanguage != "" {
-		languages = []string{score.Defaults.LyricLanguage}
-	}
-
-	var copyright string
-	if score.Identification != nil {
-		copyright = score.Identification.Copyright()
-	}
-
-	var workTitle, workNumber string
-	if score.Work != nil {
-		workTitle = score.Work.Title
-		workNumber = score.Work.Number
-	}
-
-	_, err = tx.Exec(ctx, upsertScoreQuery, pgx.NamedArgs{
-		"id":                 id,
-		"work_title":         workTitle,
-		"work_number":        workNumber,
-		"movement_title":     score.MovementTitle,
-		"movement_number":    score.MovementNumber,
-		"creators_composers": composers,
-		"creators_lyricists": lyricists,
-		"languages":          languages,
-		"instruments":        instruments,
-		"copyright":          copyright,
-		"lastChangedAt":      time.Now().UTC(),
-	})
+	args := extractMetadata(score).namedArgs(id)
+	args["lastChangedAt"] = time.Now().UTC()
+	_, err = tx.Exec(ctx, upsertScoreQuery, args)
 	if err != nil {
 		if storage.IsInvalidTextRepresentation(err) {
 			return fmt.Errorf("%w: failed to execute upsert score query: %w", ErrInvalidMusicXml, err)

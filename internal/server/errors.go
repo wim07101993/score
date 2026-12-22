@@ -186,6 +186,28 @@ var (
 		api.ProblemDetailsErrorCodeInternalError,
 		"failed to save the metadata of the score",
 	)
+	ErrRequestMetadataRecalculation = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to queue a recalculation of the metadata of the scores",
+	)
+	ErrGetMetadataRecalculation = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to read the recalculation",
+	)
+	// ErrRecalculationAlreadyPending is a recalculation asked for while one is
+	// already waiting; it carries that one's id as recalculationId.
+	ErrRecalculationAlreadyPending = api.NewProblemDetailsError(
+		http.StatusConflict,
+		api.ProblemDetailsErrorCodeRecalculationAlreadyPending,
+		"a recalculation is already waiting to run",
+	)
+	ErrRecalculationNotFound = api.NewProblemDetailsError(
+		http.StatusNotFound,
+		api.ProblemDetailsErrorCodeRecalculationNotFound,
+		"no recalculation found with the given id",
+	)
 	ErrDeleteScore = api.NewProblemDetailsError(
 		http.StatusInternalServerError,
 		api.ProblemDetailsErrorCodeInternalError,

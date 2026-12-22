@@ -166,6 +166,13 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
     if (listEquals(onScreen.tags, before.tags)) {
       _tags = incoming.tags;
     }
+    // A write still waiting holds what was on screen when it was queued, and
+    // goes out from what is stored now. Left as it was, everything that just
+    // came in would look taken out by the editor, and be taken out of the
+    // document. It is brought up to date; when it goes out stays the same.
+    if (_writes.waiting != null) {
+      _writes.waiting = (_onScreen,);
+    }
   }
 
   @override
@@ -206,7 +213,14 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
 
   Future<void> _write(ScoreMetadata metadata) async {
     final result = await GetIt.I<SaveScoreMetadata>()(
-      SaveScoreMetadataParams(scoreId: widget.score.id, metadata: metadata),
+      // What the server had as far as this editor knows, read when the write
+      // goes out rather than when it was queued: writes go one at a time, so
+      // a write queued behind another starts from what that one wrote.
+      SaveScoreMetadataParams(
+        scoreId: widget.score.id,
+        metadata: metadata,
+        before: _stored,
+      ),
     );
     switch (result) {
       case Success():
