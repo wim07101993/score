@@ -7,9 +7,14 @@ import 'package:score/features/scores/storage/scores_api.dart';
 import 'package:score/features/scores/storage/scores_database.dart';
 import 'package:score/storage/server_unreachable_exception.dart';
 
+/// [metadata] is what the score should say, and [before] what this device
+/// knew it to say when the correction was made: what was last written, or what
+/// the score said when it was opened. Only what differs between the two is
+/// written.
 class const SaveScoreMetadataParams({
   required final String scoreId,
   required final ScoreMetadata metadata,
+  required final ScoreMetadata before,
 });
 
 /// Corrects what a score says about itself.
@@ -48,7 +53,11 @@ class SaveScoreMetadata({
       throw const ServerUnreachableException();
     }
 
-    final saved = await api.putScoreMetadata(scoreId, input.metadata);
+    final saved = await api.putScoreMetadata(
+      scoreId,
+      input.metadata,
+      before: input.before,
+    );
 
     DateTime? fileLastChangedAt;
     try {

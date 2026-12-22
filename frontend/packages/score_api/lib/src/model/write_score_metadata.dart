@@ -2,11 +2,13 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
-import 'dart:convert' as _i8;
+import 'dart:convert' as _i9;
 import 'dart:core' as _i3;
 
-import 'package:collection/collection.dart' as _i7;
+import 'package:collection/collection.dart' as _i8;
 import 'package:meta/meta.dart' as _i2;
+import 'package:score_api/src/model/write_score_metadata_before_model.dart'
+    as _i7;
 import 'package:score_api/src/model/write_score_metadata_creators_model.dart'
     as _i6;
 import 'package:score_api/src/model/write_score_metadata_movement_model.dart'
@@ -22,6 +24,10 @@ import 'package:tonik_util/tonik_util.dart' as _i1;
 /// The languages and the instruments are not here. They are read out of the
 /// music itself, and are changed by uploading a different document.
 ///
+/// Only what the editor changed is written into the document: this is compared
+/// with `before`, what the editor started from, or with the score as it is
+/// listed when `before` is left out.
+///
 @_i2.immutable
 class WriteScoreMetadata extends _i1.ObjectParameterEncodable
     implements _i1.UriEncodable {
@@ -31,6 +37,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
     required this.creators,
     required this.tags,
     required this.copyright,
+    this.before,
   });
 
   factory WriteScoreMetadata.fromSimple(
@@ -58,6 +65,9 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
       copyright: _$map[r'copyright'].decodeJsonString(
         context: r'WriteScoreMetadata.copyright',
       ),
+      before: _$map[r'before'] == null
+          ? null
+          : _i7.WriteScoreMetadataBeforeModel.fromJson(_$map[r'before']),
     );
   }
 
@@ -105,6 +115,17 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
   /// ```
   final _i3.String copyright;
 
+  /// What the editor started from: the metadata as this client last knew the
+  /// score to read, before the changes it is sending now. What is the same
+  /// here and above is left in the document as it is, whatever the document
+  /// or the listing says there, so a client whose copy is behind — or whose
+  /// last write is still being answered — only ever writes what it changed.
+  ///
+  /// Left out, the score as it is listed is what is compared with, which is
+  /// what an editor was shown only as long as nobody else wrote in between.
+  ///
+  final _i7.WriteScoreMetadataBeforeModel? before;
+
   @_i3.override
   _i3.Object? toJson() => {
     r'work': work.toJson(),
@@ -112,6 +133,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
     r'creators': creators.toJson(),
     r'tags': tags,
     r'copyright': copyright,
+    if (before != null) r'before': before?.toJson(),
   };
 
   $$WriteScoreMetadataCopyWith<WriteScoreMetadata> get copyWith =>
@@ -120,24 +142,26 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
     if (_i3.identical(this, other)) return true;
-    const _$deepEquals = _i7.DeepCollectionEquality();
+    const _$deepEquals = _i8.DeepCollectionEquality();
     return other is WriteScoreMetadata &&
         other.work == this.work &&
         other.movement == this.movement &&
         other.creators == this.creators &&
         _$deepEquals.equals(other.tags, this.tags) &&
-        other.copyright == this.copyright;
+        other.copyright == this.copyright &&
+        other.before == this.before;
   }
 
   @_i3.override
   _i3.int get hashCode {
-    const deepEquals = _i7.DeepCollectionEquality();
+    const deepEquals = _i8.DeepCollectionEquality();
     return _i3.Object.hashAll([
       work,
       movement,
       creators,
       deepEquals.hash(tags),
       copyright,
+      before,
     ]);
   }
 
@@ -153,7 +177,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
   @_i3.override
   _i3.String uriEncode({
     required _i3.bool allowEmpty,
-    required _i8.Encoding textEncoding,
+    required _i9.Encoding textEncoding,
     _i3.bool useQueryComponent = false,
     _i3.bool allowReserved = false,
   }) {
@@ -173,12 +197,14 @@ abstract class $$WriteScoreMetadataCopyWith<$Res> {
     _i6.WriteScoreMetadataCreatorsModel? creators,
     _i3.List<_i3.String>? tags,
     _i3.String? copyright,
+    _i7.WriteScoreMetadataBeforeModel? before,
   });
   _i4.WriteScoreMetadataWorkModel get work;
   _i5.WriteScoreMetadataMovementModel get movement;
   _i6.WriteScoreMetadataCreatorsModel get creators;
   _i3.List<_i3.String> get tags;
   _i3.String get copyright;
+  _i7.WriteScoreMetadataBeforeModel? get before;
 }
 
 class _WriteScoreMetadataCopyWith<$Res>
@@ -205,12 +231,16 @@ class _WriteScoreMetadataCopyWith<$Res>
   _i3.String get copyright => _value.copyright;
 
   @_i3.override
+  _i7.WriteScoreMetadataBeforeModel? get before => _value.before;
+
+  @_i3.override
   $Res call({
     _i3.Object? work = _sentinel,
     _i3.Object? movement = _sentinel,
     _i3.Object? creators = _sentinel,
     _i3.Object? tags = _sentinel,
     _i3.Object? copyright = _sentinel,
+    _i3.Object? before = _sentinel,
   }) {
     return (WriteScoreMetadata(
       work: _i3.identical(work, _sentinel)
@@ -228,6 +258,9 @@ class _WriteScoreMetadataCopyWith<$Res>
       copyright: _i3.identical(copyright, _sentinel)
           ? this.copyright
           : (copyright as _i3.String),
+      before: _i3.identical(before, _sentinel)
+          ? this.before
+          : (before as _i7.WriteScoreMetadataBeforeModel?),
     ) as $Res);
   }
 }

@@ -32,9 +32,12 @@ import (
 // wrote rather than what was there before either of them.
 //
 // What is written into the document is what the editor changed, not all of
-// what they sent: metadata is compared with the listing they were shown, and
-// only the fields that differ, and the names that were added or taken out,
-// are written. A listing can say less than its document — one read by an
+// what they sent: metadata is compared with before, what the editor started
+// from, and only the fields that differ, and the names that were added or
+// taken out, are written. Without before it is compared with the listing,
+// which is what the editor was shown only as long as nobody wrote in between:
+// not when their own last write was still being answered, nor when their copy
+// was behind a recalculation. A listing can say less than its document — one read by an
 // older server, or a kind of creator it did not read — and an editor who
 // corrects the title of such a score has not asked for the lyricist they were
 // never shown to be taken out of it. What they did not change, the document
@@ -51,7 +54,7 @@ import (
 // along would be one only the device that typed it ever saw — and the moment
 // is also what tells a device that the document it holds is not the one the
 // server holds any more.
-func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, metadata Metadata) (*Score, error) {
+func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, before *Metadata, metadata Metadata) (*Score, error) {
 	// Space around a value is how it was typed rather than what it says, and a
 	// name that is blank or already in the list names nobody new. Neither is
 	// worth refusing a write over: what the editor meant is perfectly clear.
@@ -100,14 +103,23 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, metad
 		return nil, fmt.Errorf("failed to read the listing to compare with: %w", err)
 	}
 
+	from := Metadata{
+		Work:      shown.Work,
+		Movement:  shown.Movement,
+		Creators:  shown.Creators,
+		Copyright: shown.Copyright,
+	}
+	if before != nil {
+		from = *before
+	}
 	changes := musicxml.MetadataChangesBetween(
 		musicxml.Metadata{
-			Work:           musicxml.Work{Title: shown.Work.Title, Number: shown.Work.Number},
-			MovementNumber: shown.Movement.Number,
-			MovementTitle:  shown.Movement.Title,
-			Composers:      shown.Creators.Composers,
-			Lyricists:      shown.Creators.Lyricists,
-			Copyright:      shown.Copyright,
+			Work:           musicxml.Work{Title: from.Work.Title, Number: from.Work.Number},
+			MovementNumber: from.Movement.Number,
+			MovementTitle:  from.Movement.Title,
+			Composers:      from.Creators.Composers,
+			Lyricists:      from.Creators.Lyricists,
+			Copyright:      from.Copyright,
 		},
 		musicxml.Metadata{
 			Work:           musicxml.Work{Title: metadata.Work.Title, Number: metadata.Work.Number},
@@ -171,8 +183,10 @@ func distinctNames(names []string) []string {
 	return distinct
 }
 
+// A document that is not there at all reads as an empty one, which is not a
+// score: it is refused for that, rather than failing the read.
 const lockScoreMusicXmlQuery = `
-	SELECT content
+	SELECT COALESCE(content, '')
 	FROM score_files
 	WHERE id = $1
 	FOR UPDATE
@@ -200,8 +214,12 @@ const lockScoreQuery = `
 `
 
 // The columns come back in the order scanScore reads them, which is the order
-// every other query in this package selects them in. Everything but the tags
-// is written the way upsertScoreQuery writes it, out of the document.
+// every other query in this package selects them in. The fields an editor
+// can correct are written the way upsertScoreQuery writes them, out of the
+// document, and the tags as they were sent. The languages and the instruments
+// are not written: they are read out of the music, which a correction does not
+// touch, and writing them again would only refuse a correction over a column
+// it did not change.
 //
 // NOW() rather than a moment worked out here: it is the moment the transaction
 // began, on the clock of the database every other change is compared on, and
@@ -214,8 +232,6 @@ const updateScoreMetadataQuery = `
 		movement_number = NULLIF(@movement_number, ''),
 		creators_composers = NULLIF(@creators_composers::text[], '{}'),
 		creators_lyricists = NULLIF(@creators_lyricists::text[], '{}'),
-		languages = NULLIF(@languages::text[], '{}'),
-		instruments = NULLIF(@instruments::instrument[], '{}'),
 		tags = NULLIF(@tags::text[], '{}'),
 		copyright = NULLIF(@copyright, ''),
 		lastChangedAt = NOW()

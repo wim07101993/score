@@ -47,6 +47,10 @@ type Recalculation struct {
 // and is named in the answer; the others are recalculated regardless. A
 // failure of the database itself stops the whole run, since it would only
 // fail the same way for every score after it.
+//
+// It runs within the request that asked for it, so a library that takes
+// longer than the server's request timeout is cut off part of the way; each
+// score that was done by then is committed on its own and stays done.
 func RecalculateMetadata(ctx context.Context, db *pgxpool.Conn) (Recalculation, error) {
 	slogctx.Info(ctx, "recalculating the metadata of every score")
 

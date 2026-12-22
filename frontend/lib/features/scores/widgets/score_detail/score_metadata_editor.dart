@@ -206,7 +206,14 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
 
   Future<void> _write(ScoreMetadata metadata) async {
     final result = await GetIt.I<SaveScoreMetadata>()(
-      SaveScoreMetadataParams(scoreId: widget.score.id, metadata: metadata),
+      // What the server had as far as this editor knows, read when the write
+      // goes out rather than when it was queued: writes go one at a time, so
+      // a write queued behind another starts from what that one wrote.
+      SaveScoreMetadataParams(
+        scoreId: widget.score.id,
+        metadata: metadata,
+        before: _stored,
+      ),
     );
     switch (result) {
       case Success():

@@ -1411,6 +1411,52 @@ func (o OptUUID) Or(d uuid.UUID) uuid.UUID {
 	return d
 }
 
+// NewOptWriteScoreMetadataBefore returns new OptWriteScoreMetadataBefore with value set to v.
+func NewOptWriteScoreMetadataBefore(v WriteScoreMetadataBefore) OptWriteScoreMetadataBefore {
+	return OptWriteScoreMetadataBefore{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptWriteScoreMetadataBefore is optional WriteScoreMetadataBefore.
+type OptWriteScoreMetadataBefore struct {
+	Value WriteScoreMetadataBefore
+	Set   bool
+}
+
+// IsSet returns true if OptWriteScoreMetadataBefore was set.
+func (o OptWriteScoreMetadataBefore) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptWriteScoreMetadataBefore) Reset() {
+	var v WriteScoreMetadataBefore
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptWriteScoreMetadataBefore) SetTo(v WriteScoreMetadataBefore) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptWriteScoreMetadataBefore) Get() (v WriteScoreMetadataBefore, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptWriteScoreMetadataBefore) Or(d WriteScoreMetadataBefore) WriteScoreMetadataBefore {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // What went wrong, in the shape [RFC 9457] gives a failure.
 //
 // [RFC 9457]: https://www.rfc-editor.org/rfc/rfc9457
@@ -2895,6 +2941,9 @@ func (s *WriteEntryView) SetZoom(val OptFloat64) {
 //
 // The languages and the instruments are not here. They are read out of the music itself, and are
 // changed by uploading a different document.
+//
+// Only what the editor changed is written into the document: this is compared with `before`, what the
+// editor started from, or with the score as it is listed when `before` is left out.
 // Ref: #
 type WriteScoreMetadata struct {
 	// The work the score is part of.
@@ -2909,6 +2958,14 @@ type WriteScoreMetadata struct {
 	// Whose rights the score is under, a line for each `rights` element it is written as. Lines are
 	// trimmed, a blank one is dropped, and an empty string says there is none.
 	Copyright string `json:"copyright"`
+	// What the editor started from: the metadata as this client last knew the score to read, before the
+	// changes it is sending now. What is the same here and above is left in the document as it is,
+	// whatever the document or the listing says there, so a client whose copy is behind — or whose last
+	// write is still being answered — only ever writes what it changed.
+	//
+	// Left out, the score as it is listed is what is compared with, which is what an editor was shown only
+	// as long as nobody else wrote in between.
+	Before OptWriteScoreMetadataBefore `json:"before"`
 }
 
 // GetWork returns the value of Work.
@@ -2936,6 +2993,11 @@ func (s *WriteScoreMetadata) GetCopyright() string {
 	return s.Copyright
 }
 
+// GetBefore returns the value of Before.
+func (s *WriteScoreMetadata) GetBefore() OptWriteScoreMetadataBefore {
+	return s.Before
+}
+
 // SetWork sets the value of Work.
 func (s *WriteScoreMetadata) SetWork(val WriteScoreMetadataWork) {
 	s.Work = val
@@ -2959,6 +3021,140 @@ func (s *WriteScoreMetadata) SetTags(val []string) {
 // SetCopyright sets the value of Copyright.
 func (s *WriteScoreMetadata) SetCopyright(val string) {
 	s.Copyright = val
+}
+
+// SetBefore sets the value of Before.
+func (s *WriteScoreMetadata) SetBefore(val OptWriteScoreMetadataBefore) {
+	s.Before = val
+}
+
+// What the editor started from: the metadata as this client last knew the score to read, before the
+// changes it is sending now. What is the same here and above is left in the document as it is,
+// whatever the document or the listing says there, so a client whose copy is behind — or whose last
+// write is still being answered — only ever writes what it changed.
+//
+// Left out, the score as it is listed is what is compared with, which is what an editor was shown only
+// as long as nobody else wrote in between.
+type WriteScoreMetadataBefore struct {
+	Work      WriteScoreMetadataBeforeWork     `json:"work"`
+	Movement  WriteScoreMetadataBeforeMovement `json:"movement"`
+	Creators  WriteScoreMetadataBeforeCreators `json:"creators"`
+	Copyright string                           `json:"copyright"`
+}
+
+// GetWork returns the value of Work.
+func (s *WriteScoreMetadataBefore) GetWork() WriteScoreMetadataBeforeWork {
+	return s.Work
+}
+
+// GetMovement returns the value of Movement.
+func (s *WriteScoreMetadataBefore) GetMovement() WriteScoreMetadataBeforeMovement {
+	return s.Movement
+}
+
+// GetCreators returns the value of Creators.
+func (s *WriteScoreMetadataBefore) GetCreators() WriteScoreMetadataBeforeCreators {
+	return s.Creators
+}
+
+// GetCopyright returns the value of Copyright.
+func (s *WriteScoreMetadataBefore) GetCopyright() string {
+	return s.Copyright
+}
+
+// SetWork sets the value of Work.
+func (s *WriteScoreMetadataBefore) SetWork(val WriteScoreMetadataBeforeWork) {
+	s.Work = val
+}
+
+// SetMovement sets the value of Movement.
+func (s *WriteScoreMetadataBefore) SetMovement(val WriteScoreMetadataBeforeMovement) {
+	s.Movement = val
+}
+
+// SetCreators sets the value of Creators.
+func (s *WriteScoreMetadataBefore) SetCreators(val WriteScoreMetadataBeforeCreators) {
+	s.Creators = val
+}
+
+// SetCopyright sets the value of Copyright.
+func (s *WriteScoreMetadataBefore) SetCopyright(val string) {
+	s.Copyright = val
+}
+
+type WriteScoreMetadataBeforeCreators struct {
+	Composers []string `json:"composers"`
+	Lyricists []string `json:"lyricists"`
+}
+
+// GetComposers returns the value of Composers.
+func (s *WriteScoreMetadataBeforeCreators) GetComposers() []string {
+	return s.Composers
+}
+
+// GetLyricists returns the value of Lyricists.
+func (s *WriteScoreMetadataBeforeCreators) GetLyricists() []string {
+	return s.Lyricists
+}
+
+// SetComposers sets the value of Composers.
+func (s *WriteScoreMetadataBeforeCreators) SetComposers(val []string) {
+	s.Composers = val
+}
+
+// SetLyricists sets the value of Lyricists.
+func (s *WriteScoreMetadataBeforeCreators) SetLyricists(val []string) {
+	s.Lyricists = val
+}
+
+type WriteScoreMetadataBeforeMovement struct {
+	Title  string `json:"title"`
+	Number string `json:"number"`
+}
+
+// GetTitle returns the value of Title.
+func (s *WriteScoreMetadataBeforeMovement) GetTitle() string {
+	return s.Title
+}
+
+// GetNumber returns the value of Number.
+func (s *WriteScoreMetadataBeforeMovement) GetNumber() string {
+	return s.Number
+}
+
+// SetTitle sets the value of Title.
+func (s *WriteScoreMetadataBeforeMovement) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetNumber sets the value of Number.
+func (s *WriteScoreMetadataBeforeMovement) SetNumber(val string) {
+	s.Number = val
+}
+
+type WriteScoreMetadataBeforeWork struct {
+	Title  string `json:"title"`
+	Number string `json:"number"`
+}
+
+// GetTitle returns the value of Title.
+func (s *WriteScoreMetadataBeforeWork) GetTitle() string {
+	return s.Title
+}
+
+// GetNumber returns the value of Number.
+func (s *WriteScoreMetadataBeforeWork) GetNumber() string {
+	return s.Number
+}
+
+// SetTitle sets the value of Title.
+func (s *WriteScoreMetadataBeforeWork) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetNumber sets the value of Number.
+func (s *WriteScoreMetadataBeforeWork) SetNumber(val string) {
+	s.Number = val
 }
 
 // Who wrote the score, in the order they should be named. Only the composers and lyricists are

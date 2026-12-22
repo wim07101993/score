@@ -2,49 +2,58 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
-import 'dart:core' as _i7;
+import 'dart:core' as _i8;
 
-import 'package:http/http.dart' as _i10;
-import 'package:score_api/src/model/write_score_metadata.dart' as _i16;
-import 'package:score_api/src/operation/delete_score.dart' as _i5;
-import 'package:score_api/src/operation/get_score.dart' as _i3;
+import 'package:http/http.dart' as _i11;
+import 'package:score_api/src/model/write_score_metadata.dart' as _i18;
+import 'package:score_api/src/operation/delete_score.dart' as _i6;
+import 'package:score_api/src/operation/get_score.dart' as _i4;
 import 'package:score_api/src/operation/list_scores.dart' as _i2;
-import 'package:score_api/src/operation/put_score.dart' as _i4;
-import 'package:score_api/src/operation/put_score_metadata.dart' as _i6;
+import 'package:score_api/src/operation/put_score.dart' as _i5;
+import 'package:score_api/src/operation/put_score_metadata.dart' as _i7;
+import 'package:score_api/src/operation/recalculate_score_metadata.dart' as _i3;
 import 'package:score_api/src/request_body/scores_score_id_put_body_request_body.dart'
-    as _i13;
-import 'package:score_api/src/response_wrapper/delete_score_response.dart'
-    as _i14;
-import 'package:score_api/src/response_wrapper/get_score_response.dart' as _i11;
-import 'package:score_api/src/response_wrapper/list_scores_response.dart'
-    as _i9;
-import 'package:score_api/src/response_wrapper/put_score_metadata_response.dart'
     as _i15;
-import 'package:score_api/src/response_wrapper/put_score_response.dart' as _i12;
+import 'package:score_api/src/response_wrapper/delete_score_response.dart'
+    as _i16;
+import 'package:score_api/src/response_wrapper/get_score_response.dart' as _i13;
+import 'package:score_api/src/response_wrapper/list_scores_response.dart'
+    as _i10;
+import 'package:score_api/src/response_wrapper/put_score_metadata_response.dart'
+    as _i17;
+import 'package:score_api/src/response_wrapper/put_score_response.dart' as _i14;
+import 'package:score_api/src/response_wrapper/recalculate_score_metadata_response.dart'
+    as _i12;
 import 'package:score_api/src/server/server.dart' as _i1;
-import 'package:tonik_util/tonik_util.dart' as _i8;
+import 'package:tonik_util/tonik_util.dart' as _i9;
 
 /// Sheet music and the metadata extracted from it.
 class ScoresApi {
   ScoresApi(_i1.Server server)
     : _listScores = _i2.ListScores(server.baseUrl, () => server.client),
-      _getScore = _i3.GetScore(server.baseUrl, () => server.client),
-      _putScore = _i4.PutScore(server.baseUrl, () => server.client),
-      _deleteScore = _i5.DeleteScore(server.baseUrl, () => server.client),
-      _putScoreMetadata = _i6.PutScoreMetadata(
+      _recalculateScoreMetadata = _i3.RecalculateScoreMetadata(
+        server.baseUrl,
+        () => server.client,
+      ),
+      _getScore = _i4.GetScore(server.baseUrl, () => server.client),
+      _putScore = _i5.PutScore(server.baseUrl, () => server.client),
+      _deleteScore = _i6.DeleteScore(server.baseUrl, () => server.client),
+      _putScoreMetadata = _i7.PutScoreMetadata(
         server.baseUrl,
         () => server.client,
       );
 
   final _i2.ListScores _listScores;
 
-  final _i3.GetScore _getScore;
+  final _i3.RecalculateScoreMetadata _recalculateScoreMetadata;
 
-  final _i4.PutScore _putScore;
+  final _i4.GetScore _getScore;
 
-  final _i5.DeleteScore _deleteScore;
+  final _i5.PutScore _putScore;
 
-  final _i6.PutScoreMetadata _putScoreMetadata;
+  final _i6.DeleteScore _deleteScore;
+
+  final _i7.PutScoreMetadata _putScoreMetadata;
 
   /// List the scores that changed within a window.
   /// Returns the metadata of every score whose last change falls within the
@@ -99,17 +108,73 @@ class ScoresApi {
   /// ```json
   /// true
   /// ```
-  _i7.Future<_i8.TonikResult<_i9.ListScoresResponse, _i10.Response>>
+  _i8.Future<_i9.TonikResult<_i10.ListScoresResponse, _i11.Response>>
   listScores({
-    required _i7.DateTime changesSince,
-    required _i7.DateTime changesUntil,
-    _i7.bool includeDeleted = _i2.ListScores.includeDeletedDefault,
-    _i7.String? correlationId,
-    _i8.TonikCancellation? cancellation,
+    required _i8.DateTime changesSince,
+    required _i8.DateTime changesUntil,
+    _i8.bool includeDeleted = _i2.ListScores.includeDeletedDefault,
+    _i8.String? correlationId,
+    _i9.TonikCancellation? cancellation,
   }) async => _listScores(
     changesSince: changesSince,
     changesUntil: changesUntil,
     includeDeleted: includeDeleted,
+    correlationId: correlationId,
+    cancellation: cancellation,
+  );
+
+  /// Read the metadata of every score out of its document again.
+  /// Reads the metadata of every score out of its MusicXML document the way an
+  /// upload reads it, and corrects the listing of each score that says
+  /// something else, and answers with what it did.
+  ///
+  /// The document is what the listing comes from: it is read out of it on
+  /// upload, and `PUT /scores/{scoreId}/metadata` writes a correction into both.
+  /// A listing can still fall behind its document, when it was stored by a
+  /// version of the server that read documents differently or wrongly — one
+  /// that put a lyricist among the composers, or did not read a kind of creator
+  /// at all. This brings every listing up to what the server reads today,
+  /// without anybody having to upload the documents again.
+  ///
+  /// Only a score whose listing changes counts as changed, and turns up in the
+  /// next window a client asks `GET /scores` for. One whose listing already says
+  /// what its document says is left alone, so a recalculation with nothing to
+  /// correct sends no device after any score.
+  ///
+  /// The tags are left as they are: they are in no document.
+  ///
+  /// A document that cannot be read, or that names something the listing cannot
+  /// hold, leaves its score as it was and is named in `unreadable`; every other
+  /// score is recalculated regardless. Nothing about the documents themselves
+  /// changes.
+  ///
+  /// It runs while the request is open, one score after another, which takes a
+  /// library of a few hundred scores seconds. A library large enough to take
+  /// longer than the server's request timeout (a minute) is cut off part of the
+  /// way through, in the order of the scores' ids; what was recalculated by
+  /// then stays recalculated, but the answer does not say what that was.
+  ///
+  /// Requires the `score_editor` role, as uploading does: this changes what
+  /// everybody reads in the listing.
+  ///
+  ///
+  /// Security:
+  /// - OAuth2: An access token of the OIDC provider the server is configured against, sent as
+  /// `Authorization: Bearer {token}`.
+  ///
+  ///   Required scopes: score_viewer, score_editor
+  /// [correlationId] An id a caller ties its own requests together with. The server logs the
+  /// request under it and answers a failure with it as the `instance` of the
+  /// problem, so that reporting a failure is enough to find it. A caller that
+  /// sends nothing, or sends something that is not a uuid, is given one.
+  ///
+  _i8.Future<
+    _i9.TonikResult<_i12.RecalculateScoreMetadataResponse, _i11.Response>
+  >
+  recalculateScoreMetadata({
+    _i8.String? correlationId,
+    _i9.TonikCancellation? cancellation,
+  }) async => _recalculateScoreMetadata(
     correlationId: correlationId,
     cancellation: cancellation,
   );
@@ -134,10 +199,10 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i7.Future<_i8.TonikResult<_i11.GetScoreResponse, _i10.Response>> getScore({
-    required _i7.String scoreId,
-    _i7.String? correlationId,
-    _i8.TonikCancellation? cancellation,
+  _i8.Future<_i9.TonikResult<_i13.GetScoreResponse, _i11.Response>> getScore({
+    required _i8.String scoreId,
+    _i8.String? correlationId,
+    _i9.TonikCancellation? cancellation,
   }) async => _getScore(
     scoreId: scoreId,
     correlationId: correlationId,
@@ -165,11 +230,11 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i7.Future<_i8.TonikResult<_i12.PutScoreResponse, _i10.Response>> putScore({
-    required _i13.ScoresScoreIdPutBodyRequestBody body,
-    required _i7.String scoreId,
-    _i7.String? correlationId,
-    _i8.TonikCancellation? cancellation,
+  _i8.Future<_i9.TonikResult<_i14.PutScoreResponse, _i11.Response>> putScore({
+    required _i15.ScoresScoreIdPutBodyRequestBody body,
+    required _i8.String scoreId,
+    _i8.String? correlationId,
+    _i9.TonikCancellation? cancellation,
   }) async => _putScore(
     body: body,
     scoreId: scoreId,
@@ -209,11 +274,11 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i7.Future<_i8.TonikResult<_i14.DeleteScoreResponse, _i10.Response>>
+  _i8.Future<_i9.TonikResult<_i16.DeleteScoreResponse, _i11.Response>>
   deleteScore({
-    required _i7.String scoreId,
-    _i7.String? correlationId,
-    _i8.TonikCancellation? cancellation,
+    required _i8.String scoreId,
+    _i8.String? correlationId,
+    _i9.TonikCancellation? cancellation,
   }) async => _deleteScore(
     scoreId: scoreId,
     correlationId: correlationId,
@@ -221,20 +286,33 @@ class ScoresApi {
   );
 
   /// Correct what a score says about itself.
-  /// Replaces the title, number, creators and copyright of the score, and the
+  /// Corrects the title, number, creators and copyright of the score, and the
   /// tags it is filed under, and returns the score as it now reads.
   ///
-  /// Everything but the tags is written into the MusicXML document as well as
-  /// into the metadata the scores are listed by, so that a document downloaded
-  /// afterwards says what the listing says: the `work`, `movement-number`,
-  /// `movement-title`, the composers and lyricists among the `creator`s of its
-  /// `identification`, and its `rights`: one for each line of the copyright, in
-  /// place of the ones it had, and only when the copyright changes. Only those elements change. Every other byte of the
-  /// document — the notes, the layout, the other creators, the comments an
-  /// editor left in it — is the byte it was, and an element the document did not
-  /// have yet is put where the MusicXML schema says it goes. A value left empty
-  /// takes the element out, and a `work` or `identification` with nothing left in
-  /// it goes with it.
+  /// The body is the metadata as the editor wants it to read, and it is compared
+  /// with the score as it is listed — what the editor was shown — to tell what
+  /// they changed. Only that is written into the MusicXML document: a field that
+  /// is the same as in the listing leaves its element alone, whatever the
+  /// document says there, and of the composers and lyricists only the ones that
+  /// were added or taken out are. A listing can say less than its document, when
+  /// it was read by an older server, and correcting the title of such a score
+  /// does not take out of the document the lyricist the editor was never shown.
+  ///
+  /// What changed is written into the `work`, `movement-number` and
+  /// `movement-title`, the `creator`s of the `identification`, and its `rights`.
+  /// A composer or lyricist that is added gets a `creator` of their own after the
+  /// last one of their kind, and one that is taken out takes out only the
+  /// `creator` that names them; the others stay as they were written. A changed
+  /// copyright is written as one `rights` for each of its lines, in place of the
+  /// ones there were. Every other byte of the document — the notes, the layout,
+  /// the other creators, the comments an editor left in it — is the byte it was,
+  /// and an element the document did not have yet is put where the MusicXML
+  /// schema says it goes. A value emptied takes the element out, and a `work` or
+  /// `identification` with nothing left in it goes with it.
+  ///
+  /// The listing is then read out of the document again, the way an upload reads
+  /// it, so the score that comes back is what the document says — including what
+  /// it kept that the editor was not shown.
   ///
   /// The tags are not in the document. MusicXML has no element for what a band
   /// files a piece under, and they are the one thing about a score that is
@@ -270,12 +348,12 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i7.Future<_i8.TonikResult<_i15.PutScoreMetadataResponse, _i10.Response>>
+  _i8.Future<_i9.TonikResult<_i17.PutScoreMetadataResponse, _i11.Response>>
   putScoreMetadata({
-    required _i16.WriteScoreMetadata body,
-    required _i7.String scoreId,
-    _i7.String? correlationId,
-    _i8.TonikCancellation? cancellation,
+    required _i18.WriteScoreMetadata body,
+    required _i8.String scoreId,
+    _i8.String? correlationId,
+    _i9.TonikCancellation? cancellation,
   }) async => _putScoreMetadata(
     body: body,
     scoreId: scoreId,

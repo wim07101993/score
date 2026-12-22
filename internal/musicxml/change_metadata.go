@@ -52,21 +52,22 @@ type MetadataChanges struct {
 	Copyright *string
 }
 
-// MetadataChangesBetween is what changed from before to after. Names are
-// compared without the space around them, and the copyright line by line, the
-// way they are read and written.
+// MetadataChangesBetween is what changed from before to after. Every value is
+// compared without the space around it, and the copyright line by line: a
+// document that wrote a title with a space after it, and an editor whose
+// field trims it, have not changed the title between them.
 func MetadataChangesBetween(before, after Metadata) MetadataChanges {
 	var changes MetadataChanges
-	if after.Work.Title != before.Work.Title {
+	if strings.TrimSpace(after.Work.Title) != strings.TrimSpace(before.Work.Title) {
 		changes.WorkTitle = &after.Work.Title
 	}
-	if after.Work.Number != before.Work.Number {
+	if strings.TrimSpace(after.Work.Number) != strings.TrimSpace(before.Work.Number) {
 		changes.WorkNumber = &after.Work.Number
 	}
-	if after.MovementNumber != before.MovementNumber {
+	if strings.TrimSpace(after.MovementNumber) != strings.TrimSpace(before.MovementNumber) {
 		changes.MovementNumber = &after.MovementNumber
 	}
-	if after.MovementTitle != before.MovementTitle {
+	if strings.TrimSpace(after.MovementTitle) != strings.TrimSpace(before.MovementTitle) {
 		changes.MovementTitle = &after.MovementTitle
 	}
 	changes.AddedComposers, changes.RemovedComposers = addedAndRemoved(before.Composers, after.Composers)

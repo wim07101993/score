@@ -71,7 +71,20 @@ func (h *Handler) PutScoreMetadata(
 	}
 	defer dbConn.Release()
 
-	updated, err := score.UpdateMetadata(ctx, dbConn, params.ScoreId.String(), score.Metadata{
+	var before *score.Metadata
+	if b, ok := req.Before.Get(); ok {
+		before = &score.Metadata{
+			Work:     score.Work{Title: b.Work.Title, Number: b.Work.Number},
+			Movement: score.Movement{Title: b.Movement.Title, Number: b.Movement.Number},
+			Creators: score.Creators{
+				Composers: b.Creators.Composers,
+				Lyricists: b.Creators.Lyricists,
+			},
+			Copyright: b.Copyright,
+		}
+	}
+
+	updated, err := score.UpdateMetadata(ctx, dbConn, params.ScoreId.String(), before, score.Metadata{
 		Work: score.Work{
 			Title:  req.Work.Title,
 			Number: req.Work.Number,

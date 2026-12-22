@@ -32,6 +32,9 @@ class _Save(Databases databases) extends SaveScoreMetadata {
 
   final List<ScoreMetadata> written = [];
 
+  /// What each write in [written] said it started from.
+  final List<ScoreMetadata> writtenFrom = [];
+
   Object? failWith;
 
   @override
@@ -43,6 +46,7 @@ class _Save(Databases databases) extends SaveScoreMetadata {
       throw failure;
     }
     written.add(input.metadata);
+    writtenFrom.add(input.before);
     return _score;
   }
 }
@@ -170,6 +174,31 @@ void main() {
       _schumann(workTitle: 'Liederkreis II'),
     ]);
     expect(find.text('Saved, in the score file too.'), findsOneWidget);
+  });
+
+  testWidgets('starts each write from what the one before it wrote', (
+    tester,
+  ) async {
+    // The server only writes what differs from where a write started, so a
+    // second write has to start from the first: started from the score as it
+    // was opened, it would undo what the first one wrote.
+    await pumpEditor(tester, _score);
+
+    await tester.enterText(_field('Work title'), 'Liederkreis II');
+    await leaveTheField(tester);
+    await tester.pump(_wait);
+    await tester.enterText(_field('Movement title'), 'In der Fremde');
+    await leaveTheField(tester);
+    await tester.pump(_wait);
+
+    expect(save.written, [
+      _schumann(workTitle: 'Liederkreis II'),
+      _schumann(workTitle: 'Liederkreis II', movementTitle: 'In der Fremde'),
+    ]);
+    expect(save.writtenFrom, [
+      _schumann(),
+      _schumann(workTitle: 'Liederkreis II'),
+    ]);
   });
 
   testWidgets('leaves a field that changed nothing without writing', (

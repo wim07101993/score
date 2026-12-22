@@ -178,10 +178,15 @@ class const ScoresApi({
   /// Corrects what the score says about itself, and answers the score as the
   /// server now has it. The server writes it into the document as well, so the
   /// document this device holds is not the stored one any more.
+  ///
+  /// [before] is what the correction started from: the server only writes
+  /// what differs between the two, so a field this device left alone is left
+  /// alone in the document too, whatever it says there now.
   Future<Score> putScoreMetadata(
     String scoreId,
-    ScoreMetadata metadata,
-  ) async {
+    ScoreMetadata metadata, {
+    required ScoreMetadata before,
+  }) async {
     final result = await _api.putScoreMetadata(
       scoreId: scoreId,
       body: api.WriteScoreMetadata(
@@ -199,6 +204,21 @@ class const ScoresApi({
         ),
         tags: metadata.tags,
         copyright: metadata.copyright,
+        before: api.WriteScoreMetadataBeforeModel(
+          work: api.WriteScoreMetadataBeforeWorkModel(
+            title: before.workTitle,
+            number: before.workNumber,
+          ),
+          movement: api.WriteScoreMetadataBeforeMovementModel(
+            title: before.movementTitle,
+            number: before.movementNumber,
+          ),
+          creators: api.WriteScoreMetadataBeforeCreatorsModel(
+            composers: before.composers,
+            lyricists: before.lyricists,
+          ),
+          copyright: before.copyright,
+        ),
       ),
     );
     return switch (result) {

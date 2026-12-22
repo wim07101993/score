@@ -103,6 +103,19 @@ func TestRecalculatingMetadataNamesTheDocumentsItCannotRead(t *testing.T) {
 		_, _ = pool.Exec(t.Context(), `DELETE FROM score_files WHERE id = $1`, unreadable)
 	})
 
+	// Not a document that says nothing but no document at all: the column
+	// allows it, though no upload writes it.
+	missing := uuid.New()
+	_, err = pool.Exec(t.Context(), `INSERT INTO score_files (id, content) VALUES ($1, NULL)`, missing)
+	require.NoError(t, err)
+	_, err = pool.Exec(t.Context(), `
+		INSERT INTO scores (id, work_title, lastChangedAt) VALUES ($1, 'Missing', $2)`, missing, aWhileAgo())
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_, _ = pool.Exec(t.Context(), `DELETE FROM scores WHERE id = $1`, missing)
+		_, _ = pool.Exec(t.Context(), `DELETE FROM score_files WHERE id = $1`, missing)
+	})
+
 	readable := uuid.New()
 	helpers.MustPutScore(t, client, readable, helpers.ExampleMusicXml(t, helpers.ExampleWithWork))
 	_, err = pool.Exec(t.Context(), `UPDATE scores SET creators_lyricists = NULL WHERE id = $1`, readable)
@@ -110,6 +123,7 @@ func TestRecalculatingMetadataNamesTheDocumentsItCannotRead(t *testing.T) {
 
 	recalculation := mustRecalculateScoreMetadata(t, client)
 	assert.Contains(t, recalculation.Unreadable, unreadable)
+	assert.Contains(t, recalculation.Unreadable, missing, "a missing document should be named, not stop the run")
 	assert.NotContains(t, recalculation.Changed, unreadable)
 	assert.Contains(t, recalculation.Changed, readable,
 		"the scores beside an unreadable one should still be recalculated")

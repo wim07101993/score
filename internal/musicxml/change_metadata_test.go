@@ -277,6 +277,8 @@ func TestMetadataChangesBetweenIsOnlyWhatChanged(t *testing.T) {
 	after.Work.Title = "Better title"
 	after.Composers = []string{"Second Composer", "Third Composer", ""}
 	after.Copyright = "Public domain\n"
+	before.Work.Number = "Op. 1 "
+	after.MovementTitle = " "
 
 	changes := MetadataChangesBetween(before, after)
 
@@ -284,6 +286,7 @@ func TestMetadataChangesBetweenIsOnlyWhatChanged(t *testing.T) {
 		t.Errorf("work title = %v, want the new title", changes.WorkTitle)
 	}
 	for name, field := range map[string]*string{
+		// A space around a value is how it was typed, not what it says.
 		"work number":     changes.WorkNumber,
 		"movement number": changes.MovementNumber,
 		"movement title":  changes.MovementTitle,

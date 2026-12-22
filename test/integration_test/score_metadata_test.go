@@ -379,3 +379,58 @@ func TestCorrectingAScoreKeepsWhatItsListingDidNotShow(t *testing.T) {
 		mustGetScoreDocument(t, client, scoreId, helpers.MusicXmlContentType),
 		"only the title should have changed in the document")
 }
+
+// TestAWriteBasedOnAnEarlierOneOnlyWritesWhatItChanged is a second write that
+// was queued while the first was being answered. The first kept the lyricist
+// the listing did not show, and the listing shows them now; the second still
+// carries the lyricists from before, and says so in before. Compared with the
+// listing it would read as taking the lyricist out; compared with what it was
+// based on it changes the movement title and nothing else.
+func TestAWriteBasedOnAnEarlierOneOnlyWritesWhatItChanged(t *testing.T) {
+	t.Parallel()
+
+	h := harness.NewScope()
+	idp := helpers.Ensure(t, h.IdentityProvider, "idp")
+	client := helpers.Ensure(t, h.ApiClient, "ApiClient")
+	pool := helpers.Ensure(t, h.PgxPool, "database pool")
+
+	client.Security.Token = idp.IssueToken(t, auth.RoleScoreViewer, auth.RoleScoreEditor)
+
+	scoreId := uuid.New()
+	helpers.MustPutScore(t, client, scoreId, helpers.ExampleMusicXml(t, helpers.ExampleWithWork))
+	_, err := pool.Exec(t.Context(), `UPDATE scores SET creators_lyricists = NULL WHERE id = $1`, scoreId)
+	require.NoError(t, err, "failed to store the listing the way an earlier server did")
+
+	shown := theMetadataOf(mustGetScore(t, client, scoreId))
+	first := theMetadataOf(mustGetScore(t, client, scoreId))
+	first.Work.Title = "An die ferne Geliebte"
+	first.Before = api.NewOptWriteScoreMetadataBefore(beforeOf(shown))
+	afterFirst := mustPutScoreMetadata(t, client, scoreId, first)
+	require.Equal(t, []string{"Aloys Jeitteles"}, afterFirst.Creators.Lyricists,
+		"the case is wrong: the first write should have kept the lyricist")
+
+	second := *first
+	second.Movement.Title = "Auf dem Hügel sitz ich spähend"
+	second.Before = api.NewOptWriteScoreMetadataBefore(beforeOf(first))
+	afterSecond := mustPutScoreMetadata(t, client, scoreId, &second)
+
+	assert.Equal(t, []string{"Aloys Jeitteles"}, afterSecond.Creators.Lyricists,
+		"a write that did not touch the lyricists should not take them out")
+	assert.Equal(t, "Auf dem Hügel sitz ich spähend", afterSecond.Movement.Title)
+	assert.Contains(t, mustGetScoreDocument(t, client, scoreId, helpers.MusicXmlContentType),
+		`<creator type="lyricist">Aloys Jeitteles</creator>`)
+}
+
+// beforeOf is what a client sends as before for metadata it last wrote or was
+// shown.
+func beforeOf(metadata *api.WriteScoreMetadata) api.WriteScoreMetadataBefore {
+	return api.WriteScoreMetadataBefore{
+		Work:     api.WriteScoreMetadataBeforeWork{Title: metadata.Work.Title, Number: metadata.Work.Number},
+		Movement: api.WriteScoreMetadataBeforeMovement{Title: metadata.Movement.Title, Number: metadata.Movement.Number},
+		Creators: api.WriteScoreMetadataBeforeCreators{
+			Composers: metadata.Creators.Composers,
+			Lyricists: metadata.Creators.Lyricists,
+		},
+		Copyright: metadata.Copyright,
+	}
+}

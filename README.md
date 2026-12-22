@@ -331,8 +331,9 @@ as well as into the listing, so that a download, a re-upload elsewhere or the
 next notation program to open it says the same as the library does.
 
 The document is edited, not written again, and only with what the editor
-changed. What they send is compared with the listing they were shown: a field
-they left alone leaves its element alone, an added name is one `creator` more
+changed. What they send is compared with what they started from — the app sends
+that along as `before`: what it last wrote, or the score as it was opened — and
+a field they left alone leaves its element alone, an added name is one `creator` more
 after the others of its kind, and a name taken out takes out only its own. A
 listing read by an older server can say less than its document, and correcting
 the title of such a score does not take out the lyricist nobody was shown; the

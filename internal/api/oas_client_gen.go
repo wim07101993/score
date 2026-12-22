@@ -489,6 +489,11 @@ type Invoker interface {
 	// it was and is named in `unreadable`; every other score is recalculated regardless. Nothing about the
 	// documents themselves changes.
 	//
+	// It runs while the request is open, one score after another, which takes a library of a few hundred
+	// scores seconds. A library large enough to take longer than the server's request timeout (a minute)
+	// is cut off part of the way through, in the order of the scores' ids; what was recalculated by then
+	// stays recalculated, but the answer does not say what that was.
+	//
 	// Requires the `score_editor` role, as uploading does: this changes what everybody reads in the
 	// listing.
 	//
@@ -4891,6 +4896,11 @@ func (c *Client) sendPutSetPoster(ctx context.Context, request PutSetPosterReq, 
 // A document that cannot be read, or that names something the listing cannot hold, leaves its score as
 // it was and is named in `unreadable`; every other score is recalculated regardless. Nothing about the
 // documents themselves changes.
+//
+// It runs while the request is open, one score after another, which takes a library of a few hundred
+// scores seconds. A library large enough to take longer than the server's request timeout (a minute)
+// is cut off part of the way through, in the order of the scores' ids; what was recalculated by then
+// stays recalculated, but the answer does not say what that was.
 //
 // Requires the `score_editor` role, as uploading does: this changes what everybody reads in the
 // listing.
