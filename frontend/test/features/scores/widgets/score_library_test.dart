@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:score/features/scores/models/creators.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/models/work.dart';
+import 'package:score/features/scores/widgets/score_list/score_card.dart';
 import 'package:score/features/scores/widgets/score_list/score_library.dart';
 
 final _scores = [
@@ -100,5 +101,36 @@ void main() {
     await tester.tap(find.text('Piece 2'));
 
     expect(tapped.map((score) => score.id), ['2']);
+  });
+
+  testWidgets('a score shows the languages of its lyrics', (tester) async {
+    await _show(
+      tester,
+      const Size(1200, 900),
+      scores: [
+        Score(
+          id: 'sung',
+          work: const Work(title: 'Sung'),
+          languages: const ['nl', 'en'],
+          lastChangedAt: Score.defaultLastChangedAt,
+        ),
+        Score(
+          id: 'played',
+          work: const Work(title: 'Played'),
+          lastChangedAt: Score.defaultLastChangedAt,
+        ),
+      ],
+    );
+
+    final sung = find.widgetWithText(ScoreCard, 'Sung');
+    final played = find.widgetWithText(ScoreCard, 'Played');
+    expect(
+      find.descendant(of: sung, matching: find.text('nl, en')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: played, matching: find.byIcon(Icons.translate)),
+      findsNothing,
+    );
   });
 }
