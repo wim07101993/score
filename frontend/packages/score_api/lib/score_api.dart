@@ -24,6 +24,7 @@ export 'src/model/collection.dart';
 export 'src/model/collection_entry.dart';
 export 'src/model/cover_image.dart';
 export 'src/model/deleted_resource.dart';
+export 'src/model/deleted_scores.dart';
 export 'src/model/entry_view.dart';
 export 'src/model/get_collections_response.dart';
 export 'src/model/get_scores_response.dart';

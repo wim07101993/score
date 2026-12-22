@@ -231,17 +231,28 @@ class CollectionsApi {
     cancellation: cancellation,
   );
 
-  /// Delete a collection.
+  /// Delete a collection, and if asked for, the scores in it.
   /// Deletes the collection: its pieces, its shares and how anybody reads them
   /// are removed. Its id is kept, with when it was deleted, its owner and who it
   /// was shared with, and it keeps turning up in their change windows as nothing
   /// but its id and `deleted_at`, so that a client holding a copy learns that it
   /// is gone. Fetching it by id answers 404.
   ///
+  /// With `With-Scores=true`, the scores in it are deleted too, in the same go: a
+  /// book is often uploaded for itself, and wanted gone the same way. Each is
+  /// deleted as `DELETE /scores/{scoreId}` would, for everybody, except the ones
+  /// that are also in a set or in another collection, whoever's that is: those
+  /// are kept, since nothing is taken out of one behind its owner's back. The
+  /// answer is then 200, saying which scores were deleted and which were kept.
+  /// Either the collection and every score that can go are deleted, or nothing
+  /// is.
+  ///
   /// Only the owner of a collection can delete it. A collection that is not
   /// there, already deleted, or not the caller's is answered the same way.
   ///
-  /// Requires the `score_viewer` role.
+  /// Requires the `score_viewer` role, and with `With-Scores=true` the
+  /// `score_editor` role as well: deleting scores is the editor's, whichever
+  /// way they are deleted. Without it the answer is 403 and nothing is deleted.
   ///
   ///
   /// Security:
@@ -250,18 +261,31 @@ class CollectionsApi {
   ///
   ///   Required scopes: score_viewer, score_editor
   /// [collectionId] The id the collection is stored under.
+  /// [withScores] Whether the scores in the collection are deleted along with it. Without it,
+  /// or with `false`, the scores stay where they are, and only the collection is
+  /// deleted.
+  ///
   /// [correlationId] An id a caller ties its own requests together with. The server logs the
   /// request under it and answers a failure with it as the `instance` of the
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
+  ///
+  /// Parameter examples:
+  /// [withScores]:
+  /// **Example**:
+  /// ```json
+  /// true
+  /// ```
   _i12.Future<_i13.TonikResult<_i19.DeleteCollectionResponse, _i15.Response>>
   deleteCollection({
     required _i12.String collectionId,
+    _i12.bool withScores = _i5.DeleteCollection.withScoresDefault,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
   }) async => _deleteCollection(
     collectionId: collectionId,
+    withScores: withScores,
     correlationId: correlationId,
     cancellation: cancellation,
   );

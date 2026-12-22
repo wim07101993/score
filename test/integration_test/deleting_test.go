@@ -153,6 +153,167 @@ func TestDeletingACollectionRemovesWhatWasInIt(t *testing.T) {
 	assert.Empty(t, revived.SharedWith, "who a deleted collection was shared with should be gone")
 }
 
+// Without With-Scores, the scores in a deleted collection stay where they are:
+// the collection is the owner's, the scores everybody's.
+func TestDeletingACollectionLeavesItsScores(t *testing.T) {
+	t.Parallel()
+
+	owner := aPlayer(t)
+	scoreId := aScore(t)
+
+	collectionId := uuid.New()
+	helpers.MustPutCollection(t, owner.ApiClient, collectionId, helpers.WriteCollectionOf("Standards", nil))
+	helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, uuid.New(), helpers.ACollectionEntry(scoreId))
+
+	mustDeleteCollection(t, owner.ApiClient, collectionId)
+
+	assert.Equal(t, scoreId, mustGetScore(t, owner.ApiClient, scoreId).ID,
+		"a score should stay when only its collection is deleted")
+}
+
+// mustDeleteCollectionWithItsScores deletes a collection along with its scores,
+// and answers what the server says became of them.
+func mustDeleteCollectionWithItsScores(t *testing.T, client *helpers.ApiClient, collectionId uuid.UUID) *api.DeletedScores {
+	t.Helper()
+
+	res, err := client.DeleteCollection(t.Context(), api.DeleteCollectionParams{
+		CollectionId: collectionId,
+		WithScores:   api.NewOptBool(true),
+	})
+	require.NoErrorf(t, err, "failed to delete collection %s with its scores", collectionId)
+	scores, ok := res.(*api.DeletedScores)
+	require.Truef(t, ok, "failed to delete collection %s with its scores: %#v", collectionId, res)
+	return scores
+}
+
+// A book uploaded for itself goes the same way: the collection and every score
+// in it, in one request, each score told to every device as gone.
+func TestDeletingACollectionWithItsScoresDeletesThem(t *testing.T) {
+	t.Parallel()
+
+	editor, reader := anEditor(t), aPlayer(t)
+	first, second := uuid.New(), uuid.New()
+	helpers.MustPutScore(t, editor.ApiClient, first, helpers.MusicXmlWithWorkAndMovement)
+	helpers.MustPutScore(t, editor.ApiClient, second, helpers.MusicXmlWithTwoComposers)
+
+	collectionId := uuid.New()
+	helpers.MustPutCollection(t, editor.ApiClient, collectionId,
+		helpers.WriteCollectionOf("A book", []string{reader.Email}))
+	helpers.MustPutCollectionEntry(t, editor.ApiClient, collectionId, uuid.New(), helpers.ACollectionEntry(first))
+	helpers.MustPutCollectionEntry(t, editor.ApiClient, collectionId, uuid.New(), helpers.ACollectionEntry(second))
+
+	scores := mustDeleteCollectionWithItsScores(t, editor.ApiClient, collectionId)
+
+	assert.ElementsMatch(t, []uuid.UUID{first, second}, scores.Deleted)
+	assert.Empty(t, scores.Kept)
+
+	res, err := editor.GetCollection(t.Context(), api.GetCollectionParams{CollectionId: collectionId})
+	require.NoError(t, err)
+	assert.IsTypef(t, &api.GetCollectionNotFound{}, res, "the collection should be gone, got %#v", res)
+	listed := helpers.MustListCollections(t, reader.ApiClient, api.ListCollectionsParams{
+		ChangesSince: aWhileAgo(),
+		ChangesUntil: soon(),
+	})
+	_, toldItIsGone := helpers.FindDeletedCollection(listed, collectionId)
+	assert.True(t, toldItIsGone, "whoever the collection was shared with should be told it is gone")
+
+	for _, scoreId := range []uuid.UUID{first, second} {
+		assert.Zero(t, harness.CountRows(t, "score_files", scoreId.String()), "the document should be gone")
+		assert.Zero(t, harness.CountRows(t, "scores", scoreId.String()), "the metadata should be gone")
+	}
+	assert.Subset(t, deletedIdsOf(mustListScoresWithDeleted(t, reader.ApiClient, aWhileAgo(), soon())),
+		[]uuid.UUID{first, second}, "every viewer should be told the scores are gone")
+}
+
+// A score that is also in a set or another collection, whoever's, is kept, and
+// the rest of the book still goes.
+func TestDeletingACollectionWithItsScoresKeepsTheOnesThatAreElsewhere(t *testing.T) {
+	t.Parallel()
+
+	editor, stranger := anEditor(t), aPlayer(t)
+	onlyHere, inASet, inAnotherCollection := uuid.New(), uuid.New(), uuid.New()
+	for _, scoreId := range []uuid.UUID{onlyHere, inASet, inAnotherCollection} {
+		helpers.MustPutScore(t, editor.ApiClient, scoreId, helpers.MusicXmlWithWorkAndMovement)
+	}
+
+	collectionId := uuid.New()
+	helpers.MustPutCollection(t, editor.ApiClient, collectionId, helpers.WriteCollectionOf("A book", nil))
+	for _, scoreId := range []uuid.UUID{onlyHere, inASet, inAnotherCollection} {
+		helpers.MustPutCollectionEntry(t, editor.ApiClient, collectionId, uuid.New(), helpers.ACollectionEntry(scoreId))
+	}
+
+	setId, otherId := uuid.New(), uuid.New()
+	helpers.MustPutSet(t, stranger.ApiClient, setId, helpers.WriteSetOf("A secret wedding", nil))
+	helpers.MustPutEntry(t, stranger.ApiClient, setId, uuid.New(), helpers.AnEntry(inASet, 0))
+	helpers.MustPutCollection(t, stranger.ApiClient, otherId, helpers.WriteCollectionOf("Private book", nil))
+	helpers.MustPutCollectionEntry(t, stranger.ApiClient, otherId, uuid.New(), helpers.ACollectionEntry(inAnotherCollection))
+
+	scores := mustDeleteCollectionWithItsScores(t, editor.ApiClient, collectionId)
+
+	assert.Equal(t, []uuid.UUID{onlyHere}, scores.Deleted)
+	assert.ElementsMatch(t, []uuid.UUID{inASet, inAnotherCollection}, scores.Kept)
+
+	assert.Zero(t, harness.CountRows(t, "scores", onlyHere.String()), "the score only in the book should be gone")
+	assert.Equal(t, inASet, mustGetScore(t, editor.ApiClient, inASet).ID, "a score in a set should stay")
+	assert.Equal(t, inAnotherCollection, mustGetScore(t, editor.ApiClient, inAnotherCollection).ID,
+		"a score in another collection should stay")
+	assert.Equal(t, []uuid.UUID{inASet}, helpers.ScoreIdsOf(helpers.MustGetSet(t, stranger.ApiClient, setId)),
+		"nothing should have been taken out of the set")
+	assert.Len(t, helpers.MustGetCollection(t, stranger.ApiClient, otherId).Entries, 1,
+		"nothing should have been taken out of the other collection")
+}
+
+// Deleting scores is the editor's, whichever way they go. A viewer asking for
+// it is refused, and not even their collection is deleted.
+func TestDeletingACollectionWithItsScoresRequiresTheEditorRole(t *testing.T) {
+	t.Parallel()
+
+	owner := aPlayer(t)
+	scoreId := aScore(t)
+
+	collectionId := uuid.New()
+	helpers.MustPutCollection(t, owner.ApiClient, collectionId, helpers.WriteCollectionOf("Standards", nil))
+	helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, uuid.New(), helpers.ACollectionEntry(scoreId))
+
+	res, err := owner.DeleteCollection(t.Context(), api.DeleteCollectionParams{
+		CollectionId: collectionId,
+		WithScores:   api.NewOptBool(true),
+	})
+	require.NoError(t, err)
+	forbidden, ok := res.(*api.DeleteCollectionForbidden)
+	require.Truef(t, ok, "a viewer should not be able to delete scores with a collection, got %#v", res)
+	assert.Equal(t, api.ProblemDetailsErrorCodeMissingRole, forbidden.ErrorCode)
+
+	assert.Len(t, helpers.MustGetCollection(t, owner.ApiClient, collectionId).Entries, 1,
+		"a refused delete should leave the collection as it was")
+	assert.Equal(t, scoreId, mustGetScore(t, owner.ApiClient, scoreId).ID,
+		"a refused delete should leave the score where it was")
+}
+
+// Only the owner deletes a collection, and with it its scores: an editor who
+// can read somebody else's book cannot empty the library of it.
+func TestDeletingSomebodyElsesCollectionWithItsScoresIsNotFound(t *testing.T) {
+	t.Parallel()
+
+	owner, editor := aPlayer(t), anEditor(t)
+	scoreId := aScore(t)
+
+	collectionId := uuid.New()
+	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
+		helpers.WriteCollectionOf("Standards", []string{editor.Email}))
+	helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, uuid.New(), helpers.ACollectionEntry(scoreId))
+
+	res, err := editor.DeleteCollection(t.Context(), api.DeleteCollectionParams{
+		CollectionId: collectionId,
+		WithScores:   api.NewOptBool(true),
+	})
+	require.NoError(t, err)
+	assert.IsTypef(t, &api.DeleteCollectionNotFound{}, res,
+		"somebody else's collection should not be deleted, got %#v", res)
+	assert.Equal(t, scoreId, mustGetScore(t, editor.ApiClient, scoreId).ID,
+		"the score should still be there")
+}
+
 // ---------------------------------------------------------------------------
 // SCORES
 // ---------------------------------------------------------------------------
@@ -516,6 +677,79 @@ func TestAScoreBeingPutIntoASetWhileItIsDeletedIsNotDeleted(t *testing.T) {
 	refused, ok := got.res.(*api.DeleteScoreConflict)
 	require.Truef(t, ok, "a score put into a set while it was being deleted should not be deleted, got %#v", got.res)
 	assert.Equal(t, api.NewOptInt(1), refused.UsedInOtherSets)
+
+	assert.Equal(t, scoreId, mustGetScore(t, editor, scoreId).ID, "the score should still be there")
+}
+
+// A score in a book that is deleted with its scores, put into a set at that
+// very moment, ends up in the set and kept, the way it does when it is deleted
+// on its own: never deleted out from under an entry that names it.
+//
+// Set up as TestAScoreBeingPutIntoASetWhileItIsDeletedIsNotDeleted is, for the
+// same reasons.
+func TestAScoreBeingPutIntoASetWhileItsCollectionIsDeletedWithItIsKept(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+
+	const applicationName = "score-test-delete-book-while-entry-written"
+	h := helpers.NewHarness(harness.DatabaseUrl + "&application_name=" + applicationName)
+	idp := helpers.Ensure(t, h.IdentityProvider, "idp")
+	editor := helpers.Ensure(t, h.ApiClient, "ApiClient")
+	editor.Security.Token = idp.IssueToken(t, auth.RoleScoreViewer, auth.RoleScoreEditor)
+
+	scoreId := uuid.New()
+	helpers.MustPutScore(t, editor, scoreId, helpers.MusicXmlWithWorkAndMovement)
+	collectionId := uuid.New()
+	helpers.MustPutCollection(t, editor, collectionId, helpers.WriteCollectionOf("A book", nil))
+	helpers.MustPutCollectionEntry(t, editor, collectionId, uuid.New(), helpers.ACollectionEntry(scoreId))
+
+	owner := aPlayer(t)
+	setId := uuid.New()
+	helpers.MustPutSet(t, owner.ApiClient, setId, helpers.WriteSetOf("Friday", nil))
+
+	writer, err := pgx.Connect(ctx, harness.DatabaseUrl)
+	require.NoError(t, err)
+	defer func() { _ = writer.Close(context.Background()) }()
+
+	writing, err := writer.Begin(ctx)
+	require.NoError(t, err)
+	defer func() { _ = writing.Rollback(context.Background()) }()
+	_, err = writing.Exec(ctx, `
+		INSERT INTO set_entries (id, set_id, position, score_id, description, transposition)
+		VALUES ($1, $2, 0, $3, '', 0)`,
+		uuid.New(), setId, scoreId)
+	require.NoError(t, err)
+
+	type answer struct {
+		res api.DeleteCollectionRes
+		err error
+	}
+	answered := make(chan answer, 1)
+	go func() {
+		res, err := editor.DeleteCollection(context.Background(), api.DeleteCollectionParams{
+			CollectionId: collectionId,
+			WithScores:   api.NewOptBool(true),
+		})
+		answered <- answer{res, err}
+	}()
+
+	require.Eventually(t, func() bool {
+		var waiting int
+		err := writer.QueryRow(ctx, `
+			SELECT count(*) FROM pg_stat_activity
+			WHERE application_name = $1 AND wait_event_type = 'Lock'`,
+			applicationName).Scan(&waiting)
+		return err == nil && waiting > 0
+	}, 10*time.Second, 25*time.Millisecond, "the delete never got as far as waiting for the entry")
+
+	require.NoError(t, writing.Commit(ctx))
+
+	got := <-answered
+	require.NoError(t, got.err)
+	scores, ok := got.res.(*api.DeletedScores)
+	require.Truef(t, ok, "the collection should have been deleted, got %#v", got.res)
+	assert.Empty(t, scores.Deleted)
+	assert.Equal(t, []uuid.UUID{scoreId}, scores.Kept)
 
 	assert.Equal(t, scoreId, mustGetScore(t, editor, scoreId).ID, "the score should still be there")
 }

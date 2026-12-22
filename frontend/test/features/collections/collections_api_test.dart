@@ -180,6 +180,50 @@ void main() {
     await api.deleteCover('c1');
   });
 
+  test(
+    'a collection deleted with its scores asks for them, and is told which '
+    'went and which stayed',
+    () async {
+      late http.Request sent;
+      final api = talkingTo((request) async {
+        sent = request;
+        return http.Response(
+          jsonEncode({
+            'deleted': ['00000000-0000-0000-0000-000000000001'],
+            'kept': ['00000000-0000-0000-0000-000000000002'],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+
+      final scores = await api.deleteCollectionWithItsScores(
+        '00000000-0000-0000-0000-0000000000c1',
+      );
+
+      expect(sent.method, 'DELETE');
+      expect(sent.url.queryParameters['With-Scores'], 'true');
+      expect(scores.deleted, ['00000000-0000-0000-0000-000000000001']);
+      expect(scores.kept, ['00000000-0000-0000-0000-000000000002']);
+    },
+  );
+
+  test(
+    'a collection deleted on its own does not ask for its scores',
+    () async {
+      late http.Request sent;
+      final api = talkingTo((request) async {
+        sent = request;
+        return http.Response('', 204);
+      });
+
+      await api.deleteCollection('00000000-0000-0000-0000-0000000000c1');
+
+      expect(sent.method, 'DELETE');
+      expect(sent.url.queryParameters['With-Scores'], isNot('true'));
+    },
+  );
+
   test('a collection deleted there is listed as only its id', () async {
     final api = answering([
       _collection,

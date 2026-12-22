@@ -2,6 +2,7 @@ import 'package:get_it/get_it.dart';
 import 'package:score/features/collections/behaviours/delete_collection.dart';
 import 'package:score/features/collections/behaviours/delete_collection_cover.dart';
 import 'package:score/features/collections/behaviours/delete_collection_entry.dart';
+import 'package:score/features/collections/behaviours/delete_collection_with_its_scores.dart';
 import 'package:score/features/collections/behaviours/get_collection.dart';
 import 'package:score/features/collections/behaviours/get_collection_cover.dart';
 import 'package:score/features/collections/behaviours/mark_collection_viewed.dart';
@@ -112,6 +113,15 @@ extension CollectionsGetItExtensions on GetIt {
     );
     registerFactory(
       () => DeleteCollection(monitor: get(), api: get(), db: get()),
+    );
+    registerFactory(
+      () => DeleteCollectionWithItsScores(
+        monitor: get(),
+        api: get(),
+        collections: get(),
+        scores: get(),
+        documents: get(),
+      ),
     );
     registerFactory(
       () => GetCollectionCover(monitor: get(), covers: get(), api: get()),

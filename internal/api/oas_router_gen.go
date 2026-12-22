@@ -856,7 +856,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 						switch method {
 						case "DELETE":
 							r.name = DeleteCollectionOperation
-							r.summary = "Delete a collection."
+							r.summary = "Delete a collection, and if asked for, the scores in it."
 							r.operationID = "deleteCollection"
 							r.operationGroup = ""
 							r.pathPattern = "/collections/{collectionId}"

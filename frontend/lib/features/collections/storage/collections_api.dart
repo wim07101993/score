@@ -326,12 +326,56 @@ class const CollectionsApi({
     switch (result) {
       case TonikSuccess(:final value):
         switch (value) {
+          // Only answered when the scores are asked to go too, which they
+          // are not here; the collection is deleted either way.
+          case api.DeleteCollectionResponse200():
           case api.DeleteCollectionResponse204():
             return;
           case api.DeleteCollectionResponse404(:final body)
               when body.errorCode == ErrorCode.collectionNotFound ||
                   body.errorCode == ErrorCode.collectionEntryNotFound:
             return;
+          case api.DeleteCollectionResponse400(:final body):
+            throw body.toApiException();
+          case api.DeleteCollectionResponse401(:final body):
+            throw body.toApiException();
+          case api.DeleteCollectionResponse403(:final body):
+            throw body.toApiException();
+          case api.DeleteCollectionResponse404(:final body):
+            throw body.toApiException();
+          case api.DeleteCollectionResponseDefault(:final body):
+            throw body.toApiException();
+        }
+      case TonikError():
+        throw result.toApiException();
+    }
+  }
+
+  /// Deletes the collection and, in the same request, every score in it that
+  /// is in no set and no other collection. Answers which scores were deleted
+  /// and which were kept for being somewhere else.
+  ///
+  /// Unlike [deleteCollection], a collection that is already gone is not taken
+  /// as done: the scores in it were asked to go too, and were not.
+  Future<({List<String> deleted, List<String> kept})>
+  deleteCollectionWithItsScores(String collectionId) async {
+    final result = await _api.deleteCollection(
+      collectionId: collectionId,
+      withScores: true,
+    );
+    switch (result) {
+      case TonikSuccess(:final value):
+        switch (value) {
+          case api.DeleteCollectionResponse200(:final body):
+            return (deleted: body.deleted, kept: body.kept);
+          case api.DeleteCollectionResponse204():
+            throw ApiException(
+              message:
+                  'The server deleted the collection, but did not say what '
+                  'became of its scores.',
+              statusCode: 204,
+              problem: null,
+            );
           case api.DeleteCollectionResponse400(:final body):
             throw body.toApiException();
           case api.DeleteCollectionResponse401(:final body):
