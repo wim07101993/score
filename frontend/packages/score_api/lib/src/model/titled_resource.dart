@@ -19,6 +19,7 @@ class TitledResource extends _i1.ObjectParameterEncodable
   factory TitledResource.fromSimple(
     _i3.String? value, {
     required _i3.bool explode,
+    _i3.bool isHeader = false,
   }) {
     final _$values = value.decodeObject(
       explode: explode,
@@ -26,6 +27,8 @@ class TitledResource extends _i1.ObjectParameterEncodable
       expectedKeys: {r'id', r'title'},
       listKeys: {},
       context: r'TitledResource',
+      isHeader: isHeader,
+      percentDecodeKeys: false,
     );
     return TitledResource(
       id: _$values[r'id'].decodeSimpleString(context: r'TitledResource.id'),
@@ -74,10 +77,12 @@ class TitledResource extends _i1.ObjectParameterEncodable
   final _i3.String title;
 
   @_i3.override
-  _i3.Object? toJson() => {r'id': id, r'title': title};
+  _i3.Object? toJson() => {r'id': this.id, r'title': this.title};
 
-  $$TitledResourceCopyWith<TitledResource> get copyWith =>
-      _TitledResourceCopyWith(this);
+  TitledResource Function({_i3.String? id, _i3.String? title}) get copyWith {
+    return ({_i3.String? id, _i3.String? title}) =>
+        TitledResource(id: id ?? this.id, title: title ?? this.title);
+  }
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -89,7 +94,7 @@ class TitledResource extends _i1.ObjectParameterEncodable
 
   @_i3.override
   _i3.int get hashCode {
-    return _i3.Object.hashAll([id, title]);
+    return _i3.Object.hashAll([this.id, this.title]);
   }
 
   _i1.EncodingShape get currentEncodingShape => _i1.EncodingShape.complex;
@@ -99,8 +104,8 @@ class TitledResource extends _i1.ObjectParameterEncodable
     _i3.bool allowEmpty = true,
   }) {
     final _$result = <_i3.String, _i1.PropertyValue>{};
-    _$result[r'id'] = _i1.PropertyValue.scalar(id);
-    _$result[r'title'] = _i1.PropertyValue.scalar(title);
+    _$result[r'id'] = _i1.PropertyValue.scalar(this.id);
+    _$result[r'title'] = _i1.PropertyValue.scalar(this.title);
     return _$result;
   }
 
@@ -114,38 +119,5 @@ class TitledResource extends _i1.ObjectParameterEncodable
     throw _i1.EncodingException(
       r'Cannot uriEncode TitledResource: complex types cannot be URI-encoded',
     );
-  }
-}
-
-abstract class $$TitledResourceCopyWith<$Res> {
-  factory $$TitledResourceCopyWith(TitledResource value) =
-      _TitledResourceCopyWith<$Res>;
-
-  $Res call({_i3.String? id, _i3.String? title});
-  _i3.String get id;
-  _i3.String get title;
-}
-
-class _TitledResourceCopyWith<$Res> implements $$TitledResourceCopyWith<$Res> {
-  _TitledResourceCopyWith(this._value);
-
-  static const _sentinel = _i3.Object();
-
-  final TitledResource _value;
-
-  @_i3.override
-  _i3.String get id => _value.id;
-
-  @_i3.override
-  _i3.String get title => _value.title;
-
-  @_i3.override
-  $Res call({_i3.Object? id = _sentinel, _i3.Object? title = _sentinel}) {
-    return (TitledResource(
-      id: _i3.identical(id, _sentinel) ? this.id : (id as _i3.String),
-      title: _i3.identical(title, _sentinel)
-          ? this.title
-          : (title as _i3.String),
-    ) as $Res);
   }
 }

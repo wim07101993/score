@@ -22,7 +22,7 @@ class DeleteSetPosterResponse204 extends DeleteSetPosterResponse {
   }
 
   @_i2.override
-  _i2.int get hashCode => runtimeType.hashCode;
+  _i2.int get hashCode => this.runtimeType.hashCode;
 }
 
 @_i1.immutable
@@ -38,7 +38,7 @@ class DeleteSetPosterResponse400 extends DeleteSetPosterResponse {
   }
 
   @_i2.override
-  _i2.int get hashCode => body.hashCode;
+  _i2.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -54,7 +54,7 @@ class DeleteSetPosterResponse401 extends DeleteSetPosterResponse {
   }
 
   @_i2.override
-  _i2.int get hashCode => body.hashCode;
+  _i2.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -70,7 +70,7 @@ class DeleteSetPosterResponse403 extends DeleteSetPosterResponse {
   }
 
   @_i2.override
-  _i2.int get hashCode => body.hashCode;
+  _i2.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -86,7 +86,7 @@ class DeleteSetPosterResponse404 extends DeleteSetPosterResponse {
   }
 
   @_i2.override
-  _i2.int get hashCode => body.hashCode;
+  _i2.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -102,5 +102,5 @@ class DeleteSetPosterResponseDefault extends DeleteSetPosterResponse {
   }
 
   @_i2.override
-  _i2.int get hashCode => body.hashCode;
+  _i2.int get hashCode => this.body.hashCode;
 }

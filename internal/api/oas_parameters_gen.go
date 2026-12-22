@@ -10,6 +10,7 @@ import (
 	"github.com/go-faster/errors"
 	"github.com/google/uuid"
 	"github.com/ogen-go/ogen/conv"
+	ht "github.com/ogen-go/ogen/http"
 	"github.com/ogen-go/ogen/middleware"
 	"github.com/ogen-go/ogen/ogenerrors"
 	"github.com/ogen-go/ogen/uri"
@@ -1207,6 +1208,8 @@ type GetCollectionCoverParams struct {
 	// a failure with it as the `instance` of the problem, so that reporting a failure is enough to find
 	// it. A caller that sends nothing, or sends something that is not a uuid, is given one.
 	XCorrelationID OptString `json:",omitempty,omitzero"`
+	// Auto-generated parameter for the Accept header.
+	Accept ht.AcceptHeader
 }
 
 func unpackGetCollectionCoverParams(packed middleware.Parameters) (params GetCollectionCoverParams) {
@@ -1233,6 +1236,15 @@ func unpackGetCollectionCoverParams(packed middleware.Parameters) (params GetCol
 		}
 		if v, ok := packed[key]; ok {
 			params.XCorrelationID = v.(OptString)
+		}
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "Accept",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.Accept = v.(ht.AcceptHeader)
 		}
 	}
 	return params
@@ -1359,6 +1371,27 @@ func decodeGetCollectionCoverParams(args [1]string, argsEscaped bool, r *http.Re
 	}(); err != nil {
 		return params, &ogenerrors.DecodeParamError{
 			Name: "X-Correlation-ID",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	// Decode header: Accept.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "Accept",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				return params.Accept.DecodeURI(d)
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "Accept",
 			In:   "header",
 			Err:  err,
 		}
@@ -1788,6 +1821,8 @@ type GetSetPosterParams struct {
 	// a failure with it as the `instance` of the problem, so that reporting a failure is enough to find
 	// it. A caller that sends nothing, or sends something that is not a uuid, is given one.
 	XCorrelationID OptString `json:",omitempty,omitzero"`
+	// Auto-generated parameter for the Accept header.
+	Accept ht.AcceptHeader
 }
 
 func unpackGetSetPosterParams(packed middleware.Parameters) (params GetSetPosterParams) {
@@ -1814,6 +1849,15 @@ func unpackGetSetPosterParams(packed middleware.Parameters) (params GetSetPoster
 		}
 		if v, ok := packed[key]; ok {
 			params.XCorrelationID = v.(OptString)
+		}
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "Accept",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.Accept = v.(ht.AcceptHeader)
 		}
 	}
 	return params
@@ -1940,6 +1984,27 @@ func decodeGetSetPosterParams(args [1]string, argsEscaped bool, r *http.Request)
 	}(); err != nil {
 		return params, &ogenerrors.DecodeParamError{
 			Name: "X-Correlation-ID",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	// Decode header: Accept.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "Accept",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				return params.Accept.DecodeURI(d)
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "Accept",
 			In:   "header",
 			Err:  err,
 		}

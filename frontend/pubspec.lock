@@ -553,10 +553,10 @@ packages:
     dependency: transitive
     description:
       name: idb_shim
-      sha256: "8dc5d730e6130dbb345e63c4f69031052e2ab5a071be107daacc87a04da75a84"
+      sha256: "335febce53f319854b7810284a88c269cc5aa53d0049614bf23eb1dd8b935c51"
       url: "https://pub.dev"
     source: hosted
-    version: "2.11.5"
+    version: "2.11.6"
   intl:
     dependency: transitive
     description:
@@ -992,10 +992,10 @@ packages:
     dependency: "direct main"
     description:
       name: sembast_web
-      sha256: f466feb09fd2b403ebe3f462880a6f9118e1488f14e32a61e21f9209264a066b
+      sha256: "46e3a5512d0e53f5a01d15b0ba199260273de7b00d646d6c7012ef999a5201e2"
       url: "https://pub.dev"
     source: hosted
-    version: "2.4.5+1"
+    version: "2.4.7"
   shared_preferences:
     dependency: "direct main"
     description:
@@ -1077,34 +1077,34 @@ packages:
     dependency: "direct main"
     description:
       name: songbird_music_notation
-      sha256: "219278ad34a6114486881b8662919ef11b442e6fb72b4c2550109cd045716852"
+      sha256: "47351bfa390215a55f8562f2367de2e6bf43772b9ed3e32f9aca56975ba0c057"
       url: "https://pub.dev"
     source: hosted
-    version: "0.1.2"
+    version: "0.2.0"
   songbird_musicxml:
     dependency: "direct main"
     description:
       name: songbird_musicxml
-      sha256: b634b95ead0f0f25a022cd04db6fb02670258aa5a36766313f52624780874909
+      sha256: b72088f8abdd692adb8a8e2f4ab82b1028af89683e9f2f83276a7fdfd0903d72
       url: "https://pub.dev"
     source: hosted
-    version: "0.1.2"
+    version: "0.2.0"
   songbird_score:
     dependency: "direct main"
     description:
       name: songbird_score
-      sha256: "31c616026b2cb05cd46691326f0314bf5595c5931d9b0acd7452cc799caa6f5b"
+      sha256: "5450975ca214a8e31c91cd505932886bc3a6a738d7cf54e33d4d047842ff0e51"
       url: "https://pub.dev"
     source: hosted
-    version: "0.1.2"
+    version: "0.2.0"
   songbird_smufl:
     dependency: transitive
     description:
       name: songbird_smufl
-      sha256: "086fb58956ddfa99d0ed84e2967cc9e090033096e352afbee8265b9dbd84f457"
+      sha256: "336913d42a6e27d2a5b81d57d8ec62f88d013ca4eff385faa01914a7b0dd2a1f"
       url: "https://pub.dev"
     source: hosted
-    version: "0.1.2"
+    version: "0.2.0"
   source_gen:
     dependency: transitive
     description:
@@ -1181,42 +1181,42 @@ packages:
     dependency: "direct dev"
     description:
       name: tonik
-      sha256: b734419b6e29c9c43e9cd8a5d29c1ff3bee8c2fd86856aca3d715c0c26a1e669
+      sha256: e081d288cca3cb69c5fe6e68f293468ca21bd90157ddab0fc2110308b8e7df09
       url: "https://pub.dev"
     source: hosted
-    version: "0.10.0"
+    version: "0.11.1"
   tonik_core:
     dependency: transitive
     description:
       name: tonik_core
-      sha256: d0eb75f3fd95018ddffa871d28db4185c119847d692e4de6a8ed57dfc1d1c900
+      sha256: "42ceaa1809481451a513938adfd2f5db174d61fc3e52aa81e45c4915f5110bfd"
       url: "https://pub.dev"
     source: hosted
-    version: "0.10.0"
+    version: "0.11.1"
   tonik_generate:
     dependency: transitive
     description:
       name: tonik_generate
-      sha256: "279cf73a937f30e88056c0aa2cd1e369b23b695699327620db813daa94dc8cd3"
+      sha256: e4837d96511064fde8fc512fc5df84c1c62a357ddc46e3a831e61cd2a2d4c11f
       url: "https://pub.dev"
     source: hosted
-    version: "0.10.0"
+    version: "0.11.1"
   tonik_parse:
     dependency: transitive
     description:
       name: tonik_parse
-      sha256: "4f52e80081b81fa136e6a73082e6dba00395f58be994dac1175988ce908136c7"
+      sha256: a476c4686b6b3e987b214d733e230d26e0ef9856f940e6369a0aa4312ec3a685
       url: "https://pub.dev"
     source: hosted
-    version: "0.10.0"
+    version: "0.11.1"
   tonik_util:
     dependency: "direct main"
     description:
       name: tonik_util
-      sha256: c4bcfe66b546dd0108055f49b05708a4d7357131a73822b40c6cb8815c7c174a
+      sha256: e72ba8270ceb4f9971b61564e14c6ed379f1b8083192209f1295f0668084d3ef
       url: "https://pub.dev"
     source: hosted
-    version: "0.10.0"
+    version: "0.11.1"
   typed_data:
     dependency: transitive
     description:
@@ -1409,6 +1409,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.1.4"
+  yaml_edit:
+    dependency: transitive
+    description:
+      name: yaml_edit
+      sha256: "07c9e63ba42519745182b88ca12264a7ba2484d8239958778dfe4d44fe760488"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.2.4"
 sdks:
   dart: ">=3.14.0 <4.0.0"
   flutter: ">=3.47.0"

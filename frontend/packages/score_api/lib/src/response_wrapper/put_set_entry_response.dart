@@ -25,7 +25,7 @@ class PutSetEntryResponse200 extends PutSetEntryResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -41,7 +41,7 @@ class PutSetEntryResponse400 extends PutSetEntryResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -57,7 +57,7 @@ class PutSetEntryResponse401 extends PutSetEntryResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -73,7 +73,7 @@ class PutSetEntryResponse403 extends PutSetEntryResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -89,7 +89,7 @@ class PutSetEntryResponse404 extends PutSetEntryResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -105,7 +105,7 @@ class PutSetEntryResponse413 extends PutSetEntryResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -121,7 +121,7 @@ class PutSetEntryResponse415 extends PutSetEntryResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -137,5 +137,5 @@ class PutSetEntryResponseDefault extends PutSetEntryResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }

@@ -24,6 +24,7 @@ class DeletedScores extends _i1.ObjectParameterEncodable
   factory DeletedScores.fromSimple(
     _i3.String? value, {
     required _i3.bool explode,
+    _i3.bool isHeader = false,
   }) {
     final _$values = value.decodeObject(
       explode: explode,
@@ -31,13 +32,17 @@ class DeletedScores extends _i1.ObjectParameterEncodable
       expectedKeys: {r'deleted', r'kept'},
       listKeys: {r'deleted', r'kept'},
       context: r'DeletedScores',
+      isHeader: isHeader,
+      percentDecodeKeys: false,
     );
     return DeletedScores(
       deleted: _$values[r'deleted'].decodeSimpleStringList(
         context: r'DeletedScores.deleted',
+        isHeader: isHeader,
       ),
       kept: _$values[r'kept'].decodeSimpleStringList(
         context: r'DeletedScores.kept',
+        isHeader: isHeader,
       ),
     );
   }
@@ -88,10 +93,19 @@ class DeletedScores extends _i1.ObjectParameterEncodable
   final _i3.List<_i3.String> kept;
 
   @_i3.override
-  _i3.Object? toJson() => {r'deleted': deleted, r'kept': kept};
+  _i3.Object? toJson() => {r'deleted': this.deleted, r'kept': this.kept};
 
-  $$DeletedScoresCopyWith<DeletedScores> get copyWith =>
-      _DeletedScoresCopyWith(this);
+  DeletedScores Function({
+    _i3.List<_i3.String>? deleted,
+    _i3.List<_i3.String>? kept,
+  })
+  get copyWith {
+    return ({_i3.List<_i3.String>? deleted, _i3.List<_i3.String>? kept}) =>
+        DeletedScores(
+          deleted: deleted ?? this.deleted,
+          kept: kept ?? this.kept,
+        );
+  }
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -106,8 +120,8 @@ class DeletedScores extends _i1.ObjectParameterEncodable
   _i3.int get hashCode {
     const deepEquals = _i4.DeepCollectionEquality();
     return _i3.Object.hashAll([
-      deepEquals.hash(deleted),
-      deepEquals.hash(kept),
+      deepEquals.hash(this.deleted),
+      deepEquals.hash(this.kept),
     ]);
   }
 
@@ -118,8 +132,8 @@ class DeletedScores extends _i1.ObjectParameterEncodable
     _i3.bool allowEmpty = true,
   }) {
     final _$result = <_i3.String, _i1.PropertyValue>{};
-    _$result[r'deleted'] = _i1.PropertyValue.array(deleted);
-    _$result[r'kept'] = _i1.PropertyValue.array(kept);
+    _$result[r'deleted'] = _i1.PropertyValue.array(this.deleted);
+    _$result[r'kept'] = _i1.PropertyValue.array(this.kept);
     return _$result;
   }
 
@@ -133,40 +147,5 @@ class DeletedScores extends _i1.ObjectParameterEncodable
     throw _i1.EncodingException(
       r'Cannot uriEncode DeletedScores: complex types cannot be URI-encoded',
     );
-  }
-}
-
-abstract class $$DeletedScoresCopyWith<$Res> {
-  factory $$DeletedScoresCopyWith(DeletedScores value) =
-      _DeletedScoresCopyWith<$Res>;
-
-  $Res call({_i3.List<_i3.String>? deleted, _i3.List<_i3.String>? kept});
-  _i3.List<_i3.String> get deleted;
-  _i3.List<_i3.String> get kept;
-}
-
-class _DeletedScoresCopyWith<$Res> implements $$DeletedScoresCopyWith<$Res> {
-  _DeletedScoresCopyWith(this._value);
-
-  static const _sentinel = _i3.Object();
-
-  final DeletedScores _value;
-
-  @_i3.override
-  _i3.List<_i3.String> get deleted => _value.deleted;
-
-  @_i3.override
-  _i3.List<_i3.String> get kept => _value.kept;
-
-  @_i3.override
-  $Res call({_i3.Object? deleted = _sentinel, _i3.Object? kept = _sentinel}) {
-    return (DeletedScores(
-      deleted: _i3.identical(deleted, _sentinel)
-          ? this.deleted
-          : (deleted as _i3.List<_i3.String>),
-      kept: _i3.identical(kept, _sentinel)
-          ? this.kept
-          : (kept as _i3.List<_i3.String>),
-    ) as $Res);
   }
 }

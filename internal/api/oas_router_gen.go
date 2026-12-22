@@ -21,7 +21,7 @@ var (
 	}
 	rn3AllowedHeaders = map[string]string{
 		"DELETE": "Authorization,X-Correlation-Id",
-		"GET":    "Authorization,If-None-Match,X-Correlation-Id",
+		"GET":    "Accept,Authorization,If-None-Match,X-Correlation-Id",
 		"PUT":    "Authorization,Content-Type,X-Correlation-Id",
 	}
 	rn6AllowedHeaders = map[string]string{
@@ -68,7 +68,7 @@ var (
 	}
 	rn16AllowedHeaders = map[string]string{
 		"DELETE": "Authorization,X-Correlation-Id",
-		"GET":    "Authorization,If-None-Match,X-Correlation-Id",
+		"GET":    "Accept,Authorization,If-None-Match,X-Correlation-Id",
 		"PUT":    "Authorization,Content-Type,X-Correlation-Id",
 	}
 )

@@ -112,7 +112,7 @@ func (di *DependencyContainer) NewHttpHandler(ctx context.Context) (_ http.Handl
 	}
 
 	return server.Cors(logging.Wrap(
-		server.LimitRequestBody(config.MaxRequestBodyBytes, apiServer))), nil
+		server.LimitRequestBody(config.MaxRequestBodyBytes, server.KeepContentTypeInContext(apiServer)))), nil
 }
 
 func (di *DependencyContainer) NewApiServer(ctx context.Context) (_ *api.Server, err error) {

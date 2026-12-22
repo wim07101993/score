@@ -25,14 +25,6 @@ updates:
     groups:
       go:
         update-types: [minor, patch]
-    ignore:
-      # From 1.24 the generated server hands request decoding errors to
-      # Handler.NewError instead of to server.ErrorHandler. NewError has no
-      # request to read the Content-Type of, so an upload without one gets a
-      # 400 where it should get a 415 (TestUploadingRejectsUnsupportedContentTypes
-      # in test/integration_test). Lift this once NewError can tell.
-      - dependency-name: github.com/ogen-go/ogen
-        versions: [">= 1.24.0"]
 
   # The images backend.Dockerfile and frontend/web.Dockerfile build from. The
   # backend's CA bundle comes from its build image, so this is also what keeps

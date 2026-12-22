@@ -28,48 +28,18 @@ class ScoresMetadataRecalculationsPost202Response {
 
   @_i2.override
   _i2.int get hashCode {
-    return _i2.Object.hashAll([location, body]);
+    return _i2.Object.hashAll([this.location, this.body]);
   }
 
-  $$ScoresMetadataRecalculationsPost202ResponseCopyWith<
-    ScoresMetadataRecalculationsPost202Response
-  >
-  get copyWith => _ScoresMetadataRecalculationsPost202ResponseCopyWith(this);
-}
-
-abstract class $$ScoresMetadataRecalculationsPost202ResponseCopyWith<$Res> {
-  factory $$ScoresMetadataRecalculationsPost202ResponseCopyWith(
-    ScoresMetadataRecalculationsPost202Response value,
-  ) = _ScoresMetadataRecalculationsPost202ResponseCopyWith<$Res>;
-
-  $Res call({_i2.String? location, _i3.Recalculation? body});
-  _i2.String get location;
-  _i3.Recalculation get body;
-}
-
-class _ScoresMetadataRecalculationsPost202ResponseCopyWith<$Res>
-    implements $$ScoresMetadataRecalculationsPost202ResponseCopyWith<$Res> {
-  _ScoresMetadataRecalculationsPost202ResponseCopyWith(this._value);
-
-  static const _sentinel = _i2.Object();
-
-  final ScoresMetadataRecalculationsPost202Response _value;
-
-  @_i2.override
-  _i2.String get location => _value.location;
-
-  @_i2.override
-  _i3.Recalculation get body => _value.body;
-
-  @_i2.override
-  $Res call({_i2.Object? location = _sentinel, _i2.Object? body = _sentinel}) {
-    return (ScoresMetadataRecalculationsPost202Response(
-      location: _i2.identical(location, _sentinel)
-          ? this.location
-          : (location as _i2.String),
-      body: _i2.identical(body, _sentinel)
-          ? this.body
-          : (body as _i3.Recalculation),
-    ) as $Res);
+  ScoresMetadataRecalculationsPost202Response Function({
+    _i2.String? location,
+    _i3.Recalculation? body,
+  })
+  get copyWith {
+    return ({_i2.String? location, _i3.Recalculation? body}) =>
+        ScoresMetadataRecalculationsPost202Response(
+          location: location ?? this.location,
+          body: body ?? this.body,
+        );
   }
 }

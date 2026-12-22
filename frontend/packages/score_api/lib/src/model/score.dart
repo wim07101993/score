@@ -30,7 +30,11 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     required this.copyright,
   });
 
-  factory Score.fromSimple(_i3.String? value, {required _i3.bool explode}) {
+  factory Score.fromSimple(
+    _i3.String? value, {
+    required _i3.bool explode,
+    _i3.bool isHeader = false,
+  }) {
     throw _i1.SimpleDecodingException(
       r'Simple encoding not supported for Score: contains complex types',
     );
@@ -117,18 +121,51 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
 
   @_i3.override
   _i3.Object? toJson() => {
-    r'id': id,
-    r'work': work.toJson(),
-    r'movement': movement.toJson(),
-    r'creators': creators.toJson(),
-    r'languages': languages,
-    r'instruments': instruments,
-    r'last_changed_at': lastChangedAt.toTimeZonedIso8601String(),
-    r'tags': tags,
-    r'copyright': copyright,
+    r'id': this.id,
+    r'work': this.work.toJson(),
+    r'movement': this.movement.toJson(),
+    r'creators': this.creators.toJson(),
+    r'languages': this.languages,
+    r'instruments': this.instruments,
+    r'last_changed_at': this.lastChangedAt.toTimeZonedIso8601String(),
+    r'tags': this.tags,
+    r'copyright': this.copyright,
   };
 
-  $$ScoreCopyWith<Score> get copyWith => _ScoreCopyWith(this);
+  Score Function({
+    _i3.String? id,
+    _i4.ScoreWorkModel? work,
+    _i5.ScoreMovementModel? movement,
+    _i6.ScoreCreatorsModel? creators,
+    _i3.List<_i3.String>? languages,
+    _i3.List<_i3.String>? instruments,
+    _i3.DateTime? lastChangedAt,
+    _i3.List<_i3.String>? tags,
+    _i3.String? copyright,
+  })
+  get copyWith {
+    return ({
+      _i3.String? id,
+      _i4.ScoreWorkModel? work,
+      _i5.ScoreMovementModel? movement,
+      _i6.ScoreCreatorsModel? creators,
+      _i3.List<_i3.String>? languages,
+      _i3.List<_i3.String>? instruments,
+      _i3.DateTime? lastChangedAt,
+      _i3.List<_i3.String>? tags,
+      _i3.String? copyright,
+    }) => Score(
+      id: id ?? this.id,
+      work: work ?? this.work,
+      movement: movement ?? this.movement,
+      creators: creators ?? this.creators,
+      languages: languages ?? this.languages,
+      instruments: instruments ?? this.instruments,
+      lastChangedAt: lastChangedAt ?? this.lastChangedAt,
+      tags: tags ?? this.tags,
+      copyright: copyright ?? this.copyright,
+    );
+  }
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -150,15 +187,15 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
   _i3.int get hashCode {
     const deepEquals = _i7.DeepCollectionEquality();
     return _i3.Object.hashAll([
-      id,
-      work,
-      movement,
-      creators,
-      deepEquals.hash(languages),
-      deepEquals.hash(instruments),
-      lastChangedAt,
-      deepEquals.hash(tags),
-      copyright,
+      this.id,
+      this.work,
+      this.movement,
+      this.creators,
+      deepEquals.hash(this.languages),
+      deepEquals.hash(this.instruments),
+      this.lastChangedAt,
+      deepEquals.hash(this.tags),
+      this.copyright,
     ]);
   }
 
@@ -181,106 +218,5 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     throw _i1.EncodingException(
       r'Cannot uriEncode Score: complex types cannot be URI-encoded',
     );
-  }
-}
-
-abstract class $$ScoreCopyWith<$Res> {
-  factory $$ScoreCopyWith(Score value) = _ScoreCopyWith<$Res>;
-
-  $Res call({
-    _i3.String? id,
-    _i4.ScoreWorkModel? work,
-    _i5.ScoreMovementModel? movement,
-    _i6.ScoreCreatorsModel? creators,
-    _i3.List<_i3.String>? languages,
-    _i3.List<_i3.String>? instruments,
-    _i3.DateTime? lastChangedAt,
-    _i3.List<_i3.String>? tags,
-    _i3.String? copyright,
-  });
-  _i3.String get id;
-  _i4.ScoreWorkModel get work;
-  _i5.ScoreMovementModel get movement;
-  _i6.ScoreCreatorsModel get creators;
-  _i3.List<_i3.String> get languages;
-  _i3.List<_i3.String> get instruments;
-  _i3.DateTime get lastChangedAt;
-  _i3.List<_i3.String> get tags;
-  _i3.String get copyright;
-}
-
-class _ScoreCopyWith<$Res> implements $$ScoreCopyWith<$Res> {
-  _ScoreCopyWith(this._value);
-
-  static const _sentinel = _i3.Object();
-
-  final Score _value;
-
-  @_i3.override
-  _i3.String get id => _value.id;
-
-  @_i3.override
-  _i4.ScoreWorkModel get work => _value.work;
-
-  @_i3.override
-  _i5.ScoreMovementModel get movement => _value.movement;
-
-  @_i3.override
-  _i6.ScoreCreatorsModel get creators => _value.creators;
-
-  @_i3.override
-  _i3.List<_i3.String> get languages => _value.languages;
-
-  @_i3.override
-  _i3.List<_i3.String> get instruments => _value.instruments;
-
-  @_i3.override
-  _i3.DateTime get lastChangedAt => _value.lastChangedAt;
-
-  @_i3.override
-  _i3.List<_i3.String> get tags => _value.tags;
-
-  @_i3.override
-  _i3.String get copyright => _value.copyright;
-
-  @_i3.override
-  $Res call({
-    _i3.Object? id = _sentinel,
-    _i3.Object? work = _sentinel,
-    _i3.Object? movement = _sentinel,
-    _i3.Object? creators = _sentinel,
-    _i3.Object? languages = _sentinel,
-    _i3.Object? instruments = _sentinel,
-    _i3.Object? lastChangedAt = _sentinel,
-    _i3.Object? tags = _sentinel,
-    _i3.Object? copyright = _sentinel,
-  }) {
-    return (Score(
-      id: _i3.identical(id, _sentinel) ? this.id : (id as _i3.String),
-      work: _i3.identical(work, _sentinel)
-          ? this.work
-          : (work as _i4.ScoreWorkModel),
-      movement: _i3.identical(movement, _sentinel)
-          ? this.movement
-          : (movement as _i5.ScoreMovementModel),
-      creators: _i3.identical(creators, _sentinel)
-          ? this.creators
-          : (creators as _i6.ScoreCreatorsModel),
-      languages: _i3.identical(languages, _sentinel)
-          ? this.languages
-          : (languages as _i3.List<_i3.String>),
-      instruments: _i3.identical(instruments, _sentinel)
-          ? this.instruments
-          : (instruments as _i3.List<_i3.String>),
-      lastChangedAt: _i3.identical(lastChangedAt, _sentinel)
-          ? this.lastChangedAt
-          : (lastChangedAt as _i3.DateTime),
-      tags: _i3.identical(tags, _sentinel)
-          ? this.tags
-          : (tags as _i3.List<_i3.String>),
-      copyright: _i3.identical(copyright, _sentinel)
-          ? this.copyright
-          : (copyright as _i3.String),
-    ) as $Res);
   }
 }

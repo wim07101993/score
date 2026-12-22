@@ -20,6 +20,7 @@ class WriteScoreMetadataMovementModel extends _i1.ObjectParameterEncodable
   factory WriteScoreMetadataMovementModel.fromSimple(
     _i3.String? value, {
     required _i3.bool explode,
+    _i3.bool isHeader = false,
   }) {
     final _$values = value.decodeObject(
       explode: explode,
@@ -27,6 +28,8 @@ class WriteScoreMetadataMovementModel extends _i1.ObjectParameterEncodable
       expectedKeys: {r'title', r'number'},
       listKeys: {},
       context: r'WriteScoreMetadataMovementModel',
+      isHeader: isHeader,
+      percentDecodeKeys: false,
     );
     return WriteScoreMetadataMovementModel(
       title: _$values[r'title'].decodeSimpleString(
@@ -76,10 +79,19 @@ class WriteScoreMetadataMovementModel extends _i1.ObjectParameterEncodable
   final _i3.String number;
 
   @_i3.override
-  _i3.Object? toJson() => {r'title': title, r'number': number};
+  _i3.Object? toJson() => {r'title': this.title, r'number': this.number};
 
-  $$WriteScoreMetadataMovementModelCopyWith<WriteScoreMetadataMovementModel>
-  get copyWith => _WriteScoreMetadataMovementModelCopyWith(this);
+  WriteScoreMetadataMovementModel Function({
+    _i3.String? title,
+    _i3.String? number,
+  })
+  get copyWith {
+    return ({_i3.String? title, _i3.String? number}) =>
+        WriteScoreMetadataMovementModel(
+          title: title ?? this.title,
+          number: number ?? this.number,
+        );
+  }
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -91,7 +103,7 @@ class WriteScoreMetadataMovementModel extends _i1.ObjectParameterEncodable
 
   @_i3.override
   _i3.int get hashCode {
-    return _i3.Object.hashAll([title, number]);
+    return _i3.Object.hashAll([this.title, this.number]);
   }
 
   _i1.EncodingShape get currentEncodingShape => _i1.EncodingShape.complex;
@@ -101,8 +113,8 @@ class WriteScoreMetadataMovementModel extends _i1.ObjectParameterEncodable
     _i3.bool allowEmpty = true,
   }) {
     final _$result = <_i3.String, _i1.PropertyValue>{};
-    _$result[r'title'] = _i1.PropertyValue.scalar(title);
-    _$result[r'number'] = _i1.PropertyValue.scalar(number);
+    _$result[r'title'] = _i1.PropertyValue.scalar(this.title);
+    _$result[r'number'] = _i1.PropertyValue.scalar(this.number);
     return _$result;
   }
 
@@ -116,42 +128,5 @@ class WriteScoreMetadataMovementModel extends _i1.ObjectParameterEncodable
     throw _i1.EncodingException(
       r'Cannot uriEncode WriteScoreMetadataMovementModel: complex types cannot be URI-encoded',
     );
-  }
-}
-
-abstract class $$WriteScoreMetadataMovementModelCopyWith<$Res> {
-  factory $$WriteScoreMetadataMovementModelCopyWith(
-    WriteScoreMetadataMovementModel value,
-  ) = _WriteScoreMetadataMovementModelCopyWith<$Res>;
-
-  $Res call({_i3.String? title, _i3.String? number});
-  _i3.String get title;
-  _i3.String get number;
-}
-
-class _WriteScoreMetadataMovementModelCopyWith<$Res>
-    implements $$WriteScoreMetadataMovementModelCopyWith<$Res> {
-  _WriteScoreMetadataMovementModelCopyWith(this._value);
-
-  static const _sentinel = _i3.Object();
-
-  final WriteScoreMetadataMovementModel _value;
-
-  @_i3.override
-  _i3.String get title => _value.title;
-
-  @_i3.override
-  _i3.String get number => _value.number;
-
-  @_i3.override
-  $Res call({_i3.Object? title = _sentinel, _i3.Object? number = _sentinel}) {
-    return (WriteScoreMetadataMovementModel(
-      title: _i3.identical(title, _sentinel)
-          ? this.title
-          : (title as _i3.String),
-      number: _i3.identical(number, _sentinel)
-          ? this.number
-          : (number as _i3.String),
-    ) as $Res);
   }
 }

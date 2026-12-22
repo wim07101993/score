@@ -26,13 +26,19 @@ class WriteSet extends _i1.ObjectParameterEncodable
     required this.sharedWith,
   });
 
-  factory WriteSet.fromSimple(_i3.String? value, {required _i3.bool explode}) {
+  factory WriteSet.fromSimple(
+    _i3.String? value, {
+    required _i3.bool explode,
+    _i3.bool isHeader = false,
+  }) {
     final _$values = value.decodeObject(
       explode: explode,
       explodeSeparator: ',',
       expectedKeys: {r'title', r'description', r'shared_with'},
       listKeys: {r'shared_with'},
       context: r'WriteSet',
+      isHeader: isHeader,
+      percentDecodeKeys: false,
     );
     return WriteSet(
       title: _$values[r'title'].decodeSimpleString(context: r'WriteSet.title'),
@@ -41,6 +47,7 @@ class WriteSet extends _i1.ObjectParameterEncodable
       ),
       sharedWith: _$values[r'shared_with'].decodeSimpleStringList(
         context: r'WriteSet.shared_with',
+        isHeader: isHeader,
       ),
     );
   }
@@ -104,12 +111,27 @@ class WriteSet extends _i1.ObjectParameterEncodable
 
   @_i3.override
   _i3.Object? toJson() => {
-    r'title': title,
-    r'description': description,
-    r'shared_with': sharedWith,
+    r'title': this.title,
+    r'description': this.description,
+    r'shared_with': this.sharedWith,
   };
 
-  $$WriteSetCopyWith<WriteSet> get copyWith => _WriteSetCopyWith(this);
+  WriteSet Function({
+    _i3.String? title,
+    _i3.String? description,
+    _i3.List<_i3.String>? sharedWith,
+  })
+  get copyWith {
+    return ({
+      _i3.String? title,
+      _i3.String? description,
+      _i3.List<_i3.String>? sharedWith,
+    }) => WriteSet(
+      title: title ?? this.title,
+      description: description ?? this.description,
+      sharedWith: sharedWith ?? this.sharedWith,
+    );
+  }
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -125,9 +147,9 @@ class WriteSet extends _i1.ObjectParameterEncodable
   _i3.int get hashCode {
     const deepEquals = _i4.DeepCollectionEquality();
     return _i3.Object.hashAll([
-      title,
-      description,
-      deepEquals.hash(sharedWith),
+      this.title,
+      this.description,
+      deepEquals.hash(this.sharedWith),
     ]);
   }
 
@@ -138,9 +160,9 @@ class WriteSet extends _i1.ObjectParameterEncodable
     _i3.bool allowEmpty = true,
   }) {
     final _$result = <_i3.String, _i1.PropertyValue>{};
-    _$result[r'title'] = _i1.PropertyValue.scalar(title);
-    _$result[r'description'] = _i1.PropertyValue.scalar(description);
-    _$result[r'shared_with'] = _i1.PropertyValue.array(sharedWith);
+    _$result[r'title'] = _i1.PropertyValue.scalar(this.title);
+    _$result[r'description'] = _i1.PropertyValue.scalar(this.description);
+    _$result[r'shared_with'] = _i1.PropertyValue.array(this.sharedWith);
     return _$result;
   }
 
@@ -154,54 +176,5 @@ class WriteSet extends _i1.ObjectParameterEncodable
     throw _i1.EncodingException(
       r'Cannot uriEncode WriteSet: complex types cannot be URI-encoded',
     );
-  }
-}
-
-abstract class $$WriteSetCopyWith<$Res> {
-  factory $$WriteSetCopyWith(WriteSet value) = _WriteSetCopyWith<$Res>;
-
-  $Res call({
-    _i3.String? title,
-    _i3.String? description,
-    _i3.List<_i3.String>? sharedWith,
-  });
-  _i3.String get title;
-  _i3.String get description;
-  _i3.List<_i3.String> get sharedWith;
-}
-
-class _WriteSetCopyWith<$Res> implements $$WriteSetCopyWith<$Res> {
-  _WriteSetCopyWith(this._value);
-
-  static const _sentinel = _i3.Object();
-
-  final WriteSet _value;
-
-  @_i3.override
-  _i3.String get title => _value.title;
-
-  @_i3.override
-  _i3.String get description => _value.description;
-
-  @_i3.override
-  _i3.List<_i3.String> get sharedWith => _value.sharedWith;
-
-  @_i3.override
-  $Res call({
-    _i3.Object? title = _sentinel,
-    _i3.Object? description = _sentinel,
-    _i3.Object? sharedWith = _sentinel,
-  }) {
-    return (WriteSet(
-      title: _i3.identical(title, _sentinel)
-          ? this.title
-          : (title as _i3.String),
-      description: _i3.identical(description, _sentinel)
-          ? this.description
-          : (description as _i3.String),
-      sharedWith: _i3.identical(sharedWith, _sentinel)
-          ? this.sharedWith
-          : (sharedWith as _i3.List<_i3.String>),
-    ) as $Res);
   }
 }

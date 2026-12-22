@@ -25,7 +25,7 @@ class PutCollectionEntryResponse200 extends PutCollectionEntryResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -41,7 +41,7 @@ class PutCollectionEntryResponse400 extends PutCollectionEntryResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -57,7 +57,7 @@ class PutCollectionEntryResponse401 extends PutCollectionEntryResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -73,7 +73,7 @@ class PutCollectionEntryResponse403 extends PutCollectionEntryResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -89,7 +89,7 @@ class PutCollectionEntryResponse404 extends PutCollectionEntryResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -105,7 +105,7 @@ class PutCollectionEntryResponse409 extends PutCollectionEntryResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -121,7 +121,7 @@ class PutCollectionEntryResponse413 extends PutCollectionEntryResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -137,7 +137,7 @@ class PutCollectionEntryResponse415 extends PutCollectionEntryResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -154,5 +154,5 @@ class PutCollectionEntryResponseDefault extends PutCollectionEntryResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }

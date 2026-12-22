@@ -2,12 +2,15 @@ package server
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"score/internal/api"
 	"score/internal/score"
 	"score/internal/storage"
 	"time"
+
+	"github.com/ogen-go/ogen/ogenerrors"
 )
 
 type Config struct {
@@ -46,8 +49,20 @@ func New(db storage.DBConnProvider, recalculator *score.Recalculator) *Handler {
 		recalculator: recalculator,
 	}
 }
+
+// NewError is what the API answers a failure with, whether one of the
+// handlers returned it or the API could not get as far as calling one.
+//
+// A body the API could not decode because it was sent without a media type
+// that can be read is answered as one of an unsupported media type; see
+// KeepContentTypeInContext.
 func (h *Handler) NewError(ctx context.Context, err error) *api.XxxUnknownErrorStatusCode {
-	problemDetails := withInstance(ctx, errToProblemDetails(err))
+	problem := errToProblemDetails(err)
+	var decodeErr *ogenerrors.DecodeRequestError
+	if errors.As(err, &decodeErr) && !hasParsableMediaType(ctx) {
+		problem = ErrUnsupportedMediaType.WithParent(err)
+	}
+	problemDetails := withInstance(ctx, problem)
 
 	problemDetails.Log(ctx)
 

@@ -19,36 +19,10 @@ class SetsSetIdPosterPut204Response {
   }
 
   @_i2.override
-  _i2.int get hashCode => eTag.hashCode;
+  _i2.int get hashCode => this.eTag.hashCode;
 
-  $$SetsSetIdPosterPut204ResponseCopyWith<SetsSetIdPosterPut204Response>
-  get copyWith => _SetsSetIdPosterPut204ResponseCopyWith(this);
-}
-
-abstract class $$SetsSetIdPosterPut204ResponseCopyWith<$Res> {
-  factory $$SetsSetIdPosterPut204ResponseCopyWith(
-    SetsSetIdPosterPut204Response value,
-  ) = _SetsSetIdPosterPut204ResponseCopyWith<$Res>;
-
-  $Res call({_i2.String? eTag});
-  _i2.String get eTag;
-}
-
-class _SetsSetIdPosterPut204ResponseCopyWith<$Res>
-    implements $$SetsSetIdPosterPut204ResponseCopyWith<$Res> {
-  _SetsSetIdPosterPut204ResponseCopyWith(this._value);
-
-  static const _sentinel = _i2.Object();
-
-  final SetsSetIdPosterPut204Response _value;
-
-  @_i2.override
-  _i2.String get eTag => _value.eTag;
-
-  @_i2.override
-  $Res call({_i2.Object? eTag = _sentinel}) {
-    return (SetsSetIdPosterPut204Response(
-      eTag: _i2.identical(eTag, _sentinel) ? this.eTag : (eTag as _i2.String),
-    ) as $Res);
+  SetsSetIdPosterPut204Response Function({_i2.String? eTag}) get copyWith {
+    return ({_i2.String? eTag}) =>
+        SetsSetIdPosterPut204Response(eTag: eTag ?? this.eTag);
   }
 }

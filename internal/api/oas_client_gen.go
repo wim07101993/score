@@ -2043,6 +2043,17 @@ func (c *Client) sendGetCollectionCover(ctx context.Context, params GetCollectio
 			return res, errors.Wrap(err, "encode header")
 		}
 	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Accept",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return params.Accept.EncodeURI(e)
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
 
 	{
 		type bitset = [1]uint8
@@ -2684,6 +2695,17 @@ func (c *Client) sendGetSetPoster(ctx context.Context, params GetSetPosterParams
 				return e.EncodeValue(conv.StringToString(val))
 			}
 			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Accept",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return params.Accept.EncodeURI(e)
 		}); err != nil {
 			return res, errors.Wrap(err, "encode header")
 		}

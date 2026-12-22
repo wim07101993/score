@@ -149,7 +149,7 @@ class CollectionsApi {
     required _i12.DateTime changesUntil,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
-  }) async => _listCollections(
+  }) async => this._listCollections(
     changesSince: changesSince,
     changesUntil: changesUntil,
     correlationId: correlationId,
@@ -183,7 +183,7 @@ class CollectionsApi {
     required _i12.String collectionId,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
-  }) async => _getCollection(
+  }) async => this._getCollection(
     collectionId: collectionId,
     correlationId: correlationId,
     cancellation: cancellation,
@@ -224,7 +224,7 @@ class CollectionsApi {
     required _i12.String collectionId,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
-  }) async => _putCollection(
+  }) async => this._putCollection(
     body: body,
     collectionId: collectionId,
     correlationId: correlationId,
@@ -283,7 +283,7 @@ class CollectionsApi {
     _i12.bool withScores = _i5.DeleteCollection.withScoresDefault,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
-  }) async => _deleteCollection(
+  }) async => this._deleteCollection(
     collectionId: collectionId,
     withScores: withScores,
     correlationId: correlationId,
@@ -330,7 +330,7 @@ class CollectionsApi {
     _i12.String? correlationId,
     _i12.String? ifNoneMatch,
     _i13.TonikCancellation? cancellation,
-  }) async => _getCollectionCover(
+  }) async => this._getCollectionCover(
     collectionId: collectionId,
     correlationId: correlationId,
     ifNoneMatch: ifNoneMatch,
@@ -373,7 +373,7 @@ class CollectionsApi {
     required _i12.String collectionId,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
-  }) async => _putCollectionCover(
+  }) async => this._putCollectionCover(
     body: body,
     collectionId: collectionId,
     correlationId: correlationId,
@@ -410,7 +410,7 @@ class CollectionsApi {
     required _i12.String collectionId,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
-  }) async => _deleteCollectionCover(
+  }) async => this._deleteCollectionCover(
     collectionId: collectionId,
     correlationId: correlationId,
     cancellation: cancellation,
@@ -465,7 +465,7 @@ class CollectionsApi {
     required _i12.String entryId,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
-  }) async => _putCollectionEntry(
+  }) async => this._putCollectionEntry(
     body: body,
     collectionId: collectionId,
     entryId: entryId,
@@ -508,7 +508,7 @@ class CollectionsApi {
     required _i12.String entryId,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
-  }) async => _deleteCollectionEntry(
+  }) async => this._deleteCollectionEntry(
     collectionId: collectionId,
     entryId: entryId,
     correlationId: correlationId,
@@ -552,7 +552,7 @@ class CollectionsApi {
     required _i12.String entryId,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
-  }) async => _putCollectionEntryView(
+  }) async => this._putCollectionEntryView(
     body: body,
     collectionId: collectionId,
     entryId: entryId,

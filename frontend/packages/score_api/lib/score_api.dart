@@ -4,6 +4,24 @@
 
 /// Score API
 /// Version 1.0.0
+/// API to manage sheet music.
+/// 
+/// A score is a MusicXML document plus the metadata that is extracted from it
+/// when it is uploaded, and that an editor can correct afterwards, in the
+/// document and the listing at once. The document itself is written and read
+/// as MusicXML; everything else is JSON.
+/// 
+/// This document is the outline. It says which paths exist and points at the
+/// file that describes each of them. What a path is, is written down with that
+/// path: one directory per endpoint under `endpoints/`, holding the methods it
+/// answers to and the bodies those methods read and write. What more than one
+/// endpoint uses sits above them, a directory per kind: `parameters/`,
+/// `responses/`, `schemas/`, and how a caller proves who they are in
+/// `security/`.
+/// 
+///
+/// License: none
+/// SPDX Identifier: none
 ///
 /// Security Schemes:
 /// - OAuth2: An access token of the OIDC provider the server is configured against, sent as

@@ -128,7 +128,7 @@ class SetsApi {
     required _i12.DateTime changesUntil,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
-  }) async => _listSets(
+  }) async => this._listSets(
     changesSince: changesSince,
     changesUntil: changesUntil,
     correlationId: correlationId,
@@ -158,7 +158,7 @@ class SetsApi {
     required _i12.String setId,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
-  }) async => _getSet(
+  }) async => this._getSet(
     setId: setId,
     correlationId: correlationId,
     cancellation: cancellation,
@@ -193,7 +193,7 @@ class SetsApi {
     required _i12.String setId,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
-  }) async => _putSet(
+  }) async => this._putSet(
     body: body,
     setId: setId,
     correlationId: correlationId,
@@ -252,7 +252,7 @@ class SetsApi {
     _i12.bool withScores = _i5.DeleteSet.withScoresDefault,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
-  }) async => _deleteSet(
+  }) async => this._deleteSet(
     setId: setId,
     withScores: withScores,
     correlationId: correlationId,
@@ -302,7 +302,7 @@ class SetsApi {
     _i12.String? correlationId,
     _i12.String? ifNoneMatch,
     _i13.TonikCancellation? cancellation,
-  }) async => _getSetPoster(
+  }) async => this._getSetPoster(
     setId: setId,
     correlationId: correlationId,
     ifNoneMatch: ifNoneMatch,
@@ -353,7 +353,7 @@ class SetsApi {
     required _i12.String setId,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
-  }) async => _putSetPoster(
+  }) async => this._putSetPoster(
     body: body,
     setId: setId,
     correlationId: correlationId,
@@ -388,7 +388,7 @@ class SetsApi {
     required _i12.String setId,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
-  }) async => _deleteSetPoster(
+  }) async => this._deleteSetPoster(
     setId: setId,
     correlationId: correlationId,
     cancellation: cancellation,
@@ -437,7 +437,7 @@ class SetsApi {
     required _i12.String entryId,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
-  }) async => _putSetEntry(
+  }) async => this._putSetEntry(
     body: body,
     setId: setId,
     entryId: entryId,
@@ -479,7 +479,7 @@ class SetsApi {
     required _i12.String entryId,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
-  }) async => _deleteSetEntry(
+  }) async => this._deleteSetEntry(
     setId: setId,
     entryId: entryId,
     correlationId: correlationId,
@@ -521,7 +521,7 @@ class SetsApi {
     required _i12.String entryId,
     _i12.String? correlationId,
     _i13.TonikCancellation? cancellation,
-  }) async => _putSetEntryView(
+  }) async => this._putSetEntryView(
     body: body,
     setId: setId,
     entryId: entryId,

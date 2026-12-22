@@ -20,15 +20,22 @@ sealed class ListedScore implements _i1.ParameterEncodable, _i1.UriEncodable {
   factory ListedScore.fromSimple(
     _i3.String? value, {
     required _i3.bool explode,
+    _i3.bool isHeader = false,
   }) {
     try {
       return ListedScoreDeletedResource(
-        _i4.DeletedResource.fromSimple(value, explode: explode),
+        _i4.DeletedResource.fromSimple(
+          value,
+          explode: explode,
+          isHeader: isHeader,
+        ),
       );
     } on _i1.DecodingException catch (_) {
     } on _i3.FormatException catch (_) {}
     try {
-      return ListedScoreScore(_i5.Score.fromSimple(value, explode: explode));
+      return ListedScoreScore(
+        _i5.Score.fromSimple(value, explode: explode, isHeader: isHeader),
+      );
     } on _i1.DecodingException catch (_) {
     } on _i3.FormatException catch (_) {}
     throw _i1.SimpleDecodingException(r'Invalid simple value for ListedScore');
@@ -115,6 +122,7 @@ sealed class ListedScore implements _i1.ParameterEncodable, _i1.UriEncodable {
         allowEmpty: allowEmpty,
         useQueryComponent: useQueryComponent,
         allowReserved: allowReserved,
+        fieldEncodings: fieldEncodings,
         textEncoding: textEncoding,
       ),
       ListedScoreDeletedResource(:final value) => value.toForm(
@@ -123,6 +131,7 @@ sealed class ListedScore implements _i1.ParameterEncodable, _i1.UriEncodable {
         allowEmpty: allowEmpty,
         useQueryComponent: useQueryComponent,
         allowReserved: allowReserved,
+        fieldEncodings: fieldEncodings,
         textEncoding: textEncoding,
       ),
     };
@@ -247,7 +256,7 @@ class ListedScoreScore extends ListedScore {
   }
 
   @_i3.override
-  _i3.int get hashCode => value.hashCode;
+  _i3.int get hashCode => this.value.hashCode;
 }
 
 @_i2.immutable
@@ -263,5 +272,5 @@ class ListedScoreDeletedResource extends ListedScore {
   }
 
   @_i3.override
-  _i3.int get hashCode => value.hashCode;
+  _i3.int get hashCode => this.value.hashCode;
 }

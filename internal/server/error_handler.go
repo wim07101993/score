@@ -3,7 +3,6 @@ package server
 import (
 	"context"
 	"errors"
-	"mime"
 	"net/http"
 	"score/internal/api"
 	"score/internal/logging"
@@ -13,7 +12,7 @@ import (
 )
 
 func ErrorHandler(ctx context.Context, w http.ResponseWriter, req *http.Request, err error) {
-	pderr := withInstance(ctx, requestErrToProblemDetails(req, err))
+	pderr := withInstance(ctx, errToProblemDetails(err))
 
 	pderr.Log(ctx)
 
@@ -29,25 +28,6 @@ func ErrorHandler(ctx context.Context, w http.ResponseWriter, req *http.Request,
 	if _, err = w.Write(data); err != nil {
 		slogctx.Error(ctx, "failed to write error response", slogctx.Err(err))
 	}
-}
-
-func requestErrToProblemDetails(req *http.Request, err error) api.ProblemDetailsError {
-	var problemDetailsErr api.ProblemDetailsError
-	if errors.As(err, &problemDetailsErr) {
-		return problemDetailsErr
-	}
-
-	var decodeErr *ogenerrors.DecodeRequestError
-	if errors.As(err, &decodeErr) && !hasParsableMediaType(req) {
-		return ErrUnsupportedMediaType.WithParent(err)
-	}
-
-	var ogenErr ogenerrors.Error
-	if errors.As(err, &ogenErr) {
-		return ogenErrToProblemDetails(ogenErr)
-	}
-
-	return ErrUnknown.WithParent(err)
 }
 
 func errToProblemDetails(err error) api.ProblemDetailsError {
@@ -89,11 +69,6 @@ func errorCodeOfStatus(status int) api.ProblemDetailsErrorCode {
 	default:
 		return api.ProblemDetailsErrorCodeInvalidRequest
 	}
-}
-
-func hasParsableMediaType(req *http.Request) bool {
-	_, _, err := mime.ParseMediaType(req.Header.Get("Content-Type"))
-	return err == nil
 }
 
 func withInstance(ctx context.Context, pderr api.ProblemDetailsError) api.ProblemDetailsError {

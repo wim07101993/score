@@ -31,6 +31,7 @@ class WriteCollectionEntry extends _i1.ObjectParameterEncodable
   factory WriteCollectionEntry.fromSimple(
     _i3.String? value, {
     required _i3.bool explode,
+    _i3.bool isHeader = false,
   }) {
     final _$values = value.decodeObject(
       explode: explode,
@@ -38,6 +39,8 @@ class WriteCollectionEntry extends _i1.ObjectParameterEncodable
       expectedKeys: {r'score_id', r'description', r'transposition'},
       listKeys: {},
       context: r'WriteCollectionEntry',
+      isHeader: isHeader,
+      percentDecodeKeys: false,
     );
     return WriteCollectionEntry(
       scoreId: _$values[r'score_id'].decodeSimpleString(
@@ -131,13 +134,27 @@ class WriteCollectionEntry extends _i1.ObjectParameterEncodable
 
   @_i3.override
   _i3.Object? toJson() => {
-    r'score_id': scoreId,
-    r'description': description,
-    r'transposition': transposition,
+    r'score_id': this.scoreId,
+    r'description': this.description,
+    r'transposition': this.transposition,
   };
 
-  $$WriteCollectionEntryCopyWith<WriteCollectionEntry> get copyWith =>
-      _WriteCollectionEntryCopyWith(this);
+  WriteCollectionEntry Function({
+    _i3.String? scoreId,
+    _i3.String? description,
+    _i3.int? transposition,
+  })
+  get copyWith {
+    return ({
+      _i3.String? scoreId,
+      _i3.String? description,
+      _i3.int? transposition,
+    }) => WriteCollectionEntry(
+      scoreId: scoreId ?? this.scoreId,
+      description: description ?? this.description,
+      transposition: transposition ?? this.transposition,
+    );
+  }
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -150,7 +167,11 @@ class WriteCollectionEntry extends _i1.ObjectParameterEncodable
 
   @_i3.override
   _i3.int get hashCode {
-    return _i3.Object.hashAll([scoreId, description, transposition]);
+    return _i3.Object.hashAll([
+      this.scoreId,
+      this.description,
+      this.transposition,
+    ]);
   }
 
   _i1.EncodingShape get currentEncodingShape => _i1.EncodingShape.complex;
@@ -160,10 +181,10 @@ class WriteCollectionEntry extends _i1.ObjectParameterEncodable
     _i3.bool allowEmpty = true,
   }) {
     final _$result = <_i3.String, _i1.PropertyValue>{};
-    _$result[r'score_id'] = _i1.PropertyValue.scalar(scoreId);
-    _$result[r'description'] = _i1.PropertyValue.scalar(description);
+    _$result[r'score_id'] = _i1.PropertyValue.scalar(this.scoreId);
+    _$result[r'description'] = _i1.PropertyValue.scalar(this.description);
     _$result[r'transposition'] = _i1.PropertyValue.scalar(
-      transposition.toString(),
+      this.transposition.toString(),
     );
     return _$result;
   }
@@ -178,56 +199,5 @@ class WriteCollectionEntry extends _i1.ObjectParameterEncodable
     throw _i1.EncodingException(
       r'Cannot uriEncode WriteCollectionEntry: complex types cannot be URI-encoded',
     );
-  }
-}
-
-abstract class $$WriteCollectionEntryCopyWith<$Res> {
-  factory $$WriteCollectionEntryCopyWith(WriteCollectionEntry value) =
-      _WriteCollectionEntryCopyWith<$Res>;
-
-  $Res call({
-    _i3.String? scoreId,
-    _i3.String? description,
-    _i3.int? transposition,
-  });
-  _i3.String get scoreId;
-  _i3.String get description;
-  _i3.int get transposition;
-}
-
-class _WriteCollectionEntryCopyWith<$Res>
-    implements $$WriteCollectionEntryCopyWith<$Res> {
-  _WriteCollectionEntryCopyWith(this._value);
-
-  static const _sentinel = _i3.Object();
-
-  final WriteCollectionEntry _value;
-
-  @_i3.override
-  _i3.String get scoreId => _value.scoreId;
-
-  @_i3.override
-  _i3.String get description => _value.description;
-
-  @_i3.override
-  _i3.int get transposition => _value.transposition;
-
-  @_i3.override
-  $Res call({
-    _i3.Object? scoreId = _sentinel,
-    _i3.Object? description = _sentinel,
-    _i3.Object? transposition = _sentinel,
-  }) {
-    return (WriteCollectionEntry(
-      scoreId: _i3.identical(scoreId, _sentinel)
-          ? this.scoreId
-          : (scoreId as _i3.String),
-      description: _i3.identical(description, _sentinel)
-          ? this.description
-          : (description as _i3.String),
-      transposition: _i3.identical(transposition, _sentinel)
-          ? this.transposition
-          : (transposition as _i3.int),
-    ) as $Res);
   }
 }

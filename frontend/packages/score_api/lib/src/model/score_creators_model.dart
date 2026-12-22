@@ -18,6 +18,7 @@ class ScoreCreatorsModel extends _i1.ObjectParameterEncodable
   factory ScoreCreatorsModel.fromSimple(
     _i3.String? value, {
     required _i3.bool explode,
+    _i3.bool isHeader = false,
   }) {
     final _$values = value.decodeObject(
       explode: explode,
@@ -25,13 +26,17 @@ class ScoreCreatorsModel extends _i1.ObjectParameterEncodable
       expectedKeys: {r'composers', r'lyricists'},
       listKeys: {r'composers', r'lyricists'},
       context: r'ScoreCreatorsModel',
+      isHeader: isHeader,
+      percentDecodeKeys: false,
     );
     return ScoreCreatorsModel(
       composers: _$values[r'composers'].decodeSimpleStringList(
         context: r'ScoreCreatorsModel.composers',
+        isHeader: isHeader,
       ),
       lyricists: _$values[r'lyricists'].decodeSimpleStringList(
         context: r'ScoreCreatorsModel.lyricists',
+        isHeader: isHeader,
       ),
     );
   }
@@ -86,10 +91,24 @@ class ScoreCreatorsModel extends _i1.ObjectParameterEncodable
   final _i3.List<_i3.String> lyricists;
 
   @_i3.override
-  _i3.Object? toJson() => {r'composers': composers, r'lyricists': lyricists};
+  _i3.Object? toJson() => {
+    r'composers': this.composers,
+    r'lyricists': this.lyricists,
+  };
 
-  $$ScoreCreatorsModelCopyWith<ScoreCreatorsModel> get copyWith =>
-      _ScoreCreatorsModelCopyWith(this);
+  ScoreCreatorsModel Function({
+    _i3.List<_i3.String>? composers,
+    _i3.List<_i3.String>? lyricists,
+  })
+  get copyWith {
+    return ({
+      _i3.List<_i3.String>? composers,
+      _i3.List<_i3.String>? lyricists,
+    }) => ScoreCreatorsModel(
+      composers: composers ?? this.composers,
+      lyricists: lyricists ?? this.lyricists,
+    );
+  }
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -104,8 +123,8 @@ class ScoreCreatorsModel extends _i1.ObjectParameterEncodable
   _i3.int get hashCode {
     const deepEquals = _i4.DeepCollectionEquality();
     return _i3.Object.hashAll([
-      deepEquals.hash(composers),
-      deepEquals.hash(lyricists),
+      deepEquals.hash(this.composers),
+      deepEquals.hash(this.lyricists),
     ]);
   }
 
@@ -116,8 +135,8 @@ class ScoreCreatorsModel extends _i1.ObjectParameterEncodable
     _i3.bool allowEmpty = true,
   }) {
     final _$result = <_i3.String, _i1.PropertyValue>{};
-    _$result[r'composers'] = _i1.PropertyValue.array(composers);
-    _$result[r'lyricists'] = _i1.PropertyValue.array(lyricists);
+    _$result[r'composers'] = _i1.PropertyValue.array(this.composers);
+    _$result[r'lyricists'] = _i1.PropertyValue.array(this.lyricists);
     return _$result;
   }
 
@@ -131,44 +150,5 @@ class ScoreCreatorsModel extends _i1.ObjectParameterEncodable
     throw _i1.EncodingException(
       r'Cannot uriEncode ScoreCreatorsModel: complex types cannot be URI-encoded',
     );
-  }
-}
-
-abstract class $$ScoreCreatorsModelCopyWith<$Res> {
-  factory $$ScoreCreatorsModelCopyWith(ScoreCreatorsModel value) =
-      _ScoreCreatorsModelCopyWith<$Res>;
-
-  $Res call({_i3.List<_i3.String>? composers, _i3.List<_i3.String>? lyricists});
-  _i3.List<_i3.String> get composers;
-  _i3.List<_i3.String> get lyricists;
-}
-
-class _ScoreCreatorsModelCopyWith<$Res>
-    implements $$ScoreCreatorsModelCopyWith<$Res> {
-  _ScoreCreatorsModelCopyWith(this._value);
-
-  static const _sentinel = _i3.Object();
-
-  final ScoreCreatorsModel _value;
-
-  @_i3.override
-  _i3.List<_i3.String> get composers => _value.composers;
-
-  @_i3.override
-  _i3.List<_i3.String> get lyricists => _value.lyricists;
-
-  @_i3.override
-  $Res call({
-    _i3.Object? composers = _sentinel,
-    _i3.Object? lyricists = _sentinel,
-  }) {
-    return (ScoreCreatorsModel(
-      composers: _i3.identical(composers, _sentinel)
-          ? this.composers
-          : (composers as _i3.List<_i3.String>),
-      lyricists: _i3.identical(lyricists, _sentinel)
-          ? this.lyricists
-          : (lyricists as _i3.List<_i3.String>),
-    ) as $Res);
   }
 }
