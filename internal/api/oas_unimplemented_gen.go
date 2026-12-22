@@ -20,8 +20,8 @@ var _ Handler = UnimplementedHandler{}
 // their change windows as nothing but its id and `deleted_at`, so that a client holding a copy learns
 // that it is gone. Fetching it by id answers 404.
 //
-// With `with_scores`, the scores in it are deleted too, in the same go: a book is often uploaded for
-// itself, and wanted gone the same way. Each is deleted as `DELETE /scores/{scoreId}` would, for
+// With `With-Scores=true`, the scores in it are deleted too, in the same go: a book is often uploaded
+// for itself, and wanted gone the same way. Each is deleted as `DELETE /scores/{scoreId}` would, for
 // everybody, except the ones that are also in a set or in another collection, whoever's that is: those
 // are kept, since nothing is taken out of one behind its owner's back. The answer is then 200, saying
 // which scores were deleted and which were kept. Either the collection and every score that can go are
@@ -30,9 +30,9 @@ var _ Handler = UnimplementedHandler{}
 // Only the owner of a collection can delete it. A collection that is not there, already deleted, or
 // not the caller's is answered the same way.
 //
-// Requires the `score_viewer` role, and with `with_scores` the `score_editor` role as well: deleting
-// scores is the editor's, whichever way they are deleted. Without it the answer is 403 and nothing is
-// deleted.
+// Requires the `score_viewer` role, and with `With-Scores=true` the `score_editor` role as well:
+// deleting scores is the editor's, whichever way they are deleted. Without it the answer is 403 and
+// nothing is deleted.
 //
 // DELETE /collections/{collectionId}
 func (UnimplementedHandler) DeleteCollection(ctx context.Context, params DeleteCollectionParams) (r DeleteCollectionRes, _ error) {
