@@ -88,6 +88,56 @@ void main() {
     );
   });
 
+  SetsApi talkingTo(Future<http.Response> Function(http.Request) answer) =>
+      SetsApi(
+        clientFactory: ApiClientFactory(
+          config: ApiConfig(baseUrl: Uri.parse('https://api.test/')),
+          inner: MockClient(answer),
+          authToken: () async => 'a-token',
+        ),
+      );
+
+  test(
+    'a set deleted with its scores asks for them, and is told which went and '
+    'which stayed',
+    () async {
+      late http.Request sent;
+      final api = talkingTo((request) async {
+        sent = request;
+        return http.Response(
+          jsonEncode({
+            'deleted': ['00000000-0000-0000-0000-000000000001'],
+            'kept': ['00000000-0000-0000-0000-000000000002'],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+
+      final scores = await api.deleteSetWithItsScores(
+        '00000000-0000-0000-0000-0000000000a1',
+      );
+
+      expect(sent.method, 'DELETE');
+      expect(sent.url.queryParameters['With-Scores'], 'true');
+      expect(scores.deleted, ['00000000-0000-0000-0000-000000000001']);
+      expect(scores.kept, ['00000000-0000-0000-0000-000000000002']);
+    },
+  );
+
+  test('a set deleted on its own does not ask for its scores', () async {
+    late http.Request sent;
+    final api = talkingTo((request) async {
+      sent = request;
+      return http.Response('', 204);
+    });
+
+    await api.deleteSet('00000000-0000-0000-0000-0000000000a1');
+
+    expect(sent.method, 'DELETE');
+    expect(sent.url.queryParameters['With-Scores'], isNot('true'));
+  });
+
   test('deleting a set that is gone already is done', () async {
     final api = answering(404, _problem('set_not_found', 404));
 

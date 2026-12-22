@@ -14,6 +14,7 @@ import 'package:score/features/scores/widgets/score_list/filter/score_search_fie
 import 'package:score/features/sets/behaviours/delete_set.dart';
 import 'package:score/features/sets/behaviours/delete_set_entry.dart';
 import 'package:score/features/sets/behaviours/delete_set_poster.dart';
+import 'package:score/features/sets/behaviours/delete_set_with_its_scores.dart';
 import 'package:score/features/sets/behaviours/mark_set_viewed.dart';
 import 'package:score/features/sets/behaviours/pick_poster_image.dart';
 import 'package:score/features/sets/behaviours/save_set.dart';
@@ -26,6 +27,7 @@ import 'package:score/features/sets/notifiers/sets_notifier.dart';
 import 'package:score/features/sets/widgets/add_score_chip.dart';
 import 'package:score/features/sets/widgets/choose_poster_button.dart';
 import 'package:score/features/sets/widgets/delete_set_button.dart';
+import 'package:score/features/sets/widgets/delete_set_dialog.dart';
 import 'package:score/features/sets/widgets/entry_description_field.dart';
 import 'package:score/features/sets/widgets/move_entry_down_button.dart';
 import 'package:score/features/sets/widgets/move_entry_up_button.dart';
@@ -37,9 +39,7 @@ import 'package:score/features/sets/widgets/set_title_field.dart';
 import 'package:score/features/sets/widgets/take_poster_down_button.dart';
 import 'package:score/router.dart';
 import 'package:score/widgets/add_paper_entry_button.dart';
-import 'package:score/widgets/confirm_delete_button.dart';
 import 'package:score/widgets/error_snack_bar.dart';
-import 'package:score/widgets/keep_button.dart';
 import 'package:score/widgets/paper_entry_field.dart';
 import 'package:score/widgets/save_button.dart';
 import 'package:score/widgets/semitones.dart';
@@ -213,28 +213,80 @@ class _SetDetailPageState() extends State<SetDetailPage> {
     );
   }
 
+  /// Deletes the set once its owner has said so, and the scores in it too
+  /// when they asked for that ([DeleteSetDialog]).
+  ///
+  /// With its scores it is one request ([DeleteSetWithItsScores]), and the
+  /// server does all of it or none of it: the set goes, and every score in it
+  /// but the ones that are also in another set or in a collection, which it
+  /// keeps, since nothing is taken out of those behind their owner's back.
+  /// Which ones those are is said once the page is left.
   Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
+    final stored = _stored;
+    final deletion = await showDialog<SetDeletion>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete this set?'),
-        content: const Text('The scores in it stay where they are.'),
-        actions: [
-          KeepButton(onPressed: () => Navigator.of(context).pop(false)),
-          ConfirmDeleteButton(
-            onPressed: () => Navigator.of(context).pop(true),
-          ),
-        ],
+      builder: (context) => DeleteSetDialog(
+        offersItsScores:
+            (stored?.entries.any((entry) => entry.scoreId != null) ?? false) &&
+            _auth.value?.isScoreEditor == true,
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (deletion == null || !mounted) return;
 
+    if (deletion == SetDeletion.setOnly) {
+      try {
+        (await GetIt.I<DeleteSet>()(_setId)).orThrow();
+        if (mounted) Navigator.of(context).pop();
+      } catch (error) {
+        if (mounted) _say('The set could not be deleted: $error');
+      }
+      return;
+    }
+
+    final ({List<String> deleted, List<String> kept}) scores;
     try {
-      (await GetIt.I<DeleteSet>()(_setId)).orThrow();
-      if (mounted) Navigator.of(context).pop();
+      scores = (await GetIt.I<DeleteSetWithItsScores>()(_setId)).orThrow();
     } catch (error) {
       if (mounted) _say('The set could not be deleted: $error');
+      return;
     }
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+
+    final deleted = scores.deleted.length;
+    final kept = scores.kept.length;
+    if (kept == 0) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            deleted == 1
+                ? 'The set and its score are deleted.'
+                : 'The set and its $deleted scores are deleted.',
+          ),
+        ),
+      );
+      return;
+    }
+    const keptNamed = 5;
+    final keptNames = [
+      for (final scoreId in scores.kept.take(keptNamed))
+        switch (_scores.getScore(scoreId)?.title) {
+          final title? => '"$title"',
+          null => 'one not on this device yet',
+        },
+      if (kept > keptNamed) '${kept - keptNamed} more',
+    ].join(', ');
+    final why = kept == 1
+        ? 'One is kept, because it is also in another set or in a collection'
+        : '$kept are kept, because they are also in another set or in a '
+              'collection';
+    messenger.showSnackBar(
+      errorSnackBar(
+        'The set is deleted, and $deleted of the ${deleted + kept} scores in '
+        'it. $why: $keptNames.',
+      ),
+    );
   }
 
   Future<bool> _writeEntry({

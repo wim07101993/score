@@ -3,6 +3,7 @@ import 'package:score/features/observability/get_it.dart';
 import 'package:score/features/sets/behaviours/delete_set.dart';
 import 'package:score/features/sets/behaviours/delete_set_entry.dart';
 import 'package:score/features/sets/behaviours/delete_set_poster.dart';
+import 'package:score/features/sets/behaviours/delete_set_with_its_scores.dart';
 import 'package:score/features/sets/behaviours/get_set.dart';
 import 'package:score/features/sets/behaviours/get_set_poster.dart';
 import 'package:score/features/sets/behaviours/mark_set_viewed.dart';
@@ -108,6 +109,16 @@ extension SetsGetItExtensions on GetIt {
     );
     registerFactory(
       () => DeleteSet(monitor: get(), api: get(), db: get(), posters: get()),
+    );
+    registerFactory(
+      () => DeleteSetWithItsScores(
+        monitor: get(),
+        api: get(),
+        sets: get(),
+        posters: get(),
+        scores: get(),
+        documents: get(),
+      ),
     );
     registerFactory(
       () => GetSetPoster(monitor: get(), posters: get(), refresh: get()),

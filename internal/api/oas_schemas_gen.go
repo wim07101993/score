@@ -410,16 +410,19 @@ func (s *DeletedResource) SetDeletedAt(val time.Time) {
 	s.DeletedAt = val
 }
 
-// What became of the scores in a collection that was deleted with its scores. Every score that was in
-// it is in one of the two lists.
+// What became of the scores in a set or a collection that was deleted with its scores. Every score
+// that was in it is in one of the two lists.
+//
+// It is the same answer for a set as for a collection: either way it is the library the scores were
+// deleted from, and either way a score is kept for being somewhere else.
 // Ref: #
 type DeletedScores struct {
 	// The scores that were deleted. They turn up in the change window of the scores as deleted, as any
 	// deleted score does.
 	Deleted []uuid.UUID `json:"deleted"`
-	// The scores that were not deleted, because they are also in a set or in another collection, whoever's
-	// that is. Nothing is taken out of those behind their owner's back; deleting one of these scores on
-	// its own says where it is.
+	// The scores that were not deleted, because they are also in another set or collection, whoever's that
+	// is. Nothing is taken out of those behind their owner's back; deleting one of these scores on its own
+	// says where it is.
 	Kept []uuid.UUID `json:"kept"`
 }
 
@@ -444,6 +447,7 @@ func (s *DeletedScores) SetKept(val []uuid.UUID) {
 }
 
 func (*DeletedScores) deleteCollectionRes() {}
+func (*DeletedScores) deleteSetRes()        {}
 
 // How one player looks at one entry of a set or a collection.
 //

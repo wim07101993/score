@@ -289,12 +289,54 @@ class const SetsApi({
     switch (result) {
       case TonikSuccess(:final value):
         switch (value) {
+          // Only answered when the scores are asked to go too, which they
+          // are not here; the set is deleted either way.
+          case api.DeleteSetResponse200():
           case api.DeleteSetResponse204():
             return;
           case api.DeleteSetResponse404(:final body)
               when body.errorCode == ErrorCode.setNotFound ||
                   body.errorCode == ErrorCode.setEntryNotFound:
             return;
+          case api.DeleteSetResponse400(:final body):
+            throw body.toApiException();
+          case api.DeleteSetResponse401(:final body):
+            throw body.toApiException();
+          case api.DeleteSetResponse403(:final body):
+            throw body.toApiException();
+          case api.DeleteSetResponse404(:final body):
+            throw body.toApiException();
+          case api.DeleteSetResponseDefault(:final body):
+            throw body.toApiException();
+        }
+      case TonikError():
+        throw result.toApiException();
+    }
+  }
+
+  /// Deletes the set and, in the same request, every score in it that is in
+  /// no other set and no collection. Answers which scores were deleted and
+  /// which were kept for being somewhere else.
+  ///
+  /// Unlike [deleteSet], a set that is already gone is not taken as done: the
+  /// scores in it were asked to go too, and were not.
+  Future<({List<String> deleted, List<String> kept})> deleteSetWithItsScores(
+    String setId,
+  ) async {
+    final result = await _api.deleteSet(setId: setId, withScores: true);
+    switch (result) {
+      case TonikSuccess(:final value):
+        switch (value) {
+          case api.DeleteSetResponse200(:final body):
+            return (deleted: body.deleted, kept: body.kept);
+          case api.DeleteSetResponse204():
+            throw ApiException(
+              message:
+                  'The server deleted the set, but did not say what became '
+                  'of its scores.',
+              statusCode: 204,
+              problem: null,
+            );
           case api.DeleteSetResponse400(:final body):
             throw body.toApiException();
           case api.DeleteSetResponse401(:final body):
