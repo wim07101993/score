@@ -2244,6 +2244,58 @@ type PutSetUnsupportedMediaType ProblemDetails
 
 func (*PutSetUnsupportedMediaType) putSetRes() {}
 
+type RecalculateScoreMetadataForbidden ProblemDetails
+
+func (*RecalculateScoreMetadataForbidden) recalculateScoreMetadataRes() {}
+
+type RecalculateScoreMetadataUnauthorized ProblemDetails
+
+func (*RecalculateScoreMetadataUnauthorized) recalculateScoreMetadataRes() {}
+
+// What a recalculation of the metadata of every score did.
+// Ref: #
+type Recalculation struct {
+	// How many documents were read, the unreadable ones included.
+	Scores int `json:"scores"`
+	// The scores whose listing said something else than their document, and was corrected.
+	Changed []uuid.UUID `json:"changed"`
+	// The scores whose document could not be read, or named something the listing cannot hold. Their
+	// listing is as it was.
+	Unreadable []uuid.UUID `json:"unreadable"`
+}
+
+// GetScores returns the value of Scores.
+func (s *Recalculation) GetScores() int {
+	return s.Scores
+}
+
+// GetChanged returns the value of Changed.
+func (s *Recalculation) GetChanged() []uuid.UUID {
+	return s.Changed
+}
+
+// GetUnreadable returns the value of Unreadable.
+func (s *Recalculation) GetUnreadable() []uuid.UUID {
+	return s.Unreadable
+}
+
+// SetScores sets the value of Scores.
+func (s *Recalculation) SetScores(val int) {
+	s.Scores = val
+}
+
+// SetChanged sets the value of Changed.
+func (s *Recalculation) SetChanged(val []uuid.UUID) {
+	s.Changed = val
+}
+
+// SetUnreadable sets the value of Unreadable.
+func (s *Recalculation) SetUnreadable(val []uuid.UUID) {
+	s.Unreadable = val
+}
+
+func (*Recalculation) recalculateScoreMetadataRes() {}
+
 // The metadata of a score, extracted from its MusicXML document when it is uploaded and written back
 // into it when an editor corrects it. The tags are the exception: they are kept here only.
 // Ref: #

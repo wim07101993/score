@@ -1,0 +1,56 @@
+# /scores/metadata/recalculation: reading the listing of every score out of its
+# document again.
+#
+# This file is not a document of its own. It is what a recalculation answers
+# to, and it is read through the reference openapi-spec.yaml makes into it.
+# What it answers with is in the file next to this one.
+
+parameters:
+  - $ref: '../../../../parameters/correlation_id.yaml'
+
+post:
+  operationId: recalculateScoreMetadata
+  summary: Read the metadata of every score out of its document again.
+  description: |
+    Reads the metadata of every score out of its MusicXML document the way an
+    upload reads it, and corrects the listing of each score that says
+    something else, and answers with what it did.
+
+    The document is what the listing comes from: it is read out of it on
+    upload, and `PUT /scores/{scoreId}/metadata` writes a correction into both.
+    A listing can still fall behind its document, when it was stored by a
+    version of the server that read documents differently or wrongly — one
+    that put a lyricist among the composers, or did not read a kind of creator
+    at all. This brings every listing up to what the server reads today,
+    without anybody having to upload the documents again.
+
+    Only a score whose listing changes counts as changed, and turns up in the
+    next window a client asks `GET /scores` for. One whose listing already says
+    what its document says is left alone, so a recalculation with nothing to
+    correct sends no device after any score.
+
+    The tags are left as they are: they are in no document.
+
+    A document that cannot be read, or that names something the listing cannot
+    hold, leaves its score as it was and is named in `unreadable`; every other
+    score is recalculated regardless. Nothing about the documents themselves
+    changes.
+
+    Requires the `score_editor` role, as uploading does: this changes what
+    everybody reads in the listing.
+  tags: [scores]
+  security:
+    - oauth2: [score_editor]
+  responses:
+    '200':
+      description: What the recalculation did.
+      content:
+        application/json:
+          schema:
+            $ref: 'recalculation.yaml'
+    '401':
+      $ref: '../../../../responses/401_unauthorized.yaml'
+    '403':
+      $ref: '../../../../responses/403_forbidden.yaml'
+    default:
+      $ref: '../../../../responses/xxx_unknown_error.yaml'

@@ -18,6 +18,10 @@ GET http://{{host}}/scores/{{scoreId}}
 Accept: application/vnd.recordare.musicxml
 Authorization: bearer {{$auth.token("local")}}
 
+### Reads the metadata of every score out of its document again
+POST http://{{host}}/scores/metadata/recalculation
+Authorization: bearer {{$auth.token("local")}}
+
 ### Get healthz
 GET http://{{host}}/healthz
 

@@ -311,3 +311,71 @@ func TestCorrectingTheMetadataOfAnUnknownScoreReturnsNotFound(t *testing.T) {
 	require.Truef(t, ok, "expected not found, got %#v", res)
 	assert.Equal(t, api.ProblemDetailsErrorCodeScoreNotFound, notFound.ErrorCode)
 }
+
+// TestAddingALyricistAddsOneLineToTheDocument is the smallest correction there
+// is, made through the API: one name more is one creator more in the document,
+// and every other byte of it is the byte it was.
+func TestAddingALyricistAddsOneLineToTheDocument(t *testing.T) {
+	t.Parallel()
+
+	h := harness.NewScope()
+	idp := helpers.Ensure(t, h.IdentityProvider, "idp")
+	client := helpers.Ensure(t, h.ApiClient, "ApiClient")
+
+	client.Security.Token = idp.IssueToken(t, auth.RoleScoreViewer, auth.RoleScoreEditor)
+
+	document := helpers.ExampleMusicXml(t, helpers.ExampleWithWork)
+	scoreId := uuid.New()
+	helpers.MustPutScore(t, client, scoreId, document)
+
+	metadata := theMetadataOf(mustGetScore(t, client, scoreId))
+	metadata.Creators.Lyricists = append(metadata.Creators.Lyricists, "Second Lyricist")
+	corrected := mustPutScoreMetadata(t, client, scoreId, metadata)
+
+	assert.Equal(t, []string{"Aloys Jeitteles", "Second Lyricist"}, corrected.Creators.Lyricists)
+	want := strings.Replace(document,
+		"<creator type=\"lyricist\">Aloys Jeitteles</creator>\n",
+		"<creator type=\"lyricist\">Aloys Jeitteles</creator>\n"+
+			"    <creator type=\"lyricist\">Second Lyricist</creator>\n", 1)
+	require.NotEqual(t, document, want, "the case is wrong: the lyricist is not in the document")
+	assert.Equal(t, want, mustGetScoreDocument(t, client, scoreId, helpers.MusicXmlContentType),
+		"the document should have gained the lyricist and nothing else")
+}
+
+// TestCorrectingAScoreKeepsWhatItsListingDidNotShow is a listing that says
+// less than its document: one stored by a server that did not read the
+// lyricist. The editor was never shown the lyricist, and correcting the title
+// is not asking for them to be taken out of the document; the listing shows
+// them afterwards, because it is read out of the document again.
+func TestCorrectingAScoreKeepsWhatItsListingDidNotShow(t *testing.T) {
+	t.Parallel()
+
+	h := harness.NewScope()
+	idp := helpers.Ensure(t, h.IdentityProvider, "idp")
+	client := helpers.Ensure(t, h.ApiClient, "ApiClient")
+	pool := helpers.Ensure(t, h.PgxPool, "database pool")
+
+	client.Security.Token = idp.IssueToken(t, auth.RoleScoreViewer, auth.RoleScoreEditor)
+
+	document := helpers.ExampleMusicXml(t, helpers.ExampleWithWork)
+	scoreId := uuid.New()
+	helpers.MustPutScore(t, client, scoreId, document)
+	_, err := pool.Exec(t.Context(), `UPDATE scores SET creators_lyricists = NULL WHERE id = $1`, scoreId)
+	require.NoError(t, err, "failed to store the listing the way an earlier server did")
+
+	shown := mustGetScore(t, client, scoreId)
+	require.Empty(t, shown.Creators.Lyricists, "the case is wrong: the listing should show no lyricist")
+	metadata := theMetadataOf(shown)
+	metadata.Work.Title = "An die ferne Geliebte"
+	corrected := mustPutScoreMetadata(t, client, scoreId, metadata)
+
+	assert.Equal(t, "An die ferne Geliebte", corrected.Work.Title)
+	assert.Equal(t, []string{"Aloys Jeitteles"}, corrected.Creators.Lyricists,
+		"the listing should show the lyricist the document kept")
+	assert.Equal(t,
+		strings.Replace(document,
+			"<work-title>An die ferne Geliebte (Page 1)</work-title>",
+			"<work-title>An die ferne Geliebte</work-title>", 1),
+		mustGetScoreDocument(t, client, scoreId, helpers.MusicXmlContentType),
+		"only the title should have changed in the document")
+}

@@ -37,6 +37,9 @@ var (
 	rn19AllowedHeaders = map[string]string{
 		"GET": "Authorization,X-Correlation-Id",
 	}
+	rn24AllowedHeaders = map[string]string{
+		"POST": "Authorization,X-Correlation-Id",
+	}
 	rn9AllowedHeaders = map[string]string{
 		"DELETE": "Authorization,X-Correlation-Id",
 		"GET":    "Accept,Authorization,X-Correlation-Id",
@@ -378,6 +381,37 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							break
 						}
 
+						if len(elem) == 0 {
+							break
+						}
+						switch elem[0] {
+						case 'm': // Prefix: "metadata/recalculation"
+							origElem := elem
+							if l := len("metadata/recalculation"); len(elem) >= l && elem[0:l] == "metadata/recalculation" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch r.Method {
+								case "POST":
+									s.handleRecalculateScoreMetadataRequest([0]string{}, elemIsEscaped, w, r)
+								default:
+									s.notAllowed(w, r, notAllowedParams{
+										allowedMethods: "POST",
+										allowedHeaders: rn24AllowedHeaders,
+										acceptPost:     "",
+										acceptPatch:    "",
+									})
+								}
+
+								return
+							}
+
+							elem = origElem
+						}
 						// Param: "scoreId"
 						// Match until "/"
 						idx := strings.IndexByte(elem, '/')
@@ -1011,6 +1045,37 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 							break
 						}
 
+						if len(elem) == 0 {
+							break
+						}
+						switch elem[0] {
+						case 'm': // Prefix: "metadata/recalculation"
+							origElem := elem
+							if l := len("metadata/recalculation"); len(elem) >= l && elem[0:l] == "metadata/recalculation" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch method {
+								case "POST":
+									r.name = RecalculateScoreMetadataOperation
+									r.summary = "Read the metadata of every score out of its document again."
+									r.operationID = "recalculateScoreMetadata"
+									r.operationGroup = ""
+									r.pathPattern = "/scores/metadata/recalculation"
+									r.args = args
+									r.count = 0
+									return r, true
+								default:
+									return
+								}
+							}
+
+							elem = origElem
+						}
 						// Param: "scoreId"
 						// Match until "/"
 						idx := strings.IndexByte(elem, '/')

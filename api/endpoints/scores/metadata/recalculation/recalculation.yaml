@@ -1,0 +1,26 @@
+type: object
+description: What a recalculation of the metadata of every score did.
+required:
+  - scores
+  - changed
+  - unreadable
+properties:
+  scores:
+    type: integer
+    minimum: 0
+    description: How many documents were read, the unreadable ones included.
+    examples: [ 120 ]
+  changed:
+    type: array
+    description: The scores whose listing said something else than their document, and was corrected.
+    items:
+      type: string
+      format: uuid
+  unreadable:
+    type: array
+    description: |
+      The scores whose document could not be read, or named something the
+      listing cannot hold. Their listing is as it was.
+    items:
+      type: string
+      format: uuid

@@ -101,6 +101,45 @@ func (h *Handler) PutScoreMetadata(
 	return mapScoreToApi(updated)
 }
 
+// RecalculateScoreMetadata reads the listing of every score out of its
+// document again; see score.RecalculateMetadata.
+func (h *Handler) RecalculateScoreMetadata(
+	ctx context.Context,
+	_ api.RecalculateScoreMetadataParams,
+) (api.RecalculateScoreMetadataRes, error) {
+	dbConn, err := h.db.Provide(ctx)
+	if err != nil {
+		return nil, ErrRecalculateScoreMetadata.WithParent(err)
+	}
+	defer dbConn.Release()
+
+	recalculation, err := score.RecalculateMetadata(ctx, dbConn)
+	if err != nil {
+		return nil, ErrRecalculateScoreMetadata.WithParent(err)
+	}
+
+	answer := &api.Recalculation{
+		Scores:     recalculation.Scores,
+		Changed:    make([]uuid.UUID, 0, len(recalculation.Changed)),
+		Unreadable: make([]uuid.UUID, 0, len(recalculation.Unreadable)),
+	}
+	for _, id := range recalculation.Changed {
+		parsed, err := uuid.Parse(id)
+		if err != nil {
+			return nil, ErrUnknown.WithParent(err)
+		}
+		answer.Changed = append(answer.Changed, parsed)
+	}
+	for _, id := range recalculation.Unreadable {
+		parsed, err := uuid.Parse(id)
+		if err != nil {
+			return nil, ErrUnknown.WithParent(err)
+		}
+		answer.Unreadable = append(answer.Unreadable, parsed)
+	}
+	return answer, nil
+}
+
 func (h *Handler) GetScore(ctx context.Context, params api.GetScoreParams) (api.GetScoreRes, error) {
 	dbConn, err := h.db.Provide(ctx)
 	if err != nil {

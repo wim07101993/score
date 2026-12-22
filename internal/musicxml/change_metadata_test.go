@@ -17,8 +17,8 @@ func readExample(t *testing.T, name string) string {
 	return string(bs)
 }
 
-// metadataOf is what the document says, the way ReplaceMetadata is handed it:
-// the starting point every case below changes one thing about.
+// metadataOf is what the document says: the starting point every case below
+// changes one thing about.
 func metadataOf(t *testing.T, document string) Metadata {
 	t.Helper()
 	score, err := parseString(t, strings.TrimPrefix(document, byteOrderMark))
@@ -45,11 +45,20 @@ func metadataOf(t *testing.T, document string) Metadata {
 	return metadata
 }
 
+// mustReplace makes the document say metadata, by changing what it says now
+// into it.
 func mustReplace(t *testing.T, document string, metadata Metadata) string {
 	t.Helper()
-	written, err := ReplaceMetadata(document, metadata)
+	return mustChange(t, document, MetadataChangesBetween(metadataOf(t, document), metadata), metadata)
+}
+
+// mustChange makes the changes to the document, which has to say metadata
+// afterwards.
+func mustChange(t *testing.T, document string, changes MetadataChanges, metadata Metadata) string {
+	t.Helper()
+	written, err := ChangeMetadata(document, changes)
 	if err != nil {
-		t.Fatalf("ReplaceMetadata failed: %v", err)
+		t.Fatalf("ChangeMetadata failed: %v", err)
 	}
 	// Whatever else a case checks, what comes out is a document an upload
 	// would take, and one that says what was written into it.
@@ -179,22 +188,121 @@ const creatorsDocument = `<?xml version="1.0" encoding="UTF-8"?>
   </part-list>
 </score-partwise>`
 
-func TestComposersAreWrittenWhereTheFirstOneWas(t *testing.T) {
+func TestAnAddedComposerGoesAfterTheLastOne(t *testing.T) {
 	metadata := metadataOf(t, creatorsDocument)
-	metadata.Composers = []string{"Second Composer", "Third Composer", "First Composer"}
+	metadata.Composers = append(metadata.Composers, "Third Composer")
 
 	written := mustReplace(t, creatorsDocument, metadata)
 
-	assertOnlyReplaced(t, creatorsDocument, written, `
-    <creator type="composer">First Composer</creator>
-    <creator type="arranger">The Arranger</creator>
-    <creator type="composer">Second Composer</creator>
-`, `
-    <creator type="composer">Second Composer</creator>
-    <creator type="composer">Third Composer</creator>
-    <creator type="composer">First Composer</creator>
-    <creator type="arranger">The Arranger</creator>
-`)
+	assertOnlyReplaced(t, creatorsDocument, written,
+		"<creator type=\"composer\">Second Composer</creator>\n",
+		"<creator type=\"composer\">Second Composer</creator>\n"+
+			"    <creator type=\"composer\">Third Composer</creator>\n")
+}
+
+func TestTakingOneComposerOutLeavesTheOthers(t *testing.T) {
+	metadata := metadataOf(t, creatorsDocument)
+	metadata.Composers = []string{"Second Composer"}
+
+	written := mustReplace(t, creatorsDocument, metadata)
+
+	assertOnlyReplaced(t, creatorsDocument, written,
+		"\n    <creator type=\"composer\">First Composer</creator>", "")
+}
+
+// TestAddingALyricistAddsOneCreatorAndNothingElse is the change an editor
+// makes most: one name more. It is one line in the document, and the
+// creators that were there — however they were written — are the bytes they
+// were.
+func TestAddingALyricistAddsOneCreatorAndNothingElse(t *testing.T) {
+	document := strings.Replace(creatorsDocument,
+		`<creator type="lyricist">Only Lyricist</creator>`,
+		`<creator type="lyricist" ><![CDATA[Only]]> Lyricist<!-- from the cover --></creator>`, 1)
+
+	written := mustChange(t, document,
+		MetadataChanges{AddedLyricists: []string{"Second Lyricist"}},
+		func() Metadata {
+			metadata := metadataOf(t, document)
+			metadata.Lyricists = append(metadata.Lyricists, "Second Lyricist")
+			return metadata
+		}())
+
+	assertOnlyReplaced(t, document, written,
+		"<!-- from the cover --></creator>\n",
+		"<!-- from the cover --></creator>\n"+
+			"    <creator type=\"lyricist\">Second Lyricist</creator>\n")
+}
+
+// TestWhatTheChangesLeaveAloneIsNotTouched is a document that says something
+// else than the editor was shown: a listing read by an older server. Only
+// what the editor changed is written; the rest of what the document says
+// stays, even though the editor never saw it.
+func TestWhatTheChangesLeaveAloneIsNotTouched(t *testing.T) {
+	shown := metadataOf(t, creatorsDocument)
+	shown.Work.Title = "What an older server read"
+	shown.Lyricists = nil
+	shown.Composers = []string{"First Composer"}
+
+	edited := shown
+	edited.Lyricists = []string{"New Lyricist"}
+
+	want := metadataOf(t, creatorsDocument)
+	want.Lyricists = append(want.Lyricists, "New Lyricist")
+	written := mustChange(t, creatorsDocument, MetadataChangesBetween(shown, edited), want)
+
+	assertOnlyReplaced(t, creatorsDocument, written,
+		"<creator type=\"lyricist\">Only Lyricist</creator>\n",
+		"<creator type=\"lyricist\">Only Lyricist</creator>\n"+
+			"    <creator type=\"lyricist\">New Lyricist</creator>\n")
+}
+
+func TestAddingANameTheDocumentHasChangesNothing(t *testing.T) {
+	written := mustChange(t, creatorsDocument,
+		MetadataChanges{AddedComposers: []string{"Second Composer"}},
+		metadataOf(t, creatorsDocument))
+
+	if written != creatorsDocument {
+		t.Errorf("the document changed although it already named the composer:\n%s", written)
+	}
+}
+
+func TestMetadataChangesBetweenIsOnlyWhatChanged(t *testing.T) {
+	before := Metadata{
+		Work:      Work{Title: "Title", Number: "Op. 1"},
+		Composers: []string{"Clara Composer", " Second Composer "},
+		Lyricists: []string{"Larry Lyricist"},
+		Copyright: "Public domain",
+	}
+	after := before
+	after.Work.Title = "Better title"
+	after.Composers = []string{"Second Composer", "Third Composer", ""}
+	after.Copyright = "Public domain\n"
+
+	changes := MetadataChangesBetween(before, after)
+
+	if changes.WorkTitle == nil || *changes.WorkTitle != "Better title" {
+		t.Errorf("work title = %v, want the new title", changes.WorkTitle)
+	}
+	for name, field := range map[string]*string{
+		"work number":     changes.WorkNumber,
+		"movement number": changes.MovementNumber,
+		"movement title":  changes.MovementTitle,
+		// The same lines, however the text around them was written.
+		"copyright": changes.Copyright,
+	} {
+		if field != nil {
+			t.Errorf("%s = %q, want it left alone", name, *field)
+		}
+	}
+	if got := strings.Join(changes.AddedComposers, "|"); got != "Third Composer" {
+		t.Errorf("added composers = %q", got)
+	}
+	if got := strings.Join(changes.RemovedComposers, "|"); got != "Clara Composer" {
+		t.Errorf("removed composers = %q", got)
+	}
+	if len(changes.AddedLyricists) != 0 || len(changes.RemovedLyricists) != 0 {
+		t.Errorf("lyricists changed: added %q, removed %q", changes.AddedLyricists, changes.RemovedLyricists)
+	}
 }
 
 func TestTakingTheComposersOutLeavesEveryOtherCreator(t *testing.T) {
@@ -436,7 +544,7 @@ func TestTextAnXmlDocumentCannotHoldIsRefused(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			metadata := metadataOf(t, document)
 			metadata.Composers = []string{value}
-			_, err := ReplaceMetadata(document, metadata)
+			_, err := ChangeMetadata(document, MetadataChangesBetween(metadataOf(t, document), metadata))
 			if !errors.Is(err, ErrNotWritableText) {
 				t.Errorf("err = %v, want ErrNotWritableText", err)
 			}
@@ -452,8 +560,9 @@ func TestWhatIsNotAScoreIsRefused(t *testing.T) {
 		"nothing at all":           ``,
 	} {
 		t.Run(name, func(t *testing.T) {
-			if _, err := ReplaceMetadata(document, Metadata{MovementTitle: "M"}); err == nil {
-				t.Error("ReplaceMetadata succeeded, want an error")
+			title := "M"
+			if _, err := ChangeMetadata(document, MetadataChanges{MovementTitle: &title}); err == nil {
+				t.Error("ChangeMetadata succeeded, want an error")
 			}
 		})
 	}
@@ -584,7 +693,7 @@ func TestACopyrightAnXmlDocumentCannotHoldIsRefused(t *testing.T) {
 	metadata := metadataOf(t, creatorsDocument)
 	metadata.Copyright = "© \x01"
 
-	_, err := ReplaceMetadata(creatorsDocument, metadata)
+	_, err := ChangeMetadata(creatorsDocument, MetadataChangesBetween(metadataOf(t, creatorsDocument), metadata))
 
 	if !errors.Is(err, ErrNotWritableText) {
 		t.Errorf("got %v, want ErrNotWritableText", err)

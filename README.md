@@ -121,6 +121,10 @@ api/
 │   │   ├── get_scores_response.yaml
 │   │   ├── listed_score.yaml    a score, or what is left of a deleted one
 │   │   ├── write_score_metadata.yaml
+│   │   ├── metadata/
+│   │   │   └── recalculation/
+│   │   │       ├── methods.yaml what POST /scores/metadata/recalculation answers to
+│   │   │       └── recalculation.yaml
 │   │   └── by_id/
 │   │       ├── methods.yaml     what GET, PUT and DELETE /scores/{scoreId} answer to
 │   │       ├── metadata/
@@ -326,9 +330,15 @@ score page, and `PUT /scores/{scoreId}/metadata` writes them into the document
 as well as into the listing, so that a download, a re-upload elsewhere or the
 next notation program to open it says the same as the library does.
 
-The document is edited, not written again. Only the elements that say something
-else are touched; the rest of it, down to the byte, is what was uploaded, and an
-element that was not there yet is put where the MusicXML schema has it. Before
+The document is edited, not written again, and only with what the editor
+changed. What they send is compared with the listing they were shown: a field
+they left alone leaves its element alone, an added name is one `creator` more
+after the others of its kind, and a name taken out takes out only its own. A
+listing read by an older server can say less than its document, and correcting
+the title of such a score does not take out the lyricist nobody was shown; the
+listing is read out of the document again afterwards, and shows them. The rest
+of the document, down to the byte, is what was uploaded, and an element that
+was not there yet is put where the MusicXML schema has it. Before
 it is stored the result is read back the way an upload is read, and a write
 whose document would not say exactly what was asked is refused. Tags are the
 exception: MusicXML has no place for them, so they are the library's and live
@@ -336,6 +346,15 @@ in the listing alone, and replacing a score keeps them. The instruments and
 languages are not editable at all: they are read from the music — the parts
 and the lyrics — and changing what the listing says without changing the music
 would make it say something the score does not.
+
+Because the document is the source, the listing can always be read out of it
+again. `POST /scores/metadata/recalculation` does that for every score, the way
+an upload reads a document today, and corrects each listing that says something
+else: one stored by a server that read documents wrongly — that once put a
+lyricist among the composers — or that did not read a kind of creator yet. Only
+the scores whose listing changes move into the next sync window, the tags stay
+as they are, and a document that cannot be read keeps its listing and is named
+in the answer.
 
 It is written as it is changed, like a set: a field when it is left, a name
 when it is added or taken out, held back a moment so a handful of changes is one

@@ -111,6 +111,9 @@ var oauth2ScopesOAuth2 = map[string][]string{
 	PutSetPosterOperation: []string{
 		"score_viewer",
 	},
+	RecalculateScoreMetadataOperation: []string{
+		"score_editor",
+	},
 }
 
 // GetOAuth2ScopesForOAuth2 returns the required OAuth2 scopes for the given operation.

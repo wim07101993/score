@@ -116,3 +116,7 @@ type PutSetPosterRes interface {
 type PutSetRes interface {
 	putSetRes()
 }
+
+type RecalculateScoreMetadataRes interface {
+	recalculateScoreMetadataRes()
+}

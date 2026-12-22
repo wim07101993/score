@@ -186,6 +186,11 @@ var (
 		api.ProblemDetailsErrorCodeInternalError,
 		"failed to save the metadata of the score",
 	)
+	ErrRecalculateScoreMetadata = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to recalculate the metadata of the scores",
+	)
 	ErrDeleteScore = api.NewProblemDetailsError(
 		http.StatusInternalServerError,
 		api.ProblemDetailsErrorCodeInternalError,

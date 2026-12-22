@@ -394,18 +394,28 @@ func (UnimplementedHandler) PutScore(ctx context.Context, req PutScoreReq, param
 
 // PutScoreMetadata implements putScoreMetadata operation.
 //
-// Replaces the title, number, creators and copyright of the score, and the tags it is filed under, and
+// Corrects the title, number, creators and copyright of the score, and the tags it is filed under, and
 // returns the score as it now reads.
 //
-// Everything but the tags is written into the MusicXML document as well as into the metadata the
-// scores are listed by, so that a document downloaded afterwards says what the listing says: the
-// `work`, `movement-number`, `movement-title`, the composers and lyricists among the `creator`s of its
-// `identification`, and its `rights`: one for each line of the copyright, in place of the ones it had,
-// and only when the copyright changes. Only those elements change. Every other byte of the document
+// The body is the metadata as the editor wants it to read, and it is compared with the score as it is
+// listed — what the editor was shown — to tell what they changed. Only that is written into the
+// MusicXML document: a field that is the same as in the listing leaves its element alone, whatever the
+// document says there, and of the composers and lyricists only the ones that were added or taken out
+// are. A listing can say less than its document, when it was read by an older server, and correcting
+// the title of such a score does not take out of the document the lyricist the editor was never shown.
+//
+// What changed is written into the `work`, `movement-number` and `movement-title`, the `creator`s of
+// the `identification`, and its `rights`. A composer or lyricist that is added gets a `creator` of
+// their own after the last one of their kind, and one that is taken out takes out only the `creator`
+// that names them; the others stay as they were written. A changed copyright is written as one
+// `rights` for each of its lines, in place of the ones there were. Every other byte of the document
 // — the notes, the layout, the other creators, the comments an editor left in it — is the byte it
 // was, and an element the document did not have yet is put where the MusicXML schema says it goes. A
-// value left empty takes the element out, and a `work` or `identification` with nothing left in it
-// goes with it.
+// value emptied takes the element out, and a `work` or `identification` with nothing left in it goes
+// with it.
+//
+// The listing is then read out of the document again, the way an upload reads it, so the score that
+// comes back is what the document says — including what it kept that the editor was not shown.
 //
 // The tags are not in the document. MusicXML has no element for what a band files a piece under, and
 // they are the one thing about a score that is written here rather than read out of what was uploaded;
@@ -516,6 +526,36 @@ func (UnimplementedHandler) PutSetEntryView(ctx context.Context, req *WriteEntry
 //
 // PUT /sets/{setId}/poster
 func (UnimplementedHandler) PutSetPoster(ctx context.Context, req PutSetPosterReq, params PutSetPosterParams) (r PutSetPosterRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// RecalculateScoreMetadata implements recalculateScoreMetadata operation.
+//
+// Reads the metadata of every score out of its MusicXML document the way an upload reads it, and
+// corrects the listing of each score that says something else, and answers with what it did.
+//
+// The document is what the listing comes from: it is read out of it on upload, and
+// `PUT /scores/{scoreId}/metadata` writes a correction into both. A listing can still fall behind its
+// document, when it was stored by a version of the server that read documents differently or wrongly
+// — one that put a lyricist among the composers, or did not read a kind of creator at all. This
+// brings every listing up to what the server reads today, without anybody having to upload the
+// documents again.
+//
+// Only a score whose listing changes counts as changed, and turns up in the next window a client asks
+// `GET /scores` for. One whose listing already says what its document says is left alone, so a
+// recalculation with nothing to correct sends no device after any score.
+//
+// The tags are left as they are: they are in no document.
+//
+// A document that cannot be read, or that names something the listing cannot hold, leaves its score as
+// it was and is named in `unreadable`; every other score is recalculated regardless. Nothing about the
+// documents themselves changes.
+//
+// Requires the `score_editor` role, as uploading does: this changes what everybody reads in the
+// listing.
+//
+// POST /scores/metadata/recalculation
+func (UnimplementedHandler) RecalculateScoreMetadata(ctx context.Context, params RecalculateScoreMetadataParams) (r RecalculateScoreMetadataRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
