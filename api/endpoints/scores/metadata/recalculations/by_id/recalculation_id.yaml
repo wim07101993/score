@@ -1,0 +1,7 @@
+name: recalculationId
+in: path
+required: true
+description: The id the recalculation was answered with when it was asked for.
+schema:
+  type: string
+  format: uuid

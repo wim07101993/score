@@ -26,6 +26,7 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
     required this.instance,
     required this.errorCode,
     this.entryId,
+    this.recalculationId,
     this.usedInSets,
     this.usedInCollections,
     this.usedInOtherSets,
@@ -52,6 +53,7 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
       r'instance',
       r'errorCode',
       r'entryId',
+      r'recalculationId',
       r'usedInSets',
       r'usedInCollections',
       r'usedInOtherSets',
@@ -76,6 +78,9 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
       errorCode: _i4.ProblemDetailsErrorCodeModel.fromJson(_$map[r'errorCode']),
       entryId: _$map[r'entryId'].decodeJsonNullableString(
         context: r'ProblemDetails.entryId',
+      ),
+      recalculationId: _$map[r'recalculationId'].decodeJsonNullableString(
+        context: r'ProblemDetails.recalculationId',
       ),
       usedInSets: _$map[r'usedInSets']
           .decodeJsonNullableList<_i3.Object?>(
@@ -193,6 +198,17 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
   /// ```
   final _i3.String? entryId;
 
+  /// An extension member, only on `recalculation_already_pending`: the
+  /// recalculation that is already waiting to run, so that a client can
+  /// follow that one rather than ask again.
+  ///
+  ///
+  /// **Example**:
+  /// ```
+  /// 6f1c2b9e-4b7a-4c1e-9d2f-3a8b5c7d9e0f
+  /// ```
+  final _i3.String? recalculationId;
+
   /// An extension member, only on `score_in_use`: the sets the score is in
   /// that the caller can read, their own and the ones shared with them, by
   /// title.
@@ -239,6 +255,7 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
       r'instance': instance,
       r'errorCode': errorCode.toJson(),
       if (entryId != null) r'entryId': entryId,
+      if (recalculationId != null) r'recalculationId': recalculationId,
       if (usedInSets != null)
         r'usedInSets': usedInSets?.map((e) => e.toJson()).toList(),
       if (usedInCollections != null)
@@ -257,6 +274,7 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
       r'instance',
       r'errorCode',
       r'entryId',
+      r'recalculationId',
       r'usedInSets',
       r'usedInCollections',
       r'usedInOtherSets',
@@ -298,6 +316,7 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
         other.instance == this.instance &&
         other.errorCode == this.errorCode &&
         other.entryId == this.entryId &&
+        other.recalculationId == this.recalculationId &&
         _$deepEquals.equals(other.usedInSets, this.usedInSets) &&
         _$deepEquals.equals(other.usedInCollections, this.usedInCollections) &&
         other.usedInOtherSets == this.usedInOtherSets &&
@@ -319,6 +338,7 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
       instance,
       errorCode,
       entryId,
+      recalculationId,
       deepEquals.hash(usedInSets),
       deepEquals.hash(usedInCollections),
       usedInOtherSets,
@@ -361,6 +381,7 @@ abstract class $$ProblemDetailsCopyWith<$Res> {
     _i3.String? instance,
     _i4.ProblemDetailsErrorCodeModel? errorCode,
     _i3.String? entryId,
+    _i3.String? recalculationId,
     _i3.List<_i5.TitledResource>? usedInSets,
     _i3.List<_i5.TitledResource>? usedInCollections,
     _i3.int? usedInOtherSets,
@@ -374,6 +395,7 @@ abstract class $$ProblemDetailsCopyWith<$Res> {
   _i3.String get instance;
   _i4.ProblemDetailsErrorCodeModel get errorCode;
   _i3.String? get entryId;
+  _i3.String? get recalculationId;
   _i3.List<_i5.TitledResource>? get usedInSets;
   _i3.List<_i5.TitledResource>? get usedInCollections;
   _i3.int? get usedInOtherSets;
@@ -410,6 +432,9 @@ class _ProblemDetailsCopyWith<$Res> implements $$ProblemDetailsCopyWith<$Res> {
   _i3.String? get entryId => _value.entryId;
 
   @_i3.override
+  _i3.String? get recalculationId => _value.recalculationId;
+
+  @_i3.override
   _i3.List<_i5.TitledResource>? get usedInSets => _value.usedInSets;
 
   @_i3.override
@@ -435,6 +460,7 @@ class _ProblemDetailsCopyWith<$Res> implements $$ProblemDetailsCopyWith<$Res> {
     _i3.Object? instance = _sentinel,
     _i3.Object? errorCode = _sentinel,
     _i3.Object? entryId = _sentinel,
+    _i3.Object? recalculationId = _sentinel,
     _i3.Object? usedInSets = _sentinel,
     _i3.Object? usedInCollections = _sentinel,
     _i3.Object? usedInOtherSets = _sentinel,
@@ -463,6 +489,9 @@ class _ProblemDetailsCopyWith<$Res> implements $$ProblemDetailsCopyWith<$Res> {
       entryId: _i3.identical(entryId, _sentinel)
           ? this.entryId
           : (entryId as _i3.String?),
+      recalculationId: _i3.identical(recalculationId, _sentinel)
+          ? this.recalculationId
+          : (recalculationId as _i3.String?),
       usedInSets: _i3.identical(usedInSets, _sentinel)
           ? this.usedInSets
           : (usedInSets as _i3.List<_i5.TitledResource>?),

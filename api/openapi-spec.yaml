@@ -44,8 +44,10 @@ security:
 paths:
   /scores:
     $ref: './endpoints/scores/methods.yaml'
-  /scores/metadata/recalculation:
-    $ref: './endpoints/scores/metadata/recalculation/methods.yaml'
+  /scores/metadata/recalculations:
+    $ref: './endpoints/scores/metadata/recalculations/methods.yaml'
+  /scores/metadata/recalculations/{recalculationId}:
+    $ref: './endpoints/scores/metadata/recalculations/by_id/methods.yaml'
   /scores/{scoreId}:
     $ref: './endpoints/scores/by_id/methods.yaml'
   /scores/{scoreId}/metadata:

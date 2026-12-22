@@ -2,58 +2,68 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
-import 'dart:core' as _i8;
+import 'dart:core' as _i9;
 
-import 'package:http/http.dart' as _i11;
-import 'package:score_api/src/model/write_score_metadata.dart' as _i18;
-import 'package:score_api/src/operation/delete_score.dart' as _i6;
-import 'package:score_api/src/operation/get_score.dart' as _i4;
+import 'package:http/http.dart' as _i12;
+import 'package:score_api/src/model/write_score_metadata.dart' as _i20;
+import 'package:score_api/src/operation/delete_score.dart' as _i7;
+import 'package:score_api/src/operation/get_metadata_recalculation.dart' as _i4;
+import 'package:score_api/src/operation/get_score.dart' as _i5;
 import 'package:score_api/src/operation/list_scores.dart' as _i2;
-import 'package:score_api/src/operation/put_score.dart' as _i5;
-import 'package:score_api/src/operation/put_score_metadata.dart' as _i7;
-import 'package:score_api/src/operation/recalculate_score_metadata.dart' as _i3;
+import 'package:score_api/src/operation/put_score.dart' as _i6;
+import 'package:score_api/src/operation/put_score_metadata.dart' as _i8;
+import 'package:score_api/src/operation/request_metadata_recalculation.dart'
+    as _i3;
 import 'package:score_api/src/request_body/scores_score_id_put_body_request_body.dart'
-    as _i15;
-import 'package:score_api/src/response_wrapper/delete_score_response.dart'
-    as _i16;
-import 'package:score_api/src/response_wrapper/get_score_response.dart' as _i13;
-import 'package:score_api/src/response_wrapper/list_scores_response.dart'
-    as _i10;
-import 'package:score_api/src/response_wrapper/put_score_metadata_response.dart'
     as _i17;
-import 'package:score_api/src/response_wrapper/put_score_response.dart' as _i14;
-import 'package:score_api/src/response_wrapper/recalculate_score_metadata_response.dart'
-    as _i12;
+import 'package:score_api/src/response_wrapper/delete_score_response.dart'
+    as _i18;
+import 'package:score_api/src/response_wrapper/get_metadata_recalculation_response.dart'
+    as _i14;
+import 'package:score_api/src/response_wrapper/get_score_response.dart' as _i15;
+import 'package:score_api/src/response_wrapper/list_scores_response.dart'
+    as _i11;
+import 'package:score_api/src/response_wrapper/put_score_metadata_response.dart'
+    as _i19;
+import 'package:score_api/src/response_wrapper/put_score_response.dart' as _i16;
+import 'package:score_api/src/response_wrapper/request_metadata_recalculation_response.dart'
+    as _i13;
 import 'package:score_api/src/server/server.dart' as _i1;
-import 'package:tonik_util/tonik_util.dart' as _i9;
+import 'package:tonik_util/tonik_util.dart' as _i10;
 
 /// Sheet music and the metadata extracted from it.
 class ScoresApi {
   ScoresApi(_i1.Server server)
     : _listScores = _i2.ListScores(server.baseUrl, () => server.client),
-      _recalculateScoreMetadata = _i3.RecalculateScoreMetadata(
+      _requestMetadataRecalculation = _i3.RequestMetadataRecalculation(
         server.baseUrl,
         () => server.client,
       ),
-      _getScore = _i4.GetScore(server.baseUrl, () => server.client),
-      _putScore = _i5.PutScore(server.baseUrl, () => server.client),
-      _deleteScore = _i6.DeleteScore(server.baseUrl, () => server.client),
-      _putScoreMetadata = _i7.PutScoreMetadata(
+      _getMetadataRecalculation = _i4.GetMetadataRecalculation(
+        server.baseUrl,
+        () => server.client,
+      ),
+      _getScore = _i5.GetScore(server.baseUrl, () => server.client),
+      _putScore = _i6.PutScore(server.baseUrl, () => server.client),
+      _deleteScore = _i7.DeleteScore(server.baseUrl, () => server.client),
+      _putScoreMetadata = _i8.PutScoreMetadata(
         server.baseUrl,
         () => server.client,
       );
 
   final _i2.ListScores _listScores;
 
-  final _i3.RecalculateScoreMetadata _recalculateScoreMetadata;
+  final _i3.RequestMetadataRecalculation _requestMetadataRecalculation;
 
-  final _i4.GetScore _getScore;
+  final _i4.GetMetadataRecalculation _getMetadataRecalculation;
 
-  final _i5.PutScore _putScore;
+  final _i5.GetScore _getScore;
 
-  final _i6.DeleteScore _deleteScore;
+  final _i6.PutScore _putScore;
 
-  final _i7.PutScoreMetadata _putScoreMetadata;
+  final _i7.DeleteScore _deleteScore;
+
+  final _i8.PutScoreMetadata _putScoreMetadata;
 
   /// List the scores that changed within a window.
   /// Returns the metadata of every score whose last change falls within the
@@ -108,13 +118,13 @@ class ScoresApi {
   /// ```json
   /// true
   /// ```
-  _i8.Future<_i9.TonikResult<_i10.ListScoresResponse, _i11.Response>>
+  _i9.Future<_i10.TonikResult<_i11.ListScoresResponse, _i12.Response>>
   listScores({
-    required _i8.DateTime changesSince,
-    required _i8.DateTime changesUntil,
-    _i8.bool includeDeleted = _i2.ListScores.includeDeletedDefault,
-    _i8.String? correlationId,
-    _i9.TonikCancellation? cancellation,
+    required _i9.DateTime changesSince,
+    required _i9.DateTime changesUntil,
+    _i9.bool includeDeleted = _i2.ListScores.includeDeletedDefault,
+    _i9.String? correlationId,
+    _i10.TonikCancellation? cancellation,
   }) async => _listScores(
     changesSince: changesSince,
     changesUntil: changesUntil,
@@ -123,36 +133,42 @@ class ScoresApi {
     cancellation: cancellation,
   );
 
-  /// Read the metadata of every score out of its document again.
-  /// Reads the metadata of every score out of its MusicXML document the way an
-  /// upload reads it, and corrects the listing of each score that says
-  /// something else, and answers with what it did.
+  /// Ask for the metadata of every score to be read out of its document again.
+  /// Queues a recalculation and answers it as it was queued, with `202
+  /// Accepted`: it runs in the background, and is followed with `GET
+  /// /scores/metadata/recalculations/{recalculationId}`, which `Location` points
+  /// at.
   ///
-  /// The document is what the listing comes from: it is read out of it on
-  /// upload, and `PUT /scores/{scoreId}/metadata` writes a correction into both.
-  /// A listing can still fall behind its document, when it was stored by a
-  /// version of the server that read documents differently or wrongly — one
-  /// that put a lyricist among the composers, or did not read a kind of creator
-  /// at all. This brings every listing up to what the server reads today,
-  /// without anybody having to upload the documents again.
+  /// A recalculation reads the metadata of every score out of its MusicXML
+  /// document the way an upload reads it, and corrects the listing of each score
+  /// that says something else. The document is what the listing comes from: it
+  /// is read out of it on upload, and `PUT /scores/{scoreId}/metadata` writes a
+  /// correction into both. A listing can still fall behind its document, when it
+  /// was stored by a version of the server that read documents differently or
+  /// wrongly — one that put a lyricist among the composers, or did not read a
+  /// kind of creator at all. This brings every listing up to what the server
+  /// reads today, without anybody having to upload the documents again.
   ///
   /// Only a score whose listing changes counts as changed, and turns up in the
   /// next window a client asks `GET /scores` for. One whose listing already says
   /// what its document says is left alone, so a recalculation with nothing to
-  /// correct sends no device after any score.
+  /// correct sends no device after any score. The tags are left as they are:
+  /// they are in no document. A document that cannot be read, or that names
+  /// something the listing cannot hold, leaves its score as it was and is named
+  /// in `unreadable`. Nothing about the documents themselves changes.
   ///
-  /// The tags are left as they are: they are in no document.
+  /// One recalculation runs at a time, and at most one waits behind it. Asked
+  /// for while none is running, it starts at once; while one is running, it
+  /// waits for that one. Asked for while one is already waiting, nothing is
+  /// queued — that one has not started, so it reads everything a second one
+  /// would — and the request is refused with `409` and
+  /// `recalculation_already_pending`, the waiting one's id in
+  /// `recalculationId`.
   ///
-  /// A document that cannot be read, or that names something the listing cannot
-  /// hold, leaves its score as it was and is named in `unreadable`; every other
-  /// score is recalculated regardless. Nothing about the documents themselves
-  /// changes.
-  ///
-  /// It runs while the request is open, one score after another, which takes a
-  /// library of a few hundred scores seconds. A library large enough to take
-  /// longer than the server's request timeout (a minute) is cut off part of the
-  /// way through, in the order of the scores' ids; what was recalculated by
-  /// then stays recalculated, but the answer does not say what that was.
+  /// The queue is kept by the server across restarts. A recalculation that was
+  /// running when the server stopped is run again from the start when it starts
+  /// again, unless the server is started with
+  /// `-skip-interrupted-recalculation`; then it is left `interrupted`.
   ///
   /// Requires the `score_editor` role, as uploading does: this changes what
   /// everybody reads in the listing.
@@ -168,13 +184,45 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i8.Future<
-    _i9.TonikResult<_i12.RecalculateScoreMetadataResponse, _i11.Response>
+  _i9.Future<
+    _i10.TonikResult<_i13.RequestMetadataRecalculationResponse, _i12.Response>
   >
-  recalculateScoreMetadata({
-    _i8.String? correlationId,
-    _i9.TonikCancellation? cancellation,
-  }) async => _recalculateScoreMetadata(
+  requestMetadataRecalculation({
+    _i9.String? correlationId,
+    _i10.TonikCancellation? cancellation,
+  }) async => _requestMetadataRecalculation(
+    correlationId: correlationId,
+    cancellation: cancellation,
+  );
+
+  /// Follow a recalculation of the metadata of every score.
+  /// Returns the recalculation as it stands: whether it is waiting, running or
+  /// over, how many documents it has read of how many, and which scores it
+  /// corrected or could not read so far.
+  ///
+  /// Requires the `score_editor` role, as asking for one does.
+  ///
+  ///
+  /// Security:
+  /// - OAuth2: An access token of the OIDC provider the server is configured against, sent as
+  /// `Authorization: Bearer {token}`.
+  ///
+  ///   Required scopes: score_viewer, score_editor
+  /// [recalculationId] The id the recalculation was answered with when it was asked for.
+  /// [correlationId] An id a caller ties its own requests together with. The server logs the
+  /// request under it and answers a failure with it as the `instance` of the
+  /// problem, so that reporting a failure is enough to find it. A caller that
+  /// sends nothing, or sends something that is not a uuid, is given one.
+  ///
+  _i9.Future<
+    _i10.TonikResult<_i14.GetMetadataRecalculationResponse, _i12.Response>
+  >
+  getMetadataRecalculation({
+    required _i9.String recalculationId,
+    _i9.String? correlationId,
+    _i10.TonikCancellation? cancellation,
+  }) async => _getMetadataRecalculation(
+    recalculationId: recalculationId,
     correlationId: correlationId,
     cancellation: cancellation,
   );
@@ -199,10 +247,10 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i8.Future<_i9.TonikResult<_i13.GetScoreResponse, _i11.Response>> getScore({
-    required _i8.String scoreId,
-    _i8.String? correlationId,
-    _i9.TonikCancellation? cancellation,
+  _i9.Future<_i10.TonikResult<_i15.GetScoreResponse, _i12.Response>> getScore({
+    required _i9.String scoreId,
+    _i9.String? correlationId,
+    _i10.TonikCancellation? cancellation,
   }) async => _getScore(
     scoreId: scoreId,
     correlationId: correlationId,
@@ -230,11 +278,11 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i8.Future<_i9.TonikResult<_i14.PutScoreResponse, _i11.Response>> putScore({
-    required _i15.ScoresScoreIdPutBodyRequestBody body,
-    required _i8.String scoreId,
-    _i8.String? correlationId,
-    _i9.TonikCancellation? cancellation,
+  _i9.Future<_i10.TonikResult<_i16.PutScoreResponse, _i12.Response>> putScore({
+    required _i17.ScoresScoreIdPutBodyRequestBody body,
+    required _i9.String scoreId,
+    _i9.String? correlationId,
+    _i10.TonikCancellation? cancellation,
   }) async => _putScore(
     body: body,
     scoreId: scoreId,
@@ -274,11 +322,11 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i8.Future<_i9.TonikResult<_i16.DeleteScoreResponse, _i11.Response>>
+  _i9.Future<_i10.TonikResult<_i18.DeleteScoreResponse, _i12.Response>>
   deleteScore({
-    required _i8.String scoreId,
-    _i8.String? correlationId,
-    _i9.TonikCancellation? cancellation,
+    required _i9.String scoreId,
+    _i9.String? correlationId,
+    _i10.TonikCancellation? cancellation,
   }) async => _deleteScore(
     scoreId: scoreId,
     correlationId: correlationId,
@@ -348,12 +396,12 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i8.Future<_i9.TonikResult<_i17.PutScoreMetadataResponse, _i11.Response>>
+  _i9.Future<_i10.TonikResult<_i19.PutScoreMetadataResponse, _i12.Response>>
   putScoreMetadata({
-    required _i18.WriteScoreMetadata body,
-    required _i8.String scoreId,
-    _i8.String? correlationId,
-    _i9.TonikCancellation? cancellation,
+    required _i20.WriteScoreMetadata body,
+    required _i9.String scoreId,
+    _i9.String? correlationId,
+    _i10.TonikCancellation? cancellation,
   }) async => _putScoreMetadata(
     body: body,
     scoreId: scoreId,

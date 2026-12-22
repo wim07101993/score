@@ -122,9 +122,11 @@ api/
 │   │   ├── listed_score.yaml    a score, or what is left of a deleted one
 │   │   ├── write_score_metadata.yaml
 │   │   ├── metadata/
-│   │   │   └── recalculation/
-│   │   │       ├── methods.yaml what POST /scores/metadata/recalculation answers to
-│   │   │       └── recalculation.yaml
+│   │   │   └── recalculations/
+│   │   │       ├── methods.yaml what POST /scores/metadata/recalculations answers to
+│   │   │       ├── recalculation.yaml
+│   │   │       └── by_id/
+│   │   │           └── methods.yaml what GET …/recalculations/{recalculationId} answers to
 │   │   └── by_id/
 │   │       ├── methods.yaml     what GET, PUT and DELETE /scores/{scoreId} answer to
 │   │       ├── metadata/
@@ -349,13 +351,25 @@ and the lyrics — and changing what the listing says without changing the music
 would make it say something the score does not.
 
 Because the document is the source, the listing can always be read out of it
-again. `POST /scores/metadata/recalculation` does that for every score, the way
-an upload reads a document today, and corrects each listing that says something
-else: one stored by a server that read documents wrongly — that once put a
-lyricist among the composers — or that did not read a kind of creator yet. Only
-the scores whose listing changes move into the next sync window, the tags stay
-as they are, and a document that cannot be read keeps its listing and is named
-in the answer.
+again. A recalculation does that for every score, the way an upload reads a
+document today, and corrects each listing that says something else: one stored
+by a server that read documents wrongly — that once put a lyricist among the
+composers — or that did not read a kind of creator yet. Only the scores whose
+listing changes move into the next sync window, the tags stay as they are, and
+a document that cannot be read keeps its listing and is named.
+
+It takes as long as the library is large, so it is a job rather than a request.
+`POST /scores/metadata/recalculations` queues one and answers `202 Accepted`
+with its id, and `GET /scores/metadata/recalculations/{recalculationId}` follows
+it: waiting, running — how many documents of how many, and what it corrected so
+far — or over. One runs at a time and at most one waits behind it; asking while
+one waits is refused with `409` naming that one, since it has not started and
+will read everything a second one would. The queue is a table rather than
+something the server holds in memory, so a recalculation that was running when
+the server stopped is run again from the start when it comes back, unless it is
+started with `-skip-interrupted-recalculation`. That assumes one server: a
+second one starting while the first runs a recalculation would take it for
+interrupted.
 
 It is written as it is changed, like a set: a field when it is left, a name
 when it is added or taken out, held back a moment so a handful of changes is one
@@ -671,8 +685,11 @@ $ go run . -config ./config.json
 `HTTP_SERVER_PORT` (`httpServerPort` in the file) defaults to 7001, and
 `MAX_REQUEST_BODY_BYTES` (`maxRequestBodyBytes`) to 32MiB — the largest score
 this server will read, and what keeps one upload from deciding how much memory
-it uses. Every other setting is required and the server refuses to start
-without it. The server runs the migrations itself on start-up, so
+it uses. `SKIP_INTERRUPTED_RECALCULATION` (`skipInterruptedRecalculation`, or
+the `-skip-interrupted-recalculation` flag) leaves a recalculation of the
+metadata that was running when the server stopped interrupted rather than
+running it again. Every other setting is required and the server refuses to
+start without it. The server runs the migrations itself on start-up, so
 `db/migrations` has to be reachable from the working directory.
 
 The frontend is a Flutter app of its own, and on the web the port is not a

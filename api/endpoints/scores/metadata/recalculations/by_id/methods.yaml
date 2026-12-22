@@ -1,0 +1,39 @@
+# /scores/metadata/recalculations/{recalculationId}: one recalculation.
+#
+# This file is not a document of its own. It is what following a recalculation
+# answers to, and it is read through the reference openapi-spec.yaml makes
+# into it.
+
+parameters:
+  - $ref: 'recalculation_id.yaml'
+  - $ref: '../../../../../parameters/correlation_id.yaml'
+
+get:
+  operationId: getMetadataRecalculation
+  summary: Follow a recalculation of the metadata of every score.
+  description: |
+    Returns the recalculation as it stands: whether it is waiting, running or
+    over, how many documents it has read of how many, and which scores it
+    corrected or could not read so far.
+
+    Requires the `score_editor` role, as asking for one does.
+  tags: [scores]
+  security:
+    - oauth2: [score_editor]
+  responses:
+    '200':
+      description: The recalculation as it stands.
+      content:
+        application/json:
+          schema:
+            $ref: '../recalculation.yaml'
+    '400':
+      $ref: '../../../../../responses/400_bad_request.yaml'
+    '401':
+      $ref: '../../../../../responses/401_unauthorized.yaml'
+    '403':
+      $ref: '../../../../../responses/403_forbidden.yaml'
+    '404':
+      $ref: '../../../../../responses/404_not_found.yaml'
+    default:
+      $ref: '../../../../../responses/xxx_unknown_error.yaml'

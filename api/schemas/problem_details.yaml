@@ -93,6 +93,8 @@ properties:
       - unsupported_media_type
       - request_body_too_large
       - internal_error
+      - recalculation_already_pending
+      - recalculation_not_found
     examples: [score_not_found]
   entryId:
     type: string
@@ -102,6 +104,14 @@ properties:
       collection already holds the score in, so that a client can point at that
       one rather than put the score in again.
     examples: ['0b5c3a8e-2f4d-4e6a-9c1b-7d8e9f0a1b2c']
+  recalculationId:
+    type: string
+    format: uuid
+    description: |
+      An extension member, only on `recalculation_already_pending`: the
+      recalculation that is already waiting to run, so that a client can
+      follow that one rather than ask again.
+    examples: ['6f1c2b9e-4b7a-4c1e-9d2f-3a8b5c7d9e0f']
   usedInSets:
     type: array
     description: |

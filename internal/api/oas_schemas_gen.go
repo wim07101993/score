@@ -620,6 +620,22 @@ type GetCollectionsResponse []ListedCollection
 
 func (*GetCollectionsResponse) listCollectionsRes() {}
 
+type GetMetadataRecalculationBadRequest ProblemDetails
+
+func (*GetMetadataRecalculationBadRequest) getMetadataRecalculationRes() {}
+
+type GetMetadataRecalculationForbidden ProblemDetails
+
+func (*GetMetadataRecalculationForbidden) getMetadataRecalculationRes() {}
+
+type GetMetadataRecalculationNotFound ProblemDetails
+
+func (*GetMetadataRecalculationNotFound) getMetadataRecalculationRes() {}
+
+type GetMetadataRecalculationUnauthorized ProblemDetails
+
+func (*GetMetadataRecalculationUnauthorized) getMetadataRecalculationRes() {}
+
 type GetScoreBadRequest ProblemDetails
 
 func (*GetScoreBadRequest) getScoreRes() {}
@@ -1227,6 +1243,52 @@ func (o OptBool) Or(d bool) bool {
 	return d
 }
 
+// NewOptDateTime returns new OptDateTime with value set to v.
+func NewOptDateTime(v time.Time) OptDateTime {
+	return OptDateTime{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptDateTime is optional time.Time.
+type OptDateTime struct {
+	Value time.Time
+	Set   bool
+}
+
+// IsSet returns true if OptDateTime was set.
+func (o OptDateTime) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptDateTime) Reset() {
+	var v time.Time
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptDateTime) SetTo(v time.Time) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptDateTime) Get() (v time.Time, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptDateTime) Or(d time.Time) time.Time {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptFloat64 returns new OptFloat64 with value set to v.
 func NewOptFloat64(v float64) OptFloat64 {
 	return OptFloat64{
@@ -1489,6 +1551,9 @@ type ProblemDetails struct {
 	// An extension member, only on `score_already_in_collection`: the entry the collection already holds
 	// the score in, so that a client can point at that one rather than put the score in again.
 	EntryId OptUUID `json:"entryId"`
+	// An extension member, only on `recalculation_already_pending`: the recalculation that is already
+	// waiting to run, so that a client can follow that one rather than ask again.
+	RecalculationId OptUUID `json:"recalculationId"`
 	// An extension member, only on `score_in_use`: the sets the score is in that the caller can read,
 	// their own and the ones shared with them, by title.
 	UsedInSets []TitledResource `json:"usedInSets"`
@@ -1538,6 +1603,11 @@ func (s *ProblemDetails) GetErrorCode() ProblemDetailsErrorCode {
 // GetEntryId returns the value of EntryId.
 func (s *ProblemDetails) GetEntryId() OptUUID {
 	return s.EntryId
+}
+
+// GetRecalculationId returns the value of RecalculationId.
+func (s *ProblemDetails) GetRecalculationId() OptUUID {
+	return s.RecalculationId
 }
 
 // GetUsedInSets returns the value of UsedInSets.
@@ -1600,6 +1670,11 @@ func (s *ProblemDetails) SetEntryId(val OptUUID) {
 	s.EntryId = val
 }
 
+// SetRecalculationId sets the value of RecalculationId.
+func (s *ProblemDetails) SetRecalculationId(val OptUUID) {
+	s.RecalculationId = val
+}
+
 // SetUsedInSets sets the value of UsedInSets.
 func (s *ProblemDetails) SetUsedInSets(val []TitledResource) {
 	s.UsedInSets = val
@@ -1645,34 +1720,36 @@ func (s *ProblemDetailsAdditional) init() ProblemDetailsAdditional {
 type ProblemDetailsErrorCode string
 
 const (
-	ProblemDetailsErrorCodeInvalidRequest           ProblemDetailsErrorCode = "invalid_request"
-	ProblemDetailsErrorCodeInvalidMusicXML          ProblemDetailsErrorCode = "invalid_music_xml"
-	ProblemDetailsErrorCodeInvalidCredentials       ProblemDetailsErrorCode = "invalid_credentials"
-	ProblemDetailsErrorCodeMissingRole              ProblemDetailsErrorCode = "missing_role"
-	ProblemDetailsErrorCodeScoreNotFound            ProblemDetailsErrorCode = "score_not_found"
-	ProblemDetailsErrorCodeSetNotFound              ProblemDetailsErrorCode = "set_not_found"
-	ProblemDetailsErrorCodeSetEntryNotFound         ProblemDetailsErrorCode = "set_entry_not_found"
-	ProblemDetailsErrorCodeInvalidSet               ProblemDetailsErrorCode = "invalid_set"
-	ProblemDetailsErrorCodeInvalidSetEntry          ProblemDetailsErrorCode = "invalid_set_entry"
-	ProblemDetailsErrorCodeUnknownScore             ProblemDetailsErrorCode = "unknown_score"
-	ProblemDetailsErrorCodeNotSetOwner              ProblemDetailsErrorCode = "not_set_owner"
-	ProblemDetailsErrorCodeSetPosterNotFound        ProblemDetailsErrorCode = "set_poster_not_found"
-	ProblemDetailsErrorCodeInvalidSetPoster         ProblemDetailsErrorCode = "invalid_set_poster"
-	ProblemDetailsErrorCodeCollectionNotFound       ProblemDetailsErrorCode = "collection_not_found"
-	ProblemDetailsErrorCodeCollectionEntryNotFound  ProblemDetailsErrorCode = "collection_entry_not_found"
-	ProblemDetailsErrorCodeInvalidCollection        ProblemDetailsErrorCode = "invalid_collection"
-	ProblemDetailsErrorCodeInvalidCollectionEntry   ProblemDetailsErrorCode = "invalid_collection_entry"
-	ProblemDetailsErrorCodeNotCollectionOwner       ProblemDetailsErrorCode = "not_collection_owner"
-	ProblemDetailsErrorCodeScoreAlreadyInCollection ProblemDetailsErrorCode = "score_already_in_collection"
-	ProblemDetailsErrorCodeScoreInUse               ProblemDetailsErrorCode = "score_in_use"
-	ProblemDetailsErrorCodeInvalidScoreMetadata     ProblemDetailsErrorCode = "invalid_score_metadata"
-	ProblemDetailsErrorCodeCollectionCoverNotFound  ProblemDetailsErrorCode = "collection_cover_not_found"
-	ProblemDetailsErrorCodeInvalidCollectionCover   ProblemDetailsErrorCode = "invalid_collection_cover"
-	ProblemDetailsErrorCodeEndpointNotFound         ProblemDetailsErrorCode = "endpoint_not_found"
-	ProblemDetailsErrorCodeMethodNotAllowed         ProblemDetailsErrorCode = "method_not_allowed"
-	ProblemDetailsErrorCodeUnsupportedMediaType     ProblemDetailsErrorCode = "unsupported_media_type"
-	ProblemDetailsErrorCodeRequestBodyTooLarge      ProblemDetailsErrorCode = "request_body_too_large"
-	ProblemDetailsErrorCodeInternalError            ProblemDetailsErrorCode = "internal_error"
+	ProblemDetailsErrorCodeInvalidRequest              ProblemDetailsErrorCode = "invalid_request"
+	ProblemDetailsErrorCodeInvalidMusicXML             ProblemDetailsErrorCode = "invalid_music_xml"
+	ProblemDetailsErrorCodeInvalidCredentials          ProblemDetailsErrorCode = "invalid_credentials"
+	ProblemDetailsErrorCodeMissingRole                 ProblemDetailsErrorCode = "missing_role"
+	ProblemDetailsErrorCodeScoreNotFound               ProblemDetailsErrorCode = "score_not_found"
+	ProblemDetailsErrorCodeSetNotFound                 ProblemDetailsErrorCode = "set_not_found"
+	ProblemDetailsErrorCodeSetEntryNotFound            ProblemDetailsErrorCode = "set_entry_not_found"
+	ProblemDetailsErrorCodeInvalidSet                  ProblemDetailsErrorCode = "invalid_set"
+	ProblemDetailsErrorCodeInvalidSetEntry             ProblemDetailsErrorCode = "invalid_set_entry"
+	ProblemDetailsErrorCodeUnknownScore                ProblemDetailsErrorCode = "unknown_score"
+	ProblemDetailsErrorCodeNotSetOwner                 ProblemDetailsErrorCode = "not_set_owner"
+	ProblemDetailsErrorCodeSetPosterNotFound           ProblemDetailsErrorCode = "set_poster_not_found"
+	ProblemDetailsErrorCodeInvalidSetPoster            ProblemDetailsErrorCode = "invalid_set_poster"
+	ProblemDetailsErrorCodeCollectionNotFound          ProblemDetailsErrorCode = "collection_not_found"
+	ProblemDetailsErrorCodeCollectionEntryNotFound     ProblemDetailsErrorCode = "collection_entry_not_found"
+	ProblemDetailsErrorCodeInvalidCollection           ProblemDetailsErrorCode = "invalid_collection"
+	ProblemDetailsErrorCodeInvalidCollectionEntry      ProblemDetailsErrorCode = "invalid_collection_entry"
+	ProblemDetailsErrorCodeNotCollectionOwner          ProblemDetailsErrorCode = "not_collection_owner"
+	ProblemDetailsErrorCodeScoreAlreadyInCollection    ProblemDetailsErrorCode = "score_already_in_collection"
+	ProblemDetailsErrorCodeScoreInUse                  ProblemDetailsErrorCode = "score_in_use"
+	ProblemDetailsErrorCodeInvalidScoreMetadata        ProblemDetailsErrorCode = "invalid_score_metadata"
+	ProblemDetailsErrorCodeCollectionCoverNotFound     ProblemDetailsErrorCode = "collection_cover_not_found"
+	ProblemDetailsErrorCodeInvalidCollectionCover      ProblemDetailsErrorCode = "invalid_collection_cover"
+	ProblemDetailsErrorCodeEndpointNotFound            ProblemDetailsErrorCode = "endpoint_not_found"
+	ProblemDetailsErrorCodeMethodNotAllowed            ProblemDetailsErrorCode = "method_not_allowed"
+	ProblemDetailsErrorCodeUnsupportedMediaType        ProblemDetailsErrorCode = "unsupported_media_type"
+	ProblemDetailsErrorCodeRequestBodyTooLarge         ProblemDetailsErrorCode = "request_body_too_large"
+	ProblemDetailsErrorCodeInternalError               ProblemDetailsErrorCode = "internal_error"
+	ProblemDetailsErrorCodeRecalculationAlreadyPending ProblemDetailsErrorCode = "recalculation_already_pending"
+	ProblemDetailsErrorCodeRecalculationNotFound       ProblemDetailsErrorCode = "recalculation_not_found"
 )
 
 // AllValues returns all ProblemDetailsErrorCode values.
@@ -1706,6 +1783,8 @@ func (ProblemDetailsErrorCode) AllValues() []ProblemDetailsErrorCode {
 		ProblemDetailsErrorCodeUnsupportedMediaType,
 		ProblemDetailsErrorCodeRequestBodyTooLarge,
 		ProblemDetailsErrorCodeInternalError,
+		ProblemDetailsErrorCodeRecalculationAlreadyPending,
+		ProblemDetailsErrorCodeRecalculationNotFound,
 	}
 }
 
@@ -1767,6 +1846,10 @@ func (s ProblemDetailsErrorCode) MarshalText() ([]byte, error) {
 	case ProblemDetailsErrorCodeRequestBodyTooLarge:
 		return []byte(s), nil
 	case ProblemDetailsErrorCodeInternalError:
+		return []byte(s), nil
+	case ProblemDetailsErrorCodeRecalculationAlreadyPending:
+		return []byte(s), nil
+	case ProblemDetailsErrorCodeRecalculationNotFound:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -1859,6 +1942,12 @@ func (s *ProblemDetailsErrorCode) UnmarshalText(data []byte) error {
 		return nil
 	case ProblemDetailsErrorCodeInternalError:
 		*s = ProblemDetailsErrorCodeInternalError
+		return nil
+	case ProblemDetailsErrorCodeRecalculationAlreadyPending:
+		*s = ProblemDetailsErrorCodeRecalculationAlreadyPending
+		return nil
+	case ProblemDetailsErrorCodeRecalculationNotFound:
+		*s = ProblemDetailsErrorCodeRecalculationNotFound
 		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)
@@ -2290,24 +2379,65 @@ type PutSetUnsupportedMediaType ProblemDetails
 
 func (*PutSetUnsupportedMediaType) putSetRes() {}
 
-type RecalculateScoreMetadataForbidden ProblemDetails
-
-func (*RecalculateScoreMetadataForbidden) recalculateScoreMetadataRes() {}
-
-type RecalculateScoreMetadataUnauthorized ProblemDetails
-
-func (*RecalculateScoreMetadataUnauthorized) recalculateScoreMetadataRes() {}
-
-// What a recalculation of the metadata of every score did.
+// One recalculation of the metadata of every score: where it is, and what it found so far. What it
+// found is written as it goes, so a running one says how far it got.
 // Ref: #
 type Recalculation struct {
-	// How many documents were read, the unreadable ones included.
+	// The id it is followed by.
+	ID uuid.UUID `json:"id"`
+	//  - `pending`: waiting for the one running to be done.
+	//  - `running`: being run.
+	//  - `done`: every document there was to read, was read.
+	//  - `failed`: the server could not go on; `error` says why.
+	//  - `interrupted`: it was running when the server stopped, and the server was told not to run it
+	//    again when it started.
+	State       RecalculationState `json:"state"`
+	RequestedAt time.Time          `json:"requested_at"`
+	// When it started running, or last started again. Not there while it is pending.
+	StartedAt OptDateTime `json:"started_at"`
+	// When it was done, failed or interrupted.
+	FinishedAt OptDateTime `json:"finished_at"`
+	// How many documents there were to read when it started. Not there before it did.
+	Total OptInt `json:"total"`
+	// How many documents it has read so far, the unreadable ones included.
 	Scores int `json:"scores"`
 	// The scores whose listing said something else than their document, and was corrected.
 	Changed []uuid.UUID `json:"changed"`
 	// The scores whose document could not be read, or named something the listing cannot hold. Their
 	// listing is as it was.
 	Unreadable []uuid.UUID `json:"unreadable"`
+	// Why it failed or was interrupted.
+	Error OptString `json:"error"`
+}
+
+// GetID returns the value of ID.
+func (s *Recalculation) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetState returns the value of State.
+func (s *Recalculation) GetState() RecalculationState {
+	return s.State
+}
+
+// GetRequestedAt returns the value of RequestedAt.
+func (s *Recalculation) GetRequestedAt() time.Time {
+	return s.RequestedAt
+}
+
+// GetStartedAt returns the value of StartedAt.
+func (s *Recalculation) GetStartedAt() OptDateTime {
+	return s.StartedAt
+}
+
+// GetFinishedAt returns the value of FinishedAt.
+func (s *Recalculation) GetFinishedAt() OptDateTime {
+	return s.FinishedAt
+}
+
+// GetTotal returns the value of Total.
+func (s *Recalculation) GetTotal() OptInt {
+	return s.Total
 }
 
 // GetScores returns the value of Scores.
@@ -2325,6 +2455,41 @@ func (s *Recalculation) GetUnreadable() []uuid.UUID {
 	return s.Unreadable
 }
 
+// GetError returns the value of Error.
+func (s *Recalculation) GetError() OptString {
+	return s.Error
+}
+
+// SetID sets the value of ID.
+func (s *Recalculation) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetState sets the value of State.
+func (s *Recalculation) SetState(val RecalculationState) {
+	s.State = val
+}
+
+// SetRequestedAt sets the value of RequestedAt.
+func (s *Recalculation) SetRequestedAt(val time.Time) {
+	s.RequestedAt = val
+}
+
+// SetStartedAt sets the value of StartedAt.
+func (s *Recalculation) SetStartedAt(val OptDateTime) {
+	s.StartedAt = val
+}
+
+// SetFinishedAt sets the value of FinishedAt.
+func (s *Recalculation) SetFinishedAt(val OptDateTime) {
+	s.FinishedAt = val
+}
+
+// SetTotal sets the value of Total.
+func (s *Recalculation) SetTotal(val OptInt) {
+	s.Total = val
+}
+
 // SetScores sets the value of Scores.
 func (s *Recalculation) SetScores(val int) {
 	s.Scores = val
@@ -2340,7 +2505,120 @@ func (s *Recalculation) SetUnreadable(val []uuid.UUID) {
 	s.Unreadable = val
 }
 
-func (*Recalculation) recalculateScoreMetadataRes() {}
+// SetError sets the value of Error.
+func (s *Recalculation) SetError(val OptString) {
+	s.Error = val
+}
+
+func (*Recalculation) getMetadataRecalculationRes() {}
+
+// RecalculationHeaders wraps Recalculation with response headers.
+type RecalculationHeaders struct {
+	Location string
+	Response Recalculation
+}
+
+// GetLocation returns the value of Location.
+func (s *RecalculationHeaders) GetLocation() string {
+	return s.Location
+}
+
+// GetResponse returns the value of Response.
+func (s *RecalculationHeaders) GetResponse() Recalculation {
+	return s.Response
+}
+
+// SetLocation sets the value of Location.
+func (s *RecalculationHeaders) SetLocation(val string) {
+	s.Location = val
+}
+
+// SetResponse sets the value of Response.
+func (s *RecalculationHeaders) SetResponse(val Recalculation) {
+	s.Response = val
+}
+
+func (*RecalculationHeaders) requestMetadataRecalculationRes() {}
+
+//   - `pending`: waiting for the one running to be done.
+//   - `running`: being run.
+//   - `done`: every document there was to read, was read.
+//   - `failed`: the server could not go on; `error` says why.
+//   - `interrupted`: it was running when the server stopped, and the server was told not to run it
+//     again when it started.
+type RecalculationState string
+
+const (
+	RecalculationStatePending     RecalculationState = "pending"
+	RecalculationStateRunning     RecalculationState = "running"
+	RecalculationStateDone        RecalculationState = "done"
+	RecalculationStateFailed      RecalculationState = "failed"
+	RecalculationStateInterrupted RecalculationState = "interrupted"
+)
+
+// AllValues returns all RecalculationState values.
+func (RecalculationState) AllValues() []RecalculationState {
+	return []RecalculationState{
+		RecalculationStatePending,
+		RecalculationStateRunning,
+		RecalculationStateDone,
+		RecalculationStateFailed,
+		RecalculationStateInterrupted,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s RecalculationState) MarshalText() ([]byte, error) {
+	switch s {
+	case RecalculationStatePending:
+		return []byte(s), nil
+	case RecalculationStateRunning:
+		return []byte(s), nil
+	case RecalculationStateDone:
+		return []byte(s), nil
+	case RecalculationStateFailed:
+		return []byte(s), nil
+	case RecalculationStateInterrupted:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *RecalculationState) UnmarshalText(data []byte) error {
+	switch RecalculationState(data) {
+	case RecalculationStatePending:
+		*s = RecalculationStatePending
+		return nil
+	case RecalculationStateRunning:
+		*s = RecalculationStateRunning
+		return nil
+	case RecalculationStateDone:
+		*s = RecalculationStateDone
+		return nil
+	case RecalculationStateFailed:
+		*s = RecalculationStateFailed
+		return nil
+	case RecalculationStateInterrupted:
+		*s = RecalculationStateInterrupted
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type RequestMetadataRecalculationConflict ProblemDetails
+
+func (*RequestMetadataRecalculationConflict) requestMetadataRecalculationRes() {}
+
+type RequestMetadataRecalculationForbidden ProblemDetails
+
+func (*RequestMetadataRecalculationForbidden) requestMetadataRecalculationRes() {}
+
+type RequestMetadataRecalculationUnauthorized ProblemDetails
+
+func (*RequestMetadataRecalculationUnauthorized) requestMetadataRecalculationRes() {}
 
 // The metadata of a score, extracted from its MusicXML document when it is uploaded and written back
 // into it when an editor corrects it. The tags are the exception: they are kept here only.

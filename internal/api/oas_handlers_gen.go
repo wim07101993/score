@@ -1961,6 +1961,213 @@ func (s *Server) handleGetCollectionCoverRequest(args [1]string, argsEscaped boo
 	}
 }
 
+// handleGetMetadataRecalculationRequest handles getMetadataRecalculation operation.
+//
+// Returns the recalculation as it stands: whether it is waiting, running or over, how many documents
+// it has read of how many, and which scores it corrected or could not read so far.
+//
+// Requires the `score_editor` role, as asking for one does.
+//
+// GET /scores/metadata/recalculations/{recalculationId}
+func (s *Server) handleGetMetadataRecalculationRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getMetadataRecalculation"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.HTTPRouteKey.String("/scores/metadata/recalculations/{recalculationId}"),
+	}
+	// Add attributes from config.
+	otelAttrs = append(otelAttrs, s.cfg.Attributes...)
+
+	// Start a span for this request.
+	ctx, span := s.cfg.Tracer.Start(r.Context(), GetMetadataRecalculationOperation,
+		trace.WithAttributes(otelAttrs...),
+		serverSpanKind,
+	)
+	defer span.End()
+
+	// Add Labeler to context.
+	labeler := &Labeler{attrs: otelAttrs}
+	ctx = contextWithLabeler(ctx, labeler)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		elapsedDuration := time.Since(startTime)
+
+		attrSet := labeler.AttributeSet()
+		attrs := attrSet.ToSlice()
+		code := statusWriter.status
+		if code != 0 {
+			codeAttr := semconv.HTTPResponseStatusCode(code)
+			attrs = append(attrs, codeAttr)
+			span.SetAttributes(attrs...)
+		}
+		attrOpt := metric.WithAttributes(attrs...)
+
+		// Increment request counter.
+		s.requests.Add(ctx, 1, attrOpt)
+
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		s.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), attrOpt)
+	}()
+
+	var (
+		recordError = func(stage string, err error) {
+			span.RecordError(err)
+
+			// https://opentelemetry.io/docs/specs/semconv/http/http-spans/#status
+			// Span Status MUST be left unset if HTTP status code was in the 1xx, 2xx or 3xx ranges,
+			// unless there was another error (e.g., network error receiving the response body; or 3xx codes with
+			// max redirects exceeded), in which case status MUST be set to Error.
+			code := statusWriter.status
+			if code < 100 || code >= 500 {
+				span.SetStatus(codes.Error, stage)
+			}
+
+			attrSet := labeler.AttributeSet()
+			attrs := attrSet.ToSlice()
+			if code != 0 {
+				attrs = append(attrs, semconv.HTTPResponseStatusCode(code))
+			}
+
+			s.errors.Add(ctx, 1, metric.WithAttributes(attrs...))
+		}
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: GetMetadataRecalculationOperation,
+			ID:   "getMetadataRecalculation",
+		}
+	)
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			sctx, ok, err := s.securityOAuth2(ctx, GetMetadataRecalculationOperation, r)
+			if err != nil {
+				err = &ogenerrors.SecurityError{
+					OperationContext: opErrContext,
+					Security:         "OAuth2",
+					Err:              err,
+				}
+				if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+					defer recordError("Security:OAuth2", err)
+				}
+				return
+			}
+			if ok {
+				satisfied[0] |= 1 << 0
+				ctx = sctx
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			err = &ogenerrors.SecurityError{
+				OperationContext: opErrContext,
+				Err:              ogenerrors.ErrSecurityRequirementIsNotSatisfied,
+			}
+			if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+				defer recordError("Security", err)
+			}
+			return
+		}
+	}
+	params, err := decodeGetMetadataRecalculationParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var rawBody []byte
+
+	var response GetMetadataRecalculationRes
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    GetMetadataRecalculationOperation,
+			OperationSummary: "Follow a recalculation of the metadata of every score.",
+			OperationID:      "getMetadataRecalculation",
+			Body:             nil,
+			RawBody:          rawBody,
+			Params: middleware.Parameters{
+				{
+					Name: "recalculationId",
+					In:   "path",
+				}: params.RecalculationId,
+				{
+					Name: "X-Correlation-ID",
+					In:   "header",
+				}: params.XCorrelationID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = GetMetadataRecalculationParams
+			Response = GetMetadataRecalculationRes
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackGetMetadataRecalculationParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.GetMetadataRecalculation(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.GetMetadataRecalculation(ctx, params)
+	}
+	if err != nil {
+		if errRes, ok := errors.Into[*XxxUnknownErrorStatusCode](err); ok {
+			if err := encodeErrorResponse(errRes, w, span); err != nil {
+				defer recordError("Internal", err)
+			}
+			return
+		}
+		if errors.Is(err, ht.ErrNotImplemented) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+			return
+		}
+		if err := encodeErrorResponse(s.h.NewError(ctx, err), w, span); err != nil {
+			defer recordError("Internal", err)
+		}
+		return
+	}
+
+	if err := encodeGetMetadataRecalculationResponse(response, w, span); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
 // handleGetScoreRequest handles getScore operation.
 //
 // Returns either the metadata of the score or the MusicXML document it was extracted from, whichever
@@ -5771,50 +5978,54 @@ func (s *Server) handlePutSetPosterRequest(args [1]string, argsEscaped bool, w h
 	}
 }
 
-// handleRecalculateScoreMetadataRequest handles recalculateScoreMetadata operation.
+// handleRequestMetadataRecalculationRequest handles requestMetadataRecalculation operation.
 //
-// Reads the metadata of every score out of its MusicXML document the way an upload reads it, and
-// corrects the listing of each score that says something else, and answers with what it did.
+// Queues a recalculation and answers it as it was queued, with `202 Accepted`: it runs in the
+// background, and is followed with `GET /scores/metadata/recalculations/{recalculationId}`, which
+// `Location` points at.
 //
-// The document is what the listing comes from: it is read out of it on upload, and
-// `PUT /scores/{scoreId}/metadata` writes a correction into both. A listing can still fall behind its
-// document, when it was stored by a version of the server that read documents differently or wrongly
-// — one that put a lyricist among the composers, or did not read a kind of creator at all. This
-// brings every listing up to what the server reads today, without anybody having to upload the
-// documents again.
+// A recalculation reads the metadata of every score out of its MusicXML document the way an upload
+// reads it, and corrects the listing of each score that says something else. The document is what the
+// listing comes from: it is read out of it on upload, and `PUT /scores/{scoreId}/metadata` writes a
+// correction into both. A listing can still fall behind its document, when it was stored by a version
+// of the server that read documents differently or wrongly — one that put a lyricist among the
+// composers, or did not read a kind of creator at all. This brings every listing up to what the server
+// reads today, without anybody having to upload the documents again.
 //
 // Only a score whose listing changes counts as changed, and turns up in the next window a client asks
 // `GET /scores` for. One whose listing already says what its document says is left alone, so a
-// recalculation with nothing to correct sends no device after any score.
+// recalculation with nothing to correct sends no device after any score. The tags are left as they
+// are: they are in no document. A document that cannot be read, or that names something the listing
+// cannot hold, leaves its score as it was and is named in `unreadable`. Nothing about the documents
+// themselves changes.
 //
-// The tags are left as they are: they are in no document.
+// One recalculation runs at a time, and at most one waits behind it. Asked for while none is running,
+// it starts at once; while one is running, it waits for that one. Asked for while one is already
+// waiting, nothing is queued — that one has not started, so it reads everything a second one would
+// — and the request is refused with `409` and `recalculation_already_pending`, the waiting one's id
+// in `recalculationId`.
 //
-// A document that cannot be read, or that names something the listing cannot hold, leaves its score as
-// it was and is named in `unreadable`; every other score is recalculated regardless. Nothing about the
-// documents themselves changes.
-//
-// It runs while the request is open, one score after another, which takes a library of a few hundred
-// scores seconds. A library large enough to take longer than the server's request timeout (a minute)
-// is cut off part of the way through, in the order of the scores' ids; what was recalculated by then
-// stays recalculated, but the answer does not say what that was.
+// The queue is kept by the server across restarts. A recalculation that was running when the server
+// stopped is run again from the start when it starts again, unless the server is started with
+// `-skip-interrupted-recalculation`; then it is left `interrupted`.
 //
 // Requires the `score_editor` role, as uploading does: this changes what everybody reads in the
 // listing.
 //
-// POST /scores/metadata/recalculation
-func (s *Server) handleRecalculateScoreMetadataRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+// POST /scores/metadata/recalculations
+func (s *Server) handleRequestMetadataRecalculationRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
-		otelogen.OperationID("recalculateScoreMetadata"),
+		otelogen.OperationID("requestMetadataRecalculation"),
 		semconv.HTTPRequestMethodKey.String("POST"),
-		semconv.HTTPRouteKey.String("/scores/metadata/recalculation"),
+		semconv.HTTPRouteKey.String("/scores/metadata/recalculations"),
 	}
 	// Add attributes from config.
 	otelAttrs = append(otelAttrs, s.cfg.Attributes...)
 
 	// Start a span for this request.
-	ctx, span := s.cfg.Tracer.Start(r.Context(), RecalculateScoreMetadataOperation,
+	ctx, span := s.cfg.Tracer.Start(r.Context(), RequestMetadataRecalculationOperation,
 		trace.WithAttributes(otelAttrs...),
 		serverSpanKind,
 	)
@@ -5869,15 +6080,15 @@ func (s *Server) handleRecalculateScoreMetadataRequest(args [0]string, argsEscap
 		}
 		err          error
 		opErrContext = ogenerrors.OperationContext{
-			Name: RecalculateScoreMetadataOperation,
-			ID:   "recalculateScoreMetadata",
+			Name: RequestMetadataRecalculationOperation,
+			ID:   "requestMetadataRecalculation",
 		}
 	)
 	{
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-			sctx, ok, err := s.securityOAuth2(ctx, RecalculateScoreMetadataOperation, r)
+			sctx, ok, err := s.securityOAuth2(ctx, RequestMetadataRecalculationOperation, r)
 			if err != nil {
 				err = &ogenerrors.SecurityError{
 					OperationContext: opErrContext,
@@ -5919,7 +6130,7 @@ func (s *Server) handleRecalculateScoreMetadataRequest(args [0]string, argsEscap
 			return
 		}
 	}
-	params, err := decodeRecalculateScoreMetadataParams(args, argsEscaped, r)
+	params, err := decodeRequestMetadataRecalculationParams(args, argsEscaped, r)
 	if err != nil {
 		err = &ogenerrors.DecodeParamsError{
 			OperationContext: opErrContext,
@@ -5932,13 +6143,13 @@ func (s *Server) handleRecalculateScoreMetadataRequest(args [0]string, argsEscap
 
 	var rawBody []byte
 
-	var response RecalculateScoreMetadataRes
+	var response RequestMetadataRecalculationRes
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
-			OperationName:    RecalculateScoreMetadataOperation,
-			OperationSummary: "Read the metadata of every score out of its document again.",
-			OperationID:      "recalculateScoreMetadata",
+			OperationName:    RequestMetadataRecalculationOperation,
+			OperationSummary: "Ask for the metadata of every score to be read out of its document again.",
+			OperationID:      "requestMetadataRecalculation",
 			Body:             nil,
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
@@ -5952,8 +6163,8 @@ func (s *Server) handleRecalculateScoreMetadataRequest(args [0]string, argsEscap
 
 		type (
 			Request  = struct{}
-			Params   = RecalculateScoreMetadataParams
-			Response = RecalculateScoreMetadataRes
+			Params   = RequestMetadataRecalculationParams
+			Response = RequestMetadataRecalculationRes
 		)
 		response, err = middleware.HookMiddleware[
 			Request,
@@ -5962,14 +6173,14 @@ func (s *Server) handleRecalculateScoreMetadataRequest(args [0]string, argsEscap
 		](
 			m,
 			mreq,
-			unpackRecalculateScoreMetadataParams,
+			unpackRequestMetadataRecalculationParams,
 			func(ctx context.Context, request Request, params Params) (response Response, err error) {
-				response, err = s.h.RecalculateScoreMetadata(ctx, params)
+				response, err = s.h.RequestMetadataRecalculation(ctx, params)
 				return response, err
 			},
 		)
 	} else {
-		response, err = s.h.RecalculateScoreMetadata(ctx, params)
+		response, err = s.h.RequestMetadataRecalculation(ctx, params)
 	}
 	if err != nil {
 		if errRes, ok := errors.Into[*XxxUnknownErrorStatusCode](err); ok {
@@ -5988,7 +6199,7 @@ func (s *Server) handleRecalculateScoreMetadataRequest(args [0]string, argsEscap
 		return
 	}
 
-	if err := encodeRecalculateScoreMetadataResponse(response, w, span); err != nil {
+	if err := encodeRequestMetadataRecalculationResponse(response, w, span); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

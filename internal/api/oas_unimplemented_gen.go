@@ -174,6 +174,18 @@ func (UnimplementedHandler) GetCollectionCover(ctx context.Context, params GetCo
 	return r, ht.ErrNotImplemented
 }
 
+// GetMetadataRecalculation implements getMetadataRecalculation operation.
+//
+// Returns the recalculation as it stands: whether it is waiting, running or over, how many documents
+// it has read of how many, and which scores it corrected or could not read so far.
+//
+// Requires the `score_editor` role, as asking for one does.
+//
+// GET /scores/metadata/recalculations/{recalculationId}
+func (UnimplementedHandler) GetMetadataRecalculation(ctx context.Context, params GetMetadataRecalculationParams) (r GetMetadataRecalculationRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // GetScore implements getScore operation.
 //
 // Returns either the metadata of the score or the MusicXML document it was extracted from, whichever
@@ -529,38 +541,42 @@ func (UnimplementedHandler) PutSetPoster(ctx context.Context, req PutSetPosterRe
 	return r, ht.ErrNotImplemented
 }
 
-// RecalculateScoreMetadata implements recalculateScoreMetadata operation.
+// RequestMetadataRecalculation implements requestMetadataRecalculation operation.
 //
-// Reads the metadata of every score out of its MusicXML document the way an upload reads it, and
-// corrects the listing of each score that says something else, and answers with what it did.
+// Queues a recalculation and answers it as it was queued, with `202 Accepted`: it runs in the
+// background, and is followed with `GET /scores/metadata/recalculations/{recalculationId}`, which
+// `Location` points at.
 //
-// The document is what the listing comes from: it is read out of it on upload, and
-// `PUT /scores/{scoreId}/metadata` writes a correction into both. A listing can still fall behind its
-// document, when it was stored by a version of the server that read documents differently or wrongly
-// — one that put a lyricist among the composers, or did not read a kind of creator at all. This
-// brings every listing up to what the server reads today, without anybody having to upload the
-// documents again.
+// A recalculation reads the metadata of every score out of its MusicXML document the way an upload
+// reads it, and corrects the listing of each score that says something else. The document is what the
+// listing comes from: it is read out of it on upload, and `PUT /scores/{scoreId}/metadata` writes a
+// correction into both. A listing can still fall behind its document, when it was stored by a version
+// of the server that read documents differently or wrongly — one that put a lyricist among the
+// composers, or did not read a kind of creator at all. This brings every listing up to what the server
+// reads today, without anybody having to upload the documents again.
 //
 // Only a score whose listing changes counts as changed, and turns up in the next window a client asks
 // `GET /scores` for. One whose listing already says what its document says is left alone, so a
-// recalculation with nothing to correct sends no device after any score.
+// recalculation with nothing to correct sends no device after any score. The tags are left as they
+// are: they are in no document. A document that cannot be read, or that names something the listing
+// cannot hold, leaves its score as it was and is named in `unreadable`. Nothing about the documents
+// themselves changes.
 //
-// The tags are left as they are: they are in no document.
+// One recalculation runs at a time, and at most one waits behind it. Asked for while none is running,
+// it starts at once; while one is running, it waits for that one. Asked for while one is already
+// waiting, nothing is queued — that one has not started, so it reads everything a second one would
+// — and the request is refused with `409` and `recalculation_already_pending`, the waiting one's id
+// in `recalculationId`.
 //
-// A document that cannot be read, or that names something the listing cannot hold, leaves its score as
-// it was and is named in `unreadable`; every other score is recalculated regardless. Nothing about the
-// documents themselves changes.
-//
-// It runs while the request is open, one score after another, which takes a library of a few hundred
-// scores seconds. A library large enough to take longer than the server's request timeout (a minute)
-// is cut off part of the way through, in the order of the scores' ids; what was recalculated by then
-// stays recalculated, but the answer does not say what that was.
+// The queue is kept by the server across restarts. A recalculation that was running when the server
+// stopped is run again from the start when it starts again, unless the server is started with
+// `-skip-interrupted-recalculation`; then it is left `interrupted`.
 //
 // Requires the `score_editor` role, as uploading does: this changes what everybody reads in the
 // listing.
 //
-// POST /scores/metadata/recalculation
-func (UnimplementedHandler) RecalculateScoreMetadata(ctx context.Context, params RecalculateScoreMetadataParams) (r RecalculateScoreMetadataRes, _ error) {
+// POST /scores/metadata/recalculations
+func (UnimplementedHandler) RequestMetadataRecalculation(ctx context.Context, params RequestMetadataRecalculationParams) (r RequestMetadataRecalculationRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

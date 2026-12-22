@@ -5,19 +5,21 @@
 import 'dart:core' as _i3;
 
 import 'package:http/http.dart' as _i5;
-import 'package:score_api/src/model/problem_details.dart' as _i7;
+import 'package:score_api/src/model/problem_details.dart' as _i8;
 import 'package:score_api/src/model/recalculation.dart' as _i6;
 import 'package:score_api/src/operation/http_operation.dart' as _i1;
-import 'package:score_api/src/response_wrapper/recalculate_score_metadata_response.dart'
+import 'package:score_api/src/response/scores_metadata_recalculations_post202_response.dart'
+    as _i7;
+import 'package:score_api/src/response_wrapper/request_metadata_recalculation_response.dart'
     as _i2;
 import 'package:tonik_util/tonik_util.dart' as _i4;
 
-final class RecalculateScoreMetadata
-    extends _i1.HttpOperation<_i2.RecalculateScoreMetadataResponse> {
-  RecalculateScoreMetadata(super.baseUrl, super.clientAccessor);
+final class RequestMetadataRecalculation
+    extends _i1.HttpOperation<_i2.RequestMetadataRecalculationResponse> {
+  RequestMetadataRecalculation(super.baseUrl, super.clientAccessor);
 
   _i3.Future<
-    _i4.TonikResult<_i2.RecalculateScoreMetadataResponse, _i5.Response>
+    _i4.TonikResult<_i2.RequestMetadataRecalculationResponse, _i5.Response>
   >
   call({_i3.String? correlationId, _i4.TonikCancellation? cancellation}) {
     return this.execute(
@@ -34,7 +36,7 @@ final class RecalculateScoreMetadata
   }
 
   _i3.List<_i3.String> _path() {
-    return [r'scores', r'metadata', r'recalculation'];
+    return [r'scores', r'metadata', r'recalculations'];
   }
 
   _i3.Object? _data() {
@@ -54,25 +56,37 @@ final class RecalculateScoreMetadata
     return _$headers;
   }
 
-  _i2.RecalculateScoreMetadataResponse _parseResponse(_i5.Response response) {
+  _i2.RequestMetadataRecalculationResponse _parseResponse(
+    _i5.Response response,
+  ) {
     final _$mediaType = _i4.extractMediaType(response.headers['content-type']);
     switch ((response.statusCode, _$mediaType)) {
-      case (200, r'application/json'):
+      case (202, r'application/json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
         final _$body = _i6.Recalculation.fromJson(_$json);
-        return _i2.RecalculateScoreMetadataResponse200(body: _$body);
+        return _i2.RequestMetadataRecalculationResponse202(
+          body: _i7.ScoresMetadataRecalculationsPost202Response(
+            body: _$body,
+            location: (response.headersSplitValues[r'location']?.join(','))
+                .decodeSimpleString(context: r'Location'),
+          ),
+        );
       case (401, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
-        final _$body = _i7.ProblemDetails.fromJson(_$json);
-        return _i2.RecalculateScoreMetadataResponse401(body: _$body);
+        final _$body = _i8.ProblemDetails.fromJson(_$json);
+        return _i2.RequestMetadataRecalculationResponse401(body: _$body);
       case (403, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
-        final _$body = _i7.ProblemDetails.fromJson(_$json);
-        return _i2.RecalculateScoreMetadataResponse403(body: _$body);
+        final _$body = _i8.ProblemDetails.fromJson(_$json);
+        return _i2.RequestMetadataRecalculationResponse403(body: _$body);
+      case (409, r'application/problem+json'):
+        final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
+        final _$body = _i8.ProblemDetails.fromJson(_$json);
+        return _i2.RequestMetadataRecalculationResponse409(body: _$body);
       case (_, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
-        final _$body = _i7.ProblemDetails.fromJson(_$json);
-        return _i2.RecalculateScoreMetadataResponseDefault(body: _$body);
+        final _$body = _i8.ProblemDetails.fromJson(_$json);
+        return _i2.RequestMetadataRecalculationResponseDefault(body: _$body);
       default:
         final _$content = response.headers['content-type'] ?? 'not specified';
         final _$matched = _$mediaType ?? 'none';

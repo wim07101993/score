@@ -1,0 +1,78 @@
+# /scores/metadata/recalculations: reading the listing of every score out of
+# its document again, as a job.
+#
+# This file is not a document of its own. It is what asking for a
+# recalculation answers to, and it is read through the reference
+# openapi-spec.yaml makes into it. What a recalculation is, is in the file next
+# to this one; what one is looked up by, under by_id/.
+
+parameters:
+  - $ref: '../../../../parameters/correlation_id.yaml'
+
+post:
+  operationId: requestMetadataRecalculation
+  summary: Ask for the metadata of every score to be read out of its document again.
+  description: |
+    Queues a recalculation and answers it as it was queued, with `202
+    Accepted`: it runs in the background, and is followed with `GET
+    /scores/metadata/recalculations/{recalculationId}`, which `Location` points
+    at.
+
+    A recalculation reads the metadata of every score out of its MusicXML
+    document the way an upload reads it, and corrects the listing of each score
+    that says something else. The document is what the listing comes from: it
+    is read out of it on upload, and `PUT /scores/{scoreId}/metadata` writes a
+    correction into both. A listing can still fall behind its document, when it
+    was stored by a version of the server that read documents differently or
+    wrongly — one that put a lyricist among the composers, or did not read a
+    kind of creator at all. This brings every listing up to what the server
+    reads today, without anybody having to upload the documents again.
+
+    Only a score whose listing changes counts as changed, and turns up in the
+    next window a client asks `GET /scores` for. One whose listing already says
+    what its document says is left alone, so a recalculation with nothing to
+    correct sends no device after any score. The tags are left as they are:
+    they are in no document. A document that cannot be read, or that names
+    something the listing cannot hold, leaves its score as it was and is named
+    in `unreadable`. Nothing about the documents themselves changes.
+
+    One recalculation runs at a time, and at most one waits behind it. Asked
+    for while none is running, it starts at once; while one is running, it
+    waits for that one. Asked for while one is already waiting, nothing is
+    queued — that one has not started, so it reads everything a second one
+    would — and the request is refused with `409` and
+    `recalculation_already_pending`, the waiting one's id in
+    `recalculationId`.
+
+    The queue is kept by the server across restarts. A recalculation that was
+    running when the server stopped is run again from the start when it starts
+    again, unless the server is started with
+    `-skip-interrupted-recalculation`; then it is left `interrupted`.
+
+    Requires the `score_editor` role, as uploading does: this changes what
+    everybody reads in the listing.
+  tags: [scores]
+  security:
+    - oauth2: [score_editor]
+  responses:
+    '202':
+      description: The recalculation, as it was queued.
+      headers:
+        Location:
+          description: Where the recalculation is followed.
+          required: true
+          schema:
+            type: string
+            examples: ['/scores/metadata/recalculations/6f1c2b9e-4b7a-4c1e-9d2f-3a8b5c7d9e0f']
+      content:
+        application/json:
+          schema:
+            $ref: 'recalculation.yaml'
+    '401':
+      $ref: '../../../../responses/401_unauthorized.yaml'
+    '403':
+      $ref: '../../../../responses/403_forbidden.yaml'
+    '409':
+      $ref: '../../../../responses/409_conflict.yaml'
+    default:
+      $ref: '../../../../responses/xxx_unknown_error.yaml'

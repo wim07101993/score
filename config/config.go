@@ -22,6 +22,10 @@ type Config struct {
 	UserInfoUrl                    string `envconfig:"USER_INFO_URL" json:"userInfoUrl"`
 	RolesKey                       string `envconfig:"ROLES_KEY" json:"rolesKey"`
 	MaxRequestBodyBytes            int64  `envconfig:"MAX_REQUEST_BODY_BYTES" json:"maxRequestBodyBytes" default:"33554432"`
+	// SkipInterruptedRecalculation leaves a recalculation of the metadata that
+	// was running when the server stopped interrupted, rather than running it
+	// again from the start when the server starts.
+	SkipInterruptedRecalculation bool `envconfig:"SKIP_INTERRUPTED_RECALCULATION" json:"skipInterruptedRecalculation"`
 }
 
 func FromFile(configPath string) (*Config, error) {
@@ -78,6 +82,9 @@ func (cfg *Config) CopyFrom(other *Config) {
 	}
 	if other.MaxRequestBodyBytes != 0 {
 		cfg.MaxRequestBodyBytes = other.MaxRequestBodyBytes
+	}
+	if other.SkipInterruptedRecalculation {
+		cfg.SkipInterruptedRecalculation = true
 	}
 }
 
@@ -136,6 +143,7 @@ func (cfg *Config) Redacted() Config {
 		UserInfoUrl:                    cfg.UserInfoUrl,
 		RolesKey:                       cfg.RolesKey,
 		MaxRequestBodyBytes:            cfg.MaxRequestBodyBytes,
+		SkipInterruptedRecalculation:   cfg.SkipInterruptedRecalculation,
 	}
 }
 

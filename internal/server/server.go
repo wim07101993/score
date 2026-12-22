@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"score/internal/api"
+	"score/internal/score"
 	"score/internal/storage"
 	"time"
 )
@@ -33,14 +34,16 @@ func NewHttpServer(config Config, handler http.Handler) *http.Server {
 }
 
 type Handler struct {
-	db storage.DBConnProvider
+	db           storage.DBConnProvider
+	recalculator *score.Recalculator
 }
 
 var _ api.Handler = (*Handler)(nil)
 
-func New(db storage.DBConnProvider) *Handler {
+func New(db storage.DBConnProvider, recalculator *score.Recalculator) *Handler {
 	return &Handler{
-		db: db,
+		db:           db,
+		recalculator: recalculator,
 	}
 }
 func (h *Handler) NewError(ctx context.Context, err error) *api.XxxUnknownErrorStatusCode {

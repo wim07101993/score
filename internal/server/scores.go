@@ -114,37 +114,94 @@ func (h *Handler) PutScoreMetadata(
 	return mapScoreToApi(updated)
 }
 
-// RecalculateScoreMetadata reads the listing of every score out of its
-// document again; see score.RecalculateMetadata.
-func (h *Handler) RecalculateScoreMetadata(
+// RequestMetadataRecalculation queues a recalculation of the metadata of
+// every score; see score.Recalculator.
+func (h *Handler) RequestMetadataRecalculation(
 	ctx context.Context,
-	_ api.RecalculateScoreMetadataParams,
-) (api.RecalculateScoreMetadataRes, error) {
+	_ api.RequestMetadataRecalculationParams,
+) (api.RequestMetadataRecalculationRes, error) {
 	dbConn, err := h.db.Provide(ctx)
 	if err != nil {
-		return nil, ErrRecalculateScoreMetadata.WithParent(err)
+		return nil, ErrRequestMetadataRecalculation.WithParent(err)
 	}
 	defer dbConn.Release()
 
-	recalculation, err := score.RecalculateMetadata(ctx, dbConn)
+	queued, err := h.recalculator.Request(ctx, dbConn)
 	if err != nil {
-		return nil, ErrRecalculateScoreMetadata.WithParent(err)
+		var pending *score.ErrRecalculationPending
+		if errors.As(err, &pending) {
+			return nil, ErrRecalculationAlreadyPending.
+				WithAdditionalData("recalculationId", pending.RecalculationId).
+				WithParent(err)
+		}
+		return nil, ErrRequestMetadataRecalculation.WithParent(err)
 	}
 
-	answer := &api.Recalculation{
-		Scores:     recalculation.Scores,
-		Changed:    make([]uuid.UUID, 0, len(recalculation.Changed)),
-		Unreadable: make([]uuid.UUID, 0, len(recalculation.Unreadable)),
+	answer, err := mapRecalculationToApi(queued)
+	if err != nil {
+		return nil, err
 	}
-	for _, id := range recalculation.Changed {
-		parsed, err := uuid.Parse(id)
+	return &api.RecalculationHeaders{
+		Location: "/scores/metadata/recalculations/" + queued.Id,
+		Response: *answer,
+	}, nil
+}
+
+// GetMetadataRecalculation reads one recalculation as it stands.
+func (h *Handler) GetMetadataRecalculation(
+	ctx context.Context,
+	params api.GetMetadataRecalculationParams,
+) (api.GetMetadataRecalculationRes, error) {
+	dbConn, err := h.db.Provide(ctx)
+	if err != nil {
+		return nil, ErrGetMetadataRecalculation.WithParent(err)
+	}
+	defer dbConn.Release()
+
+	recalculation, err := score.GetRecalculation(ctx, dbConn, params.RecalculationId.String())
+	if err != nil {
+		if errors.Is(err, score.ErrRecalculationNotFound) {
+			return nil, ErrRecalculationNotFound
+		}
+		return nil, ErrGetMetadataRecalculation.WithParent(err)
+	}
+	return mapRecalculationToApi(recalculation)
+}
+
+func mapRecalculationToApi(recalculation *score.Recalculation) (*api.Recalculation, error) {
+	id, err := uuid.Parse(recalculation.Id)
+	if err != nil {
+		return nil, ErrUnknown.WithParent(err)
+	}
+	answer := &api.Recalculation{
+		ID:          id,
+		State:       api.RecalculationState(recalculation.State),
+		RequestedAt: recalculation.RequestedAt,
+		Scores:      recalculation.Scores,
+		Changed:     make([]uuid.UUID, 0, len(recalculation.Changed)),
+		Unreadable:  make([]uuid.UUID, 0, len(recalculation.Unreadable)),
+	}
+	if recalculation.StartedAt != nil {
+		answer.StartedAt = api.NewOptDateTime(*recalculation.StartedAt)
+	}
+	if recalculation.FinishedAt != nil {
+		answer.FinishedAt = api.NewOptDateTime(*recalculation.FinishedAt)
+	}
+	if recalculation.Total != nil {
+		answer.Total = api.NewOptInt(*recalculation.Total)
+	}
+	if recalculation.Error != "" {
+		answer.Error = api.NewOptString(recalculation.Error)
+	}
+	for _, scoreId := range recalculation.Changed {
+		parsed, err := uuid.Parse(scoreId)
 		if err != nil {
 			return nil, ErrUnknown.WithParent(err)
 		}
 		answer.Changed = append(answer.Changed, parsed)
 	}
-	for _, id := range recalculation.Unreadable {
-		parsed, err := uuid.Parse(id)
+	for _, scoreId := range recalculation.Unreadable {
+		parsed, err := uuid.Parse(scoreId)
 		if err != nil {
 			return nil, ErrUnknown.WithParent(err)
 		}

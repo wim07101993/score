@@ -163,6 +163,15 @@ type Invoker interface {
 	//
 	// GET /collections/{collectionId}/cover
 	GetCollectionCover(ctx context.Context, params GetCollectionCoverParams) (GetCollectionCoverRes, error)
+	// GetMetadataRecalculation invokes getMetadataRecalculation operation.
+	//
+	// Returns the recalculation as it stands: whether it is waiting, running or over, how many documents
+	// it has read of how many, and which scores it corrected or could not read so far.
+	//
+	// Requires the `score_editor` role, as asking for one does.
+	//
+	// GET /scores/metadata/recalculations/{recalculationId}
+	GetMetadataRecalculation(ctx context.Context, params GetMetadataRecalculationParams) (GetMetadataRecalculationRes, error)
 	// GetScore invokes getScore operation.
 	//
 	// Returns either the metadata of the score or the MusicXML document it was extracted from, whichever
@@ -467,38 +476,42 @@ type Invoker interface {
 	//
 	// PUT /sets/{setId}/poster
 	PutSetPoster(ctx context.Context, request PutSetPosterReq, params PutSetPosterParams) (PutSetPosterRes, error)
-	// RecalculateScoreMetadata invokes recalculateScoreMetadata operation.
+	// RequestMetadataRecalculation invokes requestMetadataRecalculation operation.
 	//
-	// Reads the metadata of every score out of its MusicXML document the way an upload reads it, and
-	// corrects the listing of each score that says something else, and answers with what it did.
+	// Queues a recalculation and answers it as it was queued, with `202 Accepted`: it runs in the
+	// background, and is followed with `GET /scores/metadata/recalculations/{recalculationId}`, which
+	// `Location` points at.
 	//
-	// The document is what the listing comes from: it is read out of it on upload, and
-	// `PUT /scores/{scoreId}/metadata` writes a correction into both. A listing can still fall behind its
-	// document, when it was stored by a version of the server that read documents differently or wrongly
-	// — one that put a lyricist among the composers, or did not read a kind of creator at all. This
-	// brings every listing up to what the server reads today, without anybody having to upload the
-	// documents again.
+	// A recalculation reads the metadata of every score out of its MusicXML document the way an upload
+	// reads it, and corrects the listing of each score that says something else. The document is what the
+	// listing comes from: it is read out of it on upload, and `PUT /scores/{scoreId}/metadata` writes a
+	// correction into both. A listing can still fall behind its document, when it was stored by a version
+	// of the server that read documents differently or wrongly — one that put a lyricist among the
+	// composers, or did not read a kind of creator at all. This brings every listing up to what the server
+	// reads today, without anybody having to upload the documents again.
 	//
 	// Only a score whose listing changes counts as changed, and turns up in the next window a client asks
 	// `GET /scores` for. One whose listing already says what its document says is left alone, so a
-	// recalculation with nothing to correct sends no device after any score.
+	// recalculation with nothing to correct sends no device after any score. The tags are left as they
+	// are: they are in no document. A document that cannot be read, or that names something the listing
+	// cannot hold, leaves its score as it was and is named in `unreadable`. Nothing about the documents
+	// themselves changes.
 	//
-	// The tags are left as they are: they are in no document.
+	// One recalculation runs at a time, and at most one waits behind it. Asked for while none is running,
+	// it starts at once; while one is running, it waits for that one. Asked for while one is already
+	// waiting, nothing is queued — that one has not started, so it reads everything a second one would
+	// — and the request is refused with `409` and `recalculation_already_pending`, the waiting one's id
+	// in `recalculationId`.
 	//
-	// A document that cannot be read, or that names something the listing cannot hold, leaves its score as
-	// it was and is named in `unreadable`; every other score is recalculated regardless. Nothing about the
-	// documents themselves changes.
-	//
-	// It runs while the request is open, one score after another, which takes a library of a few hundred
-	// scores seconds. A library large enough to take longer than the server's request timeout (a minute)
-	// is cut off part of the way through, in the order of the scores' ids; what was recalculated by then
-	// stays recalculated, but the answer does not say what that was.
+	// The queue is kept by the server across restarts. A recalculation that was running when the server
+	// stopped is run again from the start when it starts again, unless the server is started with
+	// `-skip-interrupted-recalculation`; then it is left `interrupted`.
 	//
 	// Requires the `score_editor` role, as uploading does: this changes what everybody reads in the
 	// listing.
 	//
-	// POST /scores/metadata/recalculation
-	RecalculateScoreMetadata(ctx context.Context, params RecalculateScoreMetadataParams) (RecalculateScoreMetadataRes, error)
+	// POST /scores/metadata/recalculations
+	RequestMetadataRecalculation(ctx context.Context, params RequestMetadataRecalculationParams) (RequestMetadataRecalculationRes, error)
 }
 
 // Client implements OAS client.
@@ -2002,6 +2015,157 @@ func (c *Client) sendGetCollectionCover(ctx context.Context, params GetCollectio
 
 	stage = "DecodeResponse"
 	result, err := decodeGetCollectionCoverResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// GetMetadataRecalculation invokes getMetadataRecalculation operation.
+//
+// Returns the recalculation as it stands: whether it is waiting, running or over, how many documents
+// it has read of how many, and which scores it corrected or could not read so far.
+//
+// Requires the `score_editor` role, as asking for one does.
+//
+// GET /scores/metadata/recalculations/{recalculationId}
+func (c *Client) GetMetadataRecalculation(ctx context.Context, params GetMetadataRecalculationParams) (GetMetadataRecalculationRes, error) {
+	res, err := c.sendGetMetadataRecalculation(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendGetMetadataRecalculation(ctx context.Context, params GetMetadataRecalculationParams) (res GetMetadataRecalculationRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getMetadataRecalculation"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/scores/metadata/recalculations/{recalculationId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetMetadataRecalculationOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [2]string
+	pathParts[0] = "/scores/metadata/recalculations/"
+	{
+		// Encode "recalculationId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "recalculationId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.RecalculationId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, GetMetadataRecalculationOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeGetMetadataRecalculationResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -4875,47 +5039,51 @@ func (c *Client) sendPutSetPoster(ctx context.Context, request PutSetPosterReq, 
 	return result, nil
 }
 
-// RecalculateScoreMetadata invokes recalculateScoreMetadata operation.
+// RequestMetadataRecalculation invokes requestMetadataRecalculation operation.
 //
-// Reads the metadata of every score out of its MusicXML document the way an upload reads it, and
-// corrects the listing of each score that says something else, and answers with what it did.
+// Queues a recalculation and answers it as it was queued, with `202 Accepted`: it runs in the
+// background, and is followed with `GET /scores/metadata/recalculations/{recalculationId}`, which
+// `Location` points at.
 //
-// The document is what the listing comes from: it is read out of it on upload, and
-// `PUT /scores/{scoreId}/metadata` writes a correction into both. A listing can still fall behind its
-// document, when it was stored by a version of the server that read documents differently or wrongly
-// — one that put a lyricist among the composers, or did not read a kind of creator at all. This
-// brings every listing up to what the server reads today, without anybody having to upload the
-// documents again.
+// A recalculation reads the metadata of every score out of its MusicXML document the way an upload
+// reads it, and corrects the listing of each score that says something else. The document is what the
+// listing comes from: it is read out of it on upload, and `PUT /scores/{scoreId}/metadata` writes a
+// correction into both. A listing can still fall behind its document, when it was stored by a version
+// of the server that read documents differently or wrongly — one that put a lyricist among the
+// composers, or did not read a kind of creator at all. This brings every listing up to what the server
+// reads today, without anybody having to upload the documents again.
 //
 // Only a score whose listing changes counts as changed, and turns up in the next window a client asks
 // `GET /scores` for. One whose listing already says what its document says is left alone, so a
-// recalculation with nothing to correct sends no device after any score.
+// recalculation with nothing to correct sends no device after any score. The tags are left as they
+// are: they are in no document. A document that cannot be read, or that names something the listing
+// cannot hold, leaves its score as it was and is named in `unreadable`. Nothing about the documents
+// themselves changes.
 //
-// The tags are left as they are: they are in no document.
+// One recalculation runs at a time, and at most one waits behind it. Asked for while none is running,
+// it starts at once; while one is running, it waits for that one. Asked for while one is already
+// waiting, nothing is queued — that one has not started, so it reads everything a second one would
+// — and the request is refused with `409` and `recalculation_already_pending`, the waiting one's id
+// in `recalculationId`.
 //
-// A document that cannot be read, or that names something the listing cannot hold, leaves its score as
-// it was and is named in `unreadable`; every other score is recalculated regardless. Nothing about the
-// documents themselves changes.
-//
-// It runs while the request is open, one score after another, which takes a library of a few hundred
-// scores seconds. A library large enough to take longer than the server's request timeout (a minute)
-// is cut off part of the way through, in the order of the scores' ids; what was recalculated by then
-// stays recalculated, but the answer does not say what that was.
+// The queue is kept by the server across restarts. A recalculation that was running when the server
+// stopped is run again from the start when it starts again, unless the server is started with
+// `-skip-interrupted-recalculation`; then it is left `interrupted`.
 //
 // Requires the `score_editor` role, as uploading does: this changes what everybody reads in the
 // listing.
 //
-// POST /scores/metadata/recalculation
-func (c *Client) RecalculateScoreMetadata(ctx context.Context, params RecalculateScoreMetadataParams) (RecalculateScoreMetadataRes, error) {
-	res, err := c.sendRecalculateScoreMetadata(ctx, params)
+// POST /scores/metadata/recalculations
+func (c *Client) RequestMetadataRecalculation(ctx context.Context, params RequestMetadataRecalculationParams) (RequestMetadataRecalculationRes, error) {
+	res, err := c.sendRequestMetadataRecalculation(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendRecalculateScoreMetadata(ctx context.Context, params RecalculateScoreMetadataParams) (res RecalculateScoreMetadataRes, err error) {
+func (c *Client) sendRequestMetadataRecalculation(ctx context.Context, params RequestMetadataRecalculationParams) (res RequestMetadataRecalculationRes, err error) {
 	otelAttrs := []attribute.KeyValue{
-		otelogen.OperationID("recalculateScoreMetadata"),
+		otelogen.OperationID("requestMetadataRecalculation"),
 		semconv.HTTPRequestMethodKey.String("POST"),
-		semconv.URLTemplateKey.String("/scores/metadata/recalculation"),
+		semconv.URLTemplateKey.String("/scores/metadata/recalculations"),
 	}
 	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
@@ -4931,7 +5099,7 @@ func (c *Client) sendRecalculateScoreMetadata(ctx context.Context, params Recalc
 	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
 
 	// Start a span for this request.
-	ctx, span := c.cfg.Tracer.Start(ctx, RecalculateScoreMetadataOperation,
+	ctx, span := c.cfg.Tracer.Start(ctx, RequestMetadataRecalculationOperation,
 		trace.WithAttributes(otelAttrs...),
 		clientSpanKind,
 	)
@@ -4949,7 +5117,7 @@ func (c *Client) sendRecalculateScoreMetadata(ctx context.Context, params Recalc
 	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [1]string
-	pathParts[0] = "/scores/metadata/recalculation"
+	pathParts[0] = "/scores/metadata/recalculations"
 	uri.AddPathParts(u, pathParts[:]...)
 
 	stage = "EncodeRequest"
@@ -4980,7 +5148,7 @@ func (c *Client) sendRecalculateScoreMetadata(ctx context.Context, params Recalc
 		var satisfied bitset
 		{
 			stage = "Security:OAuth2"
-			switch err := c.securityOAuth2(ctx, RecalculateScoreMetadataOperation, r); {
+			switch err := c.securityOAuth2(ctx, RequestMetadataRecalculationOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
 			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
@@ -5023,7 +5191,7 @@ func (c *Client) sendRecalculateScoreMetadata(ctx context.Context, params Recalc
 	}()
 
 	stage = "DecodeResponse"
-	result, err := decodeRecalculateScoreMetadataResponse(resp)
+	result, err := decodeRequestMetadataRecalculationResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
