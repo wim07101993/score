@@ -312,6 +312,44 @@ void main() {
     ]);
   });
 
+  testWidgets('does not take out what came in while a write was waiting', (
+    tester,
+  ) async {
+    // The server takes out what a write leaves out of where it started, so a
+    // write queued before something came in has to say what came in too.
+    await pumpEditor(tester, _score);
+
+    await tester.enterText(_field('Movement title'), 'In der Fremde');
+    await leaveTheField(tester);
+    final corrected = Score(
+      id: _score.id,
+      lastChangedAt: DateTime.utc(2026, 2),
+      work: _score.work,
+      creators: const Creators(
+        composers: ['Robert Schumann'],
+        lyricists: ['Joseph von Eichendorff', 'Clara Schumann'],
+      ),
+      tags: _score.tags,
+    );
+    await pumpEditor(tester, corrected);
+    expect(save.written, isEmpty, reason: 'the write is still waiting');
+
+    await tester.pump(_wait);
+
+    final cameIn = ScoreMetadata.ofScore(corrected);
+    expect(save.writtenFrom, [cameIn]);
+    expect(save.written, [
+      ScoreMetadata(
+        workTitle: cameIn.workTitle,
+        workNumber: cameIn.workNumber,
+        movementTitle: 'In der Fremde',
+        composers: cameIn.composers,
+        lyricists: cameIn.lyricists,
+        tags: cameIn.tags,
+      ),
+    ]);
+  });
+
   testWidgets('is done once what is still waiting has been written', (
     tester,
   ) async {

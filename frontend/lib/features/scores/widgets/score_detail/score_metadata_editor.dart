@@ -166,6 +166,13 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
     if (listEquals(onScreen.tags, before.tags)) {
       _tags = incoming.tags;
     }
+    // A write still waiting holds what was on screen when it was queued, and
+    // goes out from what is stored now. Left as it was, everything that just
+    // came in would look taken out by the editor, and be taken out of the
+    // document. It is brought up to date; when it goes out stays the same.
+    if (_writes.waiting != null) {
+      _writes.waiting = (_onScreen,);
+    }
   }
 
   @override
