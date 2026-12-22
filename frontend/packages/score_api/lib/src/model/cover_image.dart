@@ -4,4 +4,5 @@
 
 import 'package:tonik_util/tonik_util.dart' as _i1;
 
+/// A PNG or JPEG image.
 typedef CoverImage = _i1.TonikFile;

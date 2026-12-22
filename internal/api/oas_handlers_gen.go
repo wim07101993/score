@@ -56,6 +56,9 @@ func (c *codeRecorder) Unwrap() http.ResponseWriter {
 //
 // DELETE /collections/{collectionId}
 func (s *Server) handleDeleteCollectionRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/collections/{collectionId}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -178,8 +181,9 @@ func (s *Server) handleDeleteCollectionRequest(args [1]string, argsEscaped bool,
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -208,7 +212,8 @@ func (s *Server) handleDeleteCollectionRequest(args [1]string, argsEscaped bool,
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -270,6 +275,9 @@ func (s *Server) handleDeleteCollectionRequest(args [1]string, argsEscaped bool,
 //
 // DELETE /collections/{collectionId}/cover
 func (s *Server) handleDeleteCollectionCoverRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/collections/{collectionId}/cover"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -392,8 +400,9 @@ func (s *Server) handleDeleteCollectionCoverRequest(args [1]string, argsEscaped 
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -418,7 +427,8 @@ func (s *Server) handleDeleteCollectionCoverRequest(args [1]string, argsEscaped 
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -484,6 +494,9 @@ func (s *Server) handleDeleteCollectionCoverRequest(args [1]string, argsEscaped 
 //
 // DELETE /collections/{collectionId}/entries/{entryId}
 func (s *Server) handleDeleteCollectionEntryRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/collections/{collectionId}/entries/{entryId}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -606,8 +619,9 @@ func (s *Server) handleDeleteCollectionEntryRequest(args [2]string, argsEscaped 
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -636,7 +650,8 @@ func (s *Server) handleDeleteCollectionEntryRequest(args [2]string, argsEscaped 
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -706,6 +721,9 @@ func (s *Server) handleDeleteCollectionEntryRequest(args [2]string, argsEscaped 
 //
 // DELETE /scores/{scoreId}
 func (s *Server) handleDeleteScoreRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/scores/{scoreId}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -828,8 +846,9 @@ func (s *Server) handleDeleteScoreRequest(args [1]string, argsEscaped bool, w ht
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -854,7 +873,8 @@ func (s *Server) handleDeleteScoreRequest(args [1]string, argsEscaped bool, w ht
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -927,6 +947,9 @@ func (s *Server) handleDeleteScoreRequest(args [1]string, argsEscaped bool, w ht
 //
 // DELETE /sets/{setId}
 func (s *Server) handleDeleteSetRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/sets/{setId}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -1049,8 +1072,9 @@ func (s *Server) handleDeleteSetRequest(args [1]string, argsEscaped bool, w http
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -1079,7 +1103,8 @@ func (s *Server) handleDeleteSetRequest(args [1]string, argsEscaped bool, w http
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -1144,6 +1169,9 @@ func (s *Server) handleDeleteSetRequest(args [1]string, argsEscaped bool, w http
 //
 // DELETE /sets/{setId}/entries/{entryId}
 func (s *Server) handleDeleteSetEntryRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/sets/{setId}/entries/{entryId}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -1266,8 +1294,9 @@ func (s *Server) handleDeleteSetEntryRequest(args [2]string, argsEscaped bool, w
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -1296,7 +1325,8 @@ func (s *Server) handleDeleteSetEntryRequest(args [2]string, argsEscaped bool, w
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -1360,6 +1390,9 @@ func (s *Server) handleDeleteSetEntryRequest(args [2]string, argsEscaped bool, w
 //
 // DELETE /sets/{setId}/poster
 func (s *Server) handleDeleteSetPosterRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/sets/{setId}/poster"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -1482,8 +1515,9 @@ func (s *Server) handleDeleteSetPosterRequest(args [1]string, argsEscaped bool, 
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -1508,7 +1542,8 @@ func (s *Server) handleDeleteSetPosterRequest(args [1]string, argsEscaped bool, 
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -1570,6 +1605,9 @@ func (s *Server) handleDeleteSetPosterRequest(args [1]string, argsEscaped bool, 
 //
 // GET /collections/{collectionId}
 func (s *Server) handleGetCollectionRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/collections/{collectionId}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -1692,8 +1730,9 @@ func (s *Server) handleGetCollectionRequest(args [1]string, argsEscaped bool, w 
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -1718,7 +1757,8 @@ func (s *Server) handleGetCollectionRequest(args [1]string, argsEscaped bool, w 
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -1785,6 +1825,9 @@ func (s *Server) handleGetCollectionRequest(args [1]string, argsEscaped bool, w 
 //
 // GET /collections/{collectionId}/cover
 func (s *Server) handleGetCollectionCoverRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/collections/{collectionId}/cover"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -1907,8 +1950,9 @@ func (s *Server) handleGetCollectionCoverRequest(args [1]string, argsEscaped boo
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -1936,8 +1980,13 @@ func (s *Server) handleGetCollectionCoverRequest(args [1]string, argsEscaped boo
 					Name: "X-Correlation-ID",
 					In:   "header",
 				}: params.XCorrelationID,
+				{
+					Name: "Accept",
+					In:   "header",
+				}: params.Accept,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -1996,6 +2045,9 @@ func (s *Server) handleGetCollectionCoverRequest(args [1]string, argsEscaped boo
 //
 // GET /scores/metadata/recalculations/{recalculationId}
 func (s *Server) handleGetMetadataRecalculationRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/scores/metadata/recalculations/{recalculationId}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -2118,8 +2170,9 @@ func (s *Server) handleGetMetadataRecalculationRequest(args [1]string, argsEscap
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -2144,7 +2197,8 @@ func (s *Server) handleGetMetadataRecalculationRequest(args [1]string, argsEscap
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -2205,6 +2259,9 @@ func (s *Server) handleGetMetadataRecalculationRequest(args [1]string, argsEscap
 //
 // GET /scores/{scoreId}
 func (s *Server) handleGetScoreRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/scores/{scoreId}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -2327,8 +2384,9 @@ func (s *Server) handleGetScoreRequest(args [1]string, argsEscaped bool, w http.
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -2357,7 +2415,8 @@ func (s *Server) handleGetScoreRequest(args [1]string, argsEscaped bool, w http.
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -2416,6 +2475,9 @@ func (s *Server) handleGetScoreRequest(args [1]string, argsEscaped bool, w http.
 //
 // GET /sets/{setId}
 func (s *Server) handleGetSetRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/sets/{setId}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -2538,8 +2600,9 @@ func (s *Server) handleGetSetRequest(args [1]string, argsEscaped bool, w http.Re
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -2564,7 +2627,8 @@ func (s *Server) handleGetSetRequest(args [1]string, argsEscaped bool, w http.Re
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -2633,6 +2697,9 @@ func (s *Server) handleGetSetRequest(args [1]string, argsEscaped bool, w http.Re
 //
 // GET /sets/{setId}/poster
 func (s *Server) handleGetSetPosterRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/sets/{setId}/poster"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -2755,8 +2822,9 @@ func (s *Server) handleGetSetPosterRequest(args [1]string, argsEscaped bool, w h
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -2784,8 +2852,13 @@ func (s *Server) handleGetSetPosterRequest(args [1]string, argsEscaped bool, w h
 					Name: "X-Correlation-ID",
 					In:   "header",
 				}: params.XCorrelationID,
+				{
+					Name: "Accept",
+					In:   "header",
+				}: params.Accept,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -2841,6 +2914,9 @@ func (s *Server) handleGetSetPosterRequest(args [1]string, argsEscaped bool, w h
 //
 // GET /healthz
 func (s *Server) handleHealthzRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/healthz"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -2917,8 +2993,9 @@ func (s *Server) handleHealthzRequest(args [0]string, argsEscaped bool, w http.R
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -2939,7 +3016,8 @@ func (s *Server) handleHealthzRequest(args [0]string, argsEscaped bool, w http.R
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -3003,6 +3081,9 @@ func (s *Server) handleHealthzRequest(args [0]string, argsEscaped bool, w http.R
 //
 // GET /collections
 func (s *Server) handleListCollectionsRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/collections"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -3125,8 +3206,9 @@ func (s *Server) handleListCollectionsRequest(args [0]string, argsEscaped bool, 
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -3155,7 +3237,8 @@ func (s *Server) handleListCollectionsRequest(args [0]string, argsEscaped bool, 
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -3221,6 +3304,9 @@ func (s *Server) handleListCollectionsRequest(args [0]string, argsEscaped bool, 
 //
 // GET /scores
 func (s *Server) handleListScoresRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/scores"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -3343,8 +3429,9 @@ func (s *Server) handleListScoresRequest(args [0]string, argsEscaped bool, w htt
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -3377,7 +3464,8 @@ func (s *Server) handleListScoresRequest(args [0]string, argsEscaped bool, w htt
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -3441,6 +3529,9 @@ func (s *Server) handleListScoresRequest(args [0]string, argsEscaped bool, w htt
 //
 // GET /sets
 func (s *Server) handleListSetsRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/sets"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -3563,8 +3654,9 @@ func (s *Server) handleListSetsRequest(args [0]string, argsEscaped bool, w http.
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -3593,7 +3685,8 @@ func (s *Server) handleListSetsRequest(args [0]string, argsEscaped bool, w http.
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -3660,6 +3753,9 @@ func (s *Server) handleListSetsRequest(args [0]string, argsEscaped bool, w http.
 //
 // PUT /collections/{collectionId}
 func (s *Server) handlePutCollectionRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/collections/{collectionId}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -3782,8 +3878,9 @@ func (s *Server) handlePutCollectionRequest(args [1]string, argsEscaped bool, w 
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -3794,8 +3891,9 @@ func (s *Server) handlePutCollectionRequest(args [1]string, argsEscaped bool, w 
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeRequest", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeRequest", err)
+		}
 		return
 	}
 	defer func() {
@@ -3823,7 +3921,8 @@ func (s *Server) handlePutCollectionRequest(args [1]string, argsEscaped bool, w 
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -3892,6 +3991,9 @@ func (s *Server) handlePutCollectionRequest(args [1]string, argsEscaped bool, w 
 //
 // PUT /collections/{collectionId}/cover
 func (s *Server) handlePutCollectionCoverRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/collections/{collectionId}/cover"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -4014,8 +4116,9 @@ func (s *Server) handlePutCollectionCoverRequest(args [1]string, argsEscaped boo
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -4026,8 +4129,9 @@ func (s *Server) handlePutCollectionCoverRequest(args [1]string, argsEscaped boo
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeRequest", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeRequest", err)
+		}
 		return
 	}
 	defer func() {
@@ -4055,7 +4159,8 @@ func (s *Server) handlePutCollectionCoverRequest(args [1]string, argsEscaped boo
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -4134,6 +4239,9 @@ func (s *Server) handlePutCollectionCoverRequest(args [1]string, argsEscaped boo
 //
 // PUT /collections/{collectionId}/entries/{entryId}
 func (s *Server) handlePutCollectionEntryRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/collections/{collectionId}/entries/{entryId}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -4256,8 +4364,9 @@ func (s *Server) handlePutCollectionEntryRequest(args [2]string, argsEscaped boo
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -4268,8 +4377,9 @@ func (s *Server) handlePutCollectionEntryRequest(args [2]string, argsEscaped boo
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeRequest", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeRequest", err)
+		}
 		return
 	}
 	defer func() {
@@ -4301,7 +4411,8 @@ func (s *Server) handlePutCollectionEntryRequest(args [2]string, argsEscaped boo
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -4368,6 +4479,9 @@ func (s *Server) handlePutCollectionEntryRequest(args [2]string, argsEscaped boo
 //
 // PUT /collections/{collectionId}/entries/{entryId}/view
 func (s *Server) handlePutCollectionEntryViewRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/collections/{collectionId}/entries/{entryId}/view"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -4490,8 +4604,9 @@ func (s *Server) handlePutCollectionEntryViewRequest(args [2]string, argsEscaped
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -4502,8 +4617,9 @@ func (s *Server) handlePutCollectionEntryViewRequest(args [2]string, argsEscaped
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeRequest", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeRequest", err)
+		}
 		return
 	}
 	defer func() {
@@ -4535,7 +4651,8 @@ func (s *Server) handlePutCollectionEntryViewRequest(args [2]string, argsEscaped
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -4596,6 +4713,9 @@ func (s *Server) handlePutCollectionEntryViewRequest(args [2]string, argsEscaped
 //
 // PUT /scores/{scoreId}
 func (s *Server) handlePutScoreRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/scores/{scoreId}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -4718,8 +4838,9 @@ func (s *Server) handlePutScoreRequest(args [1]string, argsEscaped bool, w http.
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -4730,8 +4851,9 @@ func (s *Server) handlePutScoreRequest(args [1]string, argsEscaped bool, w http.
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeRequest", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeRequest", err)
+		}
 		return
 	}
 	defer func() {
@@ -4759,7 +4881,8 @@ func (s *Server) handlePutScoreRequest(args [1]string, argsEscaped bool, w http.
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -4853,6 +4976,9 @@ func (s *Server) handlePutScoreRequest(args [1]string, argsEscaped bool, w http.
 //
 // PUT /scores/{scoreId}/metadata
 func (s *Server) handlePutScoreMetadataRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/scores/{scoreId}/metadata"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -4975,8 +5101,9 @@ func (s *Server) handlePutScoreMetadataRequest(args [1]string, argsEscaped bool,
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -4987,8 +5114,9 @@ func (s *Server) handlePutScoreMetadataRequest(args [1]string, argsEscaped bool,
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeRequest", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeRequest", err)
+		}
 		return
 	}
 	defer func() {
@@ -5016,7 +5144,8 @@ func (s *Server) handlePutScoreMetadataRequest(args [1]string, argsEscaped bool,
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -5080,6 +5209,9 @@ func (s *Server) handlePutScoreMetadataRequest(args [1]string, argsEscaped bool,
 //
 // PUT /sets/{setId}
 func (s *Server) handlePutSetRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/sets/{setId}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -5202,8 +5334,9 @@ func (s *Server) handlePutSetRequest(args [1]string, argsEscaped bool, w http.Re
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -5214,8 +5347,9 @@ func (s *Server) handlePutSetRequest(args [1]string, argsEscaped bool, w http.Re
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeRequest", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeRequest", err)
+		}
 		return
 	}
 	defer func() {
@@ -5243,7 +5377,8 @@ func (s *Server) handlePutSetRequest(args [1]string, argsEscaped bool, w http.Re
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -5315,6 +5450,9 @@ func (s *Server) handlePutSetRequest(args [1]string, argsEscaped bool, w http.Re
 //
 // PUT /sets/{setId}/entries/{entryId}
 func (s *Server) handlePutSetEntryRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/sets/{setId}/entries/{entryId}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -5437,8 +5575,9 @@ func (s *Server) handlePutSetEntryRequest(args [2]string, argsEscaped bool, w ht
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -5449,8 +5588,9 @@ func (s *Server) handlePutSetEntryRequest(args [2]string, argsEscaped bool, w ht
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeRequest", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeRequest", err)
+		}
 		return
 	}
 	defer func() {
@@ -5482,7 +5622,8 @@ func (s *Server) handlePutSetEntryRequest(args [2]string, argsEscaped bool, w ht
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -5549,6 +5690,9 @@ func (s *Server) handlePutSetEntryRequest(args [2]string, argsEscaped bool, w ht
 //
 // PUT /sets/{setId}/entries/{entryId}/view
 func (s *Server) handlePutSetEntryViewRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/sets/{setId}/entries/{entryId}/view"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -5671,8 +5815,9 @@ func (s *Server) handlePutSetEntryViewRequest(args [2]string, argsEscaped bool, 
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -5683,8 +5828,9 @@ func (s *Server) handlePutSetEntryViewRequest(args [2]string, argsEscaped bool, 
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeRequest", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeRequest", err)
+		}
 		return
 	}
 	defer func() {
@@ -5716,7 +5862,8 @@ func (s *Server) handlePutSetEntryViewRequest(args [2]string, argsEscaped bool, 
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -5791,6 +5938,9 @@ func (s *Server) handlePutSetEntryViewRequest(args [2]string, argsEscaped bool, 
 //
 // PUT /sets/{setId}/poster
 func (s *Server) handlePutSetPosterRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/sets/{setId}/poster"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -5913,8 +6063,9 @@ func (s *Server) handlePutSetPosterRequest(args [1]string, argsEscaped bool, w h
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -5925,8 +6076,9 @@ func (s *Server) handlePutSetPosterRequest(args [1]string, argsEscaped bool, w h
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeRequest", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeRequest", err)
+		}
 		return
 	}
 	defer func() {
@@ -5954,7 +6106,8 @@ func (s *Server) handlePutSetPosterRequest(args [1]string, argsEscaped bool, w h
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -6040,6 +6193,9 @@ func (s *Server) handlePutSetPosterRequest(args [1]string, argsEscaped bool, w h
 //
 // POST /scores/metadata/recalculations
 func (s *Server) handleRequestMetadataRecalculationRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/scores/metadata/recalculations"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -6162,8 +6318,9 @@ func (s *Server) handleRequestMetadataRecalculationRequest(args [0]string, argsE
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -6184,7 +6341,8 @@ func (s *Server) handleRequestMetadataRecalculationRequest(args [0]string, argsE
 					In:   "header",
 				}: params.XCorrelationID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (

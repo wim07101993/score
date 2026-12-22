@@ -41,6 +41,7 @@ class Collection extends _i1.ObjectParameterEncodable
   factory Collection.fromSimple(
     _i3.String? value, {
     required _i3.bool explode,
+    _i3.bool isHeader = false,
   }) {
     throw _i1.SimpleDecodingException(
       r'Simple encoding not supported for Collection: contains complex types',
@@ -136,17 +137,47 @@ class Collection extends _i1.ObjectParameterEncodable
 
   @_i3.override
   _i3.Object? toJson() => {
-    r'id': id,
-    r'title': title,
-    r'description': description,
-    r'entries': entries.map((e) => e.toJson()).toList(),
-    r'shared_with': sharedWith,
-    r'is_owner': isOwner,
-    r'last_changed_at': lastChangedAt.toTimeZonedIso8601String(),
-    r'has_cover': hasCover,
+    r'id': this.id,
+    r'title': this.title,
+    r'description': this.description,
+    r'entries': this.entries.map((e) => e.toJson()).toList(),
+    r'shared_with': this.sharedWith,
+    r'is_owner': this.isOwner,
+    r'last_changed_at': this.lastChangedAt.toTimeZonedIso8601String(),
+    r'has_cover': this.hasCover,
   };
 
-  $$CollectionCopyWith<Collection> get copyWith => _CollectionCopyWith(this);
+  Collection Function({
+    _i3.String? id,
+    _i3.String? title,
+    _i3.String? description,
+    _i3.List<_i4.CollectionEntry>? entries,
+    _i3.List<_i3.String>? sharedWith,
+    _i3.bool? isOwner,
+    _i3.DateTime? lastChangedAt,
+    _i3.bool? hasCover,
+  })
+  get copyWith {
+    return ({
+      _i3.String? id,
+      _i3.String? title,
+      _i3.String? description,
+      _i3.List<_i4.CollectionEntry>? entries,
+      _i3.List<_i3.String>? sharedWith,
+      _i3.bool? isOwner,
+      _i3.DateTime? lastChangedAt,
+      _i3.bool? hasCover,
+    }) => Collection(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      entries: entries ?? this.entries,
+      sharedWith: sharedWith ?? this.sharedWith,
+      isOwner: isOwner ?? this.isOwner,
+      lastChangedAt: lastChangedAt ?? this.lastChangedAt,
+      hasCover: hasCover ?? this.hasCover,
+    );
+  }
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -167,14 +198,14 @@ class Collection extends _i1.ObjectParameterEncodable
   _i3.int get hashCode {
     const deepEquals = _i5.DeepCollectionEquality();
     return _i3.Object.hashAll([
-      id,
-      title,
-      description,
-      deepEquals.hash(entries),
-      deepEquals.hash(sharedWith),
-      isOwner,
-      lastChangedAt,
-      hasCover,
+      this.id,
+      this.title,
+      this.description,
+      deepEquals.hash(this.entries),
+      deepEquals.hash(this.sharedWith),
+      this.isOwner,
+      this.lastChangedAt,
+      this.hasCover,
     ]);
   }
 
@@ -197,97 +228,5 @@ class Collection extends _i1.ObjectParameterEncodable
     throw _i1.EncodingException(
       r'Cannot uriEncode Collection: complex types cannot be URI-encoded',
     );
-  }
-}
-
-abstract class $$CollectionCopyWith<$Res> {
-  factory $$CollectionCopyWith(Collection value) = _CollectionCopyWith<$Res>;
-
-  $Res call({
-    _i3.String? id,
-    _i3.String? title,
-    _i3.String? description,
-    _i3.List<_i4.CollectionEntry>? entries,
-    _i3.List<_i3.String>? sharedWith,
-    _i3.bool? isOwner,
-    _i3.DateTime? lastChangedAt,
-    _i3.bool? hasCover,
-  });
-  _i3.String get id;
-  _i3.String get title;
-  _i3.String get description;
-  _i3.List<_i4.CollectionEntry> get entries;
-  _i3.List<_i3.String> get sharedWith;
-  _i3.bool get isOwner;
-  _i3.DateTime get lastChangedAt;
-  _i3.bool get hasCover;
-}
-
-class _CollectionCopyWith<$Res> implements $$CollectionCopyWith<$Res> {
-  _CollectionCopyWith(this._value);
-
-  static const _sentinel = _i3.Object();
-
-  final Collection _value;
-
-  @_i3.override
-  _i3.String get id => _value.id;
-
-  @_i3.override
-  _i3.String get title => _value.title;
-
-  @_i3.override
-  _i3.String get description => _value.description;
-
-  @_i3.override
-  _i3.List<_i4.CollectionEntry> get entries => _value.entries;
-
-  @_i3.override
-  _i3.List<_i3.String> get sharedWith => _value.sharedWith;
-
-  @_i3.override
-  _i3.bool get isOwner => _value.isOwner;
-
-  @_i3.override
-  _i3.DateTime get lastChangedAt => _value.lastChangedAt;
-
-  @_i3.override
-  _i3.bool get hasCover => _value.hasCover;
-
-  @_i3.override
-  $Res call({
-    _i3.Object? id = _sentinel,
-    _i3.Object? title = _sentinel,
-    _i3.Object? description = _sentinel,
-    _i3.Object? entries = _sentinel,
-    _i3.Object? sharedWith = _sentinel,
-    _i3.Object? isOwner = _sentinel,
-    _i3.Object? lastChangedAt = _sentinel,
-    _i3.Object? hasCover = _sentinel,
-  }) {
-    return (Collection(
-      id: _i3.identical(id, _sentinel) ? this.id : (id as _i3.String),
-      title: _i3.identical(title, _sentinel)
-          ? this.title
-          : (title as _i3.String),
-      description: _i3.identical(description, _sentinel)
-          ? this.description
-          : (description as _i3.String),
-      entries: _i3.identical(entries, _sentinel)
-          ? this.entries
-          : (entries as _i3.List<_i4.CollectionEntry>),
-      sharedWith: _i3.identical(sharedWith, _sentinel)
-          ? this.sharedWith
-          : (sharedWith as _i3.List<_i3.String>),
-      isOwner: _i3.identical(isOwner, _sentinel)
-          ? this.isOwner
-          : (isOwner as _i3.bool),
-      lastChangedAt: _i3.identical(lastChangedAt, _sentinel)
-          ? this.lastChangedAt
-          : (lastChangedAt as _i3.DateTime),
-      hasCover: _i3.identical(hasCover, _sentinel)
-          ? this.hasCover
-          : (hasCover as _i3.bool),
-    ) as $Res);
   }
 }

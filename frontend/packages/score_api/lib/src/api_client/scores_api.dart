@@ -125,7 +125,7 @@ class ScoresApi {
     _i9.bool includeDeleted = _i2.ListScores.includeDeletedDefault,
     _i9.String? correlationId,
     _i10.TonikCancellation? cancellation,
-  }) async => _listScores(
+  }) async => this._listScores(
     changesSince: changesSince,
     changesUntil: changesUntil,
     includeDeleted: includeDeleted,
@@ -190,7 +190,7 @@ class ScoresApi {
   requestMetadataRecalculation({
     _i9.String? correlationId,
     _i10.TonikCancellation? cancellation,
-  }) async => _requestMetadataRecalculation(
+  }) async => this._requestMetadataRecalculation(
     correlationId: correlationId,
     cancellation: cancellation,
   );
@@ -221,7 +221,7 @@ class ScoresApi {
     required _i9.String recalculationId,
     _i9.String? correlationId,
     _i10.TonikCancellation? cancellation,
-  }) async => _getMetadataRecalculation(
+  }) async => this._getMetadataRecalculation(
     recalculationId: recalculationId,
     correlationId: correlationId,
     cancellation: cancellation,
@@ -251,7 +251,7 @@ class ScoresApi {
     required _i9.String scoreId,
     _i9.String? correlationId,
     _i10.TonikCancellation? cancellation,
-  }) async => _getScore(
+  }) async => this._getScore(
     scoreId: scoreId,
     correlationId: correlationId,
     cancellation: cancellation,
@@ -283,7 +283,7 @@ class ScoresApi {
     required _i9.String scoreId,
     _i9.String? correlationId,
     _i10.TonikCancellation? cancellation,
-  }) async => _putScore(
+  }) async => this._putScore(
     body: body,
     scoreId: scoreId,
     correlationId: correlationId,
@@ -327,7 +327,7 @@ class ScoresApi {
     required _i9.String scoreId,
     _i9.String? correlationId,
     _i10.TonikCancellation? cancellation,
-  }) async => _deleteScore(
+  }) async => this._deleteScore(
     scoreId: scoreId,
     correlationId: correlationId,
     cancellation: cancellation,
@@ -402,7 +402,7 @@ class ScoresApi {
     required _i9.String scoreId,
     _i9.String? correlationId,
     _i10.TonikCancellation? cancellation,
-  }) async => _putScoreMetadata(
+  }) async => this._putScoreMetadata(
     body: body,
     scoreId: scoreId,
     correlationId: correlationId,

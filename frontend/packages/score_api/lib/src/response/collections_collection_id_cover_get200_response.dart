@@ -34,47 +34,19 @@ class CollectionsCollectionIdCoverGet200ResponsePng
 
   @_i2.override
   _i2.int get hashCode {
-    return _i2.Object.hashAll([eTag, body]);
+    return _i2.Object.hashAll([this.eTag, this.body]);
   }
 
-  $$CollectionsCollectionIdCoverGet200ResponsePngCopyWith<
-    CollectionsCollectionIdCoverGet200ResponsePng
-  >
-  get copyWith => _CollectionsCollectionIdCoverGet200ResponsePngCopyWith(this);
-}
-
-abstract class $$CollectionsCollectionIdCoverGet200ResponsePngCopyWith<$Res> {
-  factory $$CollectionsCollectionIdCoverGet200ResponsePngCopyWith(
-    CollectionsCollectionIdCoverGet200ResponsePng value,
-  ) = _CollectionsCollectionIdCoverGet200ResponsePngCopyWith<$Res>;
-
-  $Res call({_i2.String? eTag, _i3.TonikFile? body});
-  _i2.String get eTag;
-  _i3.TonikFile get body;
-}
-
-class _CollectionsCollectionIdCoverGet200ResponsePngCopyWith<$Res>
-    implements $$CollectionsCollectionIdCoverGet200ResponsePngCopyWith<$Res> {
-  _CollectionsCollectionIdCoverGet200ResponsePngCopyWith(this._value);
-
-  static const _sentinel = _i2.Object();
-
-  final CollectionsCollectionIdCoverGet200ResponsePng _value;
-
-  @_i2.override
-  _i2.String get eTag => _value.eTag;
-
-  @_i2.override
-  _i3.TonikFile get body => _value.body;
-
-  @_i2.override
-  $Res call({_i2.Object? eTag = _sentinel, _i2.Object? body = _sentinel}) {
-    return (CollectionsCollectionIdCoverGet200ResponsePng(
-      eTag: _i2.identical(eTag, _sentinel) ? this.eTag : (eTag as _i2.String),
-      body: _i2.identical(body, _sentinel)
-          ? this.body
-          : (body as _i3.TonikFile),
-    ) as $Res);
+  CollectionsCollectionIdCoverGet200ResponsePng Function({
+    _i2.String? eTag,
+    _i3.TonikFile? body,
+  })
+  get copyWith {
+    return ({_i2.String? eTag, _i3.TonikFile? body}) =>
+        CollectionsCollectionIdCoverGet200ResponsePng(
+          eTag: eTag ?? this.eTag,
+          body: body ?? this.body,
+        );
   }
 }
 
@@ -98,46 +70,18 @@ class CollectionsCollectionIdCoverGet200ResponseJpeg
 
   @_i2.override
   _i2.int get hashCode {
-    return _i2.Object.hashAll([eTag, body]);
+    return _i2.Object.hashAll([this.eTag, this.body]);
   }
 
-  $$CollectionsCollectionIdCoverGet200ResponseJpegCopyWith<
-    CollectionsCollectionIdCoverGet200ResponseJpeg
-  >
-  get copyWith => _CollectionsCollectionIdCoverGet200ResponseJpegCopyWith(this);
-}
-
-abstract class $$CollectionsCollectionIdCoverGet200ResponseJpegCopyWith<$Res> {
-  factory $$CollectionsCollectionIdCoverGet200ResponseJpegCopyWith(
-    CollectionsCollectionIdCoverGet200ResponseJpeg value,
-  ) = _CollectionsCollectionIdCoverGet200ResponseJpegCopyWith<$Res>;
-
-  $Res call({_i2.String? eTag, _i3.TonikFile? body});
-  _i2.String get eTag;
-  _i3.TonikFile get body;
-}
-
-class _CollectionsCollectionIdCoverGet200ResponseJpegCopyWith<$Res>
-    implements $$CollectionsCollectionIdCoverGet200ResponseJpegCopyWith<$Res> {
-  _CollectionsCollectionIdCoverGet200ResponseJpegCopyWith(this._value);
-
-  static const _sentinel = _i2.Object();
-
-  final CollectionsCollectionIdCoverGet200ResponseJpeg _value;
-
-  @_i2.override
-  _i2.String get eTag => _value.eTag;
-
-  @_i2.override
-  _i3.TonikFile get body => _value.body;
-
-  @_i2.override
-  $Res call({_i2.Object? eTag = _sentinel, _i2.Object? body = _sentinel}) {
-    return (CollectionsCollectionIdCoverGet200ResponseJpeg(
-      eTag: _i2.identical(eTag, _sentinel) ? this.eTag : (eTag as _i2.String),
-      body: _i2.identical(body, _sentinel)
-          ? this.body
-          : (body as _i3.TonikFile),
-    ) as $Res);
+  CollectionsCollectionIdCoverGet200ResponseJpeg Function({
+    _i2.String? eTag,
+    _i3.TonikFile? body,
+  })
+  get copyWith {
+    return ({_i2.String? eTag, _i3.TonikFile? body}) =>
+        CollectionsCollectionIdCoverGet200ResponseJpeg(
+          eTag: eTag ?? this.eTag,
+          body: body ?? this.body,
+        );
   }
 }

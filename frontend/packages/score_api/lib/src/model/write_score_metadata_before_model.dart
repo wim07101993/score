@@ -36,6 +36,7 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
   factory WriteScoreMetadataBeforeModel.fromSimple(
     _i3.String? value, {
     required _i3.bool explode,
+    _i3.bool isHeader = false,
   }) {
     throw _i1.SimpleDecodingException(
       r'Simple encoding not supported for WriteScoreMetadataBeforeModel: contains complex types',
@@ -77,14 +78,31 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
 
   @_i3.override
   _i3.Object? toJson() => {
-    r'work': work.toJson(),
-    r'movement': movement.toJson(),
-    r'creators': creators.toJson(),
-    r'copyright': copyright,
+    r'work': this.work.toJson(),
+    r'movement': this.movement.toJson(),
+    r'creators': this.creators.toJson(),
+    r'copyright': this.copyright,
   };
 
-  $$WriteScoreMetadataBeforeModelCopyWith<WriteScoreMetadataBeforeModel>
-  get copyWith => _WriteScoreMetadataBeforeModelCopyWith(this);
+  WriteScoreMetadataBeforeModel Function({
+    _i4.WriteScoreMetadataBeforeWorkModel? work,
+    _i5.WriteScoreMetadataBeforeMovementModel? movement,
+    _i6.WriteScoreMetadataBeforeCreatorsModel? creators,
+    _i3.String? copyright,
+  })
+  get copyWith {
+    return ({
+      _i4.WriteScoreMetadataBeforeWorkModel? work,
+      _i5.WriteScoreMetadataBeforeMovementModel? movement,
+      _i6.WriteScoreMetadataBeforeCreatorsModel? creators,
+      _i3.String? copyright,
+    }) => WriteScoreMetadataBeforeModel(
+      work: work ?? this.work,
+      movement: movement ?? this.movement,
+      creators: creators ?? this.creators,
+      copyright: copyright ?? this.copyright,
+    );
+  }
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -98,7 +116,12 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
 
   @_i3.override
   _i3.int get hashCode {
-    return _i3.Object.hashAll([work, movement, creators, copyright]);
+    return _i3.Object.hashAll([
+      this.work,
+      this.movement,
+      this.creators,
+      this.copyright,
+    ]);
   }
 
   _i1.EncodingShape get currentEncodingShape => _i1.EncodingShape.complex;
@@ -120,66 +143,5 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
     throw _i1.EncodingException(
       r'Cannot uriEncode WriteScoreMetadataBeforeModel: complex types cannot be URI-encoded',
     );
-  }
-}
-
-abstract class $$WriteScoreMetadataBeforeModelCopyWith<$Res> {
-  factory $$WriteScoreMetadataBeforeModelCopyWith(
-    WriteScoreMetadataBeforeModel value,
-  ) = _WriteScoreMetadataBeforeModelCopyWith<$Res>;
-
-  $Res call({
-    _i4.WriteScoreMetadataBeforeWorkModel? work,
-    _i5.WriteScoreMetadataBeforeMovementModel? movement,
-    _i6.WriteScoreMetadataBeforeCreatorsModel? creators,
-    _i3.String? copyright,
-  });
-  _i4.WriteScoreMetadataBeforeWorkModel get work;
-  _i5.WriteScoreMetadataBeforeMovementModel get movement;
-  _i6.WriteScoreMetadataBeforeCreatorsModel get creators;
-  _i3.String get copyright;
-}
-
-class _WriteScoreMetadataBeforeModelCopyWith<$Res>
-    implements $$WriteScoreMetadataBeforeModelCopyWith<$Res> {
-  _WriteScoreMetadataBeforeModelCopyWith(this._value);
-
-  static const _sentinel = _i3.Object();
-
-  final WriteScoreMetadataBeforeModel _value;
-
-  @_i3.override
-  _i4.WriteScoreMetadataBeforeWorkModel get work => _value.work;
-
-  @_i3.override
-  _i5.WriteScoreMetadataBeforeMovementModel get movement => _value.movement;
-
-  @_i3.override
-  _i6.WriteScoreMetadataBeforeCreatorsModel get creators => _value.creators;
-
-  @_i3.override
-  _i3.String get copyright => _value.copyright;
-
-  @_i3.override
-  $Res call({
-    _i3.Object? work = _sentinel,
-    _i3.Object? movement = _sentinel,
-    _i3.Object? creators = _sentinel,
-    _i3.Object? copyright = _sentinel,
-  }) {
-    return (WriteScoreMetadataBeforeModel(
-      work: _i3.identical(work, _sentinel)
-          ? this.work
-          : (work as _i4.WriteScoreMetadataBeforeWorkModel),
-      movement: _i3.identical(movement, _sentinel)
-          ? this.movement
-          : (movement as _i5.WriteScoreMetadataBeforeMovementModel),
-      creators: _i3.identical(creators, _sentinel)
-          ? this.creators
-          : (creators as _i6.WriteScoreMetadataBeforeCreatorsModel),
-      copyright: _i3.identical(copyright, _sentinel)
-          ? this.copyright
-          : (copyright as _i3.String),
-    ) as $Res);
   }
 }

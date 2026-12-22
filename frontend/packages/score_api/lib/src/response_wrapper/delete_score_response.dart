@@ -22,7 +22,7 @@ class DeleteScoreResponse204 extends DeleteScoreResponse {
   }
 
   @_i2.override
-  _i2.int get hashCode => runtimeType.hashCode;
+  _i2.int get hashCode => this.runtimeType.hashCode;
 }
 
 @_i1.immutable
@@ -38,7 +38,7 @@ class DeleteScoreResponse400 extends DeleteScoreResponse {
   }
 
   @_i2.override
-  _i2.int get hashCode => body.hashCode;
+  _i2.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -54,7 +54,7 @@ class DeleteScoreResponse401 extends DeleteScoreResponse {
   }
 
   @_i2.override
-  _i2.int get hashCode => body.hashCode;
+  _i2.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -70,7 +70,7 @@ class DeleteScoreResponse403 extends DeleteScoreResponse {
   }
 
   @_i2.override
-  _i2.int get hashCode => body.hashCode;
+  _i2.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -86,7 +86,7 @@ class DeleteScoreResponse404 extends DeleteScoreResponse {
   }
 
   @_i2.override
-  _i2.int get hashCode => body.hashCode;
+  _i2.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -102,7 +102,7 @@ class DeleteScoreResponse409 extends DeleteScoreResponse {
   }
 
   @_i2.override
-  _i2.int get hashCode => body.hashCode;
+  _i2.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -118,5 +118,5 @@ class DeleteScoreResponseDefault extends DeleteScoreResponse {
   }
 
   @_i2.override
-  _i2.int get hashCode => body.hashCode;
+  _i2.int get hashCode => this.body.hashCode;
 }

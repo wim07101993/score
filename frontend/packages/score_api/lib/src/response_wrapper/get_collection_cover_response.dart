@@ -28,7 +28,7 @@ class GetCollectionCoverResponse200 extends GetCollectionCoverResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -44,7 +44,7 @@ class GetCollectionCoverResponse304 extends GetCollectionCoverResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -60,7 +60,7 @@ class GetCollectionCoverResponse400 extends GetCollectionCoverResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -76,7 +76,7 @@ class GetCollectionCoverResponse401 extends GetCollectionCoverResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -92,7 +92,7 @@ class GetCollectionCoverResponse403 extends GetCollectionCoverResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -108,7 +108,7 @@ class GetCollectionCoverResponse404 extends GetCollectionCoverResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -125,5 +125,5 @@ class GetCollectionCoverResponseDefault extends GetCollectionCoverResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }

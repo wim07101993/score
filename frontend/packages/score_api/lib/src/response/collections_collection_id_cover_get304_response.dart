@@ -20,38 +20,11 @@ class CollectionsCollectionIdCoverGet304Response {
   }
 
   @_i2.override
-  _i2.int get hashCode => eTag.hashCode;
+  _i2.int get hashCode => this.eTag.hashCode;
 
-  $$CollectionsCollectionIdCoverGet304ResponseCopyWith<
-    CollectionsCollectionIdCoverGet304Response
-  >
-  get copyWith => _CollectionsCollectionIdCoverGet304ResponseCopyWith(this);
-}
-
-abstract class $$CollectionsCollectionIdCoverGet304ResponseCopyWith<$Res> {
-  factory $$CollectionsCollectionIdCoverGet304ResponseCopyWith(
-    CollectionsCollectionIdCoverGet304Response value,
-  ) = _CollectionsCollectionIdCoverGet304ResponseCopyWith<$Res>;
-
-  $Res call({_i2.String? eTag});
-  _i2.String get eTag;
-}
-
-class _CollectionsCollectionIdCoverGet304ResponseCopyWith<$Res>
-    implements $$CollectionsCollectionIdCoverGet304ResponseCopyWith<$Res> {
-  _CollectionsCollectionIdCoverGet304ResponseCopyWith(this._value);
-
-  static const _sentinel = _i2.Object();
-
-  final CollectionsCollectionIdCoverGet304Response _value;
-
-  @_i2.override
-  _i2.String get eTag => _value.eTag;
-
-  @_i2.override
-  $Res call({_i2.Object? eTag = _sentinel}) {
-    return (CollectionsCollectionIdCoverGet304Response(
-      eTag: _i2.identical(eTag, _sentinel) ? this.eTag : (eTag as _i2.String),
-    ) as $Res);
+  CollectionsCollectionIdCoverGet304Response Function({_i2.String? eTag})
+  get copyWith {
+    return ({_i2.String? eTag}) =>
+        CollectionsCollectionIdCoverGet304Response(eTag: eTag ?? this.eTag);
   }
 }

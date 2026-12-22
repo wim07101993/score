@@ -45,7 +45,7 @@ final class RequestMetadataRecalculation
 
   _i3.Map<_i3.String, _i3.String> _options({_i3.String? correlationId}) {
     final _$headers = <_i3.String, _i3.String>{};
-    _$headers['Accept'] = r'application/json';
+    _$headers['Accept'] = r'application/json,application/problem+json';
     if (correlationId != null) {
       _$headers[r'X-Correlation-ID'] = correlationId.toSimple(
         explode: false,
@@ -67,22 +67,51 @@ final class RequestMetadataRecalculation
         return _i2.RequestMetadataRecalculationResponse202(
           body: _i7.ScoresMetadataRecalculationsPost202Response(
             body: _$body,
-            location: (response.headersSplitValues[r'location']?.join(','))
-                .decodeSimpleString(context: r'Location'),
+            location: (response.headers[r'location']).decodeSimpleString(
+              context: r'Location',
+            ),
           ),
+        );
+      case (202, _):
+        final _$content = response.headers['content-type'] ?? 'not specified';
+        final _$matched = _$mediaType ?? 'none';
+        final _$status = response.statusCode;
+        throw _i4.ResponseDecodingException(
+          'Unexpected content type: ${_$content} (matched as: ${_$matched}) for status code: ${_$status}',
         );
       case (401, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
         final _$body = _i8.ProblemDetails.fromJson(_$json);
         return _i2.RequestMetadataRecalculationResponse401(body: _$body);
+      case (401, _):
+        final _$content = response.headers['content-type'] ?? 'not specified';
+        final _$matched = _$mediaType ?? 'none';
+        final _$status = response.statusCode;
+        throw _i4.ResponseDecodingException(
+          'Unexpected content type: ${_$content} (matched as: ${_$matched}) for status code: ${_$status}',
+        );
       case (403, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
         final _$body = _i8.ProblemDetails.fromJson(_$json);
         return _i2.RequestMetadataRecalculationResponse403(body: _$body);
+      case (403, _):
+        final _$content = response.headers['content-type'] ?? 'not specified';
+        final _$matched = _$mediaType ?? 'none';
+        final _$status = response.statusCode;
+        throw _i4.ResponseDecodingException(
+          'Unexpected content type: ${_$content} (matched as: ${_$matched}) for status code: ${_$status}',
+        );
       case (409, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
         final _$body = _i8.ProblemDetails.fromJson(_$json);
         return _i2.RequestMetadataRecalculationResponse409(body: _$body);
+      case (409, _):
+        final _$content = response.headers['content-type'] ?? 'not specified';
+        final _$matched = _$mediaType ?? 'none';
+        final _$status = response.statusCode;
+        throw _i4.ResponseDecodingException(
+          'Unexpected content type: ${_$content} (matched as: ${_$matched}) for status code: ${_$status}',
+        );
       case (_, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
         final _$body = _i8.ProblemDetails.fromJson(_$json);

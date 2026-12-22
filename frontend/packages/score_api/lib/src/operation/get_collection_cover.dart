@@ -59,7 +59,7 @@ final class GetCollectionCover
     _i3.String? ifNoneMatch,
   }) {
     final _$headers = <_i3.String, _i3.String>{};
-    _$headers['Accept'] = r'image/png,image/jpeg';
+    _$headers['Accept'] = r'image/png,image/jpeg,application/problem+json';
     if (correlationId != null) {
       _$headers[r'X-Correlation-ID'] = correlationId.toSimple(
         explode: false,
@@ -87,8 +87,9 @@ final class GetCollectionCover
         return _i2.GetCollectionCoverResponse200(
           body: _i6.CollectionsCollectionIdCoverGet200ResponsePng(
             body: _$body,
-            eTag: (response.headersSplitValues[r'etag']?.join(','))
-                .decodeSimpleString(context: r'ETag'),
+            eTag: (response.headers[r'etag']).decodeSimpleString(
+              context: r'ETag',
+            ),
           ),
         );
       case (200, r'image/jpeg'):
@@ -98,33 +99,70 @@ final class GetCollectionCover
         return _i2.GetCollectionCoverResponse200(
           body: _i6.CollectionsCollectionIdCoverGet200ResponseJpeg(
             body: _$body,
-            eTag: (response.headersSplitValues[r'etag']?.join(','))
-                .decodeSimpleString(context: r'ETag'),
+            eTag: (response.headers[r'etag']).decodeSimpleString(
+              context: r'ETag',
+            ),
           ),
+        );
+      case (200, _):
+        final _$content = response.headers['content-type'] ?? 'not specified';
+        final _$matched = _$mediaType ?? 'none';
+        final _$status = response.statusCode;
+        throw _i4.ResponseDecodingException(
+          'Unexpected content type: ${_$content} (matched as: ${_$matched}) for status code: ${_$status}',
         );
       case (304, _):
         return _i2.GetCollectionCoverResponse304(
           body: _i7.CollectionsCollectionIdCoverGet304Response(
-            eTag: (response.headersSplitValues[r'etag']?.join(','))
-                .decodeSimpleString(context: r'ETag'),
+            eTag: (response.headers[r'etag']).decodeSimpleString(
+              context: r'ETag',
+            ),
           ),
         );
       case (400, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
         final _$body = _i8.ProblemDetails.fromJson(_$json);
         return _i2.GetCollectionCoverResponse400(body: _$body);
+      case (400, _):
+        final _$content = response.headers['content-type'] ?? 'not specified';
+        final _$matched = _$mediaType ?? 'none';
+        final _$status = response.statusCode;
+        throw _i4.ResponseDecodingException(
+          'Unexpected content type: ${_$content} (matched as: ${_$matched}) for status code: ${_$status}',
+        );
       case (401, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
         final _$body = _i8.ProblemDetails.fromJson(_$json);
         return _i2.GetCollectionCoverResponse401(body: _$body);
+      case (401, _):
+        final _$content = response.headers['content-type'] ?? 'not specified';
+        final _$matched = _$mediaType ?? 'none';
+        final _$status = response.statusCode;
+        throw _i4.ResponseDecodingException(
+          'Unexpected content type: ${_$content} (matched as: ${_$matched}) for status code: ${_$status}',
+        );
       case (403, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
         final _$body = _i8.ProblemDetails.fromJson(_$json);
         return _i2.GetCollectionCoverResponse403(body: _$body);
+      case (403, _):
+        final _$content = response.headers['content-type'] ?? 'not specified';
+        final _$matched = _$mediaType ?? 'none';
+        final _$status = response.statusCode;
+        throw _i4.ResponseDecodingException(
+          'Unexpected content type: ${_$content} (matched as: ${_$matched}) for status code: ${_$status}',
+        );
       case (404, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
         final _$body = _i8.ProblemDetails.fromJson(_$json);
         return _i2.GetCollectionCoverResponse404(body: _$body);
+      case (404, _):
+        final _$content = response.headers['content-type'] ?? 'not specified';
+        final _$matched = _$mediaType ?? 'none';
+        final _$status = response.statusCode;
+        throw _i4.ResponseDecodingException(
+          'Unexpected content type: ${_$content} (matched as: ${_$matched}) for status code: ${_$status}',
+        );
       case (_, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
         final _$body = _i8.ProblemDetails.fromJson(_$json);

@@ -33,45 +33,19 @@ class SetsSetIdPosterGet200ResponseJpeg extends SetsSetIdPosterGet200Response {
 
   @_i2.override
   _i2.int get hashCode {
-    return _i2.Object.hashAll([eTag, body]);
+    return _i2.Object.hashAll([this.eTag, this.body]);
   }
 
-  $$SetsSetIdPosterGet200ResponseJpegCopyWith<SetsSetIdPosterGet200ResponseJpeg>
-  get copyWith => _SetsSetIdPosterGet200ResponseJpegCopyWith(this);
-}
-
-abstract class $$SetsSetIdPosterGet200ResponseJpegCopyWith<$Res> {
-  factory $$SetsSetIdPosterGet200ResponseJpegCopyWith(
-    SetsSetIdPosterGet200ResponseJpeg value,
-  ) = _SetsSetIdPosterGet200ResponseJpegCopyWith<$Res>;
-
-  $Res call({_i2.String? eTag, _i3.TonikFile? body});
-  _i2.String get eTag;
-  _i3.TonikFile get body;
-}
-
-class _SetsSetIdPosterGet200ResponseJpegCopyWith<$Res>
-    implements $$SetsSetIdPosterGet200ResponseJpegCopyWith<$Res> {
-  _SetsSetIdPosterGet200ResponseJpegCopyWith(this._value);
-
-  static const _sentinel = _i2.Object();
-
-  final SetsSetIdPosterGet200ResponseJpeg _value;
-
-  @_i2.override
-  _i2.String get eTag => _value.eTag;
-
-  @_i2.override
-  _i3.TonikFile get body => _value.body;
-
-  @_i2.override
-  $Res call({_i2.Object? eTag = _sentinel, _i2.Object? body = _sentinel}) {
-    return (SetsSetIdPosterGet200ResponseJpeg(
-      eTag: _i2.identical(eTag, _sentinel) ? this.eTag : (eTag as _i2.String),
-      body: _i2.identical(body, _sentinel)
-          ? this.body
-          : (body as _i3.TonikFile),
-    ) as $Res);
+  SetsSetIdPosterGet200ResponseJpeg Function({
+    _i2.String? eTag,
+    _i3.TonikFile? body,
+  })
+  get copyWith {
+    return ({_i2.String? eTag, _i3.TonikFile? body}) =>
+        SetsSetIdPosterGet200ResponseJpeg(
+          eTag: eTag ?? this.eTag,
+          body: body ?? this.body,
+        );
   }
 }
 
@@ -94,45 +68,19 @@ class SetsSetIdPosterGet200ResponsePng extends SetsSetIdPosterGet200Response {
 
   @_i2.override
   _i2.int get hashCode {
-    return _i2.Object.hashAll([eTag, body]);
+    return _i2.Object.hashAll([this.eTag, this.body]);
   }
 
-  $$SetsSetIdPosterGet200ResponsePngCopyWith<SetsSetIdPosterGet200ResponsePng>
-  get copyWith => _SetsSetIdPosterGet200ResponsePngCopyWith(this);
-}
-
-abstract class $$SetsSetIdPosterGet200ResponsePngCopyWith<$Res> {
-  factory $$SetsSetIdPosterGet200ResponsePngCopyWith(
-    SetsSetIdPosterGet200ResponsePng value,
-  ) = _SetsSetIdPosterGet200ResponsePngCopyWith<$Res>;
-
-  $Res call({_i2.String? eTag, _i3.TonikFile? body});
-  _i2.String get eTag;
-  _i3.TonikFile get body;
-}
-
-class _SetsSetIdPosterGet200ResponsePngCopyWith<$Res>
-    implements $$SetsSetIdPosterGet200ResponsePngCopyWith<$Res> {
-  _SetsSetIdPosterGet200ResponsePngCopyWith(this._value);
-
-  static const _sentinel = _i2.Object();
-
-  final SetsSetIdPosterGet200ResponsePng _value;
-
-  @_i2.override
-  _i2.String get eTag => _value.eTag;
-
-  @_i2.override
-  _i3.TonikFile get body => _value.body;
-
-  @_i2.override
-  $Res call({_i2.Object? eTag = _sentinel, _i2.Object? body = _sentinel}) {
-    return (SetsSetIdPosterGet200ResponsePng(
-      eTag: _i2.identical(eTag, _sentinel) ? this.eTag : (eTag as _i2.String),
-      body: _i2.identical(body, _sentinel)
-          ? this.body
-          : (body as _i3.TonikFile),
-    ) as $Res);
+  SetsSetIdPosterGet200ResponsePng Function({
+    _i2.String? eTag,
+    _i3.TonikFile? body,
+  })
+  get copyWith {
+    return ({_i2.String? eTag, _i3.TonikFile? body}) =>
+        SetsSetIdPosterGet200ResponsePng(
+          eTag: eTag ?? this.eTag,
+          body: body ?? this.body,
+        );
   }
 }
 
@@ -155,44 +103,18 @@ class SetsSetIdPosterGet200ResponseWebp extends SetsSetIdPosterGet200Response {
 
   @_i2.override
   _i2.int get hashCode {
-    return _i2.Object.hashAll([eTag, body]);
+    return _i2.Object.hashAll([this.eTag, this.body]);
   }
 
-  $$SetsSetIdPosterGet200ResponseWebpCopyWith<SetsSetIdPosterGet200ResponseWebp>
-  get copyWith => _SetsSetIdPosterGet200ResponseWebpCopyWith(this);
-}
-
-abstract class $$SetsSetIdPosterGet200ResponseWebpCopyWith<$Res> {
-  factory $$SetsSetIdPosterGet200ResponseWebpCopyWith(
-    SetsSetIdPosterGet200ResponseWebp value,
-  ) = _SetsSetIdPosterGet200ResponseWebpCopyWith<$Res>;
-
-  $Res call({_i2.String? eTag, _i3.TonikFile? body});
-  _i2.String get eTag;
-  _i3.TonikFile get body;
-}
-
-class _SetsSetIdPosterGet200ResponseWebpCopyWith<$Res>
-    implements $$SetsSetIdPosterGet200ResponseWebpCopyWith<$Res> {
-  _SetsSetIdPosterGet200ResponseWebpCopyWith(this._value);
-
-  static const _sentinel = _i2.Object();
-
-  final SetsSetIdPosterGet200ResponseWebp _value;
-
-  @_i2.override
-  _i2.String get eTag => _value.eTag;
-
-  @_i2.override
-  _i3.TonikFile get body => _value.body;
-
-  @_i2.override
-  $Res call({_i2.Object? eTag = _sentinel, _i2.Object? body = _sentinel}) {
-    return (SetsSetIdPosterGet200ResponseWebp(
-      eTag: _i2.identical(eTag, _sentinel) ? this.eTag : (eTag as _i2.String),
-      body: _i2.identical(body, _sentinel)
-          ? this.body
-          : (body as _i3.TonikFile),
-    ) as $Res);
+  SetsSetIdPosterGet200ResponseWebp Function({
+    _i2.String? eTag,
+    _i3.TonikFile? body,
+  })
+  get copyWith {
+    return ({_i2.String? eTag, _i3.TonikFile? body}) =>
+        SetsSetIdPosterGet200ResponseWebp(
+          eTag: eTag ?? this.eTag,
+          body: body ?? this.body,
+        );
   }
 }

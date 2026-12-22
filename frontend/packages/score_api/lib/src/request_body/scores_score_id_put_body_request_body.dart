@@ -26,7 +26,7 @@ class ScoresScoreIdPutBodyRequestBodyVndRecordareMusicxml
   }
 
   @_i2.override
-  _i2.int get hashCode => value.hashCode;
+  _i2.int get hashCode => this.value.hashCode;
 }
 
 @_i1.immutable
@@ -44,5 +44,5 @@ class ScoresScoreIdPutBodyRequestBodyVndRecordareMusicxmlXml
   }
 
   @_i2.override
-  _i2.int get hashCode => value.hashCode;
+  _i2.int get hashCode => this.value.hashCode;
 }
