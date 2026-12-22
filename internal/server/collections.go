@@ -6,6 +6,7 @@ import (
 
 	"score/internal"
 	"score/internal/api"
+	"score/internal/auth"
 	"score/internal/collection"
 	"score/internal/oidc"
 
@@ -233,6 +234,10 @@ func (h *Handler) PutCollectionEntryView(
 	return &view, nil
 }
 
+// DeleteCollection deletes a collection its owner asked to delete; see
+// collection.Delete. With-Scores takes the scores in it along, in the same
+// transaction, the ones that are also somewhere else excepted; see
+// collection.DeleteWithItsScores.
 func (h *Handler) DeleteCollection(
 	ctx context.Context,
 	params api.DeleteCollectionParams,
@@ -242,20 +247,59 @@ func (h *Handler) DeleteCollection(
 		return nil, err
 	}
 
+	withScores := params.WithScores.Or(false)
+	// Asked here rather than by the operation's security: it only applies
+	// with the parameter, and a viewer may delete their own collection.
+	if withScores {
+		userInfo, _ := ctx.Value(internal.UserInfoKey).(*oidc.UserInfo)
+		if _, isEditor := userInfo.Roles[auth.RoleScoreEditor]; !isEditor {
+			return nil, auth.ErrMissingRole.WithAdditionalData("required_role", auth.RoleScoreEditor)
+		}
+	}
+
 	dbConn, err := h.db.Provide(ctx)
 	if err != nil {
 		return nil, ErrDeleteCollection.WithParent(err)
 	}
 	defer dbConn.Release()
 
-	if err := collection.Delete(ctx, dbConn, params.CollectionId.String(), user); err != nil {
+	if !withScores {
+		if err := collection.Delete(ctx, dbConn, params.CollectionId.String(), user); err != nil {
+			if errors.Is(err, collection.ErrCollectionNotFound) {
+				return nil, ErrCollectionNotFound
+			}
+			return nil, ErrDeleteCollection.WithParent(err)
+		}
+		return &api.DeleteCollectionNoContent{}, nil
+	}
+
+	deleted, kept, err := collection.DeleteWithItsScores(ctx, dbConn, params.CollectionId.String(), user)
+	if err != nil {
 		if errors.Is(err, collection.ErrCollectionNotFound) {
 			return nil, ErrCollectionNotFound
 		}
 		return nil, ErrDeleteCollection.WithParent(err)
 	}
 
-	return &api.DeleteCollectionNoContent{}, nil
+	scores := api.DeletedScores{
+		Deleted: make([]uuid.UUID, 0, len(deleted)),
+		Kept:    make([]uuid.UUID, 0, len(kept)),
+	}
+	for _, id := range deleted {
+		parsed, err := uuid.Parse(id)
+		if err != nil {
+			return nil, ErrDeleteCollection.WithParent(err)
+		}
+		scores.Deleted = append(scores.Deleted, parsed)
+	}
+	for _, id := range kept {
+		parsed, err := uuid.Parse(id)
+		if err != nil {
+			return nil, ErrDeleteCollection.WithParent(err)
+		}
+		scores.Kept = append(scores.Kept, parsed)
+	}
+	return &scores, nil
 }
 
 func saveCollectionFailed(err error) error {

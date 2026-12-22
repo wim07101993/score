@@ -7,6 +7,7 @@ import 'package:score/behaviours/exception_or.dart';
 import 'package:score/features/auth/notifiers/auth_notifier.dart';
 import 'package:score/features/collections/behaviours/delete_collection.dart';
 import 'package:score/features/collections/behaviours/delete_collection_entry.dart';
+import 'package:score/features/collections/behaviours/delete_collection_with_its_scores.dart';
 import 'package:score/features/collections/behaviours/mark_collection_viewed.dart';
 import 'package:score/features/collections/behaviours/save_collection.dart';
 import 'package:score/features/collections/behaviours/save_collection_entry.dart';
@@ -22,6 +23,7 @@ import 'package:score/features/collections/widgets/collection_description_field.
 import 'package:score/features/collections/widgets/collection_entry_description_field.dart';
 import 'package:score/features/collections/widgets/collection_title_field.dart';
 import 'package:score/features/collections/widgets/delete_collection_button.dart';
+import 'package:score/features/collections/widgets/delete_collection_dialog.dart';
 import 'package:score/features/collections/widgets/open_collection_entry_button.dart';
 import 'package:score/features/collections/widgets/remove_collection_entry_button.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
@@ -34,9 +36,7 @@ import 'package:score/features/scores/widgets/score_list/score_library.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/router.dart';
 import 'package:score/storage/api_exception.dart';
-import 'package:score/widgets/confirm_delete_button.dart';
 import 'package:score/widgets/error_snack_bar.dart';
-import 'package:score/widgets/keep_button.dart';
 import 'package:score/widgets/save_button.dart';
 import 'package:score/widgets/semitones.dart';
 import 'package:score/widgets/shared_with_field.dart';
@@ -211,28 +211,82 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
     );
   }
 
+  /// Deletes the collection once its owner has said so, and the scores in it
+  /// too when they asked for that ([DeleteCollectionDialog]).
+  ///
+  /// With its scores it is one request ([DeleteCollectionWithItsScores]), and
+  /// the server does all of it or none of it: the collection goes, and every
+  /// score in it but the ones that are also in a set or in another
+  /// collection, which it keeps, since nothing is taken out of those behind
+  /// their owner's back. Which ones those are is said once the page is left.
   Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
+    final stored = _stored;
+    final deletion = await showDialog<CollectionDeletion>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete this collection?'),
-        content: const Text('The scores in it stay where they are.'),
-        actions: [
-          KeepButton(onPressed: () => Navigator.of(context).pop(false)),
-          ConfirmDeleteButton(
-            onPressed: () => Navigator.of(context).pop(true),
-          ),
-        ],
+      builder: (context) => DeleteCollectionDialog(
+        offersItsScores:
+            (stored?.entries.isNotEmpty ?? false) &&
+            _auth.value?.isScoreEditor == true,
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (deletion == null || !mounted) return;
 
+    if (deletion == CollectionDeletion.collectionOnly) {
+      try {
+        (await GetIt.I<DeleteCollection>()(_collectionId)).orThrow();
+        if (mounted) Navigator.of(context).pop();
+      } catch (error) {
+        if (mounted) _say('The collection could not be deleted: $error');
+      }
+      return;
+    }
+
+    final ({List<String> deleted, List<String> kept}) scores;
     try {
-      (await GetIt.I<DeleteCollection>()(_collectionId)).orThrow();
-      if (mounted) Navigator.of(context).pop();
+      scores = (await GetIt.I<DeleteCollectionWithItsScores>()(
+        _collectionId,
+      )).orThrow();
     } catch (error) {
       if (mounted) _say('The collection could not be deleted: $error');
+      return;
     }
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+
+    final deleted = scores.deleted.length;
+    final kept = scores.kept.length;
+    if (kept == 0) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            deleted == 1
+                ? 'The collection and its score are deleted.'
+                : 'The collection and its $deleted scores are deleted.',
+          ),
+        ),
+      );
+      return;
+    }
+    const keptNamed = 5;
+    final keptNames = [
+      for (final scoreId in scores.kept.take(keptNamed))
+        switch (_scores.getScore(scoreId)?.title) {
+          final title? => '"$title"',
+          null => 'one not on this device yet',
+        },
+      if (kept > keptNamed) '${kept - keptNamed} more',
+    ].join(', ');
+    final why = kept == 1
+        ? 'One is kept, because it is also in a set or in another collection'
+        : '$kept are kept, because they are also in a set or in another '
+              'collection';
+    messenger.showSnackBar(
+      errorSnackBar(
+        'The collection is deleted, and $deleted of the ${deleted + kept} '
+        'scores in it. $why: $keptNames.',
+      ),
+    );
   }
 
   /// Answers whether it was written.

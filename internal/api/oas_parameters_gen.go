@@ -18,6 +18,9 @@ import (
 
 // DeleteCollectionParams is parameters of deleteCollection operation.
 type DeleteCollectionParams struct {
+	// Whether the scores in the collection are deleted along with it. Without it, or with `false`, the
+	// scores stay where they are, and only the collection is deleted.
+	WithScores OptBool `json:",omitempty,omitzero"`
 	// The id the collection is stored under.
 	CollectionId uuid.UUID
 	// An id a caller ties its own requests together with. The server logs the request under it and answers
@@ -27,6 +30,15 @@ type DeleteCollectionParams struct {
 }
 
 func unpackDeleteCollectionParams(packed middleware.Parameters) (params DeleteCollectionParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "With-Scores",
+			In:   "query",
+		}
+		if v, ok := packed[key]; ok {
+			params.WithScores = v.(OptBool)
+		}
+	}
 	{
 		key := middleware.ParameterKey{
 			Name: "collectionId",
@@ -47,7 +59,54 @@ func unpackDeleteCollectionParams(packed middleware.Parameters) (params DeleteCo
 }
 
 func decodeDeleteCollectionParams(args [1]string, argsEscaped bool, r *http.Request) (params DeleteCollectionParams, _ error) {
+	q := uri.NewQueryDecoder(r.URL.Query())
 	h := uri.NewHeaderDecoder(r.Header)
+	// Set default value for query: With-Scores.
+	{
+		val := bool(false)
+		params.WithScores.SetTo(val)
+	}
+	// Decode query: With-Scores.
+	if err := func() error {
+		cfg := uri.QueryParameterDecodingConfig{
+			Name:    "With-Scores",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.HasParam(cfg); err == nil {
+			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotWithScoresVal bool
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToBool(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotWithScoresVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.WithScores.SetTo(paramsDotWithScoresVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "With-Scores",
+			In:   "query",
+			Err:  err,
+		}
+	}
 	// Decode path: collectionId.
 	if err := func() error {
 		param := args[0]

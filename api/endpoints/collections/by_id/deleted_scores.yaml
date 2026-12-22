@@ -1,0 +1,26 @@
+type: object
+description: |
+  What became of the scores in a collection that was deleted with its scores.
+  Every score that was in it is in one of the two lists.
+required:
+  - deleted
+  - kept
+properties:
+  deleted:
+    type: array
+    description: |
+      The scores that were deleted. They turn up in the change window of the
+      scores as deleted, as any deleted score does.
+    items:
+      type: string
+      format: uuid
+  kept:
+    type: array
+    description: |
+      The scores that were not deleted, because they are also in a set or in
+      another collection, whoever's that is. Nothing is taken out of those
+      behind their owner's back; deleting one of these scores on its own says
+      where it is.
+    items:
+      type: string
+      format: uuid
