@@ -1268,7 +1268,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 							switch method {
 							case "DELETE":
 								r.name = DeleteSetOperation
-								r.summary = "Delete a set."
+								r.summary = "Delete a set, and if asked for, the scores in it."
 								r.operationID = "deleteSet"
 								r.operationGroup = ""
 								r.pathPattern = "/sets/{setId}"

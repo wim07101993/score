@@ -113,14 +113,14 @@ delete:
   security:
     - oauth2: [score_viewer]
   parameters:
-    - $ref: 'with_scores.yaml'
+    - $ref: '../../../parameters/with_scores.yaml'
   responses:
     '200':
       description: The collection was deleted, and these are what became of its scores.
       content:
         application/json:
           schema:
-            $ref: 'deleted_scores.yaml'
+            $ref: '../../../schemas/deleted_scores.yaml'
     '204':
       description: The collection was deleted, and the scores in it were left where they are.
     '400':

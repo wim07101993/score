@@ -261,9 +261,9 @@ class CollectionsApi {
   ///
   ///   Required scopes: score_viewer, score_editor
   /// [collectionId] The id the collection is stored under.
-  /// [withScores] Whether the scores in the collection are deleted along with it. Without it,
-  /// or with `false`, the scores stay where they are, and only the collection is
-  /// deleted.
+  /// [withScores] Whether the scores in the set or collection are deleted along with it.
+  /// Without it, or with `false`, the scores stay where they are, and only the set
+  /// or collection is deleted.
   ///
   /// [correlationId] An id a caller ties its own requests together with. The server logs the
   /// request under it and answers a failure with it as the `instance` of the
