@@ -208,7 +208,8 @@ func (r *Recalculator) takeUpInterrupted(ctx context.Context, restart bool) erro
 	}
 	slogctx.Info(ctx, "running again the recalculation that was running when the server stopped",
 		slog.String("recalculationId", id))
-	return r.run(ctx, id)
+	r.run(ctx, id)
+	return nil
 }
 
 // runNext starts the recalculation that is waiting, if there is one and none
@@ -225,7 +226,8 @@ func (r *Recalculator) runNext(ctx context.Context) (bool, error) {
 	case err != nil:
 		return false, fmt.Errorf("failed to start the recalculation that is waiting: %w", err)
 	}
-	return true, r.run(ctx, id)
+	r.run(ctx, id)
+	return true, nil
 }
 
 // run reads the metadata of every score out of its document again for the
@@ -233,28 +235,48 @@ func (r *Recalculator) runNext(ctx context.Context) (bool, error) {
 // it got after every score. It is done when every document was read; failed
 // when the database fails under it; and left running when ctx is done, so
 // that it is found running when the server starts again.
-func (r *Recalculator) run(ctx context.Context, id string) error {
+func (r *Recalculator) run(ctx context.Context, id string) {
 	ctx = slogctx.With(ctx, slog.String("recalculationId", id))
 	slogctx.Info(ctx, "recalculating the metadata of every score")
 
 	err := r.recalculateEveryScore(ctx, id)
 	if ctx.Err() != nil {
 		slogctx.Warn(ctx, "stopped recalculating with the server; it runs again when the server starts")
-		return nil
+		return
 	}
+	query, args := finishRecalculationQuery, []any{id}
 	if err != nil {
+		// What went wrong is told in the log: the recalculation is read by
+		// every editor, and the error names queries and database codes.
 		slogctx.Error(ctx, "the recalculation failed", slogctx.Err(err))
-		if _, failErr := r.pool.Exec(ctx, failRecalculationQuery, id, err.Error()); failErr != nil {
-			return errors.Join(err, fmt.Errorf("failed to write down that the recalculation failed: %w", failErr))
-		}
-		return nil
+		query, args = failRecalculationQuery, []any{id, failedRecalculationReason}
 	}
 
-	if _, err := r.pool.Exec(ctx, finishRecalculationQuery, id); err != nil {
-		return fmt.Errorf("failed to write down that the recalculation is done: %w", err)
+	// The database may well be what failed, and be failing still. A
+	// recalculation left running holds up every one after it, until the server
+	// starts again: runNext takes it for one running on another server. So how
+	// it ended is written down until it is, or until the server stops and the
+	// recalculation is found running when it starts again.
+	for wait := time.Second; ; wait = min(2*wait, pollInterval) {
+		_, endErr := r.pool.Exec(ctx, query, args...)
+		if endErr == nil {
+			break
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		slogctx.Error(ctx, "failed to write down how the recalculation ended; trying again",
+			slog.Duration("in", wait),
+			slogctx.Err(endErr))
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
 	}
-	slogctx.Info(ctx, "recalculated the metadata of every score")
-	return nil
+	if err == nil {
+		slogctx.Info(ctx, "recalculated the metadata of every score")
+	}
 }
 
 func (r *Recalculator) recalculateEveryScore(ctx context.Context, id string) error {
@@ -401,6 +423,9 @@ const finishRecalculationQuery = `
 	SET state = 'done', finished_at = NOW()
 	WHERE id = $1
 `
+
+// failedRecalculationReason is the error a failed recalculation answers with.
+const failedRecalculationReason = "it stopped on an error; the server log says which"
 
 const failRecalculationQuery = `
 	UPDATE metadata_recalculations
