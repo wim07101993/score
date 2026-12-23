@@ -100,13 +100,14 @@ class const SelectCollectionDialog({
         ValueListenableBuilder(
           valueListenable: GetIt.I<CollectionsNotifier>(),
           builder: (context, _, _) {
-            final owningCollections = GetIt.I<CollectionsNotifier>().collections
+            final editableCollections = GetIt.I<CollectionsNotifier>()
+                .collections
                 .where(
-                  (collection) => collection.isOwner,
+                  (collection) => collection.canEdit,
                 );
             return Column(
               children: [
-                for (final collection in owningCollections)
+                for (final collection in editableCollections)
                   SimpleDialogOption(
                     onPressed: () {
                       Navigator.of(context)

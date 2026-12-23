@@ -16,24 +16,35 @@ const _viewer = {
   'roles': {'score_viewer': <String, dynamic>{}},
 };
 
-Collection _collection(String id, String title, {String description = ''}) =>
-    Collection(
-      id: id,
-      title: title,
-      description: description,
-      entries: const [],
-      sharedWith: const [],
-      isOwner: true,
-      lastChangedAt: DateTime.utc(2026),
-    );
+Collection _collection(
+  String id,
+  String title, {
+  String description = '',
+  bool isOwner = true,
+  bool canEdit = true,
+}) => Collection(
+  id: id,
+  title: title,
+  description: description,
+  entries: const [],
+  sharedWith: const [],
+  isOwner: isOwner,
+  canEdit: canEdit,
+  lastChangedAt: DateTime.utc(2026),
+);
 
 Future<void> _show(WidgetTester tester) async {
   await tester.runAsync(() async {
     await GetIt.I.registerForTesting(user: _viewer);
     for (final collection in [
       _collection('1', 'Sunday mass'),
-      _collection('2', 'Friday at the Lamb', description: 'the café gig'),
-      _collection('3', 'Christmas concert'),
+      _collection(
+        '2',
+        'Friday at the Lamb',
+        description: 'the café gig',
+        isOwner: false,
+      ),
+      _collection('3', 'Christmas concert', isOwner: false, canEdit: false),
     ]) {
       await GetIt.I<CollectionsDatabase>().put(collection);
     }
@@ -76,6 +87,20 @@ void main() {
       'Friday at the Lamb',
       'Sunday mass',
     ]);
+  });
+
+  testWidgets('lists the collections of other people too, and marks the ones'
+      ' that can be changed', (tester) async {
+    await _show(tester);
+
+    Finder on(String title, String mark) => find.descendant(
+      of: find.ancestor(of: find.text(title), matching: find.byType(Card)),
+      matching: find.text(mark),
+    );
+    expect(on('Sunday mass', 'yours'), findsOneWidget);
+    expect(on('Friday at the Lamb', 'you can change it'), findsOneWidget);
+    expect(find.text('Christmas concert'), findsOneWidget);
+    expect(find.byType(Chip), findsNWidgets(2));
   });
 
   testWidgets('shows only the collections that match what is searched', (

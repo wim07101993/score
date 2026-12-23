@@ -310,7 +310,6 @@ func (h *Handler) DeleteScore(ctx context.Context, params api.DeleteScoreParams)
 			WithAdditionalData("usedInSets", sets).
 			WithAdditionalData("usedInCollections", collections).
 			WithAdditionalData("usedInOtherSets", inUse.OtherSets).
-			WithAdditionalData("usedInOtherCollections", inUse.OtherCollections).
 			WithParent(err)
 	}
 	if errors.Is(err, score.ErrScoreNotFound) {

@@ -85,14 +85,13 @@ class ScoreAlreadyInCollectionException({
 /// back, so the message says where the score is, for whoever wants it gone to
 /// take it out of those first.
 ///
-/// The sets and collections are named only when the caller can read them; the
-/// ones of other people are counted, because the server does not say what
-/// those are called.
+/// Every collection is named, and the sets the caller can read; the sets of
+/// other people are counted, because the server does not say what those are
+/// called.
 class ScoreInUseException({
   required final List<String> sets,
   required final List<String> collections,
   required final int otherSets,
-  required final int otherCollections,
   required super.problem,
 }) extends ApiException {
   this
@@ -101,7 +100,6 @@ class ScoreInUseException({
           sets: sets,
           collections: collections,
           otherSets: otherSets,
-          otherCollections: otherCollections,
           fallback: problem?.detail,
         ),
         statusCode: problem?.status ?? 409,
@@ -111,7 +109,6 @@ class ScoreInUseException({
     required List<String> sets,
     required List<String> collections,
     required int otherSets,
-    required int otherCollections,
     required String? fallback,
   }) {
     final places = [
@@ -124,8 +121,6 @@ class ScoreInUseException({
           'the collection "$title"',
       if (otherSets == 1) 'a set of somebody else',
       if (otherSets > 1) '$otherSets sets of other people',
-      if (otherCollections == 1) 'a collection of somebody else',
-      if (otherCollections > 1) '$otherCollections collections of other people',
     ];
     if (places.isEmpty) {
       return fallback ?? 'The score is in a set or a collection.';

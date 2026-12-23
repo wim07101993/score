@@ -30,7 +30,6 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
     this.usedInSets,
     this.usedInCollections,
     this.usedInOtherSets,
-    this.usedInOtherCollections,
     this.additionalProperties = const {},
   });
 
@@ -58,7 +57,6 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
       r'usedInSets',
       r'usedInCollections',
       r'usedInOtherSets',
-      r'usedInOtherCollections',
     };
     final _$additional = <_i3.String, _i3.Object?>{};
     for (final _$entry in _$map.entries) {
@@ -98,10 +96,6 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
       usedInOtherSets: _$map[r'usedInOtherSets'].decodeJsonNullableInt(
         context: r'ProblemDetails.usedInOtherSets',
       ),
-      usedInOtherCollections: _$map[r'usedInOtherCollections']
-          .decodeJsonNullableInt(
-            context: r'ProblemDetails.usedInOtherCollections',
-          ),
       additionalProperties: _$additional,
     );
   }
@@ -217,8 +211,7 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
   final _i3.List<_i5.TitledResource>? usedInSets;
 
   /// An extension member, only on `score_in_use`: the collections the score is
-  /// in that the caller can read, their own and the ones shared with them, by
-  /// title.
+  /// in, whoever's they are, by title.
   ///
   final _i3.List<_i5.TitledResource>? usedInCollections;
 
@@ -232,17 +225,6 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
   /// 2
   /// ```
   final _i3.int? usedInOtherSets;
-
-  /// An extension member, only on `score_in_use`: how many collections of
-  /// other people the score is in that the caller cannot read. They are
-  /// counted rather than named, for the same reason as the sets.
-  ///
-  ///
-  /// **Example**:
-  /// ```json
-  /// 0
-  /// ```
-  final _i3.int? usedInOtherCollections;
 
   final _i3.Map<_i3.String, _i3.Object?> additionalProperties;
 
@@ -266,8 +248,6 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
             .toList(),
       if (this.usedInOtherSets != null)
         r'usedInOtherSets': this.usedInOtherSets,
-      if (this.usedInOtherCollections != null)
-        r'usedInOtherCollections': this.usedInOtherCollections,
     };
     const _$knownKeys = {
       r'type',
@@ -281,7 +261,6 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
       r'usedInSets',
       r'usedInCollections',
       r'usedInOtherSets',
-      r'usedInOtherCollections',
     };
     for (final _$k in this.additionalProperties.keys) {
       if (_$knownKeys.contains(_$k)) {
@@ -316,7 +295,6 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
     _i3.List<_i5.TitledResource>? usedInSets,
     _i3.List<_i5.TitledResource>? usedInCollections,
     _i3.int? usedInOtherSets,
-    _i3.int? usedInOtherCollections,
     _i3.Map<_i3.String, _i3.Object?>? additionalProperties,
   })
   get copyWith {
@@ -333,7 +311,6 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
       _i3.Object? usedInSets = _sentinel,
       _i3.Object? usedInCollections = _sentinel,
       _i3.Object? usedInOtherSets = _sentinel,
-      _i3.Object? usedInOtherCollections = _sentinel,
       _i3.Map<_i3.String, _i3.Object?>? additionalProperties,
     }) => ProblemDetails(
       $type: $type ?? this.$type,
@@ -357,9 +334,6 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
       usedInOtherSets: _i3.identical(usedInOtherSets, _sentinel)
           ? this.usedInOtherSets
           : (usedInOtherSets as _i3.int?),
-      usedInOtherCollections: _i3.identical(usedInOtherCollections, _sentinel)
-          ? this.usedInOtherCollections
-          : (usedInOtherCollections as _i3.int?),
       additionalProperties: additionalProperties ?? this.additionalProperties,
     );
   }
@@ -380,7 +354,6 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
         _$deepEquals.equals(other.usedInSets, this.usedInSets) &&
         _$deepEquals.equals(other.usedInCollections, this.usedInCollections) &&
         other.usedInOtherSets == this.usedInOtherSets &&
-        other.usedInOtherCollections == this.usedInOtherCollections &&
         _$deepEquals.equals(
           other.additionalProperties,
           this.additionalProperties,
@@ -402,7 +375,6 @@ class ProblemDetails extends _i1.ObjectParameterEncodable
       deepEquals.hash(this.usedInSets),
       deepEquals.hash(this.usedInCollections),
       this.usedInOtherSets,
-      this.usedInOtherCollections,
       deepEquals.hash(this.additionalProperties),
     ]);
   }

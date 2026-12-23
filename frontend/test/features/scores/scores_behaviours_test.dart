@@ -354,7 +354,6 @@ void main() {
           sets: ['Friday'],
           collections: [],
           otherSets: 0,
-          otherCollections: 0,
           problem: null,
         );
 

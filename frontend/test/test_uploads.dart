@@ -94,6 +94,7 @@ class TestCollectionsApi() extends CollectionsApi {
       entries: collections[collectionId]?.entries ?? const [],
       sharedWith: const [],
       isOwner: true,
+      canEdit: true,
       lastChangedAt: DateTime.utc(2026, 12),
     );
   }

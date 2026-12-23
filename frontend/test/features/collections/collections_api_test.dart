@@ -86,6 +86,7 @@ void main() {
     entries: const [],
     sharedWith: const [],
     isOwner: false,
+    canEdit: false,
     lastChangedAt: changedAt,
     hasCover: true,
   );
@@ -245,6 +246,7 @@ final _collection = {
   'entries': <Object>[],
   'shared_with': <String>[],
   'is_owner': false,
+  'can_edit': false,
   'last_changed_at': '2026-09-01T00:00:00Z',
   'has_cover': false,
 };

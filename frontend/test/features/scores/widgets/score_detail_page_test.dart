@@ -60,6 +60,7 @@ Collection _collection({required List<CollectionEntry> entries}) => Collection(
   entries: entries,
   sharedWith: const [],
   isOwner: true,
+  canEdit: true,
   lastChangedAt: DateTime.utc(2026),
 );
 
@@ -502,8 +503,7 @@ void main() {
       api.refusal = ScoreInUseException(
         sets: ['Friday'],
         collections: [],
-        otherSets: 0,
-        otherCollections: 1,
+        otherSets: 1,
         problem: null,
       );
 
@@ -514,7 +514,7 @@ void main() {
       expect(
         find.text(
           'The score could not be deleted: This score is in the set "Friday"'
-          ' and a collection of somebody else. Take it out of those before'
+          ' and a set of somebody else. Take it out of those before'
           ' deleting it.',
         ),
         findsOneWidget,

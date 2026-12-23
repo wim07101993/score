@@ -28,10 +28,10 @@ put:
     taken over: it would point this collection's entry at what another
     collection's players said about theirs.
 
-    Only the owner of a collection can write its entries: what is in it is the
-    collection, and the collection is theirs. How anybody reads it is not — that
-    is `/collections/{collectionId}/entries/{entryId}/view`, which everyone the
-    collection is shared with writes for themselves.
+    The owner of a collection and the people it is shared with can write its entries.
+    How anybody reads one is not theirs to say: that is
+    `/collections/{collectionId}/entries/{entryId}/view`, which everyone writes for
+    themselves.
 
     Requires the `score_viewer` role.
   tags: [collections]
@@ -39,7 +39,7 @@ put:
     - oauth2: [score_viewer]
   requestBody:
     required: true
-    description: The entry as the owner states it.
+    description: The entry as whoever may change the collection states it.
     content:
       application/json:
         schema:
@@ -79,9 +79,9 @@ delete:
     client that is holding a copy learns it is gone from the collection it is
     in, which it reads whole.
 
-    Only the owner of a collection can take an entry out of it. An entry that is
-    not there, is not in the collection that was named, or is in a collection
-    the caller cannot read, are all answered the same way.
+    The owner of a collection and the people it is shared with can take an entry out
+    of it. An entry that is not there, and one that is not in the collection that was
+    named, are answered the same way.
 
     Requires the `score_viewer` role.
   tags: [collections]

@@ -388,9 +388,9 @@ have it gone there and on every stand still.
 
 A score that is in a set or a collection is not deleted, whoever's it is:
 nothing is taken out of somebody's gig or book behind their back. The server
-answers `409` with `score_in_use`, naming the sets and collections the editor
-can read and counting the ones of other people, whose names are not theirs to
-know, and the app says that and deletes nothing.
+answers `409` with `score_in_use`, naming the collections and the sets the
+editor can read, and counting the sets of other people, whose names are not
+theirs to know, and the app says that and deletes nothing.
 
 The server keeps the id of a deleted score with when it went, in
 `deleted_scores`, the way it keeps deleted sets and collections, and the change
@@ -411,9 +411,25 @@ piece is either in it or it is not. Writing that down as a set means inventing a
 running order nobody means anything by, and a number nobody means anything by is
 a number somebody will end up sorting on.
 
-So a collection is its own resource, mirroring a set. Two things differ, and
-they are the only two:
+So a collection is its own resource, mirroring a set. Three things differ, and
+they are the only three:
 
+- **It is there for everybody.** A gig is the business of the band that plays
+  it, so a set is shared by address, and sharing it is letting somebody read it.
+  A book is worth more to everybody who would want it than to the ones whose
+  address somebody thought of, so every collection can be read by every
+  `score_viewer`, always: there is nothing to switch on and nobody to add. All
+  of them come down with everybody's sync, on the one list of collections, where
+  a player's own are marked as theirs, and a deleted one is told to everybody as
+  gone.
+
+  What is shared by address is changing it. The people in `shared_with` can
+  change the title, the description, the pieces and the cover, as the owner can;
+  an address counts only once the identity provider has verified it is theirs.
+  Deleting the collection and saying who is on that list stay the owner's. Only
+  the owner is told who is on it; `can_edit` tells anybody else whether they
+  are, and what they send as `shared_with` is left out. Taking somebody off
+  takes changing it away from them, not reading it.
 - **There is no position.** A collection comes back by title, which is not an
   order it has — it is the order a list somebody is looking through should be
   in. What a piece is called is in its score rather than in its entry, so the
@@ -442,9 +458,8 @@ lights it for a moment instead of putting up a dialog. It is the one refusal
 `CollectionsApiError` singles out.
 
 Everything else is the same, because it is the same music read by the same
-people: a collection is shared by address, its entries carry the key the group
-plays a piece in, every player has their own view of every entry, and all of it
-is written on the device first and pushed afterwards. A view is literally the
+people: the entries of a collection carry the key the group plays a piece in,
+every player has their own view of every entry, and all of it is written on the device first and pushed afterwards. A view is literally the
 same schema in both — `api/schemas/entry_view.yaml` — because a piece read a
 fourth up off a tablet at arm's length is read that way whether it was opened
 out of a gig or out of a book. What a view belongs to is the entry, so a score
@@ -508,9 +523,9 @@ up on the whole screen, it keeps its own shape.
 ### A collection can have a cover
 
 A list of books is easier to look through by their covers than by their
-titles, so a collection can have cover art: an image its owner uploads —
-the front of the book, a photo of the band — that everyone who can read the
-collection sees with it in the list and on its page.
+titles, so a collection can have cover art: an image whoever can change it
+uploads — the front of the book, a photo of the band — that everyone sees with
+it in the list and on its page.
 
 All there is about a cover is at a path of its own, and none of it is in what
 `GET` and `PUT /collections/{id}` read and write — for the same reason a score's
@@ -518,7 +533,7 @@ MusicXML is not part of its metadata:
 
 ```
 GET    /collections/{id}/cover                    the image      everyone
-PUT    /collections/{id}/cover                                   the owner
+PUT    /collections/{id}/cover                                   its editors
 DELETE /collections/{id}/cover
 ```
 
@@ -533,8 +548,7 @@ side. The server reads as much of the image as it takes to know that — that it
 is an image at all, and the kind it was sent as — and stores it in PostgreSQL
 next to the collection, byte for byte as it was sent, the way a score's
 MusicXML is. Giving a collection a cover, replacing it and taking it off are
-changes to the collection, so everyone it is shared with hears about them at
-their next sync.
+changes to the collection, so everyone hears about them at their next sync.
 
 A device keeps the cover of every collection it has that has one, next to the
 scores it keeps (a directory of files on a device, the origin's private file
@@ -551,7 +565,8 @@ keeps it under the tag the server answered with, and never downloads it.
 
 There is nothing to save afterwards: picking an image uploads it there and
 then, and like everything else about a collection it is written to the server
-first, so without a network the owner is told so and the cover stays as it was.
+first, so without a network whoever changes it is told so and the cover stays
+as it was.
 
 ### Three resources, not one
 
@@ -570,8 +585,8 @@ PUT    /sets/{setId}/entries/{entryId}/view       how I read it  everyone
 A collection is the same three, and the same split for the same reasons:
 
 ```
-PUT    /collections/{id}                          the book       the owner
-PUT    /collections/{id}/entries/{entryId}        a piece        the owner
+PUT    /collections/{id}                          the book       its editors
+PUT    /collections/{id}/entries/{entryId}        a piece        its editors
 DELETE /collections/{id}/entries/{entryId}
 PUT    /collections/{id}/entries/{entryId}/view   how I read it  everyone
 ```

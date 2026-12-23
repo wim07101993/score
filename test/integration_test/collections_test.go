@@ -53,7 +53,6 @@ func TestCreatingACollectionStoresWhatWasGiven(t *testing.T) {
 	assert.Equal(t, "what we can be asked for", saved.Description)
 	assert.True(t, saved.IsOwner, "the user who created a collection owns it")
 	assert.NotNil(t, saved.Entries, "entries should be an empty list, never null")
-	assert.NotNil(t, saved.SharedWith, "shared_with should be an empty list, never null")
 }
 
 // A collection is created empty and filled afterwards, so correcting a title
@@ -267,14 +266,14 @@ func TestAnEntryOfAnotherCollectionIsNotTakenOver(t *testing.T) {
 // WHOSE COLLECTION IT IS
 // ---------------------------------------------------------------------------
 
-func TestOnlyTheOwnerCanChangeACollection(t *testing.T) {
+func TestSomebodyACollectionIsNotSharedWithCannotChangeIt(t *testing.T) {
 	t.Parallel()
 
 	owner, meddler := aPlayer(t), aPlayer(t)
 
 	collectionId := uuid.New()
 	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("Kept", []string{meddler.Email}))
+		helpers.WriteCollectionOf("Kept", nil))
 
 	res, err := meddler.PutCollection(t.Context(),
 		helpers.WriteCollectionOf("Meddled with", nil),
@@ -284,10 +283,10 @@ func TestOnlyTheOwnerCanChangeACollection(t *testing.T) {
 	assert.IsTypef(t, &api.PutCollectionForbidden{}, res, "got %#v", res)
 	assert.Equal(t, "Kept",
 		helpers.MustGetCollection(t, owner.ApiClient, collectionId).Title,
-		"a collection was changed by someone who does not own it")
+		"a collection was changed by someone it is not shared with")
 }
 
-func TestOnlyTheOwnerCanPutAPieceIntoACollection(t *testing.T) {
+func TestSomebodyACollectionIsNotSharedWithCannotFillIt(t *testing.T) {
 	t.Parallel()
 
 	owner, reader := aPlayer(t), aPlayer(t)
@@ -295,7 +294,7 @@ func TestOnlyTheOwnerCanPutAPieceIntoACollection(t *testing.T) {
 
 	collectionId := uuid.New()
 	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("Theirs", []string{reader.Email}))
+		helpers.WriteCollectionOf("Theirs", nil))
 
 	res, err := reader.PutCollectionEntry(t.Context(), helpers.ACollectionEntry(scoreId),
 		api.PutCollectionEntryParams{CollectionId: collectionId, EntryId: uuid.New()})
@@ -305,28 +304,9 @@ func TestOnlyTheOwnerCanPutAPieceIntoACollection(t *testing.T) {
 	assert.Empty(t, helpers.MustGetCollection(t, owner.ApiClient, collectionId).Entries)
 }
 
-// A collection someone cannot see at all is not there for them: saying "not
-// yours" about it would say that it exists.
-func TestACollectionSomebodyElseHasIsNotThere(t *testing.T) {
-	t.Parallel()
-
-	owner, stranger := aPlayer(t), aPlayer(t)
-
-	collectionId := uuid.New()
-	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("Private", nil))
-
-	res, err := stranger.GetCollection(t.Context(),
-		api.GetCollectionParams{CollectionId: collectionId})
-
-	require.NoError(t, err)
-	assert.IsTypef(t, &api.GetCollectionNotFound{}, res, "got %#v", res)
-}
-
-// Taking somebody off a collection has to reach their devices, the way a
-// deleted collection does: they are told it is gone, and nothing about what
-// becomes of it afterwards.
-func TestUnsharingACollectionTakesItAway(t *testing.T) {
+// A collection is there for every score viewer, without anybody having to be
+// told about it: by its id, and in their next sync. It is not theirs to change.
+func TestACollectionIsReadByEveryScoreViewer(t *testing.T) {
 	t.Parallel()
 
 	owner, reader := aPlayer(t), aPlayer(t)
@@ -334,124 +314,103 @@ func TestUnsharingACollectionTakesItAway(t *testing.T) {
 
 	collectionId := uuid.New()
 	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("Shared for now", []string{reader.Email}))
+		helpers.WriteCollectionOf("Everybody's book", nil))
 	helpers.MustFillCollection(t, owner.ApiClient, collectionId, scoreId)
-	require.Equal(t, "Shared for now",
-		helpers.MustGetCollection(t, reader.ApiClient, collectionId).Title)
 
-	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("Renamed since", nil))
+	assert.True(t, helpers.MustGetCollection(t, owner.ApiClient, collectionId).IsOwner)
 
-	res, err := reader.GetCollection(t.Context(),
-		api.GetCollectionParams{CollectionId: collectionId})
-	require.NoError(t, err)
-	assert.IsTypef(t, &api.GetCollectionNotFound{}, res,
-		"a collection that is no longer shared should no longer be readable, got %#v", res)
+	read := helpers.MustGetCollection(t, reader.ApiClient, collectionId)
+	assert.Equal(t, "Everybody's book", read.Title)
+	assert.Len(t, read.Entries, 1)
+	assert.False(t, read.IsOwner, "reading a collection does not make it theirs")
+	assert.False(t, read.CanEdit, "reading a collection does not make it theirs to change")
 
-	listed := helpers.MustListCollections(t, reader.ApiClient, api.ListCollectionsParams{
-		ChangesSince: aWhileAgo(),
-		ChangesUntil: soon(),
-	})
-	_, listedWhole := helpers.FindCollection(listed, collectionId)
-	assert.False(t, listedWhole, "what the collection is like since is none of their business")
-	gone, found := helpers.FindDeletedCollection(listed, collectionId)
-	require.True(t, found, "a collection somebody was taken off should be listed to them as deleted, so their devices drop it")
-	assert.False(t, gone.DeletedAt.IsZero(), "it is gone from the moment it was unshared")
-
-	asOwner := helpers.MustListCollections(t, owner.ApiClient, api.ListCollectionsParams{
-		ChangesSince: aWhileAgo(),
-		ChangesUntil: soon(),
-	})
-	kept, found := helpers.FindCollection(asOwner, collectionId)
-	require.True(t, found, "taking somebody off a collection does not delete it for the owner")
-	assert.Equal(t, "Renamed since", kept.Title)
-	assert.Len(t, kept.Entries, 1)
+	listed, found := helpers.FindCollection(
+		helpers.MustListCollections(t, reader.ApiClient, api.ListCollectionsParams{
+			ChangesSince: aWhileAgo(),
+			ChangesUntil: soon(),
+		}), collectionId)
+	require.True(t, found, "somebody else's collection should come along with a sync")
+	assert.Equal(t, "Everybody's book", listed.Title)
+	assert.Len(t, listed.Entries, 1)
+	assert.False(t, listed.IsOwner)
 }
 
-// Sharing with somebody again makes the collection theirs to read once more,
-// and the headstone has to go with it.
-func TestSharingACollectionAgainBringsItBack(t *testing.T) {
+// Sharing a collection is letting somebody change it: what it is, what is in
+// it, and its cover. Deleting it, and saying who may change it, stays its
+// owner's.
+func TestACollectionIsChangedByThePersonItIsSharedWith(t *testing.T) {
 	t.Parallel()
 
-	owner, reader := aPlayer(t), aPlayer(t)
+	owner, editor := aPlayer(t), aPlayer(t)
+	scoreId := aScore(t)
 
 	collectionId := uuid.New()
 	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("On and off", []string{reader.Email}))
-	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("On and off", nil))
-	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("On again", []string{reader.Email}))
+		helpers.WriteCollectionOf("Standards", []string{editor.Email}))
 
-	assert.Equal(t, "On again", helpers.MustGetCollection(t, reader.ApiClient, collectionId).Title)
-
-	listed := helpers.MustListCollections(t, reader.ApiClient, api.ListCollectionsParams{
-		ChangesSince: aWhileAgo(),
-		ChangesUntil: soon(),
-	})
-	_, listedAsGone := helpers.FindDeletedCollection(listed, collectionId)
-	assert.False(t, listedAsGone, "a collection shared again should not be listed as gone")
-	again, found := helpers.FindCollection(listed, collectionId)
-	require.True(t, found, "a collection shared again should be listed")
-	assert.Equal(t, "On again", again.Title)
-}
-
-// Who else somebody shares with is not the business of the people they share
-// with.
-func TestSharedWithIsOnlyFilledInForTheOwner(t *testing.T) {
-	t.Parallel()
-
-	owner, reader := aPlayer(t), aPlayer(t)
-
-	collectionId := uuid.New()
-	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("Shared", []string{reader.Email}))
+	helpers.MustPutCollection(t, editor.ApiClient, collectionId,
+		helpers.WriteCollectionOf("More standards", nil))
+	helpers.MustFillCollection(t, editor.ApiClient, collectionId, scoreId)
+	helpers.MustPutCollectionCover(t, editor.ApiClient, collectionId,
+		helpers.PngCover(helpers.APng(t, 10, 10, red)))
 
 	asOwner := helpers.MustGetCollection(t, owner.ApiClient, collectionId)
-	asReader := helpers.MustGetCollection(t, reader.ApiClient, collectionId)
-
-	assert.Equal(t, []string{reader.Email}, asOwner.SharedWith)
+	assert.Equal(t, "More standards", asOwner.Title)
+	assert.Len(t, asOwner.Entries, 1)
+	assert.True(t, asOwner.HasCover)
 	assert.True(t, asOwner.IsOwner)
-	assert.Empty(t, asReader.SharedWith)
-	assert.False(t, asReader.IsOwner)
+	assert.True(t, asOwner.CanEdit)
+	assert.Equal(t, []string{editor.Email}, asOwner.SharedWith,
+		"what somebody else says about who may change it should be left out")
+
+	asEditor := helpers.MustGetCollection(t, editor.ApiClient, collectionId)
+	assert.False(t, asEditor.IsOwner)
+	assert.True(t, asEditor.CanEdit)
+	assert.Empty(t, asEditor.SharedWith, "who may change it is the owner's business")
+
+	res, err := editor.DeleteCollection(t.Context(),
+		api.DeleteCollectionParams{CollectionId: collectionId})
+	require.NoError(t, err)
+	assert.IsTypef(t, &api.DeleteCollectionNotFound{}, res, "got %#v", res)
 }
 
-// A collection is shared by address the way a set is, and an address is only
-// good for that when the provider vouches it is the caller's.
-func TestACollectionIsNotSharedWithAnAddressNobodyVerified(t *testing.T) {
+// Taking somebody off takes changing it away from them; they still read it.
+func TestUnsharingACollectionLeavesItReadable(t *testing.T) {
 	t.Parallel()
 
-	owner, reader := aPlayer(t), aPlayer(t)
-	scoreId := aScore(t)
+	owner, editor := aPlayer(t), aPlayer(t)
 
 	collectionId := uuid.New()
 	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("The band's book", []string{reader.Email}))
-	entry := helpers.MustFillCollection(t, owner.ApiClient, collectionId, scoreId)[0]
+		helpers.WriteCollectionOf("Shared for now", []string{editor.Email}))
+	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
+		helpers.WriteCollectionOf("Shared for now", nil))
 
-	impostor := anImpostor(t, reader.Email)
-
-	res, err := impostor.GetCollection(t.Context(),
-		api.GetCollectionParams{CollectionId: collectionId})
+	assert.False(t, helpers.MustGetCollection(t, editor.ApiClient, collectionId).CanEdit)
+	res, err := editor.PutCollection(t.Context(), helpers.WriteCollectionOf("Changed after all", nil),
+		api.PutCollectionParams{CollectionId: collectionId})
 	require.NoError(t, err)
-	assert.IsTypef(t, &api.GetCollectionNotFound{}, res,
-		"an unverified address should not open a collection shared with it, got %#v", res)
+	assert.IsTypef(t, &api.PutCollectionForbidden{}, res, "got %#v", res)
+}
 
-	listed := helpers.MustListCollections(t, impostor.ApiClient, api.ListCollectionsParams{
-		ChangesSince: aWhileAgo(),
-		ChangesUntil: soon(),
-	})
-	_, found := helpers.FindCollection(listed, collectionId)
-	assert.False(t, found, "an unverified address should not list a collection shared with it")
+// An address is only good for changing a collection when the provider vouches it
+// is the caller's.
+func TestACollectionIsNotChangedWithAnAddressNobodyVerified(t *testing.T) {
+	t.Parallel()
 
-	view, err := impostor.PutCollectionEntryView(t.Context(), helpers.AView(1),
-		api.PutCollectionEntryViewParams{CollectionId: collectionId, EntryId: entry.ID})
+	owner, editor := aPlayer(t), aPlayer(t)
+
+	collectionId := uuid.New()
+	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
+		helpers.WriteCollectionOf("The band's book", []string{editor.Email}))
+
+	impostor := anImpostor(t, editor.Email)
+	assert.False(t, helpers.MustGetCollection(t, impostor.ApiClient, collectionId).CanEdit)
+	res, err := impostor.PutCollection(t.Context(), helpers.WriteCollectionOf("Taken over", nil),
+		api.PutCollectionParams{CollectionId: collectionId})
 	require.NoError(t, err)
-	assert.IsTypef(t, &api.PutCollectionEntryViewNotFound{}, view,
-		"an unverified address should not write a view on a collection shared with it, got %#v", view)
-
-	assert.Equal(t, "The band's book",
-		helpers.MustGetCollection(t, reader.ApiClient, collectionId).Title)
+	assert.IsTypef(t, &api.PutCollectionForbidden{}, res, "got %#v", res)
 }
 
 // ---------------------------------------------------------------------------
@@ -460,7 +419,7 @@ func TestACollectionIsNotSharedWithAnAddressNobodyVerified(t *testing.T) {
 
 // A view says nothing about the collection and changes nothing anybody else
 // sees, so it asks no more of a player than reading the collection does.
-func TestAnyoneTheCollectionIsSharedWithWritesTheirOwnView(t *testing.T) {
+func TestEveryoneWritesTheirOwnViewOfACollection(t *testing.T) {
 	t.Parallel()
 
 	owner, reader := aPlayer(t), aPlayer(t)
@@ -468,7 +427,7 @@ func TestAnyoneTheCollectionIsSharedWithWritesTheirOwnView(t *testing.T) {
 
 	collectionId := uuid.New()
 	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("Shared", []string{reader.Email}))
+		helpers.WriteCollectionOf("Shared", nil))
 	entry := helpers.MustFillCollection(t, owner.ApiClient, collectionId, scoreId)[0]
 
 	helpers.MustPutCollectionEntryView(t, reader.ApiClient, collectionId, entry.ID,
@@ -587,7 +546,7 @@ func TestAViewPutsTheCollectionInTheWritersWindowOnly(t *testing.T) {
 
 	collectionId := uuid.New()
 	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("Shared", []string{reader.Email}))
+		helpers.WriteCollectionOf("Shared", nil))
 	entry := helpers.MustFillCollection(t, owner.ApiClient, collectionId, scoreId)[0]
 
 	// A moment after the collection was written and before the view is, and a

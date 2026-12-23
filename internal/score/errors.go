@@ -18,19 +18,18 @@ var (
 // their back, so the way to delete such a score is to take it out of those
 // first, and this says which they are.
 //
-// Only the sets and collections the caller can read are named. The others are
-// somebody else's, and what they are called is theirs to know: they are
+// Every collection is named, and the sets the caller can read. The other sets
+// are somebody else's, and what they are called is theirs to know: they are
 // counted, which is enough for the caller to know there is somebody to ask.
 type ErrScoreInUse struct {
-	ScoreId          string
-	Sets             []SetOrCollection
-	Collections      []SetOrCollection
-	OtherSets        int
-	OtherCollections int
+	ScoreId     string
+	Sets        []SetOrCollection
+	Collections []SetOrCollection
+	OtherSets   int
 }
 
 func (err *ErrScoreInUse) Error() string {
-	return fmt.Sprintf("score %s is in %d sets and %d collections the caller can read, "+
-		"and in %d sets and %d collections of other people",
-		err.ScoreId, len(err.Sets), len(err.Collections), err.OtherSets, err.OtherCollections)
+	return fmt.Sprintf("score %s is in %d sets the caller can read, in %d collections, "+
+		"and in %d sets of other people",
+		err.ScoreId, len(err.Sets), len(err.Collections), err.OtherSets)
 }

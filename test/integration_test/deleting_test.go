@@ -209,7 +209,7 @@ func TestDeletingASetWithItsScoresKeepsTheOnesThatAreElsewhere(t *testing.T) {
 	otherSetId, collectionId := uuid.New(), uuid.New()
 	helpers.MustPutSet(t, stranger.ApiClient, otherSetId, helpers.WriteSetOf("A secret wedding", nil))
 	helpers.MustPutEntry(t, stranger.ApiClient, otherSetId, uuid.New(), helpers.AnEntry(inAnotherSet, 0))
-	helpers.MustPutCollection(t, stranger.ApiClient, collectionId, helpers.WriteCollectionOf("Private book", nil))
+	helpers.MustPutCollection(t, stranger.ApiClient, collectionId, helpers.WriteCollectionOf("Another book", nil))
 	helpers.MustPutCollectionEntry(t, stranger.ApiClient, collectionId, uuid.New(), helpers.ACollectionEntry(inACollection))
 
 	scores := mustDeleteSetWithItsScores(t, editor.ApiClient, setId)
@@ -360,7 +360,7 @@ func TestDeletingACollectionRemovesWhatWasInIt(t *testing.T) {
 
 	collectionId := uuid.New()
 	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("Standards", []string{reader.Email}))
+		helpers.WriteCollectionOf("Standards", nil))
 	helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, uuid.New(),
 		helpers.ACollectionEntry(scoreId))
 
@@ -376,14 +376,13 @@ func TestDeletingACollectionRemovesWhatWasInIt(t *testing.T) {
 		ChangesUntil: soon(),
 	})
 	_, toldItIsGone := helpers.FindDeletedCollection(listed, collectionId)
-	assert.True(t, toldItIsGone, "whoever a deleted collection was shared with should be told it is gone")
+	assert.True(t, toldItIsGone, "everybody should be told a deleted collection is gone")
 
 	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
 		helpers.WriteCollectionOf("Standards again", nil))
 
 	revived := helpers.MustGetCollection(t, owner.ApiClient, collectionId)
 	assert.Empty(t, revived.Entries, "what was in a deleted collection should be gone")
-	assert.Empty(t, revived.SharedWith, "who a deleted collection was shared with should be gone")
 }
 
 // Without With-Scores, the scores in a deleted collection stay where they are:
@@ -431,7 +430,7 @@ func TestDeletingACollectionWithItsScoresDeletesThem(t *testing.T) {
 
 	collectionId := uuid.New()
 	helpers.MustPutCollection(t, editor.ApiClient, collectionId,
-		helpers.WriteCollectionOf("A book", []string{reader.Email}))
+		helpers.WriteCollectionOf("A book", nil))
 	helpers.MustPutCollectionEntry(t, editor.ApiClient, collectionId, uuid.New(), helpers.ACollectionEntry(first))
 	helpers.MustPutCollectionEntry(t, editor.ApiClient, collectionId, uuid.New(), helpers.ACollectionEntry(second))
 
@@ -448,7 +447,7 @@ func TestDeletingACollectionWithItsScoresDeletesThem(t *testing.T) {
 		ChangesUntil: soon(),
 	})
 	_, toldItIsGone := helpers.FindDeletedCollection(listed, collectionId)
-	assert.True(t, toldItIsGone, "whoever the collection was shared with should be told it is gone")
+	assert.True(t, toldItIsGone, "everybody should be told the collection is gone")
 
 	for _, scoreId := range []uuid.UUID{first, second} {
 		assert.Zero(t, harness.CountRows(t, "score_files", scoreId.String()), "the document should be gone")
@@ -478,7 +477,7 @@ func TestDeletingACollectionWithItsScoresKeepsTheOnesThatAreElsewhere(t *testing
 	setId, otherId := uuid.New(), uuid.New()
 	helpers.MustPutSet(t, stranger.ApiClient, setId, helpers.WriteSetOf("A secret wedding", nil))
 	helpers.MustPutEntry(t, stranger.ApiClient, setId, uuid.New(), helpers.AnEntry(inASet, 0))
-	helpers.MustPutCollection(t, stranger.ApiClient, otherId, helpers.WriteCollectionOf("Private book", nil))
+	helpers.MustPutCollection(t, stranger.ApiClient, otherId, helpers.WriteCollectionOf("Another book", nil))
 	helpers.MustPutCollectionEntry(t, stranger.ApiClient, otherId, uuid.New(), helpers.ACollectionEntry(inAnotherCollection))
 
 	scores := mustDeleteCollectionWithItsScores(t, editor.ApiClient, collectionId)
@@ -533,7 +532,7 @@ func TestDeletingSomebodyElsesCollectionWithItsScoresIsNotFound(t *testing.T) {
 
 	collectionId := uuid.New()
 	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("Standards", []string{editor.Email}))
+		helpers.WriteCollectionOf("Standards", nil))
 	helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, uuid.New(), helpers.ACollectionEntry(scoreId))
 
 	res, err := editor.DeleteCollection(t.Context(), api.DeleteCollectionParams{
@@ -779,7 +778,6 @@ func TestAScoreInASetIsNotDeleted(t *testing.T) {
 	assert.Equal(t, api.NewOptInt(1), refused.UsedInOtherSets,
 		"the set of somebody the editor cannot read should be counted")
 	assert.Empty(t, refused.UsedInCollections)
-	assert.Equal(t, api.NewOptInt(0), refused.UsedInOtherCollections)
 
 	raw, err := json.Marshal(refused)
 	require.NoError(t, err)
@@ -804,21 +802,17 @@ func TestAScoreInACollectionIsNotDeleted(t *testing.T) {
 	own, strangers := uuid.New(), uuid.New()
 	helpers.MustPutCollection(t, editor.ApiClient, own, helpers.WriteCollectionOf("Standards", nil))
 	helpers.MustPutCollectionEntry(t, editor.ApiClient, own, uuid.New(), helpers.ACollectionEntry(scoreId))
-	helpers.MustPutCollection(t, stranger.ApiClient, strangers, helpers.WriteCollectionOf("Private book", nil))
+	helpers.MustPutCollection(t, stranger.ApiClient, strangers, helpers.WriteCollectionOf("The stranger's book", nil))
 	helpers.MustPutCollectionEntry(t, stranger.ApiClient, strangers, uuid.New(), helpers.ACollectionEntry(scoreId))
 
 	refused := mustBeRefusedAsInUse(t, editor.ApiClient, scoreId)
 
-	require.Len(t, refused.UsedInCollections, 1)
-	assert.Equal(t, own, refused.UsedInCollections[0].ID)
-	assert.Equal(t, "Standards", refused.UsedInCollections[0].Title)
-	assert.Equal(t, api.NewOptInt(1), refused.UsedInOtherCollections)
+	assert.Equal(t, []api.TitledResource{
+		{ID: own, Title: "Standards"},
+		{ID: strangers, Title: "The stranger's book"},
+	}, refused.UsedInCollections, "every collection the score is in should be named, whoever's it is")
 	assert.Empty(t, refused.UsedInSets)
 	assert.Equal(t, api.NewOptInt(0), refused.UsedInOtherSets)
-
-	raw, err := json.Marshal(refused)
-	require.NoError(t, err)
-	assert.NotContains(t, string(raw), "Private book")
 
 	assert.Equal(t, scoreId, mustGetScore(t, editor.ApiClient, scoreId).ID,
 		"a score in use should still be there")

@@ -208,6 +208,7 @@ final _collection = Collection(
   ],
   sharedWith: const [],
   isOwner: true,
+  canEdit: true,
   lastChangedAt: _changed,
 );
 

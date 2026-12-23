@@ -124,7 +124,6 @@ void main() {
               },
             ],
             'usedInOtherSets': 2,
-            'usedInOtherCollections': 0,
           },
           409,
           contentType: 'application/problem+json',

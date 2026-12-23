@@ -31,7 +31,6 @@ extension ProblemDetailsExtensions on ProblemDetails {
         ...?usedInCollections?.map((collection) => collection.title),
       ],
       otherSets: usedInOtherSets ?? 0,
-      otherCollections: usedInOtherCollections ?? 0,
       problem: this,
     ),
     _ => ApiException.fromProblemDetails(problem: this),

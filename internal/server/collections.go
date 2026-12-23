@@ -108,10 +108,9 @@ func (h *Handler) PutCollection(
 // group does with it.
 //
 // An entry is its own resource because a collection is not rewritten to change
-// one piece in it: a client that added a piece sends that piece. What is in the
-// collection is the collection and the collection is the owner's, so only they
-// may write it; how anybody reads it is PutCollectionEntryView, which everyone
-// writes for themselves.
+// one piece in it: a client that added a piece sends that piece. Whoever may
+// change the collection may write it; how anybody reads it is
+// PutCollectionEntryView, which everyone writes for themselves.
 func (h *Handler) PutCollectionEntry(
 	ctx context.Context,
 	req *api.WriteCollectionEntry,
@@ -173,8 +172,8 @@ func (h *Handler) DeleteCollectionEntry(
 		return nil, ErrCollectionNotFound
 	case errors.Is(err, collection.ErrCollectionEntryNotFound):
 		return nil, ErrCollectionEntryNotFound
-	case errors.Is(err, collection.ErrNotCollectionOwner):
-		return nil, ErrNotCollectionOwner
+	case errors.Is(err, collection.ErrNotCollectionEditor):
+		return nil, ErrNotCollectionEditor
 	case err != nil:
 		return nil, ErrDeleteCollectionEntry.WithParent(err)
 	}
@@ -187,7 +186,7 @@ func (h *Handler) DeleteCollectionEntry(
 //
 // It asks no more of a caller than reading the collection does: a view says
 // nothing about the collection and changes nothing anybody else sees, so
-// everyone it is shared with writes their own. Whose view it is comes from the
+// everyone writes their own. Whose view it is comes from the
 // token rather than from the request, so there is no way to write somebody
 // else's.
 func (h *Handler) PutCollectionEntryView(
@@ -310,8 +309,8 @@ func saveCollectionFailed(err error) error {
 			WithParent(err)
 	}
 
-	if errors.Is(err, collection.ErrNotCollectionOwner) {
-		return ErrNotCollectionOwner
+	if errors.Is(err, collection.ErrNotCollectionEditor) {
+		return ErrNotCollectionEditor
 	}
 
 	return ErrSaveCollection.WithParent(err)
@@ -348,8 +347,8 @@ func saveCollectionEntryFailed(err error) error {
 	switch {
 	case errors.Is(err, collection.ErrCollectionNotFound):
 		return ErrCollectionNotFound
-	case errors.Is(err, collection.ErrNotCollectionOwner):
-		return ErrNotCollectionOwner
+	case errors.Is(err, collection.ErrNotCollectionEditor):
+		return ErrNotCollectionEditor
 	}
 
 	return ErrSaveCollectionEntry.WithParent(err)
@@ -358,9 +357,7 @@ func saveCollectionEntryFailed(err error) error {
 // collectionCallerOf is who is asking, as this package's collections know a
 // caller. It is the same person the sets know, asked for in the terms that
 // package uses: neither of them has to hear about how somebody proved who they
-// are.
-// The same goes for the address as for the sets: only one the provider has
-// verified is passed on.
+// are. As for the sets, only an address the provider has verified is passed on.
 func collectionCallerOf(ctx context.Context) (collection.User, error) {
 	user, ok := ctx.Value(internal.UserInfoKey).(*oidc.UserInfo)
 	if !ok {
@@ -407,6 +404,7 @@ func mapCollectionToApi(stored *collection.Collection) (*api.Collection, error) 
 		Entries:       entries,
 		SharedWith:    stored.SharedWith,
 		IsOwner:       stored.IsOwner,
+		CanEdit:       stored.CanEdit,
 		LastChangedAt: stored.LastChangedAt,
 		HasCover:      stored.HasCover,
 	}, nil

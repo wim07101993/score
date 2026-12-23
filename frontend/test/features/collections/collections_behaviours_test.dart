@@ -84,6 +84,7 @@ class _Api() extends CollectionsApi {
       entries: existing?.entries ?? const [],
       sharedWith: (writeCollection['shared_with']! as List).cast<String>(),
       isOwner: true,
+      canEdit: true,
       lastChangedAt: DateTime.utc(2026, 10),
     );
   }
@@ -491,6 +492,7 @@ void main() {
         entries: const [],
         sharedWith: const [],
         isOwner: false,
+        canEdit: false,
         lastChangedAt: DateTime.utc(2026, 9),
       );
 

@@ -102,11 +102,11 @@ delete:
     A score that is in a set or a collection is not deleted, whoever's set or
     collection it is: nothing is taken out of one without its owner doing it.
     The answer is 409 with `score_in_use`, and it says where the score is. The
-    sets and collections the caller can read, their own and the ones shared
-    with them, are named in `usedInSets` and `usedInCollections`; the ones of
+    collections are named in `usedInCollections`, and the sets the caller can
+    read, their own and the ones shared with them, in `usedInSets`; the sets of
     other people that the caller cannot read are only counted, in
-    `usedInOtherSets` and `usedInOtherCollections`, because what somebody else
-    calls a gig the caller is not in is none of the caller's business.
+    `usedInOtherSets`, because what somebody else calls a gig the caller is not
+    in is none of the caller's business.
 
     Requires the `score_editor` role: the same as uploading or replacing a
     score, since it is the same library everybody reads from.

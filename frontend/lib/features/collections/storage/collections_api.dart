@@ -406,6 +406,7 @@ extension on api.Collection {
         .toList(growable: false),
     sharedWith: sharedWith,
     isOwner: isOwner,
+    canEdit: canEdit,
     lastChangedAt: lastChangedAt,
     hasCover: hasCover,
   );

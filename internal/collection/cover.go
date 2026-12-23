@@ -32,8 +32,7 @@ const (
 
 const (
 	// MaxCoverBytes is the largest cover the server keeps. Any photo a phone
-	// takes of a book fits; it is also what every device the collection is
-	// shared with downloads once, so it is not a place for a poster.
+	// takes of a book fits; it is also what every device downloads once, so it is not a place for a poster.
 	MaxCoverBytes = 8 << 20
 
 	// MaxCoverSide is the most pixels a cover may be on either side. A small
@@ -52,9 +51,9 @@ const (
 // the image is served under, which is what lets a device keep its copy and ask
 // only whether it is still the one.
 //
-// Only the owner of a collection can change its cover. It is
+// Whoever may change a collection can change its cover. It is
 // ErrCollectionNotFound for a collection that is not there,
-// ErrNotCollectionOwner for one that is somebody else's, and
+// ErrNotCollectionEditor for one the caller may not change, and
 // ErrInvalidCollectionCover for an image the server does not keep.
 func SaveCover(
 	ctx context.Context,
@@ -79,7 +78,7 @@ func SaveCover(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	if err := requireOwnedCollection(ctx, tx, collectionId, user); err != nil {
+	if err := requireEditableCollection(ctx, tx, collectionId, user); err != nil {
 		return "", err
 	}
 
@@ -100,10 +99,9 @@ func SaveCover(
 		return "", fmt.Errorf("failed to save the cover: %w", err)
 	}
 
-	// The cover is what everybody the collection is shared with finds it by, so
-	// a new one is a change to the collection for all of them — and the change
-	// is what tells their devices to ask whether the copy they have is still
-	// the one.
+	// The cover is what everybody finds the collection by, so a new one is a
+	// change to the collection for all of them — and the change is what tells
+	// their devices to ask whether the copy they have is still the one.
 	if err := touchCollection(ctx, tx, collectionId); err != nil {
 		return "", err
 	}
@@ -119,9 +117,9 @@ func SaveCover(
 // that is what there is — but it is then not changed either, so nobody's next
 // sync hears about it.
 //
-// Only the owner of a collection can take its cover off. It is
+// Whoever may change a collection can take its cover off. It is
 // ErrCollectionNotFound for a collection that is not there and
-// ErrNotCollectionOwner for one that is somebody else's.
+// ErrNotCollectionEditor for one the caller may not change.
 func DeleteCover(ctx context.Context, db *pgxpool.Conn, collectionId string, user User) error {
 	slogctx.Info(ctx, "deleting collection cover", slog.String("collectionId", collectionId))
 
@@ -131,7 +129,7 @@ func DeleteCover(ctx context.Context, db *pgxpool.Conn, collectionId string, use
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	if err := requireOwnedCollection(ctx, tx, collectionId, user); err != nil {
+	if err := requireEditableCollection(ctx, tx, collectionId, user); err != nil {
 		return err
 	}
 
@@ -156,35 +154,28 @@ func DeleteCover(ctx context.Context, db *pgxpool.Conn, collectionId string, use
 // GetCover reads the cover art of a collection: the image as it was uploaded,
 // the media type to serve it as, and the digest it is tagged with.
 //
-// Whoever can read the collection can read its cover — the owner and everyone
-// it is shared with. It is ErrCollectionNotFound for a collection the caller
-// cannot read, whether or not it has a cover, and ErrCollectionCoverNotFound
-// for one they can read that has none.
+// Everybody can read a collection, and its cover with it. It is
+// ErrCollectionNotFound for a collection that is not there, and
+// ErrCollectionCoverNotFound for one that has no cover.
 func GetCover(
 	ctx context.Context,
 	db *pgxpool.Conn,
 	collectionId string,
-	user User,
 ) (*Cover, error) {
 	slogctx.Info(ctx, "getting collection cover", slog.String("collectionId", collectionId))
 
 	const query = `
 		SELECT cv.media_type, cv.digest, cv.content
 		FROM collections AS c
-		LEFT JOIN collection_shares AS sh ON sh.collection_id = c.id AND sh.email = @email
 		LEFT JOIN collection_covers AS cv ON cv.collection_id = c.id
-		WHERE c.id = @id AND (c.owner_subject = @subject OR sh.email IS NOT NULL)`
+		WHERE c.id = @id`
 
 	var (
 		mediaType *string
 		digest    *string
 		content   []byte
 	)
-	err := db.QueryRow(ctx, query, pgx.NamedArgs{
-		"id":      collectionId,
-		"subject": user.Subject,
-		"email":   user.Email,
-	}).Scan(&mediaType, &digest, &content)
+	err := db.QueryRow(ctx, query, pgx.NamedArgs{"id": collectionId}).Scan(&mediaType, &digest, &content)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return nil, ErrCollectionNotFound

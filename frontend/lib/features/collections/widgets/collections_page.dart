@@ -183,13 +183,11 @@ class _CollectionsPageState() extends State<CollectionsPage> {
 class const _CollectionCard({
   required final Collection collection,
 }) extends StatelessWidget {
-  String get _state {
-    if (!collection.isOwner) return 'shared with you';
-    if (collection.sharedWith.isNotEmpty) {
-      return 'shared with ${collection.sharedWith.length}';
-    }
-    return '';
-  }
+  String get _state => switch (collection) {
+    Collection(isOwner: true) => 'yours',
+    Collection(canEdit: true) => 'you can change it',
+    _ => '',
+  };
 
   @override
   Widget build(BuildContext context) {

@@ -32,9 +32,9 @@ type Invoker interface {
 	// DeleteCollection invokes deleteCollection operation.
 	//
 	// Deletes the collection: its pieces, its shares and how anybody reads them are removed. Its id is
-	// kept, with when it was deleted, its owner and who it was shared with, and it keeps turning up in
-	// their change windows as nothing but its id and `deleted_at`, so that a client holding a copy learns
-	// that it is gone. Fetching it by id answers 404.
+	// kept, with when it was deleted and its owner, and it keeps turning up in everybody's change windows
+	// as nothing but its id and `deleted_at`, so that a client holding a copy learns that it is gone.
+	// Fetching it by id answers 404.
 	//
 	// With `With-Scores=true`, the scores in it are deleted too, in the same go: a book is often uploaded
 	// for itself, and wanted gone the same way. Each is deleted as `DELETE /scores/{scoreId}` would, for
@@ -57,8 +57,9 @@ type Invoker interface {
 	// Removes the collection's cover. A collection that has no cover is answered the same way: what the
 	// caller asked for is a collection without a cover, and that is what there is.
 	//
-	// Only the owner of a collection can take its cover off. The collection counts as changed when there
-	// was a cover to take off, so that everyone it is shared with hears about it at their next sync.
+	// The owner of a collection and the people it is shared with can take its cover off. The collection
+	// counts as changed when there was a cover to take off, so that everyone hears about it at their next
+	// sync.
 	//
 	// Requires the `score_viewer` role.
 	//
@@ -72,9 +73,8 @@ type Invoker interface {
 	// Unlike a collection, an entry is removed rather than kept as a headstone. A client that is holding a
 	// copy learns it is gone from the collection it is in, which it reads whole.
 	//
-	// Only the owner of a collection can take an entry out of it. An entry that is not there, is not in
-	// the collection that was named, or is in a collection the caller cannot read, are all answered the
-	// same way.
+	// The owner of a collection and the people it is shared with can take an entry out of it. An entry
+	// that is not there, and one that is not in the collection that was named, are answered the same way.
 	//
 	// Requires the `score_viewer` role.
 	//
@@ -90,10 +90,10 @@ type Invoker interface {
 	//
 	// A score that is in a set or a collection is not deleted, whoever's set or collection it is: nothing
 	// is taken out of one without its owner doing it. The answer is 409 with `score_in_use`, and it says
-	// where the score is. The sets and collections the caller can read, their own and the ones shared with
-	// them, are named in `usedInSets` and `usedInCollections`; the ones of other people that the caller
-	// cannot read are only counted, in `usedInOtherSets` and `usedInOtherCollections`, because what
-	// somebody else calls a gig the caller is not in is none of the caller's business.
+	// where the score is. The collections are named in `usedInCollections`, and the sets the caller can
+	// read, their own and the ones shared with them, in `usedInSets`; the sets of other people that the
+	// caller cannot read are only counted, in `usedInOtherSets`, because what somebody else calls a gig
+	// the caller is not in is none of the caller's business.
 	//
 	// Requires the `score_editor` role: the same as uploading or replacing a score, since it is the same
 	// library everybody reads from.
@@ -154,8 +154,8 @@ type Invoker interface {
 	DeleteSetPoster(ctx context.Context, params DeleteSetPosterParams) (DeleteSetPosterRes, error)
 	// GetCollection invokes getCollection operation.
 	//
-	// Returns the collection, whether the caller owns it or it is shared with them. `is_owner` says which
-	// of the two it is, and `shared_with` is only filled in for the owner.
+	// Returns the collection, whoever's it is: every score viewer can read it. `can_edit` says whether the
+	// caller may change it, and `shared_with`, who else may, is only filled in for the owner.
 	//
 	// The pieces come back by title. A collection has no order of its own, so that is not one: it is the
 	// order a list somebody is looking through should be in.
@@ -171,11 +171,8 @@ type Invoker interface {
 	// `304 Not Modified`, with no body, while that is still the cover — which is what lets a client
 	// check its copy without downloading it again.
 	//
-	// Whoever can read the collection can read its cover: the owner, and everyone it is shared with.
-	// Whether there is one is in the collection's `has_cover`.
-	//
-	// A collection the caller cannot read is answered as one that is not there, and one without a cover
-	// with `collection_cover_not_found`.
+	// Everybody can read a collection, and its cover with it. Whether there is one is in the collection's
+	// `has_cover`; a collection without one is answered with `collection_cover_not_found`.
 	//
 	// Requires the `score_viewer` role.
 	//
@@ -237,9 +234,9 @@ type Invoker interface {
 	Healthz(ctx context.Context, params HealthzParams) (HealthzRes, error)
 	// ListCollections invokes listCollections operation.
 	//
-	// Returns every collection the caller owns or that is shared with them whose last change falls within
-	// the given window, most recently changed first. Both ends of the window are inclusive and both are
-	// required: a client synchronises by asking for everything since the moment it last asked.
+	// Returns every collection, whoever's it is, whose last change falls within the given window, most
+	// recently changed first. Both ends of the window are inclusive and both are required: a client
+	// synchronises by asking for everything since the moment it last asked.
 	//
 	// Collections that were deleted within the window are returned too, as nothing but their id and
 	// `deleted_at`, so that a client holding a copy learns that it is gone rather than syncing it back.
@@ -283,7 +280,8 @@ type Invoker interface {
 	//
 	// Stores the collection under the given id, replacing whatever was stored under it before, and returns
 	// it as it now reads. A collection that is not there yet belongs to whoever creates it; one that is
-	// can only be written by its owner.
+	// can be written by its owner and the people it is shared with. Who it is shared with is only the
+	// owner's to write, and so is bringing back a collection that was deleted.
 	//
 	// What is in the collection is not written here and is not touched by writing here: an entry is a
 	// resource of its own, so a collection is created empty and filled afterwards.
@@ -308,8 +306,8 @@ type Invoker interface {
 	// `invalid_collection_cover`, a larger one with `request_body_too_large`, and any other media type
 	// with `unsupported_media_type`.
 	//
-	// Only the owner of a collection can change its cover. The collection counts as changed, so that
-	// everyone it is shared with hears about the new cover at their next sync.
+	// The owner of a collection and the people it is shared with can change its cover. The collection
+	// counts as changed, so that everyone hears about the new cover at their next sync.
 	//
 	// Requires the `score_viewer` role.
 	//
@@ -335,10 +333,9 @@ type Invoker interface {
 	// is refused rather than taken over: it would point this collection's entry at what another
 	// collection's players said about theirs.
 	//
-	// Only the owner of a collection can write its entries: what is in it is the collection, and the
-	// collection is theirs. How anybody reads it is not — that is
-	// `/collections/{collectionId}/entries/{entryId}/view`, which everyone the collection is shared with
-	// writes for themselves.
+	// The owner of a collection and the people it is shared with can write its entries. How anybody reads
+	// one is not theirs to say: that is `/collections/{collectionId}/entries/{entryId}/view`, which
+	// everyone writes for themselves.
 	//
 	// Requires the `score_viewer` role.
 	//
@@ -349,13 +346,13 @@ type Invoker interface {
 	// Stores the caller's own view of this entry, replacing whatever they had said before, and returns it
 	// as it now reads.
 	//
-	// Anyone who can read the collection can write their own view of its entries: it says nothing about
+	// Everybody can read a collection, and so write their own view of its entries: it says nothing about
 	// the collection and changes nothing anybody else sees, so it asks no more of a player than reading
 	// the collection does. Being the owner is neither needed nor enough to write somebody else's — there
 	// is no way to write a view that is not your own.
 	//
-	// A collection the caller cannot read, and an entry that is not in the collection named, are answered
-	// the same way as one that is not there at all.
+	// An entry that is not in the collection named is answered the same way as one that is not there at
+	// all.
 	//
 	// Requires the `score_viewer` role.
 	//
@@ -576,9 +573,9 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 // DeleteCollection invokes deleteCollection operation.
 //
 // Deletes the collection: its pieces, its shares and how anybody reads them are removed. Its id is
-// kept, with when it was deleted, its owner and who it was shared with, and it keeps turning up in
-// their change windows as nothing but its id and `deleted_at`, so that a client holding a copy learns
-// that it is gone. Fetching it by id answers 404.
+// kept, with when it was deleted and its owner, and it keeps turning up in everybody's change windows
+// as nothing but its id and `deleted_at`, so that a client holding a copy learns that it is gone.
+// Fetching it by id answers 404.
 //
 // With `With-Scores=true`, the scores in it are deleted too, in the same go: a book is often uploaded
 // for itself, and wanted gone the same way. Each is deleted as `DELETE /scores/{scoreId}` would, for
@@ -764,8 +761,9 @@ func (c *Client) sendDeleteCollection(ctx context.Context, params DeleteCollecti
 // Removes the collection's cover. A collection that has no cover is answered the same way: what the
 // caller asked for is a collection without a cover, and that is what there is.
 //
-// Only the owner of a collection can take its cover off. The collection counts as changed when there
-// was a cover to take off, so that everyone it is shared with hears about it at their next sync.
+// The owner of a collection and the people it is shared with can take its cover off. The collection
+// counts as changed when there was a cover to take off, so that everyone hears about it at their next
+// sync.
 //
 // Requires the `score_viewer` role.
 //
@@ -922,9 +920,8 @@ func (c *Client) sendDeleteCollectionCover(ctx context.Context, params DeleteCol
 // Unlike a collection, an entry is removed rather than kept as a headstone. A client that is holding a
 // copy learns it is gone from the collection it is in, which it reads whole.
 //
-// Only the owner of a collection can take an entry out of it. An entry that is not there, is not in
-// the collection that was named, or is in a collection the caller cannot read, are all answered the
-// same way.
+// The owner of a collection and the people it is shared with can take an entry out of it. An entry
+// that is not there, and one that is not in the collection that was named, are answered the same way.
 //
 // Requires the `score_viewer` role.
 //
@@ -1101,10 +1098,10 @@ func (c *Client) sendDeleteCollectionEntry(ctx context.Context, params DeleteCol
 //
 // A score that is in a set or a collection is not deleted, whoever's set or collection it is: nothing
 // is taken out of one without its owner doing it. The answer is 409 with `score_in_use`, and it says
-// where the score is. The sets and collections the caller can read, their own and the ones shared with
-// them, are named in `usedInSets` and `usedInCollections`; the ones of other people that the caller
-// cannot read are only counted, in `usedInOtherSets` and `usedInOtherCollections`, because what
-// somebody else calls a gig the caller is not in is none of the caller's business.
+// where the score is. The collections are named in `usedInCollections`, and the sets the caller can
+// read, their own and the ones shared with them, in `usedInSets`; the sets of other people that the
+// caller cannot read are only counted, in `usedInOtherSets`, because what somebody else calls a gig
+// the caller is not in is none of the caller's business.
 //
 // Requires the `score_editor` role: the same as uploading or replacing a score, since it is the same
 // library everybody reads from.
@@ -1774,8 +1771,8 @@ func (c *Client) sendDeleteSetPoster(ctx context.Context, params DeleteSetPoster
 
 // GetCollection invokes getCollection operation.
 //
-// Returns the collection, whether the caller owns it or it is shared with them. `is_owner` says which
-// of the two it is, and `shared_with` is only filled in for the owner.
+// Returns the collection, whoever's it is: every score viewer can read it. `can_edit` says whether the
+// caller may change it, and `shared_with`, who else may, is only filled in for the owner.
 //
 // The pieces come back by title. A collection has no order of its own, so that is not one: it is the
 // order a list somebody is looking through should be in.
@@ -1933,11 +1930,8 @@ func (c *Client) sendGetCollection(ctx context.Context, params GetCollectionPara
 // `304 Not Modified`, with no body, while that is still the cover — which is what lets a client
 // check its copy without downloading it again.
 //
-// Whoever can read the collection can read its cover: the owner, and everyone it is shared with.
-// Whether there is one is in the collection's `has_cover`.
-//
-// A collection the caller cannot read is answered as one that is not there, and one without a cover
-// with `collection_cover_not_found`.
+// Everybody can read a collection, and its cover with it. Whether there is one is in the collection's
+// `has_cover`; a collection without one is answered with `collection_cover_not_found`.
 //
 // Requires the `score_viewer` role.
 //
@@ -2866,9 +2860,9 @@ func (c *Client) sendHealthz(ctx context.Context, params HealthzParams) (res Hea
 
 // ListCollections invokes listCollections operation.
 //
-// Returns every collection the caller owns or that is shared with them whose last change falls within
-// the given window, most recently changed first. Both ends of the window are inclusive and both are
-// required: a client synchronises by asking for everything since the moment it last asked.
+// Returns every collection, whoever's it is, whose last change falls within the given window, most
+// recently changed first. Both ends of the window are inclusive and both are required: a client
+// synchronises by asking for everything since the moment it last asked.
 //
 // Collections that were deleted within the window are returned too, as nothing but their id and
 // `deleted_at`, so that a client holding a copy learns that it is gone rather than syncing it back.
@@ -3397,7 +3391,8 @@ func (c *Client) sendListSets(ctx context.Context, params ListSetsParams) (res L
 //
 // Stores the collection under the given id, replacing whatever was stored under it before, and returns
 // it as it now reads. A collection that is not there yet belongs to whoever creates it; one that is
-// can only be written by its owner.
+// can be written by its owner and the people it is shared with. Who it is shared with is only the
+// owner's to write, and so is bringing back a collection that was deleted.
 //
 // What is in the collection is not written here and is not touched by writing here: an entry is a
 // resource of its own, so a collection is created empty and filled afterwards.
@@ -3567,8 +3562,8 @@ func (c *Client) sendPutCollection(ctx context.Context, request *WriteCollection
 // `invalid_collection_cover`, a larger one with `request_body_too_large`, and any other media type
 // with `unsupported_media_type`.
 //
-// Only the owner of a collection can change its cover. The collection counts as changed, so that
-// everyone it is shared with hears about the new cover at their next sync.
+// The owner of a collection and the people it is shared with can change its cover. The collection
+// counts as changed, so that everyone hears about the new cover at their next sync.
 //
 // Requires the `score_viewer` role.
 //
@@ -3740,10 +3735,9 @@ func (c *Client) sendPutCollectionCover(ctx context.Context, request PutCollecti
 // is refused rather than taken over: it would point this collection's entry at what another
 // collection's players said about theirs.
 //
-// Only the owner of a collection can write its entries: what is in it is the collection, and the
-// collection is theirs. How anybody reads it is not — that is
-// `/collections/{collectionId}/entries/{entryId}/view`, which everyone the collection is shared with
-// writes for themselves.
+// The owner of a collection and the people it is shared with can write its entries. How anybody reads
+// one is not theirs to say: that is `/collections/{collectionId}/entries/{entryId}/view`, which
+// everyone writes for themselves.
 //
 // Requires the `score_viewer` role.
 //
@@ -3918,13 +3912,13 @@ func (c *Client) sendPutCollectionEntry(ctx context.Context, request *WriteColle
 // Stores the caller's own view of this entry, replacing whatever they had said before, and returns it
 // as it now reads.
 //
-// Anyone who can read the collection can write their own view of its entries: it says nothing about
+// Everybody can read a collection, and so write their own view of its entries: it says nothing about
 // the collection and changes nothing anybody else sees, so it asks no more of a player than reading
 // the collection does. Being the owner is neither needed nor enough to write somebody else's — there
 // is no way to write a view that is not your own.
 //
-// A collection the caller cannot read, and an entry that is not in the collection named, are answered
-// the same way as one that is not there at all.
+// An entry that is not in the collection named is answered the same way as one that is not there at
+// all.
 //
 // Requires the `score_viewer` role.
 //

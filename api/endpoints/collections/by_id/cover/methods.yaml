@@ -24,12 +24,9 @@ get:
     no body, while that is still the cover — which is what lets a client check
     its copy without downloading it again.
 
-    Whoever can read the collection can read its cover: the owner, and everyone
-    it is shared with. Whether there is one is in the collection's
-    `has_cover`.
-
-    A collection the caller cannot read is answered as one that is not there,
-    and one without a cover with `collection_cover_not_found`.
+    Everybody can read a collection, and its cover with it. Whether there is
+    one is in the collection's `has_cover`; a collection without one is answered
+    with `collection_cover_not_found`.
 
     Requires the `score_viewer` role.
   tags: [collections]
@@ -91,9 +88,9 @@ put:
     `invalid_collection_cover`, a larger one with `request_body_too_large`, and
     any other media type with `unsupported_media_type`.
 
-    Only the owner of a collection can change its cover. The collection counts
-    as changed, so that everyone it is shared with hears about the new cover at
-    their next sync.
+    The owner of a collection and the people it is shared with can change its
+    cover. The collection counts
+    as changed, so that everyone hears about the new cover at their next sync.
 
     Requires the `score_viewer` role.
   tags: [collections]
@@ -138,9 +135,10 @@ delete:
     the same way: what the caller asked for is a collection without a cover,
     and that is what there is.
 
-    Only the owner of a collection can take its cover off. The collection
-    counts as changed when there was a cover to take off, so that everyone it
-    is shared with hears about it at their next sync.
+    The owner of a collection and the people it is shared with can take its
+    cover off. The collection
+    counts as changed when there was a cover to take off, so that everyone
+    hears about it at their next sync.
 
     Requires the `score_viewer` role.
   tags: [collections]

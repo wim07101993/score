@@ -10,7 +10,7 @@ import 'package:meta/meta.dart' as _i2;
 import 'package:tonik_util/tonik_util.dart' as _i1;
 
 /// A collection as the client states it: what the group of pieces is, and who may
-/// read it.
+/// change it.
 ///
 /// What is in it is not here. An entry is a resource of its own, written and
 /// taken out one at a time at
@@ -108,13 +108,18 @@ class WriteCollection extends _i1.ObjectParameterEncodable
 
   final _i3.String description;
 
-  /// The addresses the collection should be readable by.
+  /// The addresses of the people who may change the collection besides its owner.
+  /// Reading it is not something to share: every score viewer can.
+  ///
+  /// Only the owner says who these are. Somebody else who may change the
+  /// collection is not told, so what they send here is left out and the list stays
+  /// as it is.
   ///
   /// They are compared in lower case, since an address says nothing about who
-  /// it belongs to by the case it was typed in. Anything that is not an address
-  /// is refused rather than tidied up, so a share that was going to go nowhere
-  /// is said so at the time it is written. The owner's own address is ignored:
-  /// they already have the collection.
+  /// it belongs to by the case it was typed in. Anything that is not an
+  /// address is refused rather than tidied up, so a share that was going to go
+  /// nowhere is said so at the time it is written. The owner's own address is
+  /// ignored: they can change the collection already.
   ///
   ///
   /// **Example**:

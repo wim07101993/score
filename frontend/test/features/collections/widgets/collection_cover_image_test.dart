@@ -29,6 +29,7 @@ void main() {
     entries: const [],
     sharedWith: const [],
     isOwner: true,
+    canEdit: true,
     lastChangedAt: DateTime.utc(2026, 9),
     hasCover: hasCover,
   );

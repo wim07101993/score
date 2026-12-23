@@ -104,10 +104,10 @@ class CollectionsApi {
   final _i11.PutCollectionEntryView _putCollectionEntryView;
 
   /// List the collections that changed within a window.
-  /// Returns every collection the caller owns or that is shared with them whose
-  /// last change falls within the given window, most recently changed first. Both
-  /// ends of the window are inclusive and both are required: a client
-  /// synchronises by asking for everything since the moment it last asked.
+  /// Returns every collection, whoever's it is, whose last change falls within
+  /// the given window, most recently changed first. Both ends of the window are
+  /// inclusive and both are required: a client synchronises by asking for
+  /// everything since the moment it last asked.
   ///
   /// Collections that were deleted within the window are returned too, as
   /// nothing but their id and `deleted_at`, so that a client holding a copy
@@ -157,9 +157,9 @@ class CollectionsApi {
   );
 
   /// Fetch a single collection.
-  /// Returns the collection, whether the caller owns it or it is shared with
-  /// them. `is_owner` says which of the two it is, and `shared_with` is only
-  /// filled in for the owner.
+  /// Returns the collection, whoever's it is: every score viewer can read it.
+  /// `can_edit` says whether the caller may change it, and `shared_with`, who
+  /// else may, is only filled in for the owner.
   ///
   /// The pieces come back by title. A collection has no order of its own, so that
   /// is not one: it is the order a list somebody is looking through should be in.
@@ -192,8 +192,9 @@ class CollectionsApi {
   /// Create or replace a collection.
   /// Stores the collection under the given id, replacing whatever was stored
   /// under it before, and returns it as it now reads. A collection that is not
-  /// there yet belongs to whoever creates it; one that is can only be written by
-  /// its owner.
+  /// there yet belongs to whoever creates it; one that is can be written by
+  /// its owner and the people it is shared with. Who it is shared with is only
+  /// the owner's to write, and so is bringing back a collection that was deleted.
   ///
   /// What is in the collection is not written here and is not touched by writing
   /// here: an entry is a resource of its own, so a collection is created empty
@@ -233,10 +234,10 @@ class CollectionsApi {
 
   /// Delete a collection, and if asked for, the scores in it.
   /// Deletes the collection: its pieces, its shares and how anybody reads them
-  /// are removed. Its id is kept, with when it was deleted, its owner and who it
-  /// was shared with, and it keeps turning up in their change windows as nothing
-  /// but its id and `deleted_at`, so that a client holding a copy learns that it
-  /// is gone. Fetching it by id answers 404.
+  /// are removed. Its id is kept, with when it was deleted and its owner, and it
+  /// keeps turning up in everybody's change windows as nothing but its id and
+  /// `deleted_at`, so that a client holding a copy learns that it is gone.
+  /// Fetching it by id answers 404.
   ///
   /// With `With-Scores=true`, the scores in it are deleted too, in the same go: a
   /// book is often uploaded for itself, and wanted gone the same way. Each is
@@ -297,12 +298,9 @@ class CollectionsApi {
   /// no body, while that is still the cover — which is what lets a client check
   /// its copy without downloading it again.
   ///
-  /// Whoever can read the collection can read its cover: the owner, and everyone
-  /// it is shared with. Whether there is one is in the collection's
-  /// `has_cover`.
-  ///
-  /// A collection the caller cannot read is answered as one that is not there,
-  /// and one without a cover with `collection_cover_not_found`.
+  /// Everybody can read a collection, and its cover with it. Whether there is
+  /// one is in the collection's `has_cover`; a collection without one is answered
+  /// with `collection_cover_not_found`.
   ///
   /// Requires the `score_viewer` role.
   ///
@@ -349,9 +347,9 @@ class CollectionsApi {
   /// `invalid_collection_cover`, a larger one with `request_body_too_large`, and
   /// any other media type with `unsupported_media_type`.
   ///
-  /// Only the owner of a collection can change its cover. The collection counts
-  /// as changed, so that everyone it is shared with hears about the new cover at
-  /// their next sync.
+  /// The owner of a collection and the people it is shared with can change its
+  /// cover. The collection counts
+  /// as changed, so that everyone hears about the new cover at their next sync.
   ///
   /// Requires the `score_viewer` role.
   ///
@@ -385,9 +383,10 @@ class CollectionsApi {
   /// the same way: what the caller asked for is a collection without a cover,
   /// and that is what there is.
   ///
-  /// Only the owner of a collection can take its cover off. The collection
-  /// counts as changed when there was a cover to take off, so that everyone it
-  /// is shared with hears about it at their next sync.
+  /// The owner of a collection and the people it is shared with can take its
+  /// cover off. The collection
+  /// counts as changed when there was a cover to take off, so that everyone
+  /// hears about it at their next sync.
   ///
   /// Requires the `score_viewer` role.
   ///
@@ -438,10 +437,10 @@ class CollectionsApi {
   /// taken over: it would point this collection's entry at what another
   /// collection's players said about theirs.
   ///
-  /// Only the owner of a collection can write its entries: what is in it is the
-  /// collection, and the collection is theirs. How anybody reads it is not — that
-  /// is `/collections/{collectionId}/entries/{entryId}/view`, which everyone the
-  /// collection is shared with writes for themselves.
+  /// The owner of a collection and the people it is shared with can write its entries.
+  /// How anybody reads one is not theirs to say: that is
+  /// `/collections/{collectionId}/entries/{entryId}/view`, which everyone writes for
+  /// themselves.
   ///
   /// Requires the `score_viewer` role.
   ///
@@ -481,9 +480,9 @@ class CollectionsApi {
   /// client that is holding a copy learns it is gone from the collection it is
   /// in, which it reads whole.
   ///
-  /// Only the owner of a collection can take an entry out of it. An entry that is
-  /// not there, is not in the collection that was named, or is in a collection
-  /// the caller cannot read, are all answered the same way.
+  /// The owner of a collection and the people it is shared with can take an entry out
+  /// of it. An entry that is not there, and one that is not in the collection that was
+  /// named, are answered the same way.
   ///
   /// Requires the `score_viewer` role.
   ///
@@ -519,14 +518,14 @@ class CollectionsApi {
   /// Stores the caller's own view of this entry, replacing whatever they had said
   /// before, and returns it as it now reads.
   ///
-  /// Anyone who can read the collection can write their own view of its entries:
+  /// Everybody can read a collection, and so write their own view of its entries:
   /// it says nothing about the collection and changes nothing anybody else sees,
   /// so it asks no more of a player than reading the collection does. Being the
   /// owner is neither needed nor enough to write somebody else's — there is no
   /// way to write a view that is not your own.
   ///
-  /// A collection the caller cannot read, and an entry that is not in the
-  /// collection named, are answered the same way as one that is not there at all.
+  /// An entry that is not in the collection named is answered the same way as one
+  /// that is not there at all.
   ///
   /// Requires the `score_viewer` role.
   ///

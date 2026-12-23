@@ -51,6 +51,7 @@ void main() {
         ],
         sharedWith: const ['bas@example.com'],
         isOwner: true,
+        canEdit: true,
         lastChangedAt: DateTime.utc(2026, 9, 1, 12),
       );
 
@@ -179,6 +180,7 @@ void main() {
         entries: const [],
         sharedWith: const [],
         isOwner: true,
+        canEdit: true,
         lastChangedAt: DateTime.utc(2026, 9),
         hasCover: true,
       );
@@ -258,6 +260,7 @@ void main() {
       entries: const [],
       sharedWith: const [],
       isOwner: true,
+      canEdit: true,
       lastChangedAt: DateTime.utc(2026),
     );
 

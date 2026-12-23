@@ -40,8 +40,11 @@ does; nothing about you or your library is sent.
 ## What is not done
 
 No ads, no analytics, no tracking. Nothing is sold, and nothing is given to
-anyone else. A score, set or collection is seen by other people only when you
-share it with them.
+anyone else. A set is seen by other people only when you share it with them.
+Scores and collections are there for everyone who may use the library on the
+server: what you upload or put in a collection, and the title, description and
+cover you give it, can be seen by all of them. Who you let change a collection
+is only shown to you.
 
 Everything between the app and the server is sent encrypted (HTTPS).
 

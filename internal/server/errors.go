@@ -111,22 +111,19 @@ var (
 		"no collection found with the given id",
 	)
 	// ErrCollectionEntryNotFound is the answer to writing a view of an entry
-	// that is not there, is not in the collection that was named, or is in a
-	// collection the caller cannot read. Telling those apart would answer
-	// questions about other people's collections.
+	// that is not there, or is not in the collection that was named.
 	ErrCollectionEntryNotFound = api.NewProblemDetailsError(
 		http.StatusNotFound,
 		api.ProblemDetailsErrorCodeCollectionEntryNotFound,
 		"no entry found with the given id in the given collection",
 	)
-	// ErrNotCollectionOwner is only ever the answer to writing a collection
-	// that is shared with the caller. Reading one they may not see at all is
-	// ErrCollectionNotFound: saying "not yours" about a collection would say
-	// that it exists.
-	ErrNotCollectionOwner = api.NewProblemDetailsError(
+	// ErrNotCollectionEditor is the answer to writing a collection the caller
+	// neither owns nor was given to change. Its code says owner, from when only
+	// the owner could: the installed apps know it by that.
+	ErrNotCollectionEditor = api.NewProblemDetailsError(
 		http.StatusForbidden,
 		api.ProblemDetailsErrorCodeNotCollectionOwner,
-		"only the owner of a collection can change it",
+		"only the owner of a collection and the people it is shared with can change it",
 	)
 	ErrInvalidCollection = api.NewProblemDetailsError(
 		http.StatusBadRequest,

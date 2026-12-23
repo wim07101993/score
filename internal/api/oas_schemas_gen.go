@@ -21,9 +21,10 @@ func (s *XxxUnknownErrorStatusCode) Error() string {
 //
 // It is the other half of what a set is. A set is a gig — the same song may come round twice in it,
 // and the order is what is played — while a collection is a shelf: order says nothing, and a score
-// is in it or it is not. Everything else is the same, because it is the same music: it is shared by
-// address, its entries carry the key the group plays a piece in, and every player has their own view
-// of every entry.
+// is in it or it is not. And a gig is the business of the band that plays it, while a shelf is there
+// for everybody: any score viewer can read any collection, and its owner and the people it is shared
+// with can change it. Everything else is the same, because it is the same music: its entries carry the
+// key the group plays a piece in, and every player has their own view of every entry.
 //
 // A collection says how a score is played, never what it is. Nothing in it changes a score, and a
 // score can be in as many collections as it belongs to without any of them changing it.
@@ -39,19 +40,21 @@ type Collection struct {
 	// A collection has no order of its own, so this is not one: it is the order a list somebody is looking
 	// through should be in. Nothing about a collection changes when two of them swap places.
 	Entries []CollectionEntry `json:"entries"`
-	// The addresses the collection is readable by.
+	// The addresses of the people who may change the collection besides its owner.
 	//
-	// Only filled in for the owner; for everyone else it is empty. Who else someone shares with is not the
-	// business of the people they share with.
+	// Only filled in for the owner; for everyone else it is empty. Everybody can read the collection, and
+	// whose addresses are on it is not everybody's business: `can_edit` says whether the caller may change
+	// it.
 	SharedWith []string `json:"shared_with"`
-	// Whether this collection is the caller's to change. A collection that is only shared with the caller
-	// can be read but not written or deleted.
+	// Whether this collection is the caller's: theirs to delete, and to say who may change it.
 	IsOwner bool `json:"is_owner"`
+	// Whether the caller may change this collection: it is theirs, or it is shared with them. Everybody
+	// else can read it.
+	CanEdit bool `json:"can_edit"`
 	// When the collection was last written.
 	LastChangedAt time.Time `json:"last_changed_at"`
 	// Whether the collection has cover art. That is all a collection says about it: the image, what kind
-	// it is and which one it is, are at `/collections/{collectionId}/cover`, for everyone who can read the
-	// collection.
+	// it is and which one it is, are at `/collections/{collectionId}/cover`.
 	HasCover bool `json:"has_cover"`
 }
 
@@ -83,6 +86,11 @@ func (s *Collection) GetSharedWith() []string {
 // GetIsOwner returns the value of IsOwner.
 func (s *Collection) GetIsOwner() bool {
 	return s.IsOwner
+}
+
+// GetCanEdit returns the value of CanEdit.
+func (s *Collection) GetCanEdit() bool {
+	return s.CanEdit
 }
 
 // GetLastChangedAt returns the value of LastChangedAt.
@@ -125,6 +133,11 @@ func (s *Collection) SetIsOwner(val bool) {
 	s.IsOwner = val
 }
 
+// SetCanEdit sets the value of CanEdit.
+func (s *Collection) SetCanEdit(val bool) {
+	s.CanEdit = val
+}
+
 // SetLastChangedAt sets the value of LastChangedAt.
 func (s *Collection) SetLastChangedAt(val time.Time) {
 	s.LastChangedAt = val
@@ -140,9 +153,8 @@ func (*Collection) putCollectionRes() {}
 
 // One piece as it stands in a collection.
 //
-// Everything here but `view` is the same for everyone the collection is shared with: it is what the
-// group does with the piece, and it is the owner's to say. `view` is the caller's own and nobody
-// else's.
+// Everything here but `view` is the same for everyone: it is what the group does with the piece, and
+// whoever may change the collection says it. `view` is the caller's own and nobody else's.
 //
 // There is no position. Where a piece comes in a collection is not a thing a collection has an answer
 // to, and a number nobody means anything by is a number somebody will end up sorting on.
@@ -168,8 +180,8 @@ type CollectionEntry struct {
 	// Whatever is worth remembering about this one.
 	Description string `json:"description"`
 	// How far the group plays this one from where it is written, in semitones, negative for down. It is
-	// the arrangement rather than anyone's own reading of it: everybody the collection is shared with
-	// plays it in this key, and what one player reads it as on top of that is in their `view`.
+	// the arrangement rather than anyone's own reading of it: everybody plays it in this key, and what one
+	// player reads it as on top of that is in their `view`.
 	Transposition int `json:"transposition"`
 	// How the caller looks at this entry, which is theirs alone.
 	View EntryView `json:"view"`
@@ -463,7 +475,7 @@ func (*DeletedScores) deleteSetRes()        {}
 // two entries and two views — the band's arrangement of it and the book's are two different things
 // to read.
 //
-// A view belongs to whoever asked for the set or collection. Everyone it is shared with has their own,
+// A view belongs to whoever asked for the set or collection. Everyone who can read it has their own,
 // everyone can write their own without being the owner, and nobody is told anything about anybody
 // else's.
 //
@@ -1596,17 +1608,14 @@ type ProblemDetails struct {
 	// An extension member, only on `score_in_use`: the sets the score is in that the caller can read,
 	// their own and the ones shared with them, by title.
 	UsedInSets []TitledResource `json:"usedInSets"`
-	// An extension member, only on `score_in_use`: the collections the score is in that the caller can
-	// read, their own and the ones shared with them, by title.
+	// An extension member, only on `score_in_use`: the collections the score is in, whoever's they are, by
+	// title.
 	UsedInCollections []TitledResource `json:"usedInCollections"`
 	// An extension member, only on `score_in_use`: how many sets of other people the score is in that the
 	// caller cannot read. They are counted rather than named: what they are called is their owners'
 	// business.
 	UsedInOtherSets OptInt `json:"usedInOtherSets"`
-	// An extension member, only on `score_in_use`: how many collections of other people the score is in
-	// that the caller cannot read. They are counted rather than named, for the same reason as the sets.
-	UsedInOtherCollections OptInt `json:"usedInOtherCollections"`
-	AdditionalProps        ProblemDetailsAdditional
+	AdditionalProps ProblemDetailsAdditional
 }
 
 // GetType returns the value of Type.
@@ -1662,11 +1671,6 @@ func (s *ProblemDetails) GetUsedInCollections() []TitledResource {
 // GetUsedInOtherSets returns the value of UsedInOtherSets.
 func (s *ProblemDetails) GetUsedInOtherSets() OptInt {
 	return s.UsedInOtherSets
-}
-
-// GetUsedInOtherCollections returns the value of UsedInOtherCollections.
-func (s *ProblemDetails) GetUsedInOtherCollections() OptInt {
-	return s.UsedInOtherCollections
 }
 
 // GetAdditionalProps returns the value of AdditionalProps.
@@ -1727,11 +1731,6 @@ func (s *ProblemDetails) SetUsedInCollections(val []TitledResource) {
 // SetUsedInOtherSets sets the value of UsedInOtherSets.
 func (s *ProblemDetails) SetUsedInOtherSets(val OptInt) {
 	s.UsedInOtherSets = val
-}
-
-// SetUsedInOtherCollections sets the value of UsedInOtherCollections.
-func (s *ProblemDetails) SetUsedInOtherCollections(val OptInt) {
-	s.UsedInOtherCollections = val
 }
 
 // SetAdditionalProps sets the value of AdditionalProps.
@@ -3103,7 +3102,7 @@ func (s *TitledResource) SetTitle(val string) {
 	s.Title = val
 }
 
-// A collection as the client states it: what the group of pieces is, and who may read it.
+// A collection as the client states it: what the group of pieces is, and who may change it.
 //
 // What is in it is not here. An entry is a resource of its own, written and taken out one at a time at
 // `/collections/{collectionId}/entries/{entryId}`, so a collection is created empty and filled
@@ -3113,12 +3112,16 @@ func (s *TitledResource) SetTitle(val string) {
 type WriteCollection struct {
 	Title       string `json:"title"`
 	Description string `json:"description"`
-	// The addresses the collection should be readable by.
+	// The addresses of the people who may change the collection besides its owner. Reading it is not
+	// something to share: every score viewer can.
+	//
+	// Only the owner says who these are. Somebody else who may change the collection is not told, so what
+	// they send here is left out and the list stays as it is.
 	//
 	// They are compared in lower case, since an address says nothing about who it belongs to by the case
 	// it was typed in. Anything that is not an address is refused rather than tidied up, so a share that
 	// was going to go nowhere is said so at the time it is written. The owner's own address is ignored:
-	// they already have the collection.
+	// they can change the collection already.
 	SharedWith []string `json:"shared_with"`
 }
 
@@ -3152,7 +3155,7 @@ func (s *WriteCollection) SetSharedWith(val []string) {
 	s.SharedWith = val
 }
 
-// One piece of a collection as the owner of the collection states it.
+// One piece of a collection as whoever may change the collection states it.
 //
 // It says what the group does with the piece and nothing about how anyone looks at it: a view belongs
 // to a player rather than to a collection, and is written by the player it belongs to at

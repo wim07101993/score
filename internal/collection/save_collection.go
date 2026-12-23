@@ -12,16 +12,19 @@ import (
 	slogctx "github.com/veqryn/slog-context"
 )
 
-// Save creates or replaces what a collection is: its title, what it is about,
-// and who may read it. What is in it is not touched — that is SaveEntry and
+// Save creates or replaces what a collection is: its title, what it is about, and
+// who may change it. What is in it is not touched — that is SaveEntry and
 // DeleteEntry, one entry at a time.
 //
-// A collection that is not there yet belongs to whoever writes it; one that is
-// can only be written by its owner, which is ErrNotCollectionOwner.
+// A collection that is not there yet belongs to whoever writes it; one that is can
+// be written by its owner and the people it is shared with, and is
+// ErrNotCollectionEditor for everybody else. Who it is shared with is the
+// owner's to say: what anybody else writes about that is left out, since they
+// are not told who is on it and could only write it wrong. One that was deleted
+// is only brought back by its owner.
 //
-// It is one transaction: a collection and the addresses it is readable by are
-// written together, and half of a replacement is not a collection anybody asked
-// for.
+// It is one transaction: a collection and the addresses it is shared with are
+// written together, and half of a replacement is not a collection anybody asked for.
 func Save(
 	ctx context.Context,
 	db *pgxpool.Conn,
@@ -37,21 +40,36 @@ func Save(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	// Locked before it is asked whose it is: when its owner is deleting it right
+	// now, what is read next is that it was deleted, rather than a collection that
+	// somebody it was shared with would bring back by writing it.
+	_, err = tx.Exec(ctx, `SELECT 1 FROM collections WHERE id = @id FOR NO KEY UPDATE`,
+		pgx.NamedArgs{"id": collectionId})
+	if err != nil {
+		return fmt.Errorf("failed to lock the collection: %w", err)
+	}
+
 	const ownerQuery = `
-		SELECT owner_subject FROM collections WHERE id = @id
+		SELECT owner_subject,
+		       EXISTS (SELECT 1 FROM collection_shares WHERE collection_id = @id AND email = @email) AS shared
+		FROM collections WHERE id = @id
 		UNION ALL
-		SELECT owner_subject FROM deleted_collections WHERE id = @id
+		SELECT owner_subject, FALSE FROM deleted_collections WHERE id = @id
 		LIMIT 1`
-	var owner string
-	err = tx.QueryRow(ctx, ownerQuery, pgx.NamedArgs{"id": collectionId}).Scan(&owner)
+	var (
+		owner  string
+		shared bool
+	)
+	err = tx.QueryRow(ctx, ownerQuery, pgx.NamedArgs{"id": collectionId, "email": user.Email}).
+		Scan(&owner, &shared)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		// A collection that is not there yet belongs to whoever is creating it.
 		owner = user.Subject
 	case err != nil:
 		return fmt.Errorf("failed to look up the owner of the collection: %w", err)
-	case owner != user.Subject:
-		return ErrNotCollectionOwner
+	case owner != user.Subject && !shared:
+		return ErrNotCollectionEditor
 	}
 
 	const upsertQuery = `
@@ -74,22 +92,8 @@ func Save(
 		return fmt.Errorf("failed to save the collection: %w", err)
 	}
 
-	shares := normalizedShares(write.SharedWith, user.Email)
-
 	// Writing a collection that had been deleted brings it back, with nothing
-	// in it. Whoever it was shared with before it was deleted and is not
-	// shared with now keeps hearing that it is gone: the headstone that told
-	// them so goes, so the same is written down as their being taken off it.
-	const formerSharesQuery = `
-		INSERT INTO collection_unshares (collection_id, email, unshared_at)
-		SELECT d.id, email, @now
-		FROM deleted_collections AS d, unnest(d.shared_with) AS email
-		WHERE d.id = @id AND NOT (email = ANY(@shares))
-		ON CONFLICT (collection_id, email) DO UPDATE SET unshared_at = EXCLUDED.unshared_at`
-	_, err = tx.Exec(ctx, formerSharesQuery, pgx.NamedArgs{"id": collectionId, "shares": shares, "now": now})
-	if err != nil {
-		return fmt.Errorf("failed to remember who the deleted collection was shared with: %w", err)
-	}
+	// in it.
 	_, err = tx.Exec(ctx, `DELETE FROM deleted_collections WHERE id = @id`, pgx.NamedArgs{"id": collectionId})
 	if err != nil {
 		return fmt.Errorf("failed to bring the collection back: %w", err)
@@ -101,59 +105,24 @@ func Save(
 	// correcting a title, and a client that has not looked at the collection in
 	// a while cannot empty it by saying nothing about it.
 
-	if err := rememberUnshares(ctx, tx, collectionId, shares, now); err != nil {
-		return err
-	}
-
-	_, err = tx.Exec(ctx,
-		`DELETE FROM collection_shares WHERE collection_id = @collection_id`,
-		pgx.NamedArgs{"collection_id": collectionId})
-	if err != nil {
-		return fmt.Errorf("failed to clear the shares of the collection: %w", err)
-	}
-	for _, email := range shares {
-		_, err = tx.Exec(ctx,
-			`INSERT INTO collection_shares (collection_id, email)
-				VALUES (@collection_id, @email) ON CONFLICT DO NOTHING`,
-			pgx.NamedArgs{"collection_id": collectionId, "email": email})
+	if owner == user.Subject {
+		_, err = tx.Exec(ctx, `DELETE FROM collection_shares WHERE collection_id = @collection_id`,
+			pgx.NamedArgs{"collection_id": collectionId})
 		if err != nil {
-			return fmt.Errorf("failed to share the collection: %w", err)
+			return fmt.Errorf("failed to clear the shares of the collection: %w", err)
+		}
+		for _, email := range normalizedShares(write.SharedWith, user.Email) {
+			_, err = tx.Exec(ctx,
+				`INSERT INTO collection_shares (collection_id, email) VALUES (@collection_id, @email) ON CONFLICT DO NOTHING`,
+				pgx.NamedArgs{"collection_id": collectionId, "email": email})
+			if err != nil {
+				return fmt.Errorf("failed to share the collection: %w", err)
+			}
 		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("failed to commit the collection: %w", err)
-	}
-	return nil
-}
-
-// rememberUnshares writes down who is being taken off the collection, so that the
-// listing can tell them it is gone, and forgets that about whoever is being put
-// back on. It has to run before the shares are replaced: who is being taken off
-// is whoever is on it now and not in what it is being replaced with.
-//
-// Putting somebody back on forgets the note, so there is never an old one left
-// when they are taken off again; should one be there all the same, the later
-// moment is the one kept, since that is the one their devices have not heard
-// about yet.
-func rememberUnshares(ctx context.Context, tx pgx.Tx, collectionId string, shares []string, now time.Time) error {
-	const unsharedQuery = `
-		INSERT INTO collection_unshares (collection_id, email, unshared_at)
-		SELECT collection_id, email, @now
-		FROM collection_shares
-		WHERE collection_id = @collection_id AND NOT (email = ANY(@shares))
-		ON CONFLICT (collection_id, email) DO UPDATE SET unshared_at = EXCLUDED.unshared_at`
-
-	_, err := tx.Exec(ctx, unsharedQuery, pgx.NamedArgs{"collection_id": collectionId, "shares": shares, "now": now})
-	if err != nil {
-		return fmt.Errorf("failed to remember who the collection is no longer shared with: %w", err)
-	}
-
-	_, err = tx.Exec(ctx,
-		`DELETE FROM collection_unshares WHERE collection_id = @collection_id AND email = ANY(@shares)`,
-		pgx.NamedArgs{"collection_id": collectionId, "shares": shares})
-	if err != nil {
-		return fmt.Errorf("failed to forget that the collection was no longer shared: %w", err)
 	}
 	return nil
 }
@@ -172,7 +141,7 @@ func validateTransposition(semitones int, what string) error {
 
 // normalizedShares tidies the addresses a collection is shared with: they are
 // lowered so that looking one up is a plain comparison, blanks are dropped, and
-// the owner is not shared with, since they already have it.
+// the owner is not shared with, since they may change it already.
 func normalizedShares(emails []string, ownerEmail string) []string {
 	seen := make(map[string]struct{}, len(emails))
 	shares := make([]string, 0, len(emails))

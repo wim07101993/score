@@ -6,9 +6,9 @@ description: |
     already holds. The body carries `entryId`, the entry the score is already
     in, so that a client can point at it rather than ask again.
   - `score_in_use`: a score that is in a set or a collection was asked to be
-    deleted. The body says where it is, in `usedInSets`, `usedInCollections`,
-    `usedInOtherSets` and `usedInOtherCollections`, so that a client can tell
-    somebody what to take it out of first.
+    deleted. The body says where it is, in `usedInSets`, `usedInCollections` and
+    `usedInOtherSets`, so that a client can tell somebody what to take it out
+    of first.
   - `recalculation_already_pending`: a recalculation of the metadata was asked
     for while one is already waiting to run. The body carries
     `recalculationId`, the one that is waiting, so that a client can follow

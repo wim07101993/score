@@ -10,9 +10,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// User is who is asking after a collection. A collection belongs to someone by
-// subject and is shared with them by address, so telling what someone may see
-// takes both.
+// User is who is asking after a collection. A collection belongs to someone by subject
+// and is shared with the people who may change it by address, so telling what
+// someone may do takes both. Reading one takes neither: that is everybody's.
 //
 // It is this package's own idea of a caller rather than the one the auth layer
 // hands around, so that nothing down here has to know how somebody proved who
@@ -35,9 +35,8 @@ func NormalizeEmail(email string) string {
 // listing of a window of them: they select the same columns, in the order
 // scanCollections reads them, and differ only in what they filter by.
 //
-// The join on shares is what makes one readable: a row survives it when the
-// caller owns the collection or their address is on it, which the clauses below
-// ask as `shared`.
+// The join on shares is what makes one the caller's to change: it finds a row
+// when their address is on it, which comes along as `shared`.
 //
 // A collection is last changed at the later of two moments, and which two
 // depends on who is asking. One is when the collection itself was written,
@@ -50,7 +49,7 @@ func NormalizeEmail(email string) string {
 // Of the cover, only whether there is one comes along. Everything else about
 // it — the image, what kind it is, which one it is — is read at its own path.
 const selectCollections = `
-	SELECT id, owner_subject, title, description, last_changed_at, has_cover
+	SELECT id, owner_subject, shared, title, description, last_changed_at, has_cover
 	FROM (
 		SELECT c.id, c.owner_subject, c.title, c.description,
 		       (sh.email IS NOT NULL) AS shared,
@@ -74,12 +73,13 @@ func scanCollections(rows pgx.Rows, user User) ([]*Collection, error) {
 		var (
 			id            string
 			ownerSubject  string
+			shared        bool
 			title         string
 			description   string
 			lastChangedAt time.Time
 			hasCover      bool
 		)
-		if err := rows.Scan(&id, &ownerSubject, &title, &description, &lastChangedAt,
+		if err := rows.Scan(&id, &ownerSubject, &shared, &title, &description, &lastChangedAt,
 			&hasCover); err != nil {
 			return nil, err
 		}
@@ -98,6 +98,7 @@ func scanCollections(rows pgx.Rows, user User) ([]*Collection, error) {
 			Entries:       make([]Entry, 0),
 			SharedWith:    make([]string, 0),
 			IsOwner:       ownerSubject == user.Subject,
+			CanEdit:       ownerSubject == user.Subject || shared,
 			LastChangedAt: lastChangedAt,
 			HasCover:      hasCover,
 		})
@@ -202,9 +203,9 @@ func fillIn(ctx context.Context, db *pgxpool.Conn, collections []*Collection, us
 		return err
 	}
 
-	// Who else a collection is shared with is only the owner's business, which
-	// is what the join on owner_subject says: for a collection that is merely
-	// shared with the caller, no row comes back and SharedWith stays empty.
+	// Who may change a collection is only the owner's business, which is what
+	// the join on owner_subject says: for everybody else no row comes back and
+	// SharedWith stays empty.
 	const sharesQuery = `
 		SELECT sh.collection_id, sh.email
 		FROM collection_shares AS sh

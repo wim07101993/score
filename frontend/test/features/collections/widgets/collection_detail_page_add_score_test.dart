@@ -47,6 +47,7 @@ final _book = Collection(
   entries: const [],
   sharedWith: const [],
   isOwner: true,
+  canEdit: true,
   lastChangedAt: DateTime.utc(2026),
 );
 

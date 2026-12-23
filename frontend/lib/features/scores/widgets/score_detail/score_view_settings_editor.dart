@@ -31,8 +31,8 @@ class const ScoreViewSettingsEditor({
             if (keptAsYourReading)
               Tooltip(
                 message:
-                    "Only you see this. What the band plays is the"
-                    " owner's to say.",
+                    "Only you see this. What the band plays is said"
+                    " in the set or collection itself.",
                 child: Text(
                   'Kept as how you read it',
                   style: Theme.of(context).textTheme.bodySmall,

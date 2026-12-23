@@ -18,8 +18,8 @@ import (
 // stored under the id, and *ErrScoreInUse when a set or a collection still
 // plays it, in which case nothing is deleted.
 //
-// The caller is only asked about to tell which of those sets and collections
-// they may be told the names of. Who may delete a score at all is decided
+// The caller is only asked about to tell which of those sets they may be told
+// the names of. Who may delete a score at all is decided
 // before this is called, by the role the request carries.
 func Delete(ctx context.Context, db *pgxpool.Conn, scoreId string, user User) error {
 	slogctx.Info(ctx, "deleting score", slog.String("scoreId", scoreId))
@@ -71,7 +71,7 @@ func Delete(ctx context.Context, db *pgxpool.Conn, scoreId string, user User) er
 	if err != nil {
 		return fmt.Errorf("failed to look up the sets the score is in: %w", err)
 	}
-	inUse.Sets, inUse.OtherSets, err = scanSetsOrCollections(setRows)
+	inUse.Sets, inUse.OtherSets, err = scanSets(setRows)
 	if err != nil {
 		return fmt.Errorf("failed to read the sets the score is in: %w", err)
 	}
@@ -80,12 +80,12 @@ func Delete(ctx context.Context, db *pgxpool.Conn, scoreId string, user User) er
 	if err != nil {
 		return fmt.Errorf("failed to look up the collections the score is in: %w", err)
 	}
-	inUse.Collections, inUse.OtherCollections, err = scanSetsOrCollections(collectionRows)
+	inUse.Collections, err = pgx.CollectRows(collectionRows, pgx.RowToStructByPos[SetOrCollection])
 	if err != nil {
 		return fmt.Errorf("failed to read the collections the score is in: %w", err)
 	}
 
-	if len(inUse.Sets)+inUse.OtherSets+len(inUse.Collections)+inUse.OtherCollections > 0 {
+	if len(inUse.Sets)+inUse.OtherSets+len(inUse.Collections) > 0 {
 		return inUse
 	}
 
@@ -109,10 +109,9 @@ func Delete(ctx context.Context, db *pgxpool.Conn, scoreId string, user User) er
 	return nil
 }
 
-// scanSetsOrCollections reads the rows of setsPlayingScoreQuery or
-// collectionsHoldingScoreQuery: the ones the caller can read, named, and how
-// many there are that they cannot.
-func scanSetsOrCollections(rows pgx.Rows) ([]SetOrCollection, int, error) {
+// scanSets reads the rows of setsPlayingScoreQuery: the ones the caller can
+// read, named, and how many there are that they cannot.
+func scanSets(rows pgx.Rows) ([]SetOrCollection, int, error) {
 	defer rows.Close()
 
 	readable := make([]SetOrCollection, 0)
@@ -135,8 +134,8 @@ func scanSetsOrCollections(rows pgx.Rows) ([]SetOrCollection, int, error) {
 	return readable, others, rows.Err()
 }
 
-// A set or collection the caller can read is one they own or one that is
-// shared with their verified address: the same rule reading one goes by, so
+// A set the caller can read is one they own or one that is shared with their
+// verified address: the same rule reading one goes by, so
 // that being told a name here tells nobody anything they could not already
 // look up. An empty address, the one a caller without a verified address is
 // asked with, matches no share.
@@ -158,17 +157,10 @@ const setsPlayingScoreQuery = `
 	ORDER BY s.title, s.id
 `
 
+// Every collection is named: everybody can read them all.
 const collectionsHoldingScoreQuery = `
-	SELECT c.id,
-	       CASE WHEN readable THEN c.title ELSE '' END,
-	       readable
-	FROM (
-		SELECT c.id, c.title,
-		       (c.owner_subject = @subject
-		        OR EXISTS (SELECT 1 FROM collection_shares AS sh
-		                   WHERE sh.collection_id = c.id AND sh.email = @email AND @email <> '')) AS readable
-		FROM collections AS c
-		WHERE EXISTS (SELECT 1 FROM collection_entries AS e WHERE e.collection_id = c.id AND e.score_id = @id)
-	) AS c
+	SELECT c.id, c.title
+	FROM collections AS c
+	WHERE EXISTS (SELECT 1 FROM collection_entries AS e WHERE e.collection_id = c.id AND e.score_id = @id)
 	ORDER BY c.title, c.id
 `

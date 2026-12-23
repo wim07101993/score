@@ -25,12 +25,12 @@ var (
 )
 
 // aCollectionOf is a collection the given player owns, with nothing in it.
-func aCollectionOf(t *testing.T, owner player, sharedWith ...string) uuid.UUID {
+func aCollectionOf(t *testing.T, owner player) uuid.UUID {
 	t.Helper()
 
 	collectionId := uuid.New()
 	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("With a cover", sharedWith))
+		helpers.WriteCollectionOf("With a cover", nil))
 	return collectionId
 }
 
@@ -217,33 +217,25 @@ func TestTakingTheCoverOffLeavesTheCollectionWithoutOne(t *testing.T) {
 // WHO SEES IT, AND WHO CHANGES IT
 // ---------------------------------------------------------------------------
 
-func TestACoverIsReadByEveryoneTheCollectionIsSharedWith(t *testing.T) {
+func TestACoverIsReadByEveryone(t *testing.T) {
 	t.Parallel()
 
-	owner, reader, stranger := aPlayer(t), aPlayer(t), aPlayer(t)
-	collectionId := aCollectionOf(t, owner, reader.Email)
+	owner, reader := aPlayer(t), aPlayer(t)
+	collectionId := aCollectionOf(t, owner)
 	cover := helpers.APng(t, 10, 10, red)
 	helpers.MustPutCollectionCover(t, owner.ApiClient, collectionId, helpers.PngCover(cover))
 
 	assert.True(t, helpers.MustGetCollection(t, reader.ApiClient, collectionId).HasCover,
-		"whoever the collection is shared with should hear it has a cover")
+		"everyone should hear the collection has a cover")
 	served := helpers.MustGetCollectionCover(t, reader.ApiClient, collectionId)
 	assert.True(t, bytes.Equal(cover, served.Content))
-
-	res, err := stranger.GetCollectionCover(t.Context(),
-		api.GetCollectionCoverParams{CollectionId: collectionId})
-	require.NoError(t, err)
-	notFound, ok := res.(*api.GetCollectionCoverNotFound)
-	require.Truef(t, ok, "a stranger should not get the cover, got %#v", res)
-	assert.Equal(t, api.ProblemDetailsErrorCodeCollectionNotFound, notFound.ErrorCode,
-		"to a stranger the collection is not there, cover or not")
 }
 
-func TestOnlyTheOwnerCanChangeTheCover(t *testing.T) {
+func TestSomebodyACollectionIsNotSharedWithCannotChangeItsCover(t *testing.T) {
 	t.Parallel()
 
 	owner, reader := aPlayer(t), aPlayer(t)
-	collectionId := aCollectionOf(t, owner, reader.Email)
+	collectionId := aCollectionOf(t, owner)
 	cover := helpers.APng(t, 10, 10, red)
 	helpers.MustPutCollectionCover(t, owner.ApiClient, collectionId, helpers.PngCover(cover))
 

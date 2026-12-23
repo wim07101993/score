@@ -14,8 +14,8 @@ import (
 )
 
 // GetCollectionCover hands over the cover art of a collection, as the image it
-// was uploaded as and tagged with its digest. Whoever can read the collection
-// can read its cover.
+// was uploaded as and tagged with its digest. Everybody can read a collection,
+// and its cover with it.
 //
 // A caller that already has the cover says so in If-None-Match, and is told
 // 304 rather than sent it again: what a device checks after a sync is whether
@@ -24,18 +24,13 @@ func (h *Handler) GetCollectionCover(
 	ctx context.Context,
 	params api.GetCollectionCoverParams,
 ) (api.GetCollectionCoverRes, error) {
-	user, err := collectionCallerOf(ctx)
-	if err != nil {
-		return nil, err
-	}
-
 	dbConn, err := h.db.Provide(ctx)
 	if err != nil {
 		return nil, ErrGetCollectionCover.WithParent(err)
 	}
 	defer dbConn.Release()
 
-	cover, err := collection.GetCover(ctx, dbConn, params.CollectionId.String(), user)
+	cover, err := collection.GetCover(ctx, dbConn, params.CollectionId.String())
 	switch {
 	case errors.Is(err, collection.ErrCollectionNotFound):
 		return nil, ErrCollectionNotFound
@@ -142,8 +137,8 @@ func (h *Handler) PutCollectionCover(
 			WithParent(err)
 	case errors.Is(err, collection.ErrCollectionNotFound):
 		return nil, ErrCollectionNotFound
-	case errors.Is(err, collection.ErrNotCollectionOwner):
-		return nil, ErrNotCollectionOwner
+	case errors.Is(err, collection.ErrNotCollectionEditor):
+		return nil, ErrNotCollectionEditor
 	case err != nil:
 		return nil, ErrSaveCollectionCover.WithParent(err)
 	}
@@ -172,8 +167,8 @@ func (h *Handler) DeleteCollectionCover(
 	switch {
 	case errors.Is(err, collection.ErrCollectionNotFound):
 		return nil, ErrCollectionNotFound
-	case errors.Is(err, collection.ErrNotCollectionOwner):
-		return nil, ErrNotCollectionOwner
+	case errors.Is(err, collection.ErrNotCollectionEditor):
+		return nil, ErrNotCollectionEditor
 	case err != nil:
 		return nil, ErrDeleteCollectionCover.WithParent(err)
 	}

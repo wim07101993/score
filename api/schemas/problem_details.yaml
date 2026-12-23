@@ -124,8 +124,7 @@ properties:
     type: array
     description: |
       An extension member, only on `score_in_use`: the collections the score is
-      in that the caller can read, their own and the ones shared with them, by
-      title.
+      in, whoever's they are, by title.
     items:
       $ref: './titled_resource.yaml'
   usedInOtherSets:
@@ -136,11 +135,3 @@ properties:
       people the score is in that the caller cannot read. They are counted
       rather than named: what they are called is their owners' business.
     examples: [2]
-  usedInOtherCollections:
-    type: integer
-    minimum: 0
-    description: |
-      An extension member, only on `score_in_use`: how many collections of
-      other people the score is in that the caller cannot read. They are
-      counted rather than named, for the same reason as the sets.
-    examples: [0]

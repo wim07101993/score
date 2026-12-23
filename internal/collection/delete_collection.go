@@ -153,11 +153,9 @@ func DeleteWithItsScores(
 // lockOwnedCollection locks the caller's collection for the rest of the
 // transaction, and answers ErrCollectionNotFound when it is not theirs.
 //
-// Locked on its own, before its shares are read: a Save that is sharing it
-// right now has to either finish first, so its share is read by moveToDeleted,
-// or wait until the collection is gone. Read in the same statement as the
-// move, a share added in between would never hear that the collection was
-// deleted.
+// Locked before anything is read from it: an entry is only written with the
+// collection locked, so one being put in right now either finishes first or
+// finds the collection gone.
 func lockOwnedCollection(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs) error {
 	const lockQuery = `
 		SELECT 1 FROM collections
@@ -167,9 +165,7 @@ func lockOwnedCollection(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs) err
 	err := tx.QueryRow(ctx, lockQuery, args).Scan(&locked)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		// Either it is not there, already gone, or not theirs. Telling the
-		// three apart would say more about other people's collections than it
-		// should.
+		// Either it is not there, already gone, or not theirs.
 		return ErrCollectionNotFound
 	case err != nil:
 		return fmt.Errorf("failed to lock the collection: %w", err)
@@ -179,20 +175,15 @@ func lockOwnedCollection(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs) err
 
 // moveToDeleted takes the collection out of collections, and with it its
 // entries, its shares and how anybody reads them, and remembers in
-// deleted_collections that it was there and who has to be told it is gone.
+// deleted_collections that it was there, so that everybody is told it is gone.
 func moveToDeleted(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs) error {
 	const moveQuery = `
-		INSERT INTO deleted_collections (id, owner_subject, shared_with, deleted_at)
-		SELECT id, owner_subject,
-		       ARRAY(SELECT email FROM collection_shares WHERE collection_id = @id
-		             UNION
-		             SELECT email FROM collection_unshares WHERE collection_id = @id),
-		       @now
+		INSERT INTO deleted_collections (id, owner_subject, deleted_at)
+		SELECT id, owner_subject, @now
 		FROM collections
 		WHERE id = @id AND owner_subject = @owner_subject
 		ON CONFLICT (id) DO UPDATE SET
 			owner_subject = EXCLUDED.owner_subject,
-			shared_with = EXCLUDED.shared_with,
 			deleted_at = EXCLUDED.deleted_at`
 
 	if _, err := tx.Exec(ctx, moveQuery, args); err != nil {

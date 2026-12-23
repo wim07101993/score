@@ -6,9 +6,9 @@ get:
   operationId: getCollection
   summary: Fetch a single collection.
   description: |
-    Returns the collection, whether the caller owns it or it is shared with
-    them. `is_owner` says which of the two it is, and `shared_with` is only
-    filled in for the owner.
+    Returns the collection, whoever's it is: every score viewer can read it.
+    `can_edit` says whether the caller may change it, and `shared_with`, who
+    else may, is only filled in for the owner.
 
     The pieces come back by title. A collection has no order of its own, so that
     is not one: it is the order a list somebody is looking through should be in.
@@ -41,8 +41,9 @@ put:
   description: |
     Stores the collection under the given id, replacing whatever was stored
     under it before, and returns it as it now reads. A collection that is not
-    there yet belongs to whoever creates it; one that is can only be written by
-    its owner.
+    there yet belongs to whoever creates it; one that is can be written by
+    its owner and the people it is shared with. Who it is shared with is only
+    the owner's to write, and so is bringing back a collection that was deleted.
 
     What is in the collection is not written here and is not touched by writing
     here: an entry is a resource of its own, so a collection is created empty
@@ -89,10 +90,10 @@ delete:
   summary: Delete a collection, and if asked for, the scores in it.
   description: |
     Deletes the collection: its pieces, its shares and how anybody reads them
-    are removed. Its id is kept, with when it was deleted, its owner and who it
-    was shared with, and it keeps turning up in their change windows as nothing
-    but its id and `deleted_at`, so that a client holding a copy learns that it
-    is gone. Fetching it by id answers 404.
+    are removed. Its id is kept, with when it was deleted and its owner, and it
+    keeps turning up in everybody's change windows as nothing but its id and
+    `deleted_at`, so that a client holding a copy learns that it is gone.
+    Fetching it by id answers 404.
 
     With `With-Scores=true`, the scores in it are deleted too, in the same go: a
     book is often uploaded for itself, and wanted gone the same way. Each is
