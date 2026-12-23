@@ -20,8 +20,10 @@ type Config struct {
 	TokenIntrospectionClientId     string `envconfig:"TOKEN_INTROSPECTION_CLIENT_ID" json:"tokenIntrospectionClientId"`
 	TokenIntrospectionClientSecret string `envconfig:"TOKEN_INTROSPECTION_CLIENT_SECRET" json:"tokenIntrospectionClientSecret"`
 	UserInfoUrl                    string `envconfig:"USER_INFO_URL" json:"userInfoUrl"`
-	RolesKey                       string `envconfig:"ROLES_KEY" json:"rolesKey"`
-	MaxRequestBodyBytes            int64  `envconfig:"MAX_REQUEST_BODY_BYTES" json:"maxRequestBodyBytes" default:"33554432"`
+	// RolesKey is the user-info claim the roles are read from, or several of
+	// them separated by commas, in which case a caller has the roles of all.
+	RolesKey            string `envconfig:"ROLES_KEY" json:"rolesKey"`
+	MaxRequestBodyBytes int64  `envconfig:"MAX_REQUEST_BODY_BYTES" json:"maxRequestBodyBytes" default:"33554432"`
 	// SkipInterruptedRecalculation leaves a recalculation of the metadata that
 	// was running when the server stopped interrupted, rather than running it
 	// again from the start when the server starts.
