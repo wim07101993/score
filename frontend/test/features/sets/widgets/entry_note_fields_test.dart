@@ -82,6 +82,24 @@ void main() {
       });
     }
 
+    testWidgets('$field keeps the lines of what was typed, and saves it when '
+        'the player taps beside it', (tester) async {
+      final submitted = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: _Page(submitted: submitted, collection: collection),
+        ),
+      );
+      await tester.enterText(find.byType(field), 'capo 2\nsecond verse only');
+      await tester.pump();
+      expect(submitted, isEmpty);
+
+      await tester.tapAt(const Offset(400, 500));
+      await tester.pump();
+
+      expect(submitted, ['capo 2\nsecond verse only']);
+    });
+
     testWidgets('$field writes nothing when nothing was typed', (tester) async {
       final submitted = <String>[];
       await tester.pumpWidget(

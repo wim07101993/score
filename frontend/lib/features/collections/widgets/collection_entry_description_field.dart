@@ -69,11 +69,15 @@ class _CollectionEntryDescriptionFieldState()
       controller: _controller,
       focusNode: _focus,
       enabled: widget.enabled,
+      minLines: 1,
+      maxLines: null,
       decoration: const InputDecoration(
         isDense: true,
         hintText: 'page 214, in the red folder, the arrangement we do',
       ),
-      onSubmitted: _submit,
+      // Enter starts a new line, so leaving the field is what saves it. On a
+      // phone a tap beside a field does not leave it by itself.
+      onTapOutside: (_) => _focus.unfocus(),
     );
   }
 }
