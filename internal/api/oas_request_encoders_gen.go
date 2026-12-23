@@ -25,6 +25,26 @@ func encodePutCollectionRequest(
 	return nil
 }
 
+func encodePutCollectionCoverRequest(
+	req PutCollectionCoverReq,
+	r *http.Request,
+) error {
+	switch req := req.(type) {
+	case *PutCollectionCoverReqImageJpeg:
+		const contentType = "image/jpeg"
+		body := req
+		ht.SetBody(r, body, contentType)
+		return nil
+	case *PutCollectionCoverReqImagePNG:
+		const contentType = "image/png"
+		body := req
+		ht.SetBody(r, body, contentType)
+		return nil
+	default:
+		return errors.Errorf("unexpected request type: %T", req)
+	}
+}
+
 func encodePutCollectionEntryRequest(
 	req *WriteCollectionEntry,
 	r *http.Request,
@@ -73,6 +93,20 @@ func encodePutScoreRequest(
 	}
 }
 
+func encodePutScoreMetadataRequest(
+	req *WriteScoreMetadata,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodePutSetRequest(
 	req *WriteSet,
 	r *http.Request,
@@ -113,4 +147,29 @@ func encodePutSetEntryViewRequest(
 	encoded := e.Bytes()
 	ht.SetBody(r, bytes.NewReader(encoded), contentType)
 	return nil
+}
+
+func encodePutSetPosterRequest(
+	req PutSetPosterReq,
+	r *http.Request,
+) error {
+	switch req := req.(type) {
+	case *PutSetPosterReqImageJpeg:
+		const contentType = "image/jpeg"
+		body := req
+		ht.SetBody(r, body, contentType)
+		return nil
+	case *PutSetPosterReqImagePNG:
+		const contentType = "image/png"
+		body := req
+		ht.SetBody(r, body, contentType)
+		return nil
+	case *PutSetPosterReqImageWEBP:
+		const contentType = "image/webp"
+		body := req
+		ht.SetBody(r, body, contentType)
+		return nil
+	default:
+		return errors.Errorf("unexpected request type: %T", req)
+	}
 }

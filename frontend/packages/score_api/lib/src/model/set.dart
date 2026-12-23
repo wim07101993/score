@@ -26,10 +26,15 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     required this.entries,
     required this.sharedWith,
     required this.isOwner,
+    required this.hasPoster,
     required this.lastChangedAt,
   });
 
-  factory Set.fromSimple(_i3.String? value, {required _i3.bool explode}) {
+  factory Set.fromSimple(
+    _i3.String? value, {
+    required _i3.bool explode,
+    _i3.bool isHeader = false,
+  }) {
     throw _i1.SimpleDecodingException(
       r'Simple encoding not supported for Set: contains complex types',
     );
@@ -51,6 +56,9 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
         context: r'Set.shared_with',
       ),
       isOwner: _$map[r'is_owner'].decodeJsonBool(context: r'Set.is_owner'),
+      hasPoster: _$map[r'has_poster'].decodeJsonBool(
+        context: r'Set.has_poster',
+      ),
       lastChangedAt: _$map[r'last_changed_at'].decodeJsonDateTime(
         context: r'Set.last_changed_at',
       ),
@@ -97,21 +105,64 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
   ///
   final _i3.bool isOwner;
 
+  /// Whether the gig has a poster, and nothing else about it.
+  ///
+  /// The poster is a resource of its own, at `/sets/{setId}/poster`, and a
+  /// set never carries any of it: a set is synced every time a song is moved,
+  /// and its poster changes about once per gig. Putting up a poster,
+  /// replacing it or taking it down is a change to the set all the same, so
+  /// a client hears that there is something to look at the way it hears
+  /// about anything else the set says — and asks the poster itself whether
+  /// the picture it kept is still the one that is up.
+  ///
+  final _i3.bool hasPoster;
+
   /// When the set was last written.
   final _i3.DateTime lastChangedAt;
 
   @_i3.override
   _i3.Object? toJson() => {
-    r'id': id,
-    r'title': title,
-    r'description': description,
-    r'entries': entries.map((e) => e.toJson()).toList(),
-    r'shared_with': sharedWith,
-    r'is_owner': isOwner,
-    r'last_changed_at': lastChangedAt.toTimeZonedIso8601String(),
+    r'id': this.id,
+    r'title': this.title,
+    r'description': this.description,
+    r'entries': this.entries.map((e) => e.toJson()).toList(),
+    r'shared_with': this.sharedWith,
+    r'is_owner': this.isOwner,
+    r'has_poster': this.hasPoster,
+    r'last_changed_at': this.lastChangedAt.toTimeZonedIso8601String(),
   };
 
-  $$SetCopyWith<Set> get copyWith => _SetCopyWith(this);
+  Set Function({
+    _i3.String? id,
+    _i3.String? title,
+    _i3.String? description,
+    _i3.List<_i4.SetEntry>? entries,
+    _i3.List<_i3.String>? sharedWith,
+    _i3.bool? isOwner,
+    _i3.bool? hasPoster,
+    _i3.DateTime? lastChangedAt,
+  })
+  get copyWith {
+    return ({
+      _i3.String? id,
+      _i3.String? title,
+      _i3.String? description,
+      _i3.List<_i4.SetEntry>? entries,
+      _i3.List<_i3.String>? sharedWith,
+      _i3.bool? isOwner,
+      _i3.bool? hasPoster,
+      _i3.DateTime? lastChangedAt,
+    }) => Set(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      entries: entries ?? this.entries,
+      sharedWith: sharedWith ?? this.sharedWith,
+      isOwner: isOwner ?? this.isOwner,
+      hasPoster: hasPoster ?? this.hasPoster,
+      lastChangedAt: lastChangedAt ?? this.lastChangedAt,
+    );
+  }
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -124,6 +175,7 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
         _$deepEquals.equals(other.entries, this.entries) &&
         _$deepEquals.equals(other.sharedWith, this.sharedWith) &&
         other.isOwner == this.isOwner &&
+        other.hasPoster == this.hasPoster &&
         other.lastChangedAt == this.lastChangedAt;
   }
 
@@ -131,13 +183,14 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
   _i3.int get hashCode {
     const deepEquals = _i5.DeepCollectionEquality();
     return _i3.Object.hashAll([
-      id,
-      title,
-      description,
-      deepEquals.hash(entries),
-      deepEquals.hash(sharedWith),
-      isOwner,
-      lastChangedAt,
+      this.id,
+      this.title,
+      this.description,
+      deepEquals.hash(this.entries),
+      deepEquals.hash(this.sharedWith),
+      this.isOwner,
+      this.hasPoster,
+      this.lastChangedAt,
     ]);
   }
 
@@ -160,88 +213,5 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     throw _i1.EncodingException(
       r'Cannot uriEncode Set: complex types cannot be URI-encoded',
     );
-  }
-}
-
-abstract class $$SetCopyWith<$Res> {
-  factory $$SetCopyWith(Set value) = _SetCopyWith<$Res>;
-
-  $Res call({
-    _i3.String? id,
-    _i3.String? title,
-    _i3.String? description,
-    _i3.List<_i4.SetEntry>? entries,
-    _i3.List<_i3.String>? sharedWith,
-    _i3.bool? isOwner,
-    _i3.DateTime? lastChangedAt,
-  });
-  _i3.String get id;
-  _i3.String get title;
-  _i3.String get description;
-  _i3.List<_i4.SetEntry> get entries;
-  _i3.List<_i3.String> get sharedWith;
-  _i3.bool get isOwner;
-  _i3.DateTime get lastChangedAt;
-}
-
-class _SetCopyWith<$Res> implements $$SetCopyWith<$Res> {
-  _SetCopyWith(this._value);
-
-  static const _sentinel = _i3.Object();
-
-  final Set _value;
-
-  @_i3.override
-  _i3.String get id => _value.id;
-
-  @_i3.override
-  _i3.String get title => _value.title;
-
-  @_i3.override
-  _i3.String get description => _value.description;
-
-  @_i3.override
-  _i3.List<_i4.SetEntry> get entries => _value.entries;
-
-  @_i3.override
-  _i3.List<_i3.String> get sharedWith => _value.sharedWith;
-
-  @_i3.override
-  _i3.bool get isOwner => _value.isOwner;
-
-  @_i3.override
-  _i3.DateTime get lastChangedAt => _value.lastChangedAt;
-
-  @_i3.override
-  $Res call({
-    _i3.Object? id = _sentinel,
-    _i3.Object? title = _sentinel,
-    _i3.Object? description = _sentinel,
-    _i3.Object? entries = _sentinel,
-    _i3.Object? sharedWith = _sentinel,
-    _i3.Object? isOwner = _sentinel,
-    _i3.Object? lastChangedAt = _sentinel,
-  }) {
-    return (Set(
-      id: _i3.identical(id, _sentinel) ? this.id : (id as _i3.String),
-      title: _i3.identical(title, _sentinel)
-          ? this.title
-          : (title as _i3.String),
-      description: _i3.identical(description, _sentinel)
-          ? this.description
-          : (description as _i3.String),
-      entries: _i3.identical(entries, _sentinel)
-          ? this.entries
-          : (entries as _i3.List<_i4.SetEntry>),
-      sharedWith: _i3.identical(sharedWith, _sentinel)
-          ? this.sharedWith
-          : (sharedWith as _i3.List<_i3.String>),
-      isOwner: _i3.identical(isOwner, _sentinel)
-          ? this.isOwner
-          : (isOwner as _i3.bool),
-      lastChangedAt: _i3.identical(lastChangedAt, _sentinel)
-          ? this.lastChangedAt
-          : (lastChangedAt as _i3.DateTime),
-    ) as $Res);
   }
 }

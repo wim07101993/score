@@ -2,14 +2,19 @@ import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
 import 'package:oidc/oidc.dart';
 import 'package:score/config.dart';
+import 'package:score/features/collections/storage/collection_covers.dart';
 import 'package:score/features/scores/storage/score_documents.dart';
+import 'package:score/features/sets/storage/set_posters.dart';
 import 'package:score/get_it.dart';
 import 'package:score/storage/databases.dart';
 
 import 'test_oidc.dart';
 
 extension TestGetItExtensions on GetIt {
-  Future<void> registerForTesting({Map<String, Object?>? user}) async {
+  Future<void> registerForTesting({
+    Map<String, Object?>? user,
+    Map<String, Object?>? userInfo,
+  }) async {
     pushNewScope();
     registerLazySingletonAsync<Config>(
       () async => Config(
@@ -30,12 +35,19 @@ extension TestGetItExtensions on GetIt {
     registerLazySingletonAsync<ScoreDocuments>(
       () async => InMemoryScoreDocuments(),
     );
+    registerLazySingletonAsync<CollectionCovers>(
+      () async => InMemoryCollectionCovers(),
+    );
     registerLazySingleton(() => http.Client());
     registerFeatures();
+    unregister<SetPosters>();
+    registerLazySingletonAsync<SetPosters>(() async => InMemorySetPosters());
     unregister<OidcUserManager>();
     registerLazySingletonAsync<OidcUserManager>(
       () async => TestOidcUserManager(
-        user: user == null ? null : await testOidcUser(claims: user),
+        user: user == null
+            ? null
+            : await testOidcUser(claims: user, userInfo: userInfo),
       ),
     );
 

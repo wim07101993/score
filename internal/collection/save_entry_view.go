@@ -17,16 +17,15 @@ import (
 // SaveEntryView stores how one player looks at one entry of a collection,
 // replacing whatever they had said before, and hands it back as it now reads.
 //
-// Anyone who can read the collection can write their own view of its entries.
+// Everybody can read a collection, and so write their own view of its entries.
 // It says nothing about the collection and changes nothing anybody else sees,
 // so it asks no more of a player than reading the collection does — being the
 // owner is neither needed nor enough to write somebody else's, and there is no
 // way to write a view that is not your own: whose it is comes from the caller
 // rather than from what they sent.
 //
-// A collection the caller cannot read, and an entry that is not in the
-// collection named, are both ErrCollectionEntryNotFound. Telling the two apart
-// would say more about other people's collections than it should.
+// A collection that is not there, and an entry that is not in the collection
+// named, are both ErrCollectionEntryNotFound.
 func SaveEntryView(
 	ctx context.Context,
 	db *pgxpool.Conn,
@@ -45,27 +44,15 @@ func SaveEntryView(
 		return nil, err
 	}
 
-	// Whether the caller may write here is whether they may read the collection
-	// the entry is in, which is the same join a read of a collection is made
-	// of. A public one is read by everybody, so everybody reads it their own
-	// way.
-	const readableQuery = `
-		SELECT 1
-		FROM collection_entries AS e
-		JOIN collections AS c ON c.id = e.collection_id
-		LEFT JOIN collection_shares AS sh
-			ON sh.collection_id = c.id AND sh.email = @email
-		WHERE e.id = @entry_id
-			AND e.collection_id = @collection_id
-			AND (c.owner_subject = @subject OR sh.email IS NOT NULL OR c.is_public)`
+	const entryQuery = `
+		SELECT 1 FROM collection_entries
+		WHERE id = @entry_id AND collection_id = @collection_id`
 
-	var readable int
-	err := db.QueryRow(ctx, readableQuery, pgx.NamedArgs{
+	var found int
+	err := db.QueryRow(ctx, entryQuery, pgx.NamedArgs{
 		"entry_id":      entryId,
 		"collection_id": collectionId,
-		"subject":       user.Subject,
-		"email":         user.Email,
-	}).Scan(&readable)
+	}).Scan(&found)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return nil, ErrCollectionEntryNotFound

@@ -1,0 +1,117 @@
+type: object
+description: |
+  What a score says about itself, as an editor states it: the whole of it, every
+  time. A field that is left as it was is sent as it was, and an empty string or
+  an empty list says there is none.
+
+  The languages and the instruments are not here. They are read out of the
+  music itself, and are changed by uploading a different document.
+
+  Only what the editor changed is written into the document: this is compared
+  with `before`, what the editor started from, or with the score as it is
+  listed when `before` is left out.
+required:
+  - work
+  - movement
+  - creators
+  - tags
+  - copyright
+properties:
+  work:
+    type: object
+    description: The work the score is part of.
+    required: [title, number]
+    properties:
+      title:
+        type: string
+        examples: [An die ferne Geliebte]
+      number:
+        type: string
+        examples: [Op. 98]
+  movement:
+    type: object
+    description: The movement within the work.
+    required: [title, number]
+    properties:
+      title:
+        type: string
+      number:
+        type: string
+  creators:
+    type: object
+    description: |
+      Who wrote the score, in the order they should be named. Only the
+      composers and lyricists are written; anybody else the document credits,
+      an arranger or a translator, is left as they are.
+    required: [composers, lyricists]
+    properties:
+      composers:
+        type: array
+        items:
+          type: string
+        examples:
+          - [Ludwig van Beethoven]
+      lyricists:
+        type: array
+        items:
+          type: string
+        examples:
+          - [Aloys Jeitteles]
+  tags:
+    type: array
+    description: The tags the score is filed under.
+    items:
+      type: string
+    examples:
+      - [kerst, a cappella]
+  copyright:
+    type: string
+    description: |
+      Whose rights the score is under, a line for each `rights` element it is
+      written as. Lines are trimmed, a blank one is dropped, and an empty
+      string says there is none.
+    examples:
+      - "© 1958 Peer International\nWords © 1960 Someone"
+  before:
+    type: object
+    description: |
+      What the editor started from: the metadata as this client last knew the
+      score to read, before the changes it is sending now. What is the same
+      here and above is left in the document as it is, whatever the document
+      or the listing says there, so a client whose copy is behind — or whose
+      last write is still being answered — only ever writes what it changed.
+
+      Left out, the score as it is listed is what is compared with, which is
+      what an editor was shown only as long as nobody else wrote in between.
+    required: [work, movement, creators, copyright]
+    properties:
+      work:
+        type: object
+        required: [title, number]
+        properties:
+          title:
+            type: string
+          number:
+            type: string
+      movement:
+        type: object
+        required: [title, number]
+        properties:
+          title:
+            type: string
+          number:
+            type: string
+      creators:
+        type: object
+        required: [composers, lyricists]
+        properties:
+          composers:
+            type: array
+            items:
+              type: string
+          lyricists:
+            type: array
+            items:
+              type: string
+      copyright:
+        type: string

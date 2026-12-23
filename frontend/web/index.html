@@ -52,6 +52,19 @@
     } catch (_) {}
   </script>
 
+  <!-- The address of the app itself is the list of scores, written as such
+       before the app reads it. Left to the router, `/` is redirected to
+       `/scores` by pushing a new entry on top of it, and Back from there
+       lands on `/` again, which is redirected again: Back could never leave
+       the app. Replacing the address here leaves no `/` in the history to
+       come back to. The query and the fragment go along with it. -->
+  <script>
+    if (location.pathname === new URL(document.baseURI).pathname) {
+      history.replaceState(history.state, '',
+        new URL('scores', document.baseURI).pathname + location.search + location.hash);
+    }
+  </script>
+
   <title>Score</title>
 </head>
 <body>

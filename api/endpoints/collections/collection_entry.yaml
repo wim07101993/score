@@ -2,8 +2,7 @@ type: object
 description: |
   One piece as it stands in a collection.
 
-  Everything here but `view` is the same for everyone the collection is shared
-  with: it is what the group does with the piece, and it is the owner's to say.
+  Everything here but `view` is the same for everyone: it is what the group does with the piece, and it is the owner's to say.
   `view` is the caller's own and nobody else's.
 
   There is no position. Where a piece comes in a collection is not a thing a
@@ -53,7 +52,7 @@ properties:
     description: |
       How far the group plays this one from where it is written, in semitones,
       negative for down. It is the arrangement rather than anyone's own reading
-      of it: everybody the collection is shared with plays it in this key, and
+      of it: everybody plays it in this key, and
       what one player reads it as on top of that is in their `view`.
     examples: [-2]
   view:

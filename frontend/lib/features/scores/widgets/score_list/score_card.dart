@@ -37,6 +37,7 @@ class const ScoreCard({
   Widget body(ThemeData theme) {
     final creators = score.creatorNames.join(', ');
     final playedBy = score.instruments.map(instrumentName).join(', ');
+    final languages = score.languages.join(', ');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -49,6 +50,7 @@ class const ScoreCard({
         ],
         if (playedBy.isNotEmpty)
           _Line(icon: Icons.piano_outlined, text: playedBy),
+        if (languages.isNotEmpty) _Line(icon: Icons.translate, text: languages),
         if ((note ?? '').isNotEmpty)
           _Line(icon: Icons.sticky_note_2_outlined, text: note!),
         if (score.tags.isNotEmpty) ...[

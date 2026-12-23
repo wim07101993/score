@@ -27,7 +27,11 @@ class SetEntry extends _i1.ObjectParameterEncodable
     required this.view,
   });
 
-  factory SetEntry.fromSimple(_i3.String? value, {required _i3.bool explode}) {
+  factory SetEntry.fromSimple(
+    _i3.String? value, {
+    required _i3.bool explode,
+    _i3.bool isHeader = false,
+  }) {
     throw _i1.SimpleDecodingException(
       r'Simple encoding not supported for SetEntry: contains complex types',
     );
@@ -129,15 +133,42 @@ class SetEntry extends _i1.ObjectParameterEncodable
 
   @_i3.override
   _i3.Object? toJson() => {
-    r'id': id,
-    r'position': position,
-    r'score_id': scoreId,
-    r'description': description,
-    r'transposition': transposition,
-    r'view': view.toJson(),
+    r'id': this.id,
+    r'position': this.position,
+    r'score_id': this.scoreId,
+    r'description': this.description,
+    r'transposition': this.transposition,
+    r'view': this.view.toJson(),
   };
 
-  $$SetEntryCopyWith<SetEntry> get copyWith => _SetEntryCopyWith(this);
+  SetEntry Function({
+    _i3.String? id,
+    _i3.int? position,
+    _i3.String? scoreId,
+    _i3.String? description,
+    _i3.int? transposition,
+    _i4.EntryView? view,
+  })
+  get copyWith {
+    const _i3.Object _sentinel = _i3.Object();
+    return ({
+      _i3.String? id,
+      _i3.int? position,
+      _i3.Object? scoreId = _sentinel,
+      _i3.String? description,
+      _i3.int? transposition,
+      _i4.EntryView? view,
+    }) => SetEntry(
+      id: id ?? this.id,
+      position: position ?? this.position,
+      scoreId: _i3.identical(scoreId, _sentinel)
+          ? this.scoreId
+          : (scoreId as _i3.String?),
+      description: description ?? this.description,
+      transposition: transposition ?? this.transposition,
+      view: view ?? this.view,
+    );
+  }
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -154,12 +185,12 @@ class SetEntry extends _i1.ObjectParameterEncodable
   @_i3.override
   _i3.int get hashCode {
     return _i3.Object.hashAll([
-      id,
-      position,
-      scoreId,
-      description,
-      transposition,
-      view,
+      this.id,
+      this.position,
+      this.scoreId,
+      this.description,
+      this.transposition,
+      this.view,
     ]);
   }
 
@@ -182,79 +213,5 @@ class SetEntry extends _i1.ObjectParameterEncodable
     throw _i1.EncodingException(
       r'Cannot uriEncode SetEntry: complex types cannot be URI-encoded',
     );
-  }
-}
-
-abstract class $$SetEntryCopyWith<$Res> {
-  factory $$SetEntryCopyWith(SetEntry value) = _SetEntryCopyWith<$Res>;
-
-  $Res call({
-    _i3.String? id,
-    _i3.int? position,
-    _i3.String? scoreId,
-    _i3.String? description,
-    _i3.int? transposition,
-    _i4.EntryView? view,
-  });
-  _i3.String get id;
-  _i3.int get position;
-  _i3.String? get scoreId;
-  _i3.String get description;
-  _i3.int get transposition;
-  _i4.EntryView get view;
-}
-
-class _SetEntryCopyWith<$Res> implements $$SetEntryCopyWith<$Res> {
-  _SetEntryCopyWith(this._value);
-
-  static const _sentinel = _i3.Object();
-
-  final SetEntry _value;
-
-  @_i3.override
-  _i3.String get id => _value.id;
-
-  @_i3.override
-  _i3.int get position => _value.position;
-
-  @_i3.override
-  _i3.String? get scoreId => _value.scoreId;
-
-  @_i3.override
-  _i3.String get description => _value.description;
-
-  @_i3.override
-  _i3.int get transposition => _value.transposition;
-
-  @_i3.override
-  _i4.EntryView get view => _value.view;
-
-  @_i3.override
-  $Res call({
-    _i3.Object? id = _sentinel,
-    _i3.Object? position = _sentinel,
-    _i3.Object? scoreId = _sentinel,
-    _i3.Object? description = _sentinel,
-    _i3.Object? transposition = _sentinel,
-    _i3.Object? view = _sentinel,
-  }) {
-    return (SetEntry(
-      id: _i3.identical(id, _sentinel) ? this.id : (id as _i3.String),
-      position: _i3.identical(position, _sentinel)
-          ? this.position
-          : (position as _i3.int),
-      scoreId: _i3.identical(scoreId, _sentinel)
-          ? this.scoreId
-          : (scoreId as _i3.String?),
-      description: _i3.identical(description, _sentinel)
-          ? this.description
-          : (description as _i3.String),
-      transposition: _i3.identical(transposition, _sentinel)
-          ? this.transposition
-          : (transposition as _i3.int),
-      view: _i3.identical(view, _sentinel)
-          ? this.view
-          : (view as _i4.EntryView),
-    ) as $Res);
   }
 }

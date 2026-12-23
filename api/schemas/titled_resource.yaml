@@ -1,0 +1,16 @@
+type: object
+description: |
+  A set or collection named by its id and its title, for when an answer has to
+  say which one it means and a person has to recognise it.
+required:
+  - id
+  - title
+properties:
+  id:
+    type: string
+    format: uuid
+    description: The id the set or collection is stored under.
+  title:
+    type: string
+    description: What its owner calls it. Empty when they have not called it anything.
+    examples: [Friday at the Lantern]

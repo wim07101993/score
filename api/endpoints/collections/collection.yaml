@@ -5,10 +5,12 @@ description: |
 
   It is the other half of what a set is. A set is a gig — the same song may come
   round twice in it, and the order is what is played — while a collection is a
-  shelf: order says nothing, and a score is in it or it is not. Everything else
-  is the same, because it is the same music: it is shared by address, its
-  entries carry the key the group plays a piece in, and every player has their
-  own view of every entry.
+  shelf: order says nothing, and a score is in it or it is not. And a gig is the
+  business of the band that plays it, while a shelf is there for everybody: any
+  score viewer can read any collection, and only its owner can change it.
+  Everything else is the same, because it is the same music: its entries carry
+  the key the group plays a piece in, and every player has their own view of
+  every entry.
 
   A collection says how a score is played, never what it is. Nothing in it
   changes a score, and a score can be in as many collections as it belongs to
@@ -20,9 +22,8 @@ required:
   - entries
   - shared_with
   - is_owner
-  - is_public
-  - is_shared_with_caller
   - last_changed_at
+  - has_cover
 properties:
   id:
     type: string
@@ -46,41 +47,28 @@ properties:
       $ref: 'collection_entry.yaml'
   shared_with:
     type: array
+    deprecated: true
     description: |
-      The addresses the collection is readable by.
-
-      Only filled in for the owner; for everyone else it is empty. Who else
-      someone shares with is not the business of the people they share with.
+      Always empty: a collection is not shared with anybody in particular,
+      since every score viewer can read it. It is still here because the apps
+      installed from when it was cannot read a collection without it.
     items:
       type: string
       format: email
     examples:
-      - [bas@example.com]
+      - []
   is_owner:
     type: boolean
     description: |
-      Whether this collection is the caller's to change. A collection that is
-      only shared with the caller, or that is public, can be read but not
-      written or deleted.
-  is_public:
-    type: boolean
-    description: |
-      Whether every signed-in user can read the collection, rather than only
-      its owner and the addresses it is shared with.
-
-      Unlike `shared_with` this is told to everybody who can read it: there is
-      nothing private about the answer, since everybody it applies to can read
-      the collection anyway.
-  is_shared_with_caller:
-    type: boolean
-    description: |
-      Whether the caller's own address is one the collection is shared with.
-      Always false for the owner, who is never on their own list.
-
-      A collection the caller neither owns nor is shared with is one they can
-      read because it is public. A client tells those apart so that what
-      somebody keeps and what everybody can find are not one list.
+      Whether this collection is the caller's to change. Somebody
+      else's can be read but not written or deleted.
   last_changed_at:
     type: string
     format: date-time
     description: When the collection was last written.
+  has_cover:
+    type: boolean
+    description: |
+      Whether the collection has cover art. That is all a collection says about
+      it: the image, what kind it is and which one it is, are at
+      `/collections/{collectionId}/cover`.

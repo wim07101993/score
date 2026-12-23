@@ -186,6 +186,75 @@ func TestTheEditorRoleAllowsUploading(t *testing.T) {
 	assert.IsTypef(t, &api.PutScoreOK{}, res, "an editor should be able to upload, got %#v", res)
 }
 
+// TestCorrectingMetadataRequiresTheEditorRole holds a correction to the same
+// role as an upload: both change the document everybody reads.
+func TestCorrectingMetadataRequiresTheEditorRole(t *testing.T) {
+	t.Parallel()
+
+	idp := helpers.Ensure(t, harness.NewScope().IdentityProvider, "idp")
+
+	tcs := []struct {
+		name  string
+		roles []string
+	}{
+		{name: "no roles", roles: nil},
+		{name: "viewer only", roles: []string{auth.RoleScoreViewer}},
+	}
+
+	for _, tc := range tcs {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			// Its own scope: a subtest may not re-point a security source
+			// another subtest is calling through.
+			h := harness.NewScope()
+			client := helpers.Ensure(t, h.ApiClient, "ApiClient")
+
+			client.Security.Token = idp.IssueToken(t, auth.RoleScoreViewer, auth.RoleScoreEditor)
+			scoreId := uuid.New()
+			helpers.MustPutScore(t, client, scoreId, helpers.MusicXmlWithWorkAndMovement)
+
+			client.Security.Token = idp.IssueToken(t, tc.roles...)
+			res, err := client.PutScoreMetadata(t.Context(), &api.WriteScoreMetadata{
+				Work:     api.WriteScoreMetadataWork{Title: "Not allowed"},
+				Creators: api.WriteScoreMetadataCreators{Composers: []string{}, Lyricists: []string{}},
+				Tags:     []string{},
+			}, api.PutScoreMetadataParams{ScoreId: scoreId})
+			require.NoError(t, err)
+
+			assert.IsTypef(t, &api.PutScoreMetadataForbidden{}, res,
+				"a user with %s should not be able to correct a score, got %#v", tc.name, res)
+
+			client.Security.Token = idp.IssueToken(t, auth.RoleScoreViewer)
+			assert.Equal(t, "Work title", mustGetScore(t, client, scoreId).Work.Title,
+				"a refused correction should not have changed the score")
+		})
+	}
+}
+
+func TestTheEditorRoleAllowsCorrectingMetadata(t *testing.T) {
+	t.Parallel()
+
+	h := harness.NewScope()
+	idp := helpers.Ensure(t, h.IdentityProvider, "idp")
+	client := helpers.Ensure(t, h.ApiClient, "ApiClient")
+
+	client.Security.Token = idp.IssueToken(t, auth.RoleScoreViewer, auth.RoleScoreEditor)
+	scoreId := uuid.New()
+	helpers.MustPutScore(t, client, scoreId, helpers.MusicXmlWithWorkAndMovement)
+
+	// The editor role alone: a correction asks for that one and nothing else.
+	client.Security.Token = idp.IssueToken(t, auth.RoleScoreEditor)
+	res, err := client.PutScoreMetadata(t.Context(), &api.WriteScoreMetadata{
+		Work:     api.WriteScoreMetadataWork{Title: "Allowed"},
+		Creators: api.WriteScoreMetadataCreators{Composers: []string{}, Lyricists: []string{}},
+		Tags:     []string{},
+	}, api.PutScoreMetadataParams{ScoreId: scoreId})
+	require.NoError(t, err)
+
+	assert.IsTypef(t, &api.Score{}, res, "an editor should be able to correct a score, got %#v", res)
+}
+
 // TestIdentityProviderFailuresAreNotReportedAsInvalidTokens covers the case
 // where the API cannot introspect a token, for instance because its own client
 // credentials are wrong. That is a server-side problem: telling the caller

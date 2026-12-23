@@ -41,30 +41,40 @@ enum ProblemDetailsErrorCodeModel
   invalidSetEntry(r'invalid_set_entry'),
   unknownScore(r'unknown_score'),
   notSetOwner(r'not_set_owner'),
+  setPosterNotFound(r'set_poster_not_found'),
+  invalidSetPoster(r'invalid_set_poster'),
   collectionNotFound(r'collection_not_found'),
   collectionEntryNotFound(r'collection_entry_not_found'),
   invalidCollection(r'invalid_collection'),
   invalidCollectionEntry(r'invalid_collection_entry'),
   notCollectionOwner(r'not_collection_owner'),
   scoreAlreadyInCollection(r'score_already_in_collection'),
+  scoreInUse(r'score_in_use'),
+  invalidScoreMetadata(r'invalid_score_metadata'),
+  collectionCoverNotFound(r'collection_cover_not_found'),
+  invalidCollectionCover(r'invalid_collection_cover'),
   endpointNotFound(r'endpoint_not_found'),
   methodNotAllowed(r'method_not_allowed'),
   unsupportedMediaType(r'unsupported_media_type'),
   requestBodyTooLarge(r'request_body_too_large'),
-  internalError(r'internal_error');
+  internalError(r'internal_error'),
+  recalculationAlreadyPending(r'recalculation_already_pending'),
+  recalculationNotFound(r'recalculation_not_found');
 
   const ProblemDetailsErrorCodeModel(this._$rawValue);
 
   factory ProblemDetailsErrorCodeModel.fromJson(_i2.dynamic value) {
     if (value is! _i2.String) {
       throw _i1.JsonDecodingException(
-        r'Expected String for ProblemDetailsErrorCodeModel, got ${value.runtimeType}',
+        r'Expected String for ProblemDetailsErrorCodeModel, got '
+        '${value.runtimeType}',
       );
     }
     return values.firstWhere(
       (e) => e._$rawValue == value,
       orElse: () => throw _i1.JsonDecodingException(
-        r'No matching ProblemDetailsErrorCodeModel for value: $value',
+        r'No matching ProblemDetailsErrorCodeModel for value: '
+        '$value',
       ),
     );
   }
@@ -92,7 +102,7 @@ enum ProblemDetailsErrorCodeModel
   final _i2.String _$rawValue;
 
   @_i2.override
-  _i2.String toJson() => _$rawValue;
+  _i2.String toJson() => this._$rawValue;
 
   _i1.EncodingShape get currentEncodingShape => _i1.EncodingShape.simple;
 
@@ -101,7 +111,7 @@ enum ProblemDetailsErrorCodeModel
     required _i2.bool explode,
     required _i2.bool allowEmpty,
     _i2.bool literal = false,
-  }) => _$rawValue.toSimple(
+  }) => this._$rawValue.toSimple(
     explode: explode,
     allowEmpty: allowEmpty,
     literal: literal,
@@ -116,7 +126,7 @@ enum ProblemDetailsErrorCodeModel
     _i2.bool useQueryComponent = false,
     _i2.bool allowReserved = false,
     _i2.Map<_i2.String, _i1.FormFieldEncoding> fieldEncodings = const {},
-  }) => _$rawValue.toForm(
+  }) => this._$rawValue.toForm(
     paramName,
     explode: explode,
     allowEmpty: allowEmpty,
@@ -129,7 +139,7 @@ enum ProblemDetailsErrorCodeModel
   _i2.String toLabel({
     required _i2.bool explode,
     required _i2.bool allowEmpty,
-  }) => _$rawValue.toLabel(explode: explode, allowEmpty: allowEmpty);
+  }) => this._$rawValue.toLabel(explode: explode, allowEmpty: allowEmpty);
 
   @_i2.override
   _i2.String uriEncode({
@@ -137,7 +147,7 @@ enum ProblemDetailsErrorCodeModel
     required _i3.Encoding textEncoding,
     _i2.bool useQueryComponent = false,
     _i2.bool allowReserved = false,
-  }) => _$rawValue.uriEncode(
+  }) => this._$rawValue.uriEncode(
     allowEmpty: allowEmpty,
     textEncoding: textEncoding,
     useQueryComponent: useQueryComponent,
@@ -149,6 +159,9 @@ enum ProblemDetailsErrorCodeModel
     _i2.String paramName, {
     required _i2.bool explode,
     required _i2.bool allowEmpty,
-  }) =>
-      _$rawValue.toMatrix(paramName, explode: explode, allowEmpty: allowEmpty);
+  }) => this._$rawValue.toMatrix(
+    paramName,
+    explode: explode,
+    allowEmpty: allowEmpty,
+  );
 }

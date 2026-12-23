@@ -40,7 +40,8 @@ final class Healthz extends _i1.HttpOperation<_i2.HealthzResponse> {
 
   _i3.Map<_i3.String, _i3.String> _options({_i3.String? correlationId}) {
     final _$headers = <_i3.String, _i3.String>{};
-    _$headers['Accept'] = r'text/plain,application/json';
+    _$headers['Accept'] =
+        r'text/plain,application/json,application/problem+json';
     if (correlationId != null) {
       _$headers[r'X-Correlation-ID'] = correlationId.toSimple(
         explode: false,
@@ -60,11 +61,25 @@ final class Healthz extends _i1.HttpOperation<_i2.HealthzResponse> {
           contentType: response.headers['content-type'],
         );
         return _i2.HealthzResponse200(body: _$body);
+      case (200, _):
+        final _$content = response.headers['content-type'] ?? 'not specified';
+        final _$matched = _$mediaType ?? 'none';
+        final _$status = response.statusCode;
+        throw _i4.ResponseDecodingException(
+          'Unexpected content type: ${_$content} (matched as: ${_$matched}) for status code: ${_$status}',
+        );
       case (var status, r'application/json')
           when status >= 400 && status <= 499:
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
         final _$body = _i6.ProblemDetails.fromJson(_$json);
         return _i2.HealthzResponse4XX(body: _$body);
+      case (var status, _) when status >= 400 && status <= 499:
+        final _$content = response.headers['content-type'] ?? 'not specified';
+        final _$matched = _$mediaType ?? 'none';
+        final _$status = response.statusCode;
+        throw _i4.ResponseDecodingException(
+          'Unexpected content type: ${_$content} (matched as: ${_$matched}) for status code: ${_$status}',
+        );
       case (_, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
         final _$body = _i6.ProblemDetails.fromJson(_$json);

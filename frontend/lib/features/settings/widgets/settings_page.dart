@@ -7,8 +7,10 @@ import 'package:score/features/settings/behaviours/set_page_look.dart';
 import 'package:score/features/settings/behaviours/set_theme_mode.dart';
 import 'package:score/features/settings/models.dart';
 import 'package:score/features/settings/notifiers/settings_notifier.dart';
+import 'package:score/features/settings/widgets/about_card.dart';
 import 'package:score/features/settings/widgets/look_slider.dart';
 import 'package:score/features/settings/widgets/reset_look_button.dart';
+import 'package:score/router.dart';
 
 @RoutePage()
 class const SettingsPage({
@@ -40,24 +42,45 @@ class _SettingsPageState() extends State<SettingsPage> {
         title: const Text('Settings'),
         actions: const [LogsButton()],
       ),
-      body: ValueListenableBuilder(
-        valueListenable: _settings,
-        builder: (context, settings, _) {
-          final brightness = Theme.of(context).brightness;
-          return Appearance(
-            mode: settings.themeMode,
-            onModeChanged: (mode) => GetIt.I<SetThemeMode>()(mode),
-            brightness: brightness,
-            look: _dragging[brightness] ?? settings.pageLook(brightness),
-            onLookChanged: (look) => _drag(brightness, look),
-            onLookCommitted: (look) => _keep(brightness, look),
-            onLookReset:
-                settings.isPageLookDefault(brightness) &&
-                    !_dragging.containsKey(brightness)
-                ? null
-                : () => _keep(brightness, null),
-          );
-        },
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          ValueListenableBuilder(
+            valueListenable: _settings,
+            builder: (context, settings, _) {
+              final brightness = Theme.of(context).brightness;
+              return Appearance(
+                mode: settings.themeMode,
+                onModeChanged: (mode) => GetIt.I<SetThemeMode>()(mode),
+                brightness: brightness,
+                look: _dragging[brightness] ?? settings.pageLook(brightness),
+                onLookChanged: (look) => _drag(brightness, look),
+                onLookCommitted: (look) => _keep(brightness, look),
+                onLookReset:
+                    settings.isPageLookDefault(brightness) &&
+                        !_dragging.containsKey(brightness)
+                    ? null
+                    : () => _keep(brightness, null),
+              );
+            },
+          ),
+          const SizedBox(height: 16),
+          const AboutCard(),
+          const SizedBox(height: 16),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              leading: const Icon(Icons.build_outlined),
+              title: const Text('Developer options'),
+              subtitle: const Text(
+                'How this app is set up and signed in, for when something'
+                ' does not work',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.router.push(const DeveloperOptionsRoute()),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -86,8 +109,8 @@ class const Appearance({
       warmth: look.warmth,
     );
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Card(
           child: Padding(

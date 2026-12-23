@@ -11,7 +11,7 @@ import (
 )
 
 var (
-	rn14AllowedHeaders = map[string]string{
+	rn20AllowedHeaders = map[string]string{
 		"GET": "Authorization,X-Correlation-Id",
 	}
 	rn2AllowedHeaders = map[string]string{
@@ -19,37 +19,57 @@ var (
 		"GET":    "Authorization,X-Correlation-Id",
 		"PUT":    "Authorization,Content-Type,X-Correlation-Id",
 	}
-	rn4AllowedHeaders = map[string]string{
+	rn3AllowedHeaders = map[string]string{
+		"DELETE": "Authorization,X-Correlation-Id",
+		"GET":    "Accept,Authorization,If-None-Match,X-Correlation-Id",
+		"PUT":    "Authorization,Content-Type,X-Correlation-Id",
+	}
+	rn6AllowedHeaders = map[string]string{
 		"DELETE": "Authorization,X-Correlation-Id",
 		"PUT":    "Authorization,Content-Type,X-Correlation-Id",
 	}
-	rn17AllowedHeaders = map[string]string{
+	rn23AllowedHeaders = map[string]string{
 		"PUT": "Authorization,Content-Type,X-Correlation-Id",
 	}
-	rn13AllowedHeaders = map[string]string{
+	rn19AllowedHeaders = map[string]string{
 		"GET": "X-Correlation-Id",
 	}
-	rn15AllowedHeaders = map[string]string{
+	rn21AllowedHeaders = map[string]string{
+		"GET": "Authorization,X-Correlation-Id",
+	}
+	rn26AllowedHeaders = map[string]string{
+		"POST": "Authorization,X-Correlation-Id",
+	}
+	rn18AllowedHeaders = map[string]string{
+		"GET": "Authorization,X-Correlation-Id",
+	}
+	rn9AllowedHeaders = map[string]string{
+		"DELETE": "Authorization,X-Correlation-Id",
+		"GET":    "Accept,Authorization,X-Correlation-Id",
+		"PUT":    "Authorization,Content-Type,X-Correlation-Id",
+	}
+	rn24AllowedHeaders = map[string]string{
+		"PUT": "Authorization,Content-Type,X-Correlation-Id",
+	}
+	rn22AllowedHeaders = map[string]string{
 		"GET": "Authorization,X-Correlation-Id",
 	}
 	rn12AllowedHeaders = map[string]string{
-		"GET": "Accept,Authorization,X-Correlation-Id",
-		"PUT": "Authorization,Content-Type,X-Correlation-Id",
-	}
-	rn16AllowedHeaders = map[string]string{
-		"GET": "Authorization,X-Correlation-Id",
-	}
-	rn7AllowedHeaders = map[string]string{
 		"DELETE": "Authorization,X-Correlation-Id",
 		"GET":    "Authorization,X-Correlation-Id",
 		"PUT":    "Authorization,Content-Type,X-Correlation-Id",
 	}
-	rn9AllowedHeaders = map[string]string{
+	rn14AllowedHeaders = map[string]string{
 		"DELETE": "Authorization,X-Correlation-Id",
 		"PUT":    "Authorization,Content-Type,X-Correlation-Id",
 	}
-	rn18AllowedHeaders = map[string]string{
+	rn25AllowedHeaders = map[string]string{
 		"PUT": "Authorization,Content-Type,X-Correlation-Id",
+	}
+	rn16AllowedHeaders = map[string]string{
+		"DELETE": "Authorization,X-Correlation-Id",
+		"GET":    "Accept,Authorization,If-None-Match,X-Correlation-Id",
+		"PUT":    "Authorization,Content-Type,X-Correlation-Id",
 	}
 )
 
@@ -119,7 +139,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					default:
 						s.notAllowed(w, r, notAllowedParams{
 							allowedMethods: "GET",
-							allowedHeaders: rn14AllowedHeaders,
+							allowedHeaders: rn20AllowedHeaders,
 							acceptPost:     "",
 							acceptPatch:    "",
 						})
@@ -171,50 +191,21 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 						return
 					}
 					switch elem[0] {
-					case '/': // Prefix: "/entries/"
+					case '/': // Prefix: "/"
 
-						if l := len("/entries/"); len(elem) >= l && elem[0:l] == "/entries/" {
+						if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 							elem = elem[l:]
 						} else {
 							break
 						}
 
-						// Param: "entryId"
-						// Match until "/"
-						idx := strings.IndexByte(elem, '/')
-						if idx < 0 {
-							idx = len(elem)
-						}
-						args[1] = elem[:idx]
-						elem = elem[idx:]
-
 						if len(elem) == 0 {
-							switch r.Method {
-							case "DELETE":
-								s.handleDeleteCollectionEntryRequest([2]string{
-									args[0],
-									args[1],
-								}, elemIsEscaped, w, r)
-							case "PUT":
-								s.handlePutCollectionEntryRequest([2]string{
-									args[0],
-									args[1],
-								}, elemIsEscaped, w, r)
-							default:
-								s.notAllowed(w, r, notAllowedParams{
-									allowedMethods: "DELETE,PUT",
-									allowedHeaders: rn4AllowedHeaders,
-									acceptPost:     "",
-									acceptPatch:    "",
-								})
-							}
-
-							return
+							break
 						}
 						switch elem[0] {
-						case '/': // Prefix: "/view"
+						case 'c': // Prefix: "cover"
 
-							if l := len("/view"); len(elem) >= l && elem[0:l] == "/view" {
+							if l := len("cover"); len(elem) >= l && elem[0:l] == "cover" {
 								elem = elem[l:]
 							} else {
 								break
@@ -223,21 +214,99 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							if len(elem) == 0 {
 								// Leaf node.
 								switch r.Method {
-								case "PUT":
-									s.handlePutCollectionEntryViewRequest([2]string{
+								case "DELETE":
+									s.handleDeleteCollectionCoverRequest([1]string{
 										args[0],
-										args[1],
+									}, elemIsEscaped, w, r)
+								case "GET":
+									s.handleGetCollectionCoverRequest([1]string{
+										args[0],
+									}, elemIsEscaped, w, r)
+								case "PUT":
+									s.handlePutCollectionCoverRequest([1]string{
+										args[0],
 									}, elemIsEscaped, w, r)
 								default:
 									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "PUT",
-										allowedHeaders: rn17AllowedHeaders,
+										allowedMethods: "DELETE,GET,PUT",
+										allowedHeaders: rn3AllowedHeaders,
 										acceptPost:     "",
 										acceptPatch:    "",
 									})
 								}
 
 								return
+							}
+
+						case 'e': // Prefix: "entries/"
+
+							if l := len("entries/"); len(elem) >= l && elem[0:l] == "entries/" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							// Param: "entryId"
+							// Match until "/"
+							idx := strings.IndexByte(elem, '/')
+							if idx < 0 {
+								idx = len(elem)
+							}
+							args[1] = elem[:idx]
+							elem = elem[idx:]
+
+							if len(elem) == 0 {
+								switch r.Method {
+								case "DELETE":
+									s.handleDeleteCollectionEntryRequest([2]string{
+										args[0],
+										args[1],
+									}, elemIsEscaped, w, r)
+								case "PUT":
+									s.handlePutCollectionEntryRequest([2]string{
+										args[0],
+										args[1],
+									}, elemIsEscaped, w, r)
+								default:
+									s.notAllowed(w, r, notAllowedParams{
+										allowedMethods: "DELETE,PUT",
+										allowedHeaders: rn6AllowedHeaders,
+										acceptPost:     "",
+										acceptPatch:    "",
+									})
+								}
+
+								return
+							}
+							switch elem[0] {
+							case '/': // Prefix: "/view"
+
+								if l := len("/view"); len(elem) >= l && elem[0:l] == "/view" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch r.Method {
+									case "PUT":
+										s.handlePutCollectionEntryViewRequest([2]string{
+											args[0],
+											args[1],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, notAllowedParams{
+											allowedMethods: "PUT",
+											allowedHeaders: rn23AllowedHeaders,
+											acceptPost:     "",
+											acceptPatch:    "",
+										})
+									}
+
+									return
+								}
+
 							}
 
 						}
@@ -262,7 +331,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					default:
 						s.notAllowed(w, r, notAllowedParams{
 							allowedMethods: "GET",
-							allowedHeaders: rn13AllowedHeaders,
+							allowedHeaders: rn19AllowedHeaders,
 							acceptPost:     "",
 							acceptPatch:    "",
 						})
@@ -298,7 +367,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 						default:
 							s.notAllowed(w, r, notAllowedParams{
 								allowedMethods: "GET",
-								allowedHeaders: rn15AllowedHeaders,
+								allowedHeaders: rn21AllowedHeaders,
 								acceptPost:     "",
 								acceptPatch:    "",
 							})
@@ -315,18 +384,89 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							break
 						}
 
-						// Param: "scoreId"
-						// Leaf parameter, slashes are prohibited
-						idx := strings.IndexByte(elem, '/')
-						if idx >= 0 {
+						if len(elem) == 0 {
 							break
 						}
-						args[0] = elem
-						elem = ""
+						switch elem[0] {
+						case 'm': // Prefix: "metadata/recalculations"
+							origElem := elem
+							if l := len("metadata/recalculations"); len(elem) >= l && elem[0:l] == "metadata/recalculations" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								switch r.Method {
+								case "POST":
+									s.handleRequestMetadataRecalculationRequest([0]string{}, elemIsEscaped, w, r)
+								default:
+									s.notAllowed(w, r, notAllowedParams{
+										allowedMethods: "POST",
+										allowedHeaders: rn26AllowedHeaders,
+										acceptPost:     "",
+										acceptPatch:    "",
+									})
+								}
+
+								return
+							}
+							switch elem[0] {
+							case '/': // Prefix: "/"
+
+								if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								// Param: "recalculationId"
+								// Leaf parameter, slashes are prohibited
+								idx := strings.IndexByte(elem, '/')
+								if idx >= 0 {
+									break
+								}
+								args[0] = elem
+								elem = ""
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch r.Method {
+									case "GET":
+										s.handleGetMetadataRecalculationRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, notAllowedParams{
+											allowedMethods: "GET",
+											allowedHeaders: rn18AllowedHeaders,
+											acceptPost:     "",
+											acceptPatch:    "",
+										})
+									}
+
+									return
+								}
+
+							}
+
+							elem = origElem
+						}
+						// Param: "scoreId"
+						// Match until "/"
+						idx := strings.IndexByte(elem, '/')
+						if idx < 0 {
+							idx = len(elem)
+						}
+						args[0] = elem[:idx]
+						elem = elem[idx:]
 
 						if len(elem) == 0 {
-							// Leaf node.
 							switch r.Method {
+							case "DELETE":
+								s.handleDeleteScoreRequest([1]string{
+									args[0],
+								}, elemIsEscaped, w, r)
 							case "GET":
 								s.handleGetScoreRequest([1]string{
 									args[0],
@@ -337,14 +477,43 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 								}, elemIsEscaped, w, r)
 							default:
 								s.notAllowed(w, r, notAllowedParams{
-									allowedMethods: "GET,PUT",
-									allowedHeaders: rn12AllowedHeaders,
+									allowedMethods: "DELETE,GET,PUT",
+									allowedHeaders: rn9AllowedHeaders,
 									acceptPost:     "",
 									acceptPatch:    "",
 								})
 							}
 
 							return
+						}
+						switch elem[0] {
+						case '/': // Prefix: "/metadata"
+
+							if l := len("/metadata"); len(elem) >= l && elem[0:l] == "/metadata" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch r.Method {
+								case "PUT":
+									s.handlePutScoreMetadataRequest([1]string{
+										args[0],
+									}, elemIsEscaped, w, r)
+								default:
+									s.notAllowed(w, r, notAllowedParams{
+										allowedMethods: "PUT",
+										allowedHeaders: rn24AllowedHeaders,
+										acceptPost:     "",
+										acceptPatch:    "",
+									})
+								}
+
+								return
+							}
+
 						}
 
 					}
@@ -364,7 +533,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 						default:
 							s.notAllowed(w, r, notAllowedParams{
 								allowedMethods: "GET",
-								allowedHeaders: rn16AllowedHeaders,
+								allowedHeaders: rn22AllowedHeaders,
 								acceptPost:     "",
 								acceptPatch:    "",
 							})
@@ -407,7 +576,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							default:
 								s.notAllowed(w, r, notAllowedParams{
 									allowedMethods: "DELETE,GET,PUT",
-									allowedHeaders: rn7AllowedHeaders,
+									allowedHeaders: rn12AllowedHeaders,
 									acceptPost:     "",
 									acceptPatch:    "",
 								})
@@ -416,50 +585,92 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							return
 						}
 						switch elem[0] {
-						case '/': // Prefix: "/entries/"
+						case '/': // Prefix: "/"
 
-							if l := len("/entries/"); len(elem) >= l && elem[0:l] == "/entries/" {
+							if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 								elem = elem[l:]
 							} else {
 								break
 							}
 
-							// Param: "entryId"
-							// Match until "/"
-							idx := strings.IndexByte(elem, '/')
-							if idx < 0 {
-								idx = len(elem)
-							}
-							args[1] = elem[:idx]
-							elem = elem[idx:]
-
 							if len(elem) == 0 {
-								switch r.Method {
-								case "DELETE":
-									s.handleDeleteSetEntryRequest([2]string{
-										args[0],
-										args[1],
-									}, elemIsEscaped, w, r)
-								case "PUT":
-									s.handlePutSetEntryRequest([2]string{
-										args[0],
-										args[1],
-									}, elemIsEscaped, w, r)
-								default:
-									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "DELETE,PUT",
-										allowedHeaders: rn9AllowedHeaders,
-										acceptPost:     "",
-										acceptPatch:    "",
-									})
-								}
-
-								return
+								break
 							}
 							switch elem[0] {
-							case '/': // Prefix: "/view"
+							case 'e': // Prefix: "entries/"
 
-								if l := len("/view"); len(elem) >= l && elem[0:l] == "/view" {
+								if l := len("entries/"); len(elem) >= l && elem[0:l] == "entries/" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								// Param: "entryId"
+								// Match until "/"
+								idx := strings.IndexByte(elem, '/')
+								if idx < 0 {
+									idx = len(elem)
+								}
+								args[1] = elem[:idx]
+								elem = elem[idx:]
+
+								if len(elem) == 0 {
+									switch r.Method {
+									case "DELETE":
+										s.handleDeleteSetEntryRequest([2]string{
+											args[0],
+											args[1],
+										}, elemIsEscaped, w, r)
+									case "PUT":
+										s.handlePutSetEntryRequest([2]string{
+											args[0],
+											args[1],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, notAllowedParams{
+											allowedMethods: "DELETE,PUT",
+											allowedHeaders: rn14AllowedHeaders,
+											acceptPost:     "",
+											acceptPatch:    "",
+										})
+									}
+
+									return
+								}
+								switch elem[0] {
+								case '/': // Prefix: "/view"
+
+									if l := len("/view"); len(elem) >= l && elem[0:l] == "/view" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									if len(elem) == 0 {
+										// Leaf node.
+										switch r.Method {
+										case "PUT":
+											s.handlePutSetEntryViewRequest([2]string{
+												args[0],
+												args[1],
+											}, elemIsEscaped, w, r)
+										default:
+											s.notAllowed(w, r, notAllowedParams{
+												allowedMethods: "PUT",
+												allowedHeaders: rn25AllowedHeaders,
+												acceptPost:     "",
+												acceptPatch:    "",
+											})
+										}
+
+										return
+									}
+
+								}
+
+							case 'p': // Prefix: "poster"
+
+								if l := len("poster"); len(elem) >= l && elem[0:l] == "poster" {
 									elem = elem[l:]
 								} else {
 									break
@@ -468,15 +679,22 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 								if len(elem) == 0 {
 									// Leaf node.
 									switch r.Method {
-									case "PUT":
-										s.handlePutSetEntryViewRequest([2]string{
+									case "DELETE":
+										s.handleDeleteSetPosterRequest([1]string{
 											args[0],
-											args[1],
+										}, elemIsEscaped, w, r)
+									case "GET":
+										s.handleGetSetPosterRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
+									case "PUT":
+										s.handlePutSetPosterRequest([1]string{
+											args[0],
 										}, elemIsEscaped, w, r)
 									default:
 										s.notAllowed(w, r, notAllowedParams{
-											allowedMethods: "PUT",
-											allowedHeaders: rn18AllowedHeaders,
+											allowedMethods: "DELETE,GET,PUT",
+											allowedHeaders: rn16AllowedHeaders,
 											acceptPost:     "",
 											acceptPatch:    "",
 										})
@@ -638,7 +856,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 						switch method {
 						case "DELETE":
 							r.name = DeleteCollectionOperation
-							r.summary = "Delete a collection."
+							r.summary = "Delete a collection, and if asked for, the scores in it."
 							r.operationID = "deleteCollection"
 							r.operationGroup = ""
 							r.pathPattern = "/collections/{collectionId}"
@@ -668,51 +886,21 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 						}
 					}
 					switch elem[0] {
-					case '/': // Prefix: "/entries/"
+					case '/': // Prefix: "/"
 
-						if l := len("/entries/"); len(elem) >= l && elem[0:l] == "/entries/" {
+						if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 							elem = elem[l:]
 						} else {
 							break
 						}
 
-						// Param: "entryId"
-						// Match until "/"
-						idx := strings.IndexByte(elem, '/')
-						if idx < 0 {
-							idx = len(elem)
-						}
-						args[1] = elem[:idx]
-						elem = elem[idx:]
-
 						if len(elem) == 0 {
-							switch method {
-							case "DELETE":
-								r.name = DeleteCollectionEntryOperation
-								r.summary = "Take one piece out of a collection."
-								r.operationID = "deleteCollectionEntry"
-								r.operationGroup = ""
-								r.pathPattern = "/collections/{collectionId}/entries/{entryId}"
-								r.args = args
-								r.count = 2
-								return r, true
-							case "PUT":
-								r.name = PutCollectionEntryOperation
-								r.summary = "Put one piece into a collection, or change what the group does with it."
-								r.operationID = "putCollectionEntry"
-								r.operationGroup = ""
-								r.pathPattern = "/collections/{collectionId}/entries/{entryId}"
-								r.args = args
-								r.count = 2
-								return r, true
-							default:
-								return
-							}
+							break
 						}
 						switch elem[0] {
-						case '/': // Prefix: "/view"
+						case 'c': // Prefix: "cover"
 
-							if l := len("/view"); len(elem) >= l && elem[0:l] == "/view" {
+							if l := len("cover"); len(elem) >= l && elem[0:l] == "cover" {
 								elem = elem[l:]
 							} else {
 								break
@@ -721,18 +909,105 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 							if len(elem) == 0 {
 								// Leaf node.
 								switch method {
-								case "PUT":
-									r.name = PutCollectionEntryViewOperation
-									r.summary = "Say how you look at one entry of a collection."
-									r.operationID = "putCollectionEntryView"
+								case "DELETE":
+									r.name = DeleteCollectionCoverOperation
+									r.summary = "Take the cover art off a collection."
+									r.operationID = "deleteCollectionCover"
 									r.operationGroup = ""
-									r.pathPattern = "/collections/{collectionId}/entries/{entryId}/view"
+									r.pathPattern = "/collections/{collectionId}/cover"
+									r.args = args
+									r.count = 1
+									return r, true
+								case "GET":
+									r.name = GetCollectionCoverOperation
+									r.summary = "Fetch the cover art of a collection."
+									r.operationID = "getCollectionCover"
+									r.operationGroup = ""
+									r.pathPattern = "/collections/{collectionId}/cover"
+									r.args = args
+									r.count = 1
+									return r, true
+								case "PUT":
+									r.name = PutCollectionCoverOperation
+									r.summary = "Give a collection cover art, or replace it."
+									r.operationID = "putCollectionCover"
+									r.operationGroup = ""
+									r.pathPattern = "/collections/{collectionId}/cover"
+									r.args = args
+									r.count = 1
+									return r, true
+								default:
+									return
+								}
+							}
+
+						case 'e': // Prefix: "entries/"
+
+							if l := len("entries/"); len(elem) >= l && elem[0:l] == "entries/" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							// Param: "entryId"
+							// Match until "/"
+							idx := strings.IndexByte(elem, '/')
+							if idx < 0 {
+								idx = len(elem)
+							}
+							args[1] = elem[:idx]
+							elem = elem[idx:]
+
+							if len(elem) == 0 {
+								switch method {
+								case "DELETE":
+									r.name = DeleteCollectionEntryOperation
+									r.summary = "Take one piece out of a collection."
+									r.operationID = "deleteCollectionEntry"
+									r.operationGroup = ""
+									r.pathPattern = "/collections/{collectionId}/entries/{entryId}"
+									r.args = args
+									r.count = 2
+									return r, true
+								case "PUT":
+									r.name = PutCollectionEntryOperation
+									r.summary = "Put one piece into a collection, or change what the group does with it."
+									r.operationID = "putCollectionEntry"
+									r.operationGroup = ""
+									r.pathPattern = "/collections/{collectionId}/entries/{entryId}"
 									r.args = args
 									r.count = 2
 									return r, true
 								default:
 									return
 								}
+							}
+							switch elem[0] {
+							case '/': // Prefix: "/view"
+
+								if l := len("/view"); len(elem) >= l && elem[0:l] == "/view" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch method {
+									case "PUT":
+										r.name = PutCollectionEntryViewOperation
+										r.summary = "Say how you look at one entry of a collection."
+										r.operationID = "putCollectionEntryView"
+										r.operationGroup = ""
+										r.pathPattern = "/collections/{collectionId}/entries/{entryId}/view"
+										r.args = args
+										r.count = 2
+										return r, true
+									default:
+										return
+									}
+								}
+
 							}
 
 						}
@@ -810,18 +1085,92 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 							break
 						}
 
-						// Param: "scoreId"
-						// Leaf parameter, slashes are prohibited
-						idx := strings.IndexByte(elem, '/')
-						if idx >= 0 {
+						if len(elem) == 0 {
 							break
 						}
-						args[0] = elem
-						elem = ""
+						switch elem[0] {
+						case 'm': // Prefix: "metadata/recalculations"
+							origElem := elem
+							if l := len("metadata/recalculations"); len(elem) >= l && elem[0:l] == "metadata/recalculations" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								switch method {
+								case "POST":
+									r.name = RequestMetadataRecalculationOperation
+									r.summary = "Ask for the metadata of every score to be read out of its document again."
+									r.operationID = "requestMetadataRecalculation"
+									r.operationGroup = ""
+									r.pathPattern = "/scores/metadata/recalculations"
+									r.args = args
+									r.count = 0
+									return r, true
+								default:
+									return
+								}
+							}
+							switch elem[0] {
+							case '/': // Prefix: "/"
+
+								if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								// Param: "recalculationId"
+								// Leaf parameter, slashes are prohibited
+								idx := strings.IndexByte(elem, '/')
+								if idx >= 0 {
+									break
+								}
+								args[0] = elem
+								elem = ""
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch method {
+									case "GET":
+										r.name = GetMetadataRecalculationOperation
+										r.summary = "Follow a recalculation of the metadata of every score."
+										r.operationID = "getMetadataRecalculation"
+										r.operationGroup = ""
+										r.pathPattern = "/scores/metadata/recalculations/{recalculationId}"
+										r.args = args
+										r.count = 1
+										return r, true
+									default:
+										return
+									}
+								}
+
+							}
+
+							elem = origElem
+						}
+						// Param: "scoreId"
+						// Match until "/"
+						idx := strings.IndexByte(elem, '/')
+						if idx < 0 {
+							idx = len(elem)
+						}
+						args[0] = elem[:idx]
+						elem = elem[idx:]
 
 						if len(elem) == 0 {
-							// Leaf node.
 							switch method {
+							case "DELETE":
+								r.name = DeleteScoreOperation
+								r.summary = "Delete a score."
+								r.operationID = "deleteScore"
+								r.operationGroup = ""
+								r.pathPattern = "/scores/{scoreId}"
+								r.args = args
+								r.count = 1
+								return r, true
 							case "GET":
 								r.name = GetScoreOperation
 								r.summary = "Fetch a single score."
@@ -843,6 +1192,33 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 							default:
 								return
 							}
+						}
+						switch elem[0] {
+						case '/': // Prefix: "/metadata"
+
+							if l := len("/metadata"); len(elem) >= l && elem[0:l] == "/metadata" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch method {
+								case "PUT":
+									r.name = PutScoreMetadataOperation
+									r.summary = "Correct what a score says about itself."
+									r.operationID = "putScoreMetadata"
+									r.operationGroup = ""
+									r.pathPattern = "/scores/{scoreId}/metadata"
+									r.args = args
+									r.count = 1
+									return r, true
+								default:
+									return
+								}
+							}
+
 						}
 
 					}
@@ -892,7 +1268,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 							switch method {
 							case "DELETE":
 								r.name = DeleteSetOperation
-								r.summary = "Delete a set."
+								r.summary = "Delete a set, and if asked for, the scores in it."
 								r.operationID = "deleteSet"
 								r.operationGroup = ""
 								r.pathPattern = "/sets/{setId}"
@@ -922,51 +1298,90 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 							}
 						}
 						switch elem[0] {
-						case '/': // Prefix: "/entries/"
+						case '/': // Prefix: "/"
 
-							if l := len("/entries/"); len(elem) >= l && elem[0:l] == "/entries/" {
+							if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 								elem = elem[l:]
 							} else {
 								break
 							}
 
-							// Param: "entryId"
-							// Match until "/"
-							idx := strings.IndexByte(elem, '/')
-							if idx < 0 {
-								idx = len(elem)
-							}
-							args[1] = elem[:idx]
-							elem = elem[idx:]
-
 							if len(elem) == 0 {
-								switch method {
-								case "DELETE":
-									r.name = DeleteSetEntryOperation
-									r.summary = "Take one score out of a set."
-									r.operationID = "deleteSetEntry"
-									r.operationGroup = ""
-									r.pathPattern = "/sets/{setId}/entries/{entryId}"
-									r.args = args
-									r.count = 2
-									return r, true
-								case "PUT":
-									r.name = PutSetEntryOperation
-									r.summary = "Put one score into a set, or change how it is played."
-									r.operationID = "putSetEntry"
-									r.operationGroup = ""
-									r.pathPattern = "/sets/{setId}/entries/{entryId}"
-									r.args = args
-									r.count = 2
-									return r, true
-								default:
-									return
-								}
+								break
 							}
 							switch elem[0] {
-							case '/': // Prefix: "/view"
+							case 'e': // Prefix: "entries/"
 
-								if l := len("/view"); len(elem) >= l && elem[0:l] == "/view" {
+								if l := len("entries/"); len(elem) >= l && elem[0:l] == "entries/" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								// Param: "entryId"
+								// Match until "/"
+								idx := strings.IndexByte(elem, '/')
+								if idx < 0 {
+									idx = len(elem)
+								}
+								args[1] = elem[:idx]
+								elem = elem[idx:]
+
+								if len(elem) == 0 {
+									switch method {
+									case "DELETE":
+										r.name = DeleteSetEntryOperation
+										r.summary = "Take one score out of a set."
+										r.operationID = "deleteSetEntry"
+										r.operationGroup = ""
+										r.pathPattern = "/sets/{setId}/entries/{entryId}"
+										r.args = args
+										r.count = 2
+										return r, true
+									case "PUT":
+										r.name = PutSetEntryOperation
+										r.summary = "Put one score into a set, or change how it is played."
+										r.operationID = "putSetEntry"
+										r.operationGroup = ""
+										r.pathPattern = "/sets/{setId}/entries/{entryId}"
+										r.args = args
+										r.count = 2
+										return r, true
+									default:
+										return
+									}
+								}
+								switch elem[0] {
+								case '/': // Prefix: "/view"
+
+									if l := len("/view"); len(elem) >= l && elem[0:l] == "/view" {
+										elem = elem[l:]
+									} else {
+										break
+									}
+
+									if len(elem) == 0 {
+										// Leaf node.
+										switch method {
+										case "PUT":
+											r.name = PutSetEntryViewOperation
+											r.summary = "Say how you look at one entry of a set."
+											r.operationID = "putSetEntryView"
+											r.operationGroup = ""
+											r.pathPattern = "/sets/{setId}/entries/{entryId}/view"
+											r.args = args
+											r.count = 2
+											return r, true
+										default:
+											return
+										}
+									}
+
+								}
+
+							case 'p': // Prefix: "poster"
+
+								if l := len("poster"); len(elem) >= l && elem[0:l] == "poster" {
 									elem = elem[l:]
 								} else {
 									break
@@ -975,14 +1390,32 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 								if len(elem) == 0 {
 									// Leaf node.
 									switch method {
-									case "PUT":
-										r.name = PutSetEntryViewOperation
-										r.summary = "Say how you look at one entry of a set."
-										r.operationID = "putSetEntryView"
+									case "DELETE":
+										r.name = DeleteSetPosterOperation
+										r.summary = "Take the poster of a set down."
+										r.operationID = "deleteSetPoster"
 										r.operationGroup = ""
-										r.pathPattern = "/sets/{setId}/entries/{entryId}/view"
+										r.pathPattern = "/sets/{setId}/poster"
 										r.args = args
-										r.count = 2
+										r.count = 1
+										return r, true
+									case "GET":
+										r.name = GetSetPosterOperation
+										r.summary = "Fetch the poster of a set."
+										r.operationID = "getSetPoster"
+										r.operationGroup = ""
+										r.pathPattern = "/sets/{setId}/poster"
+										r.args = args
+										r.count = 1
+										return r, true
+									case "PUT":
+										r.name = PutSetPosterOperation
+										r.summary = "Put up a poster for a set, or replace it."
+										r.operationID = "putSetPoster"
+										r.operationGroup = ""
+										r.pathPattern = "/sets/{setId}/poster"
+										r.args = args
+										r.count = 1
 										return r, true
 									default:
 										return

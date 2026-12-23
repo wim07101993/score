@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:auto_route/auto_route.dart';
+import 'package:behaviour/behaviour.dart';
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/behaviours/exception_or.dart';
@@ -11,26 +13,33 @@ import 'package:score/features/scores/notifiers/scores_notifier.dart';
 import 'package:score/features/scores/widgets/score_list/filter/score_search_field.dart';
 import 'package:score/features/sets/behaviours/delete_set.dart';
 import 'package:score/features/sets/behaviours/delete_set_entry.dart';
+import 'package:score/features/sets/behaviours/delete_set_poster.dart';
+import 'package:score/features/sets/behaviours/delete_set_with_its_scores.dart';
+import 'package:score/features/sets/behaviours/mark_set_viewed.dart';
+import 'package:score/features/sets/behaviours/pick_poster_image.dart';
 import 'package:score/features/sets/behaviours/save_set.dart';
 import 'package:score/features/sets/behaviours/save_set_entry.dart';
 import 'package:score/features/sets/behaviours/save_set_entry_view.dart';
+import 'package:score/features/sets/behaviours/save_set_poster.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sets/notifiers/sets_notifier.dart';
 import 'package:score/features/sets/widgets/add_score_chip.dart';
+import 'package:score/features/sets/widgets/choose_poster_button.dart';
 import 'package:score/features/sets/widgets/delete_set_button.dart';
+import 'package:score/features/sets/widgets/delete_set_dialog.dart';
 import 'package:score/features/sets/widgets/entry_description_field.dart';
 import 'package:score/features/sets/widgets/move_entry_down_button.dart';
 import 'package:score/features/sets/widgets/move_entry_up_button.dart';
 import 'package:score/features/sets/widgets/open_score_button.dart';
 import 'package:score/features/sets/widgets/remove_entry_button.dart';
 import 'package:score/features/sets/widgets/set_description_field.dart';
+import 'package:score/features/sets/widgets/set_poster_image.dart';
 import 'package:score/features/sets/widgets/set_title_field.dart';
+import 'package:score/features/sets/widgets/take_poster_down_button.dart';
 import 'package:score/router.dart';
 import 'package:score/widgets/add_paper_entry_button.dart';
-import 'package:score/widgets/confirm_delete_button.dart';
 import 'package:score/widgets/error_snack_bar.dart';
-import 'package:score/widgets/keep_button.dart';
 import 'package:score/widgets/paper_entry_field.dart';
 import 'package:score/widgets/save_button.dart';
 import 'package:score/widgets/semitones.dart';
@@ -68,6 +77,12 @@ class _SetDetailPageState() extends State<SetDetailPage> {
 
   bool _dirty = false;
 
+  /// Whether a poster is being put up or taken down right now. It is written
+  /// as it is picked, like a song is added, so there is nothing to save — but
+  /// a picture takes a moment to send, and a second pick in that moment would
+  /// race the first.
+  bool _changingPoster = false;
+
   bool _editing = false;
   bool _loading = true;
 
@@ -103,6 +118,10 @@ class _SetDetailPageState() extends State<SetDetailPage> {
     if (!mounted) return;
     _readFromStored();
     final stored = _sets.getSet(_setId);
+    // Opened, so it goes on top of the list, as a score does.
+    if (stored != null) {
+      unawaited(Future(() => GetIt.I<MarkSetViewed>()(_setId)));
+    }
     setState(() {
       _loading = false;
       _editing =
@@ -194,28 +213,80 @@ class _SetDetailPageState() extends State<SetDetailPage> {
     );
   }
 
+  /// Deletes the set once its owner has said so, and the scores in it too
+  /// when they asked for that ([DeleteSetDialog]).
+  ///
+  /// With its scores it is one request ([DeleteSetWithItsScores]), and the
+  /// server does all of it or none of it: the set goes, and every score in it
+  /// but the ones that are also in another set or in a collection, which it
+  /// keeps, since nothing is taken out of those behind their owner's back.
+  /// Which ones those are is said once the page is left.
   Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
+    final stored = _stored;
+    final deletion = await showDialog<SetDeletion>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete this set?'),
-        content: const Text('The scores in it stay where they are.'),
-        actions: [
-          KeepButton(onPressed: () => Navigator.of(context).pop(false)),
-          ConfirmDeleteButton(
-            onPressed: () => Navigator.of(context).pop(true),
-          ),
-        ],
+      builder: (context) => DeleteSetDialog(
+        offersItsScores:
+            (stored?.entries.any((entry) => entry.scoreId != null) ?? false) &&
+            _auth.value?.isScoreEditor == true,
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (deletion == null || !mounted) return;
 
+    if (deletion == SetDeletion.setOnly) {
+      try {
+        (await GetIt.I<DeleteSet>()(_setId)).orThrow();
+        if (mounted) Navigator.of(context).pop();
+      } catch (error) {
+        if (mounted) _say('The set could not be deleted: $error');
+      }
+      return;
+    }
+
+    final ({List<String> deleted, List<String> kept}) scores;
     try {
-      (await GetIt.I<DeleteSet>()(_setId)).orThrow();
-      if (mounted) Navigator.of(context).pop();
+      scores = (await GetIt.I<DeleteSetWithItsScores>()(_setId)).orThrow();
     } catch (error) {
       if (mounted) _say('The set could not be deleted: $error');
+      return;
     }
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+
+    final deleted = scores.deleted.length;
+    final kept = scores.kept.length;
+    if (kept == 0) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            deleted == 1
+                ? 'The set and its score are deleted.'
+                : 'The set and its $deleted scores are deleted.',
+          ),
+        ),
+      );
+      return;
+    }
+    const keptNamed = 5;
+    final keptNames = [
+      for (final scoreId in scores.kept.take(keptNamed))
+        switch (_scores.getScore(scoreId)?.title) {
+          final title? => '"$title"',
+          null => 'one not on this device yet',
+        },
+      if (kept > keptNamed) '${kept - keptNamed} more',
+    ].join(', ');
+    final why = kept == 1
+        ? 'One is kept, because it is also in another set or in a collection'
+        : '$kept are kept, because they are also in another set or in a '
+              'collection';
+    messenger.showSnackBar(
+      errorSnackBar(
+        'The set is deleted, and $deleted of the ${deleted + kept} scores in '
+        'it. $why: $keptNames.',
+      ),
+    );
   }
 
   Future<bool> _writeEntry({
@@ -256,6 +327,47 @@ class _SetDetailPageState() extends State<SetDetailPage> {
     }
   }
 
+  Future<void> _choosePoster() async {
+    final picked = await GetIt.I<PickPosterImage>()();
+    if (!mounted) return;
+    final Uint8List picture;
+    switch (picked) {
+      case Failed(:final reason):
+        _say('That file could not be read: $reason');
+        return;
+      case Success(:final value):
+        if (value == null) return;
+        picture = value;
+    }
+
+    setState(() => _changingPoster = true);
+    try {
+      (await GetIt.I<SaveSetPoster>()(
+        SaveSetPosterParams(setId: _setId, picture: picture),
+      )).orThrow();
+    } catch (error) {
+      if (mounted) {
+        _say(
+          'The poster could not be put up: '
+          '${error is FormatException ? error.message : error}',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _changingPoster = false);
+    }
+  }
+
+  Future<void> _takePosterDown() async {
+    setState(() => _changingPoster = true);
+    try {
+      (await GetIt.I<DeleteSetPoster>()(_setId)).orThrow();
+    } catch (error) {
+      if (mounted) _say('The poster could not be taken down: $error');
+    } finally {
+      if (mounted) setState(() => _changingPoster = false);
+    }
+  }
+
   void _say(String message) {
     ScaffoldMessenger.of(context).showSnackBar(errorSnackBar(message));
   }
@@ -284,6 +396,69 @@ class _SetDetailPageState() extends State<SetDetailPage> {
           enabled: owner,
           onChanged: (_) => setState(() => _dirty = true),
         ),
+      ],
+    );
+  }
+
+  Widget _poster(ScoreSet? set) {
+    final hasPoster = set?.hasPoster ?? false;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Poster', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 4),
+        if (set == null)
+          const Text(
+            'Save the set first. The poster is put up on the set, so there'
+            ' has to be a set to put it on.',
+          )
+        else ...[
+          const Text(
+            'The poster of the gig: a JPEG, PNG or WebP of at most 10 MB.'
+            ' Everyone the set is shared with sees it, on the list of sets'
+            ' and here.',
+          ),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (hasPoster) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    width: 96,
+                    height: 96 / posterAspectRatio,
+                    child: SetPosterImage(set: set),
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    ChoosePosterButton(
+                      replacing: hasPoster,
+                      onPressed: _changingPoster ? null : _choosePoster,
+                    ),
+                    if (hasPoster)
+                      TakePosterDownButton(
+                        onPressed: _changingPoster ? null : _takePosterDown,
+                      ),
+                    if (_changingPoster)
+                      const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -507,6 +682,10 @@ class _SetDetailPageState() extends State<SetDetailPage> {
                     padding: const EdgeInsets.all(16),
                     children: [
                       _about(owner),
+                      if (owner) ...[
+                        const SizedBox(height: 24),
+                        _poster(set),
+                      ],
                       const SizedBox(height: 24),
                       _entries(set, owner),
                       const SizedBox(height: 24),
@@ -537,55 +716,112 @@ class const _SetOverview({
     final theme = Theme.of(context);
     final entries = set.entries;
     final description = set.description.trim();
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (description.isNotEmpty) ...[
-          Text(description),
-          const SizedBox(height: 16),
-        ],
-        if (entries.isNotEmpty) ...[
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.icon(
-              onPressed: () => onPlay(entries.first),
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('Play from the start'),
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-        Text('Played in this order', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 4),
-        if (entries.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(
-              owner
-                  ? 'Nothing in this set yet. Change the set to add the scores'
-                        ' that are played, or add them from the list of scores.'
-                  : 'Nothing in this set yet.',
-            ),
-          )
-        else
-          for (final (index, entry) in entries.indexed)
-            _OverviewRow(
-              position: index + 1,
-              entry: entry,
-              score: switch (entry.scoreId) {
-                final scoreId? => scoreOf(scoreId),
-                null => null,
-              },
-              onTap: () => onPlay(entry),
-            ),
-        if (owner && set.sharedWith.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text('Shared with', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(set.sharedWith.join(', ')),
-        ],
+    final running = <Widget>[
+      if (description.isNotEmpty) ...[
+        Text(description),
+        const SizedBox(height: 16),
       ],
+      if (entries.isNotEmpty) ...[
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.icon(
+            onPressed: () => onPlay(entries.first),
+            icon: const Icon(Icons.play_arrow),
+            label: const Text('Play from the start'),
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
+      Text('Played in this order', style: theme.textTheme.titleMedium),
+      const SizedBox(height: 4),
+      if (entries.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(
+            owner
+                ? 'Nothing in this set yet. Change the set to add the scores'
+                      ' that are played, or add them from the list of scores.'
+                : 'Nothing in this set yet.',
+          ),
+        )
+      else
+        for (final (index, entry) in entries.indexed)
+          _OverviewRow(
+            position: index + 1,
+            entry: entry,
+            score: switch (entry.scoreId) {
+              final scoreId? => scoreOf(scoreId),
+              null => null,
+            },
+            onTap: () => onPlay(entry),
+          ),
+      if (owner && set.sharedWith.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        Text('Shared with', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(set.sharedWith.join(', ')),
+      ],
+    ];
+
+    if (!set.hasPoster) {
+      return ListView(padding: const EdgeInsets.all(16), children: running);
+    }
+
+    // A poster is upright, which on a screen wider than it is tall leaves
+    // room beside it rather than under it: there it stands next to the
+    // running order, and on a phone it heads the page, no taller than lets
+    // the first songs show below it. Either way a tap holds it up on the
+    // whole screen.
+    Widget posterWithin(BoxConstraints bounds) => ConstrainedBox(
+      constraints: bounds,
+      child: AspectRatio(
+        aspectRatio: posterAspectRatio,
+        child: Material(
+          clipBehavior: Clip.antiAlias,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            onTap: () => showSetPoster(context, set),
+            child: SetPosterImage(set: set),
+          ),
+        ),
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 720) {
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Center(
+                child: posterWithin(const BoxConstraints(maxHeight: 360)),
+              ),
+              const SizedBox(height: 16),
+              ...running,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 0, 16),
+              child: posterWithin(
+                BoxConstraints(
+                  maxWidth: 320,
+                  maxHeight: constraints.maxHeight - 32,
+                ),
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: running,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

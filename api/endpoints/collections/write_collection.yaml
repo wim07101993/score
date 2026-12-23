@@ -1,7 +1,7 @@
 type: object
 description: |
-  A collection as the client states it: what the group of pieces is, and who may
-  read it.
+  A collection as the client states it: what the group of pieces is. Who may read
+  it is not something to state: every score viewer can.
 
   What is in it is not here. An entry is a resource of its own, written and
   taken out one at a time at
@@ -12,39 +12,9 @@ description: |
 required:
   - title
   - description
-  - shared_with
 properties:
   title:
     type: string
     examples: [The Real Book, vol. 1]
   description:
     type: string
-  shared_with:
-    type: array
-    description: |
-      The addresses the collection should be readable by.
-
-      They are compared in lower case, since an address says nothing about who
-      it belongs to by the case it was typed in. Anything that is not an address
-      is refused rather than tidied up, so a share that was going to go nowhere
-      is said so at the time it is written. The owner's own address is ignored:
-      they already have the collection.
-    items:
-      type: string
-      format: email
-    examples:
-      - [bas@example.com]
-  is_public:
-    type: boolean
-    description: |
-      Whether every signed-in user should be able to read the collection, rather
-      than only the addresses in `shared_with`. It is still the owner's alone to
-      change.
-
-      Left out, the collection stays as public or as private as it is, and one
-      that is being created is private. That is what lets a client that does
-      not know about it correct a title without making a public collection
-      private behind the owner's back.
-
-      Making a collection private again is told to everybody who could read it
-      only because it was public, the way taking an address off it is.

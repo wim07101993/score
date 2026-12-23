@@ -15,7 +15,7 @@ class DownloadScore({
   required super.monitor,
 }) extends Behaviour<DownloadScoreParams, void> {
   @override
-  String get description => 'downloading score';
+  String get description => 'download score';
 
   @override
   Future<void> action(

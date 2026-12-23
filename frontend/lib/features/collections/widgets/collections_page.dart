@@ -6,7 +6,7 @@ import 'package:score/features/auth/notifiers/auth_notifier.dart';
 import 'package:score/features/collections/behaviours/sync_collections.dart';
 import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/notifiers/collections_notifier.dart';
-import 'package:score/features/collections/widgets/public_collections_button.dart';
+import 'package:score/features/collections/widgets/collection_cover_image.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
 import 'package:score/features/sync/behaviours/syncer.dart';
 import 'package:score/router.dart';
@@ -24,6 +24,7 @@ class const CollectionsPage({
 class _CollectionsPageState() extends State<CollectionsPage> {
   final _auth = GetIt.I<AuthNotifier>();
   final _collections = GetIt.I<CollectionsNotifier>();
+  final _query = TextEditingController();
 
   bool _offline = false;
 
@@ -31,6 +32,12 @@ class _CollectionsPageState() extends State<CollectionsPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+  }
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
   }
 
   Future<void> _sync() async {
@@ -62,37 +69,45 @@ class _CollectionsPageState() extends State<CollectionsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Collections'),
-        actions: [
-          if (mayView) const PublicCollectionsButton(),
-          if (mayView) const SyncButton(),
-        ],
+        actions: [if (mayView) const SyncButton()],
       ),
       floatingActionButton: mayView
-          ? FloatingActionButton.extended(
-              onPressed: () => context.router.push(
-                CollectionDetailRoute(collectionId: 'new'),
-              ),
-              icon: const Icon(Icons.add),
-              label: const Text('New collection'),
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                // A book is uploaded as scores, which is an editor's to do.
+                if (_auth.value?.isScoreEditor == true) ...[
+                  FloatingActionButton.extended(
+                    heroTag: 'upload a collection',
+                    onPressed: () =>
+                        context.router.push(const UploadCollectionRoute()),
+                    icon: const Icon(Icons.upload_file),
+                    label: const Text('Upload a collection'),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                FloatingActionButton.extended(
+                  onPressed: () => context.router.push(
+                    CollectionDetailRoute(collectionId: 'new'),
+                  ),
+                  icon: const Icon(Icons.add),
+                  label: const Text('New collection'),
+                ),
+              ],
             )
           : null,
       body: !mayView
           ? const Center(child: Text('Collections are for score viewers.'))
           : ListenableBuilder(
-              listenable: _collections,
+              listenable: Listenable.merge([_collections, _query]),
               builder: (context, _) {
-                // The public collections somebody else keeps come down with
-                // the sync too, so that one opened from the public ones plays
-                // offline; this list is what the player keeps, and they are
-                // found on a page of their own.
-                final collections = _collections.collections
-                    .where(
-                      (collection) =>
-                          collection.isOwner || collection.isSharedWithCaller,
-                    )
+                final collections = _collections.collections;
+                final matching = collections
+                    .where((collection) => collection.matches(_query.text))
                     .toList(growable: false);
 
-                return RefreshIndicator(
+                final list = RefreshIndicator(
                   onRefresh: _sync,
                   child: collections.isEmpty
                       ? ListView(
@@ -112,18 +127,52 @@ class _CollectionsPageState() extends State<CollectionsPage> {
                             ),
                           ],
                         )
+                      : matching.isEmpty
+                      ? ListView(
+                          children: [
+                            if (_offline) const OfflineNotice(),
+                            Padding(
+                              padding: const EdgeInsets.all(32),
+                              child: Text(
+                                'No collection matches'
+                                ' “${_query.text.trim()}”.',
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ],
+                        )
                       : ListView.builder(
                           padding: const EdgeInsets.all(12),
-                          itemCount: collections.length + (_offline ? 1 : 0),
+                          itemCount: matching.length + (_offline ? 1 : 0),
                           itemBuilder: (context, index) {
                             if (_offline && index == 0) {
                               return const OfflineNotice();
                             }
                             final collection =
-                                collections[index - (_offline ? 1 : 0)];
+                                matching[index - (_offline ? 1 : 0)];
                             return _CollectionCard(collection: collection);
                           },
                         ),
+                );
+
+                // Nothing to search before there is something to find.
+                if (collections.isEmpty) return list;
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                      child: TextField(
+                        controller: _query,
+                        decoration: const InputDecoration(
+                          prefixIcon: Icon(Icons.search),
+                          hintText: 'title or description',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    Expanded(child: list),
+                  ],
                 );
               },
             ),
@@ -134,15 +183,6 @@ class _CollectionsPageState() extends State<CollectionsPage> {
 class const _CollectionCard({
   required final Collection collection,
 }) extends StatelessWidget {
-  String get _state {
-    if (!collection.isOwner) return 'shared with you';
-    if (collection.isPublic) return 'public';
-    if (collection.sharedWith.isNotEmpty) {
-      return 'shared with ${collection.sharedWith.length}';
-    }
-    return '';
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -157,30 +197,53 @@ class const _CollectionCard({
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Column(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(collection.displayTitle, style: theme.textTheme.titleMedium),
-              if (collection.description.trim().isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(collection.description, style: theme.textTheme.bodySmall),
-              ],
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Text(
-                    '$count piece${count == 1 ? '' : 's'}',
-                    style: theme.textTheme.labelMedium,
-                  ),
-                  if (_state.isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    Chip(
-                      label: Text(_state),
-                      visualDensity: VisualDensity.compact,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: CollectionCoverImage(
+                  collection: collection,
+                  width: 56,
+                  height: 72,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      collection.displayTitle,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    if (collection.description.trim().isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        collection.description,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Text(
+                          '$count piece${count == 1 ? '' : 's'}',
+                          style: theme.textTheme.labelMedium,
+                        ),
+                        if (collection.isOwner) ...[
+                          const SizedBox(width: 8),
+                          const Chip(
+                            label: Text('yours'),
+                            visualDensity: VisualDensity.compact,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        ],
+                      ],
                     ),
                   ],
-                ],
+                ),
               ),
             ],
           ),

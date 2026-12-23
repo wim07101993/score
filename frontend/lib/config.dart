@@ -21,8 +21,12 @@ class const Config({
     );
   }
 
+  /// Where a deployment puts its settings; the release replaces this file
+  /// with the production one (.github/workflows/build-web.yml).
+  static const String deployedAsset = 'assets/config.json';
+
   static Future<Config> load({
-    String asset = 'assets/config.json',
+    String asset = deployedAsset,
   }) async {
     final text = await rootBundle.loadString(asset);
     return Config.fromJson(jsonDecode(text) as Map);

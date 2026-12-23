@@ -1,5 +1,8 @@
 type: object
-description: The metadata of a score, extracted from its MusicXML document.
+description: |
+  The metadata of a score, extracted from its MusicXML document when it is
+  uploaded and written back into it when an editor corrects it. The tags are
+  the exception: they are kept here only.
 required:
   - id
   - work
@@ -9,6 +12,7 @@ required:
   - instruments
   - last_changed_at
   - tags
+  - copyright
 properties:
   id:
     type: string
@@ -68,9 +72,17 @@ properties:
   last_changed_at:
     type: string
     format: date-time
-    description: When the score was last uploaded.
+    description: When the score was last uploaded, or its metadata last corrected.
   tags:
     type: array
     description: The tags the score is filed under.
     items:
       type: string
+  copyright:
+    type: string
+    description: |
+      Whose rights the score is under: what the `rights` elements of its
+      document say, a line for each, without the space around them and without
+      the blank ones. An empty string when it says nothing.
+    examples:
+      - "© 1958 Peer International"

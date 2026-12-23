@@ -95,7 +95,15 @@ BEGIN
             VALUE "InternalName", "score" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 app.wvl. All rights reserved." "\0"
             VALUE "OriginalFilename", "score.exe" "\0"
+#ifdef _DEBUG
+            // A debug build is an app of its own, next to the installed one:
+            // path_provider keeps the app's data in AppData\<company>\<product>,
+            // and a debug run talks to a server on this machine while the
+            // installed app talks to production.
+            VALUE "ProductName", "score (debug)" "\0"
+#else
             VALUE "ProductName", "score" "\0"
+#endif
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

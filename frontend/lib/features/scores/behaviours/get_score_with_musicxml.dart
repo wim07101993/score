@@ -19,6 +19,9 @@ class GetScoreWithMusicxml({
   required final GetMusicXml getMusicxml,
 }) extends Behaviour<String, ScoreWithMusicxml?> {
   @override
+  String get description => 'get score with musicxml';
+
+  @override
   FutureOr<ScoreWithMusicxml?> action(
     String scoreId,
     BehaviourTrack? track,

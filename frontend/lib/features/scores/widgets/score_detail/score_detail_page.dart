@@ -4,14 +4,19 @@ import 'package:auto_route/auto_route.dart';
 import 'package:behaviour/behaviour.dart';
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:score/behaviours/exception_or.dart';
 import 'package:score/features/auth/notifiers/auth_notifier.dart';
+import 'package:score/features/scores/behaviours/delete_score.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
 import 'package:score/features/scores/behaviours/mark_score_viewed.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/notifiers/scores_notifier.dart';
 import 'package:score/features/scores/widgets/score_detail/score_detail_scaffold.dart';
 import 'package:score/router.dart';
+import 'package:score/widgets/confirm_delete_button.dart';
+import 'package:score/widgets/error_snack_bar.dart';
 import 'package:score/widgets/exceptions.dart';
+import 'package:score/widgets/keep_button.dart';
 
 @RoutePage()
 class const ScoreDetailPage({
@@ -82,7 +87,10 @@ class _ScoreDetailPageState() extends State<ScoreDetailPage> {
         return;
       }
 
-      setState(() => isLoading = true);
+      // A score that is on screen already is opened again when it changes —
+      // corrected here or elsewhere — and stays readable while that happens,
+      // rather than being covered up for the moment it takes.
+      setState(() => isLoading = score?.metadata.id != widget.scoreId);
 
       final result = await GetIt.I<GetScoreWithMusicxml>()(widget.scoreId);
       if (!mounted) {
@@ -124,6 +132,41 @@ class _ScoreDetailPageState() extends State<ScoreDetailPage> {
     }
   }
 
+  /// Deletes the score for everybody, once the editor has said so: it cannot
+  /// be undone, and it is gone from every device at its next sync. The server
+  /// refuses a score that is still in a set or a collection, and says which;
+  /// that is said here, and nothing is deleted.
+  Future<void> deleteScore() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this score?'),
+        content: const Text(
+          'It is deleted for everybody, on every device, and cannot be '
+          'brought back.',
+        ),
+        actions: [
+          KeepButton(onPressed: () => Navigator.of(context).pop(false)),
+          ConfirmDeleteButton(
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      (await GetIt.I<DeleteScore>()(widget.scoreId)).orThrow();
+      if (mounted) Navigator.of(context).pop();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          errorSnackBar('The score could not be deleted: $error'),
+        );
+      }
+    }
+  }
+
   @override
   void dispose() {
     user.removeListener(onUserChanged);
@@ -143,6 +186,7 @@ class _ScoreDetailPageState() extends State<ScoreDetailPage> {
           isPerforming: isPerforming ? true : null,
         ),
       ),
+      onDelete: deleteScore,
     );
   }
 }

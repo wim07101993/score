@@ -5,7 +5,9 @@ import 'package:score/features/collections/behaviours/sync_collections.dart';
 import 'package:score/features/collections/storage/collections_api.dart';
 import 'package:score/features/collections/storage/collections_database.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
+import 'package:score/features/scores/storage/score_documents.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
+import 'package:score/features/sets/storage/set_posters.dart';
 import 'package:score/features/sets/storage/sets_api.dart';
 import 'package:score/features/sets/storage/sets_database.dart';
 import 'package:score/features/sync/behaviours/forget_sets_and_collections.dart';
@@ -29,7 +31,11 @@ extension SyncGetItExtensions on GetIt {
       () => ForgetSetsAndCollections(
         monitor: get(),
         sets: get(),
+        viewedSets: get(),
+        posters: get(),
         collections: get(),
+        viewedCollections: get(),
+        covers: get(),
         syncDates: get(),
       ),
     );
@@ -44,6 +50,8 @@ extension SyncGetItExtensions on GetIt {
           getAsync<CollectionsApi>(),
           getAsync<DataOwnerStore>(),
           getAsync<SetsDatabase>(),
+          getAsync<SetPosters>(),
+          getAsync<ScoreDocuments>(),
           getAsync<CollectionsDatabase>(),
           getAsync<SyncDatesStore>(),
         ]);

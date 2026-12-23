@@ -7,6 +7,8 @@ import 'package:score/behaviours/exception_or.dart';
 import 'package:score/features/auth/notifiers/auth_notifier.dart';
 import 'package:score/features/collections/behaviours/delete_collection.dart';
 import 'package:score/features/collections/behaviours/delete_collection_entry.dart';
+import 'package:score/features/collections/behaviours/delete_collection_with_its_scores.dart';
+import 'package:score/features/collections/behaviours/mark_collection_viewed.dart';
 import 'package:score/features/collections/behaviours/save_collection.dart';
 import 'package:score/features/collections/behaviours/save_collection_entry.dart';
 import 'package:score/features/collections/behaviours/save_collection_entry_view.dart';
@@ -15,27 +17,27 @@ import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/models/collection_entry.dart';
 import 'package:score/features/collections/notifiers/collections_notifier.dart';
 import 'package:score/features/collections/widgets/add_score_to_collection_chip.dart';
+import 'package:score/features/collections/widgets/collection_cover_field.dart';
+import 'package:score/features/collections/widgets/collection_cover_image.dart';
 import 'package:score/features/collections/widgets/collection_description_field.dart';
 import 'package:score/features/collections/widgets/collection_entry_description_field.dart';
-import 'package:score/features/collections/widgets/collection_is_public_switch.dart';
 import 'package:score/features/collections/widgets/collection_title_field.dart';
 import 'package:score/features/collections/widgets/delete_collection_button.dart';
+import 'package:score/features/collections/widgets/delete_collection_dialog.dart';
 import 'package:score/features/collections/widgets/open_collection_entry_button.dart';
 import 'package:score/features/collections/widgets/remove_collection_entry_button.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
+import 'package:score/features/scores/debouncer.dart';
 import 'package:score/features/scores/models/score.dart';
+import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/scores/notifiers/scores_notifier.dart';
 import 'package:score/features/scores/widgets/score_list/filter/score_search_field.dart';
 import 'package:score/features/scores/widgets/score_list/score_library.dart';
-import 'package:score/features/sets/models.dart';
 import 'package:score/router.dart';
 import 'package:score/storage/api_exception.dart';
-import 'package:score/widgets/confirm_delete_button.dart';
 import 'package:score/widgets/error_snack_bar.dart';
-import 'package:score/widgets/keep_button.dart';
 import 'package:score/widgets/save_button.dart';
 import 'package:score/widgets/semitones.dart';
-import 'package:score/widgets/shared_with_field.dart';
 import 'package:score/widgets/show_all_parts_button.dart';
 import 'package:score/widgets/unsaved_changes_guard.dart';
 import 'package:uuid/uuid.dart';
@@ -58,7 +60,6 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
   static const _uuid = Uuid();
   final _title = TextEditingController();
   final _description = TextEditingController();
-  final _sharedWith = TextEditingController();
   final _filter = TextEditingController();
 
   final Map<String, GlobalKey> _entryKeys = {};
@@ -69,8 +70,6 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
   bool _loading = true;
 
   bool _editing = false;
-
-  bool _publishing = false;
 
   String? _pointedAt;
   Timer? _pointing;
@@ -93,7 +92,6 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
     _pointing?.cancel();
     _title.dispose();
     _description.dispose();
-    _sharedWith.dispose();
     _filter
       ..removeListener(_onFilterChanged)
       ..dispose();
@@ -109,6 +107,10 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
     if (!mounted) return;
     _readFromStored();
     final stored = _collections.getCollection(_collectionId);
+    // Opened, so it goes on top of the list, as a score does.
+    if (stored != null) {
+      unawaited(Future(() => GetIt.I<MarkCollectionViewed>()(_collectionId)));
+    }
     setState(() {
       _loading = false;
       _editing =
@@ -151,7 +153,6 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
 
     show(_title, collection?.title ?? '');
     show(_description, collection?.description ?? '');
-    show(_sharedWith, (collection?.sharedWith ?? const []).join('\n'));
     _dirty = false;
   }
 
@@ -164,20 +165,16 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
   Future<void> _save() async {
     final title = _title.text;
     final description = _description.text;
-    final sharedWith = _sharedWith.text;
     try {
       (await GetIt.I<SaveCollection>()(
         SaveCollectionParams(
           id: _collectionId,
           title: title,
           description: description,
-          sharedWith: addressesIn(sharedWith),
         ),
       )).orThrow();
       if (!mounted) return;
-      if (_title.text == title &&
-          _description.text == description &&
-          _sharedWith.text == sharedWith) {
+      if (_title.text == title && _description.text == description) {
         setState(_readFromStored);
       }
       if (widget.collectionId == 'new' && !_dirty) {
@@ -187,40 +184,6 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
       }
     } catch (error) {
       if (mounted) _say('The collection could not be saved: $error');
-    }
-  }
-
-  // Whether the collection is public is written the moment it is flipped,
-  // the way a piece is put in or taken out, rather than waiting for the save
-  // button: it is one decision, and there is nothing half-typed about it to
-  // wait for. It sends what the server already has for the rest, so that
-  // flipping it neither saves a title that is still being typed nor takes it
-  // away — the title is saved, or not, by the button that is for it.
-  Future<void> _setPublic(bool isPublic) async {
-    final stored = _stored;
-    if (stored == null) return;
-
-    setState(() => _publishing = true);
-    try {
-      (await GetIt.I<SaveCollection>()(
-        SaveCollectionParams(
-          id: _collectionId,
-          title: stored.title,
-          description: stored.description,
-          sharedWith: stored.sharedWith,
-          isPublic: isPublic,
-        ),
-      )).orThrow();
-    } catch (error) {
-      if (mounted) {
-        _say(
-          isPublic
-              ? 'The collection could not be made public: $error'
-              : 'The collection could not be made private: $error',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _publishing = false);
     }
   }
 
@@ -239,31 +202,86 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
     );
   }
 
+  /// Deletes the collection once its owner has said so, and the scores in it
+  /// too when they asked for that ([DeleteCollectionDialog]).
+  ///
+  /// With its scores it is one request ([DeleteCollectionWithItsScores]), and
+  /// the server does all of it or none of it: the collection goes, and every
+  /// score in it but the ones that are also in a set or in another
+  /// collection, which it keeps, since nothing is taken out of those behind
+  /// their owner's back. Which ones those are is said once the page is left.
   Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
+    final stored = _stored;
+    final deletion = await showDialog<CollectionDeletion>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete this collection?'),
-        content: const Text('The scores in it stay where they are.'),
-        actions: [
-          KeepButton(onPressed: () => Navigator.of(context).pop(false)),
-          ConfirmDeleteButton(
-            onPressed: () => Navigator.of(context).pop(true),
-          ),
-        ],
+      builder: (context) => DeleteCollectionDialog(
+        offersItsScores:
+            (stored?.entries.isNotEmpty ?? false) &&
+            _auth.value?.isScoreEditor == true,
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (deletion == null || !mounted) return;
 
+    if (deletion == CollectionDeletion.collectionOnly) {
+      try {
+        (await GetIt.I<DeleteCollection>()(_collectionId)).orThrow();
+        if (mounted) Navigator.of(context).pop();
+      } catch (error) {
+        if (mounted) _say('The collection could not be deleted: $error');
+      }
+      return;
+    }
+
+    final ({List<String> deleted, List<String> kept}) scores;
     try {
-      (await GetIt.I<DeleteCollection>()(_collectionId)).orThrow();
-      if (mounted) Navigator.of(context).pop();
+      scores = (await GetIt.I<DeleteCollectionWithItsScores>()(
+        _collectionId,
+      )).orThrow();
     } catch (error) {
       if (mounted) _say('The collection could not be deleted: $error');
+      return;
     }
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+
+    final deleted = scores.deleted.length;
+    final kept = scores.kept.length;
+    if (kept == 0) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            deleted == 1
+                ? 'The collection and its score are deleted.'
+                : 'The collection and its $deleted scores are deleted.',
+          ),
+        ),
+      );
+      return;
+    }
+    const keptNamed = 5;
+    final keptNames = [
+      for (final scoreId in scores.kept.take(keptNamed))
+        switch (_scores.getScore(scoreId)?.title) {
+          final title? => '"$title"',
+          null => 'one not on this device yet',
+        },
+      if (kept > keptNamed) '${kept - keptNamed} more',
+    ].join(', ');
+    final why = kept == 1
+        ? 'One is kept, because it is also in a set or in another collection'
+        : '$kept are kept, because they are also in a set or in another '
+              'collection';
+    messenger.showSnackBar(
+      errorSnackBar(
+        'The collection is deleted, and $deleted of the ${deleted + kept} '
+        'scores in it. $why: $keptNames.',
+      ),
+    );
   }
 
-  Future<void> _writeEntry({
+  /// Answers whether it was written.
+  Future<bool> _writeEntry({
     String? id,
     String? scoreId,
     String? description,
@@ -279,6 +297,7 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
           transposition: transposition,
         ),
       )).orThrow();
+      return true;
     } on ScoreAlreadyInCollectionException catch (already) {
       if (id != null && mounted) {
         _say(
@@ -287,10 +306,12 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
         );
       }
       _pointAt(already.entryId);
+      return false;
     } catch (error) {
       if (mounted) {
         _say('That piece could not be put into the collection: $error');
       }
+      return false;
     }
   }
 
@@ -316,11 +337,7 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
   }
 
   String _stateOf(Collection? collection) {
-    if (!_isOwner) {
-      return collection?.isSharedWithCaller == false
-          ? 'public'
-          : 'shared with you';
-    }
+    if (!_isOwner) return 'read only';
     if (_dirty) return 'not saved';
     if (collection == null) return 'new collection';
     return 'saved';
@@ -449,30 +466,6 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
     );
   }
 
-  Widget _sharing() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        CollectionIsPublicSwitch(
-          value: _stored?.isPublic ?? false,
-          onChanged: _isStored && !_publishing ? _setPublic : null,
-        ),
-        const SizedBox(height: 16),
-        Text('Shared with', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 4),
-        const Text(
-          'One address per line. Everyone here can read the collection and'
-          ' play from it; changing it stays yours.',
-        ),
-        const SizedBox(height: 8),
-        SharedWithField(
-          controller: _sharedWith,
-          onChanged: (_) => setState(() => _dirty = true),
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -547,6 +540,10 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (owner && collection != null) ...[
+                          CollectionCoverField(collection: collection),
+                          const SizedBox(height: 24),
+                        ],
                         _about(owner),
                         const SizedBox(height: 24),
                         _entries(collection, owner),
@@ -554,7 +551,10 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
                         if (owner && _isStored) _picker(collection),
                         if (owner) ...[
                           const SizedBox(height: 24),
-                          _sharing(),
+                          const Text(
+                            'Every score viewer can read this collection and'
+                            ' play from it; changing it stays yours.',
+                          ),
                           const SizedBox(height: 32),
                           if (_isStored)
                             DeleteCollectionButton(onPressed: _delete),
@@ -577,7 +577,6 @@ class const _CollectionOverview({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final entries = CollectionEntry.sortByTitle(
       collection.entries,
       (scoreId) => scoreOf(scoreId)?.title,
@@ -608,6 +607,21 @@ class const _CollectionOverview({
                 ' pieces, or add them from the list of scores.'
           : 'Nothing in this collection yet.',
       header: [
+        if (collection.hasCover)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: CollectionCoverImage(
+                  collection: collection,
+                  width: 150,
+                  height: 200,
+                ),
+              ),
+            ),
+          ),
         if (description.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),
@@ -620,25 +634,6 @@ class const _CollectionOverview({
             onTap: () => onOpen(entry),
           ),
         ),
-      ],
-      footer: [
-        if (owner && collection.isPublic)
-          const Padding(
-            padding: EdgeInsets.fromLTRB(4, 16, 4, 4),
-            child: Text('Public: everyone who signs in can read it.'),
-          ),
-        if (owner && collection.sharedWith.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Shared with', style: theme.textTheme.titleMedium),
-                const SizedBox(height: 4),
-                Text(collection.sharedWith.join(', ')),
-              ],
-            ),
-          ),
       ],
     );
   }
@@ -706,8 +701,7 @@ class const _NotOnThisDevice({
           children: [
             const Text(
               'This collection is not on this device, and the server could not'
-              ' be asked for it — or it has not been shared with you, and is'
-              ' not public.',
+              ' be asked for it — or it has been deleted.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -728,30 +722,125 @@ class const _EntryCard({
   required final bool pointedAt,
   required final Score? score,
   required final void Function(String description) onDescription,
-  required final void Function(int semitones) onGroupTransposition,
+
+  /// Answers whether it was written.
+  required final Future<bool> Function(int semitones) onGroupTransposition,
   required final Future<void> Function() onRemove,
-}) extends StatelessWidget {
-  Future<void> _saveMyView(
-    BuildContext context, {
+}) extends StatefulWidget {
+  @override
+  State<_EntryCard> createState() => _EntryCardState();
+}
+
+class _EntryCardState() extends State<_EntryCard> {
+  static const writeDelay = Duration(milliseconds: 500);
+
+  /// What the two counters show, which is not always what is stored yet.
+  ///
+  /// A write is done once the server has answered it, and a counter that
+  /// waited for that could be pressed once for every answer. So a counter
+  /// follows its buttons at once and is written a moment after the last press:
+  /// five semitones up is five presses and one write. Whatever is still
+  /// waiting goes out when the card goes away or the app is put away.
+  late int _groupTransposition = widget.entry.transposition;
+  late int _myTransposition = widget.entry.view.transposition;
+
+  late final _groupWrites = Debouncer<int>(
+    delay: writeDelay,
+    func: _writeGroupTransposition,
+  );
+  late final _myWrites = Debouncer<int>(
+    delay: writeDelay,
+    func: _writeMyTransposition,
+  );
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onHide: _flush, onPause: _flush);
+  }
+
+  @override
+  void didUpdateWidget(_EntryCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // What the store says now — the answer to a write, or a sync bringing in
+    // what was changed elsewhere — is shown, unless presses are still waiting
+    // to be written: those are the player's, and are written over it.
+    if (oldWidget.entry.transposition != widget.entry.transposition &&
+        _groupWrites.waiting == null) {
+      _groupTransposition = widget.entry.transposition;
+    }
+    if (oldWidget.entry.view.transposition != widget.entry.view.transposition &&
+        _myWrites.waiting == null) {
+      _myTransposition = widget.entry.view.transposition;
+    }
+  }
+
+  @override
+  void dispose() {
+    _flush();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _flush() {
+    _groupWrites.flush();
+    _myWrites.flush();
+  }
+
+  Future<void> _writeGroupTransposition(int semitones) async {
+    final written = await widget.onGroupTransposition(semitones);
+    // Not written, and nothing waiting that would be: the counter says what
+    // is stored again rather than what was meant.
+    if (!written && mounted && _groupWrites.waiting == null) {
+      setState(() => _groupTransposition = widget.entry.transposition);
+    }
+  }
+
+  Future<void> _writeMyTransposition(int semitones) async {
+    final written = await _saveMyView(transposition: semitones);
+    if (!written && mounted && _myWrites.waiting == null) {
+      setState(() => _myTransposition = widget.entry.view.transposition);
+    }
+  }
+
+  /// Answers whether it was saved.
+  Future<bool> _saveMyView({
     int? transposition,
     List<String>? hiddenParts,
   }) async {
     try {
       (await GetIt.I<SaveCollectionEntryView>()(
         SaveCollectionEntryViewParams(
-          collectionId: collectionId,
-          entryId: entry.id,
+          collectionId: widget.collectionId,
+          entryId: widget.entry.id,
           transposition: transposition,
           hiddenParts: hiddenParts,
         ),
       )).orThrow();
+      return true;
     } catch (error) {
-      if (context.mounted) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           errorSnackBar('How you read this one could not be saved: $error'),
         );
       }
+      return false;
     }
+  }
+
+  /// A press that is still waiting is about a piece that is being taken out,
+  /// and written after the piece is gone it would put it back in. So it is
+  /// dropped, and the counters say what is stored for as long as the card is
+  /// still there.
+  Future<void> _remove() async {
+    _groupWrites.cancel();
+    _myWrites.cancel();
+    setState(() {
+      _groupTransposition = widget.entry.transposition;
+      _myTransposition = widget.entry.view.transposition;
+    });
+    await widget.onRemove();
   }
 
   Widget _name(ThemeData theme) {
@@ -759,7 +848,7 @@ class const _EntryCard({
       color: theme.colorScheme.outline,
       fontStyle: FontStyle.italic,
     );
-    return switch (score) {
+    return switch (widget.score) {
       final score? => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -772,7 +861,7 @@ class const _EntryCard({
         ],
       ),
       null => Tooltip(
-        message: entry.scoreId,
+        message: widget.entry.scoreId,
         child: Text('Not on this device yet', style: muted),
       ),
     };
@@ -781,12 +870,16 @@ class const _EntryCard({
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final read = entry.combinedTransposition;
-    final sum = entry.transposition + entry.view.transposition;
+    final entry = widget.entry;
+    final sum = _groupTransposition + _myTransposition;
+    final read = sum.clamp(
+      ScoreViewSettings.minTransposition,
+      ScoreViewSettings.maxTransposition,
+    );
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
-      color: pointedAt ? theme.colorScheme.secondaryContainer : null,
+      color: widget.pointedAt ? theme.colorScheme.secondaryContainer : null,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -798,19 +891,20 @@ class const _EntryCard({
                 OpenCollectionEntryButton(
                   onPressed: () => context.router.push(
                     CollectionEntryRoute(
-                      collectionId: collectionId,
+                      collectionId: widget.collectionId,
                       entryId: entry.id,
                     ),
                   ),
                 ),
-                if (owner) RemoveCollectionEntryButton(onPressed: onRemove),
+                if (widget.owner)
+                  RemoveCollectionEntryButton(onPressed: _remove),
               ],
             ),
             const SizedBox(height: 8),
             CollectionEntryDescriptionField(
               initialValue: entry.description,
-              enabled: owner,
-              onSubmitted: onDescription,
+              enabled: widget.owner,
+              onSubmitted: widget.onDescription,
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -824,9 +918,12 @@ class const _EntryCard({
                       'The key this one is played in, counted in'
                       ' semitones from where it is written. Everyone sees'
                       ' this.',
-                  value: entry.transposition,
-                  enabled: owner,
-                  onChanged: onGroupTransposition,
+                  value: _groupTransposition,
+                  enabled: widget.owner,
+                  onChanged: (semitones) {
+                    setState(() => _groupTransposition = semitones);
+                    _groupWrites.invoke(semitones);
+                  },
                 ),
                 const Text('+'),
                 Semitones(
@@ -834,10 +931,12 @@ class const _EntryCard({
                   tooltip:
                       'How far you read it on top of that, again in'
                       ' semitones. Only you see this.',
-                  value: entry.view.transposition,
+                  value: _myTransposition,
                   enabled: true,
-                  onChanged: (semitones) =>
-                      _saveMyView(context, transposition: semitones),
+                  onChanged: (semitones) {
+                    setState(() => _myTransposition = semitones);
+                    _myWrites.invoke(semitones);
+                  },
                 ),
                 Tooltip(
                   message:
@@ -866,8 +965,7 @@ class const _EntryCard({
                 ),
                 if (entry.view.hiddenParts.isNotEmpty)
                   ShowAllPartsButton(
-                    onPressed: () =>
-                        _saveMyView(context, hiddenParts: const []),
+                    onPressed: () => _saveMyView(hiddenParts: const []),
                   ),
               ],
             ),

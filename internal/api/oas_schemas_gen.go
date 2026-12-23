@@ -21,9 +21,10 @@ func (s *XxxUnknownErrorStatusCode) Error() string {
 //
 // It is the other half of what a set is. A set is a gig — the same song may come round twice in it,
 // and the order is what is played — while a collection is a shelf: order says nothing, and a score
-// is in it or it is not. Everything else is the same, because it is the same music: it is shared by
-// address, its entries carry the key the group plays a piece in, and every player has their own view
-// of every entry.
+// is in it or it is not. And a gig is the business of the band that plays it, while a shelf is there
+// for everybody: any score viewer can read any collection, and only its owner can change it.
+// Everything else is the same, because it is the same music: its entries carry the key the group plays
+// a piece in, and every player has their own view of every entry.
 //
 // A collection says how a score is played, never what it is. Nothing in it changes a score, and a
 // score can be in as many collections as it belongs to without any of them changing it.
@@ -39,28 +40,20 @@ type Collection struct {
 	// A collection has no order of its own, so this is not one: it is the order a list somebody is looking
 	// through should be in. Nothing about a collection changes when two of them swap places.
 	Entries []CollectionEntry `json:"entries"`
-	// The addresses the collection is readable by.
+	// Always empty: a collection is not shared with anybody in particular, since every score viewer can
+	// read it. It is still here because the apps installed from when it was cannot read a collection
+	// without it.
 	//
-	// Only filled in for the owner; for everyone else it is empty. Who else someone shares with is not the
-	// business of the people they share with.
+	// Deprecated: schema marks this property as deprecated.
 	SharedWith []string `json:"shared_with"`
-	// Whether this collection is the caller's to change. A collection that is only shared with the caller,
-	// or that is public, can be read but not written or deleted.
+	// Whether this collection is the caller's to change. Somebody else's can be read but not written or
+	// deleted.
 	IsOwner bool `json:"is_owner"`
-	// Whether every signed-in user can read the collection, rather than only its owner and the addresses
-	// it is shared with.
-	//
-	// Unlike `shared_with` this is told to everybody who can read it: there is nothing private about the
-	// answer, since everybody it applies to can read the collection anyway.
-	IsPublic bool `json:"is_public"`
-	// Whether the caller's own address is one the collection is shared with. Always false for the owner,
-	// who is never on their own list.
-	//
-	// A collection the caller neither owns nor is shared with is one they can read because it is public. A
-	// client tells those apart so that what somebody keeps and what everybody can find are not one list.
-	IsSharedWithCaller bool `json:"is_shared_with_caller"`
 	// When the collection was last written.
 	LastChangedAt time.Time `json:"last_changed_at"`
+	// Whether the collection has cover art. That is all a collection says about it: the image, what kind
+	// it is and which one it is, are at `/collections/{collectionId}/cover`.
+	HasCover bool `json:"has_cover"`
 }
 
 // GetID returns the value of ID.
@@ -93,19 +86,14 @@ func (s *Collection) GetIsOwner() bool {
 	return s.IsOwner
 }
 
-// GetIsPublic returns the value of IsPublic.
-func (s *Collection) GetIsPublic() bool {
-	return s.IsPublic
-}
-
-// GetIsSharedWithCaller returns the value of IsSharedWithCaller.
-func (s *Collection) GetIsSharedWithCaller() bool {
-	return s.IsSharedWithCaller
-}
-
 // GetLastChangedAt returns the value of LastChangedAt.
 func (s *Collection) GetLastChangedAt() time.Time {
 	return s.LastChangedAt
+}
+
+// GetHasCover returns the value of HasCover.
+func (s *Collection) GetHasCover() bool {
+	return s.HasCover
 }
 
 // SetID sets the value of ID.
@@ -138,19 +126,14 @@ func (s *Collection) SetIsOwner(val bool) {
 	s.IsOwner = val
 }
 
-// SetIsPublic sets the value of IsPublic.
-func (s *Collection) SetIsPublic(val bool) {
-	s.IsPublic = val
-}
-
-// SetIsSharedWithCaller sets the value of IsSharedWithCaller.
-func (s *Collection) SetIsSharedWithCaller(val bool) {
-	s.IsSharedWithCaller = val
-}
-
 // SetLastChangedAt sets the value of LastChangedAt.
 func (s *Collection) SetLastChangedAt(val time.Time) {
 	s.LastChangedAt = val
+}
+
+// SetHasCover sets the value of HasCover.
+func (s *Collection) SetHasCover(val bool) {
+	s.HasCover = val
 }
 
 func (*Collection) getCollectionRes() {}
@@ -158,9 +141,8 @@ func (*Collection) putCollectionRes() {}
 
 // One piece as it stands in a collection.
 //
-// Everything here but `view` is the same for everyone the collection is shared with: it is what the
-// group does with the piece, and it is the owner's to say. `view` is the caller's own and nobody
-// else's.
+// Everything here but `view` is the same for everyone: it is what the group does with the piece, and
+// it is the owner's to say. `view` is the caller's own and nobody else's.
 //
 // There is no position. Where a piece comes in a collection is not a thing a collection has an answer
 // to, and a number nobody means anything by is a number somebody will end up sorting on.
@@ -186,8 +168,8 @@ type CollectionEntry struct {
 	// Whatever is worth remembering about this one.
 	Description string `json:"description"`
 	// How far the group plays this one from where it is written, in semitones, negative for down. It is
-	// the arrangement rather than anyone's own reading of it: everybody the collection is shared with
-	// plays it in this key, and what one player reads it as on top of that is in their `view`.
+	// the arrangement rather than anyone's own reading of it: everybody plays it in this key, and what one
+	// player reads it as on top of that is in their `view`.
 	Transposition int `json:"transposition"`
 	// How the caller looks at this entry, which is theirs alone.
 	View EntryView `json:"view"`
@@ -249,6 +231,27 @@ type DeleteCollectionBadRequest ProblemDetails
 
 func (*DeleteCollectionBadRequest) deleteCollectionRes() {}
 
+type DeleteCollectionCoverBadRequest ProblemDetails
+
+func (*DeleteCollectionCoverBadRequest) deleteCollectionCoverRes() {}
+
+type DeleteCollectionCoverForbidden ProblemDetails
+
+func (*DeleteCollectionCoverForbidden) deleteCollectionCoverRes() {}
+
+// DeleteCollectionCoverNoContent is response for DeleteCollectionCover operation.
+type DeleteCollectionCoverNoContent struct{}
+
+func (*DeleteCollectionCoverNoContent) deleteCollectionCoverRes() {}
+
+type DeleteCollectionCoverNotFound ProblemDetails
+
+func (*DeleteCollectionCoverNotFound) deleteCollectionCoverRes() {}
+
+type DeleteCollectionCoverUnauthorized ProblemDetails
+
+func (*DeleteCollectionCoverUnauthorized) deleteCollectionCoverRes() {}
+
 type DeleteCollectionEntryBadRequest ProblemDetails
 
 func (*DeleteCollectionEntryBadRequest) deleteCollectionEntryRes() {}
@@ -286,6 +289,31 @@ func (*DeleteCollectionNotFound) deleteCollectionRes() {}
 type DeleteCollectionUnauthorized ProblemDetails
 
 func (*DeleteCollectionUnauthorized) deleteCollectionRes() {}
+
+type DeleteScoreBadRequest ProblemDetails
+
+func (*DeleteScoreBadRequest) deleteScoreRes() {}
+
+type DeleteScoreConflict ProblemDetails
+
+func (*DeleteScoreConflict) deleteScoreRes() {}
+
+type DeleteScoreForbidden ProblemDetails
+
+func (*DeleteScoreForbidden) deleteScoreRes() {}
+
+// DeleteScoreNoContent is response for DeleteScore operation.
+type DeleteScoreNoContent struct{}
+
+func (*DeleteScoreNoContent) deleteScoreRes() {}
+
+type DeleteScoreNotFound ProblemDetails
+
+func (*DeleteScoreNotFound) deleteScoreRes() {}
+
+type DeleteScoreUnauthorized ProblemDetails
+
+func (*DeleteScoreUnauthorized) deleteScoreRes() {}
 
 type DeleteSetBadRequest ProblemDetails
 
@@ -325,11 +353,32 @@ type DeleteSetNotFound ProblemDetails
 
 func (*DeleteSetNotFound) deleteSetRes() {}
 
+type DeleteSetPosterBadRequest ProblemDetails
+
+func (*DeleteSetPosterBadRequest) deleteSetPosterRes() {}
+
+type DeleteSetPosterForbidden ProblemDetails
+
+func (*DeleteSetPosterForbidden) deleteSetPosterRes() {}
+
+// DeleteSetPosterNoContent is response for DeleteSetPoster operation.
+type DeleteSetPosterNoContent struct{}
+
+func (*DeleteSetPosterNoContent) deleteSetPosterRes() {}
+
+type DeleteSetPosterNotFound ProblemDetails
+
+func (*DeleteSetPosterNotFound) deleteSetPosterRes() {}
+
+type DeleteSetPosterUnauthorized ProblemDetails
+
+func (*DeleteSetPosterUnauthorized) deleteSetPosterRes() {}
+
 type DeleteSetUnauthorized ProblemDetails
 
 func (*DeleteSetUnauthorized) deleteSetRes() {}
 
-// A set or collection that was deleted, as a listing answers it.
+// A score, set or collection that was deleted, as a listing answers it.
 //
 // Everything about it is gone but its id and when it went, which is all a client holding a copy needs
 // to drop it.
@@ -361,6 +410,45 @@ func (s *DeletedResource) SetDeletedAt(val time.Time) {
 	s.DeletedAt = val
 }
 
+// What became of the scores in a set or a collection that was deleted with its scores. Every score
+// that was in it is in one of the two lists.
+//
+// It is the same answer for a set as for a collection: either way it is the library the scores were
+// deleted from, and either way a score is kept for being somewhere else.
+// Ref: #
+type DeletedScores struct {
+	// The scores that were deleted. They turn up in the change window of the scores as deleted, as any
+	// deleted score does.
+	Deleted []uuid.UUID `json:"deleted"`
+	// The scores that were not deleted, because they are also in another set or collection, whoever's that
+	// is. Nothing is taken out of those behind their owner's back; deleting one of these scores on its own
+	// says where it is.
+	Kept []uuid.UUID `json:"kept"`
+}
+
+// GetDeleted returns the value of Deleted.
+func (s *DeletedScores) GetDeleted() []uuid.UUID {
+	return s.Deleted
+}
+
+// GetKept returns the value of Kept.
+func (s *DeletedScores) GetKept() []uuid.UUID {
+	return s.Kept
+}
+
+// SetDeleted sets the value of Deleted.
+func (s *DeletedScores) SetDeleted(val []uuid.UUID) {
+	s.Deleted = val
+}
+
+// SetKept sets the value of Kept.
+func (s *DeletedScores) SetKept(val []uuid.UUID) {
+	s.Kept = val
+}
+
+func (*DeletedScores) deleteCollectionRes() {}
+func (*DeletedScores) deleteSetRes()        {}
+
 // How one player looks at one entry of a set or a collection.
 //
 // A set says what the band plays and a collection says what the group has; a view says what one player
@@ -375,7 +463,7 @@ func (s *DeletedResource) SetDeletedAt(val time.Time) {
 // two entries and two views — the band's arrangement of it and the book's are two different things
 // to read.
 //
-// A view belongs to whoever asked for the set or collection. Everyone it is shared with has their own,
+// A view belongs to whoever asked for the set or collection. Everyone who can read it has their own,
 // everyone can write their own without being the owner, and nobody is told anything about anybody
 // else's.
 //
@@ -438,6 +526,123 @@ type GetCollectionBadRequest ProblemDetails
 
 func (*GetCollectionBadRequest) getCollectionRes() {}
 
+type GetCollectionCoverBadRequest ProblemDetails
+
+func (*GetCollectionCoverBadRequest) getCollectionCoverRes() {}
+
+type GetCollectionCoverForbidden ProblemDetails
+
+func (*GetCollectionCoverForbidden) getCollectionCoverRes() {}
+
+type GetCollectionCoverNotFound ProblemDetails
+
+func (*GetCollectionCoverNotFound) getCollectionCoverRes() {}
+
+// GetCollectionCoverNotModified is response for GetCollectionCover operation.
+type GetCollectionCoverNotModified struct {
+	ETag string
+}
+
+// GetETag returns the value of ETag.
+func (s *GetCollectionCoverNotModified) GetETag() string {
+	return s.ETag
+}
+
+// SetETag sets the value of ETag.
+func (s *GetCollectionCoverNotModified) SetETag(val string) {
+	s.ETag = val
+}
+
+func (*GetCollectionCoverNotModified) getCollectionCoverRes() {}
+
+type GetCollectionCoverOKImageJpeg struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s GetCollectionCoverOKImageJpeg) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+// GetCollectionCoverOKImageJpegHeaders wraps GetCollectionCoverOKImageJpeg with response headers.
+type GetCollectionCoverOKImageJpegHeaders struct {
+	ETag     string
+	Response GetCollectionCoverOKImageJpeg
+}
+
+// GetETag returns the value of ETag.
+func (s *GetCollectionCoverOKImageJpegHeaders) GetETag() string {
+	return s.ETag
+}
+
+// GetResponse returns the value of Response.
+func (s *GetCollectionCoverOKImageJpegHeaders) GetResponse() GetCollectionCoverOKImageJpeg {
+	return s.Response
+}
+
+// SetETag sets the value of ETag.
+func (s *GetCollectionCoverOKImageJpegHeaders) SetETag(val string) {
+	s.ETag = val
+}
+
+// SetResponse sets the value of Response.
+func (s *GetCollectionCoverOKImageJpegHeaders) SetResponse(val GetCollectionCoverOKImageJpeg) {
+	s.Response = val
+}
+
+func (*GetCollectionCoverOKImageJpegHeaders) getCollectionCoverRes() {}
+
+type GetCollectionCoverOKImagePNG struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s GetCollectionCoverOKImagePNG) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+// GetCollectionCoverOKImagePNGHeaders wraps GetCollectionCoverOKImagePNG with response headers.
+type GetCollectionCoverOKImagePNGHeaders struct {
+	ETag     string
+	Response GetCollectionCoverOKImagePNG
+}
+
+// GetETag returns the value of ETag.
+func (s *GetCollectionCoverOKImagePNGHeaders) GetETag() string {
+	return s.ETag
+}
+
+// GetResponse returns the value of Response.
+func (s *GetCollectionCoverOKImagePNGHeaders) GetResponse() GetCollectionCoverOKImagePNG {
+	return s.Response
+}
+
+// SetETag sets the value of ETag.
+func (s *GetCollectionCoverOKImagePNGHeaders) SetETag(val string) {
+	s.ETag = val
+}
+
+// SetResponse sets the value of Response.
+func (s *GetCollectionCoverOKImagePNGHeaders) SetResponse(val GetCollectionCoverOKImagePNG) {
+	s.Response = val
+}
+
+func (*GetCollectionCoverOKImagePNGHeaders) getCollectionCoverRes() {}
+
+type GetCollectionCoverUnauthorized ProblemDetails
+
+func (*GetCollectionCoverUnauthorized) getCollectionCoverRes() {}
+
 type GetCollectionForbidden ProblemDetails
 
 func (*GetCollectionForbidden) getCollectionRes() {}
@@ -453,6 +658,22 @@ func (*GetCollectionUnauthorized) getCollectionRes() {}
 type GetCollectionsResponse []ListedCollection
 
 func (*GetCollectionsResponse) listCollectionsRes() {}
+
+type GetMetadataRecalculationBadRequest ProblemDetails
+
+func (*GetMetadataRecalculationBadRequest) getMetadataRecalculationRes() {}
+
+type GetMetadataRecalculationForbidden ProblemDetails
+
+func (*GetMetadataRecalculationForbidden) getMetadataRecalculationRes() {}
+
+type GetMetadataRecalculationNotFound ProblemDetails
+
+func (*GetMetadataRecalculationNotFound) getMetadataRecalculationRes() {}
+
+type GetMetadataRecalculationUnauthorized ProblemDetails
+
+func (*GetMetadataRecalculationUnauthorized) getMetadataRecalculationRes() {}
 
 type GetScoreBadRequest ProblemDetails
 
@@ -506,7 +727,7 @@ type GetScoreUnauthorized ProblemDetails
 
 func (*GetScoreUnauthorized) getScoreRes() {}
 
-type GetScoresResponse []Score
+type GetScoresResponse []ListedScore
 
 func (*GetScoresResponse) listScoresRes() {}
 
@@ -521,6 +742,165 @@ func (*GetSetForbidden) getSetRes() {}
 type GetSetNotFound ProblemDetails
 
 func (*GetSetNotFound) getSetRes() {}
+
+type GetSetPosterBadRequest ProblemDetails
+
+func (*GetSetPosterBadRequest) getSetPosterRes() {}
+
+type GetSetPosterForbidden ProblemDetails
+
+func (*GetSetPosterForbidden) getSetPosterRes() {}
+
+type GetSetPosterNotFound ProblemDetails
+
+func (*GetSetPosterNotFound) getSetPosterRes() {}
+
+// GetSetPosterNotModified is response for GetSetPoster operation.
+type GetSetPosterNotModified struct {
+	ETag string
+}
+
+// GetETag returns the value of ETag.
+func (s *GetSetPosterNotModified) GetETag() string {
+	return s.ETag
+}
+
+// SetETag sets the value of ETag.
+func (s *GetSetPosterNotModified) SetETag(val string) {
+	s.ETag = val
+}
+
+func (*GetSetPosterNotModified) getSetPosterRes() {}
+
+type GetSetPosterOKImageJpeg struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s GetSetPosterOKImageJpeg) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+// GetSetPosterOKImageJpegHeaders wraps GetSetPosterOKImageJpeg with response headers.
+type GetSetPosterOKImageJpegHeaders struct {
+	ETag     string
+	Response GetSetPosterOKImageJpeg
+}
+
+// GetETag returns the value of ETag.
+func (s *GetSetPosterOKImageJpegHeaders) GetETag() string {
+	return s.ETag
+}
+
+// GetResponse returns the value of Response.
+func (s *GetSetPosterOKImageJpegHeaders) GetResponse() GetSetPosterOKImageJpeg {
+	return s.Response
+}
+
+// SetETag sets the value of ETag.
+func (s *GetSetPosterOKImageJpegHeaders) SetETag(val string) {
+	s.ETag = val
+}
+
+// SetResponse sets the value of Response.
+func (s *GetSetPosterOKImageJpegHeaders) SetResponse(val GetSetPosterOKImageJpeg) {
+	s.Response = val
+}
+
+func (*GetSetPosterOKImageJpegHeaders) getSetPosterRes() {}
+
+type GetSetPosterOKImagePNG struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s GetSetPosterOKImagePNG) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+// GetSetPosterOKImagePNGHeaders wraps GetSetPosterOKImagePNG with response headers.
+type GetSetPosterOKImagePNGHeaders struct {
+	ETag     string
+	Response GetSetPosterOKImagePNG
+}
+
+// GetETag returns the value of ETag.
+func (s *GetSetPosterOKImagePNGHeaders) GetETag() string {
+	return s.ETag
+}
+
+// GetResponse returns the value of Response.
+func (s *GetSetPosterOKImagePNGHeaders) GetResponse() GetSetPosterOKImagePNG {
+	return s.Response
+}
+
+// SetETag sets the value of ETag.
+func (s *GetSetPosterOKImagePNGHeaders) SetETag(val string) {
+	s.ETag = val
+}
+
+// SetResponse sets the value of Response.
+func (s *GetSetPosterOKImagePNGHeaders) SetResponse(val GetSetPosterOKImagePNG) {
+	s.Response = val
+}
+
+func (*GetSetPosterOKImagePNGHeaders) getSetPosterRes() {}
+
+type GetSetPosterOKImageWEBP struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s GetSetPosterOKImageWEBP) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+// GetSetPosterOKImageWEBPHeaders wraps GetSetPosterOKImageWEBP with response headers.
+type GetSetPosterOKImageWEBPHeaders struct {
+	ETag     string
+	Response GetSetPosterOKImageWEBP
+}
+
+// GetETag returns the value of ETag.
+func (s *GetSetPosterOKImageWEBPHeaders) GetETag() string {
+	return s.ETag
+}
+
+// GetResponse returns the value of Response.
+func (s *GetSetPosterOKImageWEBPHeaders) GetResponse() GetSetPosterOKImageWEBP {
+	return s.Response
+}
+
+// SetETag sets the value of ETag.
+func (s *GetSetPosterOKImageWEBPHeaders) SetETag(val string) {
+	s.ETag = val
+}
+
+// SetResponse sets the value of Response.
+func (s *GetSetPosterOKImageWEBPHeaders) SetResponse(val GetSetPosterOKImageWEBP) {
+	s.Response = val
+}
+
+func (*GetSetPosterOKImageWEBPHeaders) getSetPosterRes() {}
+
+type GetSetPosterUnauthorized ProblemDetails
+
+func (*GetSetPosterUnauthorized) getSetPosterRes() {}
 
 type GetSetUnauthorized ProblemDetails
 
@@ -646,6 +1026,74 @@ func (s ListedCollection) GetDeletedResource() (v DeletedResource, ok bool) {
 // NewDeletedResourceListedCollection returns new ListedCollection from DeletedResource.
 func NewDeletedResourceListedCollection(v DeletedResource) ListedCollection {
 	var s ListedCollection
+	s.SetDeletedResource(v)
+	return s
+}
+
+// A score as the change window lists it: its metadata while it exists, and as nothing but its id and
+// when it was deleted once it is gone.
+// Ref: #
+// ListedScore represents sum type.
+type ListedScore struct {
+	// Type selects the active sum variant, switch on this field.
+	Type            ListedScoreType
+	Score           Score
+	DeletedResource DeletedResource
+}
+
+// ListedScoreType is oneOf type of ListedScore.
+type ListedScoreType string
+
+// Possible values for ListedScoreType.
+const (
+	ScoreListedScore           ListedScoreType = "Score"
+	DeletedResourceListedScore ListedScoreType = "DeletedResource"
+)
+
+// IsScore reports whether ListedScore is Score.
+func (s ListedScore) IsScore() bool { return s.Type == ScoreListedScore }
+
+// IsDeletedResource reports whether ListedScore is DeletedResource.
+func (s ListedScore) IsDeletedResource() bool { return s.Type == DeletedResourceListedScore }
+
+// SetScore sets ListedScore to Score.
+func (s *ListedScore) SetScore(v Score) {
+	s.Type = ScoreListedScore
+	s.Score = v
+}
+
+// GetScore returns Score and true boolean if ListedScore is Score.
+func (s ListedScore) GetScore() (v Score, ok bool) {
+	if !s.IsScore() {
+		return v, false
+	}
+	return s.Score, true
+}
+
+// NewScoreListedScore returns new ListedScore from Score.
+func NewScoreListedScore(v Score) ListedScore {
+	var s ListedScore
+	s.SetScore(v)
+	return s
+}
+
+// SetDeletedResource sets ListedScore to DeletedResource.
+func (s *ListedScore) SetDeletedResource(v DeletedResource) {
+	s.Type = DeletedResourceListedScore
+	s.DeletedResource = v
+}
+
+// GetDeletedResource returns DeletedResource and true boolean if ListedScore is DeletedResource.
+func (s ListedScore) GetDeletedResource() (v DeletedResource, ok bool) {
+	if !s.IsDeletedResource() {
+		return v, false
+	}
+	return s.DeletedResource, true
+}
+
+// NewDeletedResourceListedScore returns new ListedScore from DeletedResource.
+func NewDeletedResourceListedScore(v DeletedResource) ListedScore {
+	var s ListedScore
 	s.SetDeletedResource(v)
 	return s
 }
@@ -834,6 +1282,52 @@ func (o OptBool) Or(d bool) bool {
 	return d
 }
 
+// NewOptDateTime returns new OptDateTime with value set to v.
+func NewOptDateTime(v time.Time) OptDateTime {
+	return OptDateTime{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptDateTime is optional time.Time.
+type OptDateTime struct {
+	Value time.Time
+	Set   bool
+}
+
+// IsSet returns true if OptDateTime was set.
+func (o OptDateTime) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptDateTime) Reset() {
+	var v time.Time
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptDateTime) SetTo(v time.Time) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptDateTime) Get() (v time.Time, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptDateTime) Or(d time.Time) time.Time {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptFloat64 returns new OptFloat64 with value set to v.
 func NewOptFloat64(v float64) OptFloat64 {
 	return OptFloat64{
@@ -874,6 +1368,52 @@ func (o OptFloat64) Get() (v float64, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptFloat64) Or(d float64) float64 {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptInt returns new OptInt with value set to v.
+func NewOptInt(v int) OptInt {
+	return OptInt{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptInt is optional int.
+type OptInt struct {
+	Value int
+	Set   bool
+}
+
+// IsSet returns true if OptInt was set.
+func (o OptInt) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptInt) Reset() {
+	var v int
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptInt) SetTo(v int) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptInt) Get() (v int, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptInt) Or(d int) int {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -972,6 +1512,52 @@ func (o OptUUID) Or(d uuid.UUID) uuid.UUID {
 	return d
 }
 
+// NewOptWriteScoreMetadataBefore returns new OptWriteScoreMetadataBefore with value set to v.
+func NewOptWriteScoreMetadataBefore(v WriteScoreMetadataBefore) OptWriteScoreMetadataBefore {
+	return OptWriteScoreMetadataBefore{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptWriteScoreMetadataBefore is optional WriteScoreMetadataBefore.
+type OptWriteScoreMetadataBefore struct {
+	Value WriteScoreMetadataBefore
+	Set   bool
+}
+
+// IsSet returns true if OptWriteScoreMetadataBefore was set.
+func (o OptWriteScoreMetadataBefore) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptWriteScoreMetadataBefore) Reset() {
+	var v WriteScoreMetadataBefore
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptWriteScoreMetadataBefore) SetTo(v WriteScoreMetadataBefore) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptWriteScoreMetadataBefore) Get() (v WriteScoreMetadataBefore, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptWriteScoreMetadataBefore) Or(d WriteScoreMetadataBefore) WriteScoreMetadataBefore {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // What went wrong, in the shape [RFC 9457] gives a failure.
 //
 // [RFC 9457]: https://www.rfc-editor.org/rfc/rfc9457
@@ -1003,7 +1589,20 @@ type ProblemDetails struct {
 	ErrorCode ProblemDetailsErrorCode `json:"errorCode"`
 	// An extension member, only on `score_already_in_collection`: the entry the collection already holds
 	// the score in, so that a client can point at that one rather than put the score in again.
-	EntryId         OptUUID `json:"entryId"`
+	EntryId OptUUID `json:"entryId"`
+	// An extension member, only on `recalculation_already_pending`: the recalculation that is already
+	// waiting to run, so that a client can follow that one rather than ask again.
+	RecalculationId OptUUID `json:"recalculationId"`
+	// An extension member, only on `score_in_use`: the sets the score is in that the caller can read,
+	// their own and the ones shared with them, by title.
+	UsedInSets []TitledResource `json:"usedInSets"`
+	// An extension member, only on `score_in_use`: the collections the score is in, whoever's they are, by
+	// title.
+	UsedInCollections []TitledResource `json:"usedInCollections"`
+	// An extension member, only on `score_in_use`: how many sets of other people the score is in that the
+	// caller cannot read. They are counted rather than named: what they are called is their owners'
+	// business.
+	UsedInOtherSets OptInt `json:"usedInOtherSets"`
 	AdditionalProps ProblemDetailsAdditional
 }
 
@@ -1040,6 +1639,26 @@ func (s *ProblemDetails) GetErrorCode() ProblemDetailsErrorCode {
 // GetEntryId returns the value of EntryId.
 func (s *ProblemDetails) GetEntryId() OptUUID {
 	return s.EntryId
+}
+
+// GetRecalculationId returns the value of RecalculationId.
+func (s *ProblemDetails) GetRecalculationId() OptUUID {
+	return s.RecalculationId
+}
+
+// GetUsedInSets returns the value of UsedInSets.
+func (s *ProblemDetails) GetUsedInSets() []TitledResource {
+	return s.UsedInSets
+}
+
+// GetUsedInCollections returns the value of UsedInCollections.
+func (s *ProblemDetails) GetUsedInCollections() []TitledResource {
+	return s.UsedInCollections
+}
+
+// GetUsedInOtherSets returns the value of UsedInOtherSets.
+func (s *ProblemDetails) GetUsedInOtherSets() OptInt {
+	return s.UsedInOtherSets
 }
 
 // GetAdditionalProps returns the value of AdditionalProps.
@@ -1082,6 +1701,26 @@ func (s *ProblemDetails) SetEntryId(val OptUUID) {
 	s.EntryId = val
 }
 
+// SetRecalculationId sets the value of RecalculationId.
+func (s *ProblemDetails) SetRecalculationId(val OptUUID) {
+	s.RecalculationId = val
+}
+
+// SetUsedInSets sets the value of UsedInSets.
+func (s *ProblemDetails) SetUsedInSets(val []TitledResource) {
+	s.UsedInSets = val
+}
+
+// SetUsedInCollections sets the value of UsedInCollections.
+func (s *ProblemDetails) SetUsedInCollections(val []TitledResource) {
+	s.UsedInCollections = val
+}
+
+// SetUsedInOtherSets sets the value of UsedInOtherSets.
+func (s *ProblemDetails) SetUsedInOtherSets(val OptInt) {
+	s.UsedInOtherSets = val
+}
+
 // SetAdditionalProps sets the value of AdditionalProps.
 func (s *ProblemDetails) SetAdditionalProps(val ProblemDetailsAdditional) {
 	s.AdditionalProps = val
@@ -1107,28 +1746,36 @@ func (s *ProblemDetailsAdditional) init() ProblemDetailsAdditional {
 type ProblemDetailsErrorCode string
 
 const (
-	ProblemDetailsErrorCodeInvalidRequest           ProblemDetailsErrorCode = "invalid_request"
-	ProblemDetailsErrorCodeInvalidMusicXML          ProblemDetailsErrorCode = "invalid_music_xml"
-	ProblemDetailsErrorCodeInvalidCredentials       ProblemDetailsErrorCode = "invalid_credentials"
-	ProblemDetailsErrorCodeMissingRole              ProblemDetailsErrorCode = "missing_role"
-	ProblemDetailsErrorCodeScoreNotFound            ProblemDetailsErrorCode = "score_not_found"
-	ProblemDetailsErrorCodeSetNotFound              ProblemDetailsErrorCode = "set_not_found"
-	ProblemDetailsErrorCodeSetEntryNotFound         ProblemDetailsErrorCode = "set_entry_not_found"
-	ProblemDetailsErrorCodeInvalidSet               ProblemDetailsErrorCode = "invalid_set"
-	ProblemDetailsErrorCodeInvalidSetEntry          ProblemDetailsErrorCode = "invalid_set_entry"
-	ProblemDetailsErrorCodeUnknownScore             ProblemDetailsErrorCode = "unknown_score"
-	ProblemDetailsErrorCodeNotSetOwner              ProblemDetailsErrorCode = "not_set_owner"
-	ProblemDetailsErrorCodeCollectionNotFound       ProblemDetailsErrorCode = "collection_not_found"
-	ProblemDetailsErrorCodeCollectionEntryNotFound  ProblemDetailsErrorCode = "collection_entry_not_found"
-	ProblemDetailsErrorCodeInvalidCollection        ProblemDetailsErrorCode = "invalid_collection"
-	ProblemDetailsErrorCodeInvalidCollectionEntry   ProblemDetailsErrorCode = "invalid_collection_entry"
-	ProblemDetailsErrorCodeNotCollectionOwner       ProblemDetailsErrorCode = "not_collection_owner"
-	ProblemDetailsErrorCodeScoreAlreadyInCollection ProblemDetailsErrorCode = "score_already_in_collection"
-	ProblemDetailsErrorCodeEndpointNotFound         ProblemDetailsErrorCode = "endpoint_not_found"
-	ProblemDetailsErrorCodeMethodNotAllowed         ProblemDetailsErrorCode = "method_not_allowed"
-	ProblemDetailsErrorCodeUnsupportedMediaType     ProblemDetailsErrorCode = "unsupported_media_type"
-	ProblemDetailsErrorCodeRequestBodyTooLarge      ProblemDetailsErrorCode = "request_body_too_large"
-	ProblemDetailsErrorCodeInternalError            ProblemDetailsErrorCode = "internal_error"
+	ProblemDetailsErrorCodeInvalidRequest              ProblemDetailsErrorCode = "invalid_request"
+	ProblemDetailsErrorCodeInvalidMusicXML             ProblemDetailsErrorCode = "invalid_music_xml"
+	ProblemDetailsErrorCodeInvalidCredentials          ProblemDetailsErrorCode = "invalid_credentials"
+	ProblemDetailsErrorCodeMissingRole                 ProblemDetailsErrorCode = "missing_role"
+	ProblemDetailsErrorCodeScoreNotFound               ProblemDetailsErrorCode = "score_not_found"
+	ProblemDetailsErrorCodeSetNotFound                 ProblemDetailsErrorCode = "set_not_found"
+	ProblemDetailsErrorCodeSetEntryNotFound            ProblemDetailsErrorCode = "set_entry_not_found"
+	ProblemDetailsErrorCodeInvalidSet                  ProblemDetailsErrorCode = "invalid_set"
+	ProblemDetailsErrorCodeInvalidSetEntry             ProblemDetailsErrorCode = "invalid_set_entry"
+	ProblemDetailsErrorCodeUnknownScore                ProblemDetailsErrorCode = "unknown_score"
+	ProblemDetailsErrorCodeNotSetOwner                 ProblemDetailsErrorCode = "not_set_owner"
+	ProblemDetailsErrorCodeSetPosterNotFound           ProblemDetailsErrorCode = "set_poster_not_found"
+	ProblemDetailsErrorCodeInvalidSetPoster            ProblemDetailsErrorCode = "invalid_set_poster"
+	ProblemDetailsErrorCodeCollectionNotFound          ProblemDetailsErrorCode = "collection_not_found"
+	ProblemDetailsErrorCodeCollectionEntryNotFound     ProblemDetailsErrorCode = "collection_entry_not_found"
+	ProblemDetailsErrorCodeInvalidCollection           ProblemDetailsErrorCode = "invalid_collection"
+	ProblemDetailsErrorCodeInvalidCollectionEntry      ProblemDetailsErrorCode = "invalid_collection_entry"
+	ProblemDetailsErrorCodeNotCollectionOwner          ProblemDetailsErrorCode = "not_collection_owner"
+	ProblemDetailsErrorCodeScoreAlreadyInCollection    ProblemDetailsErrorCode = "score_already_in_collection"
+	ProblemDetailsErrorCodeScoreInUse                  ProblemDetailsErrorCode = "score_in_use"
+	ProblemDetailsErrorCodeInvalidScoreMetadata        ProblemDetailsErrorCode = "invalid_score_metadata"
+	ProblemDetailsErrorCodeCollectionCoverNotFound     ProblemDetailsErrorCode = "collection_cover_not_found"
+	ProblemDetailsErrorCodeInvalidCollectionCover      ProblemDetailsErrorCode = "invalid_collection_cover"
+	ProblemDetailsErrorCodeEndpointNotFound            ProblemDetailsErrorCode = "endpoint_not_found"
+	ProblemDetailsErrorCodeMethodNotAllowed            ProblemDetailsErrorCode = "method_not_allowed"
+	ProblemDetailsErrorCodeUnsupportedMediaType        ProblemDetailsErrorCode = "unsupported_media_type"
+	ProblemDetailsErrorCodeRequestBodyTooLarge         ProblemDetailsErrorCode = "request_body_too_large"
+	ProblemDetailsErrorCodeInternalError               ProblemDetailsErrorCode = "internal_error"
+	ProblemDetailsErrorCodeRecalculationAlreadyPending ProblemDetailsErrorCode = "recalculation_already_pending"
+	ProblemDetailsErrorCodeRecalculationNotFound       ProblemDetailsErrorCode = "recalculation_not_found"
 )
 
 // AllValues returns all ProblemDetailsErrorCode values.
@@ -1145,17 +1792,25 @@ func (ProblemDetailsErrorCode) AllValues() []ProblemDetailsErrorCode {
 		ProblemDetailsErrorCodeInvalidSetEntry,
 		ProblemDetailsErrorCodeUnknownScore,
 		ProblemDetailsErrorCodeNotSetOwner,
+		ProblemDetailsErrorCodeSetPosterNotFound,
+		ProblemDetailsErrorCodeInvalidSetPoster,
 		ProblemDetailsErrorCodeCollectionNotFound,
 		ProblemDetailsErrorCodeCollectionEntryNotFound,
 		ProblemDetailsErrorCodeInvalidCollection,
 		ProblemDetailsErrorCodeInvalidCollectionEntry,
 		ProblemDetailsErrorCodeNotCollectionOwner,
 		ProblemDetailsErrorCodeScoreAlreadyInCollection,
+		ProblemDetailsErrorCodeScoreInUse,
+		ProblemDetailsErrorCodeInvalidScoreMetadata,
+		ProblemDetailsErrorCodeCollectionCoverNotFound,
+		ProblemDetailsErrorCodeInvalidCollectionCover,
 		ProblemDetailsErrorCodeEndpointNotFound,
 		ProblemDetailsErrorCodeMethodNotAllowed,
 		ProblemDetailsErrorCodeUnsupportedMediaType,
 		ProblemDetailsErrorCodeRequestBodyTooLarge,
 		ProblemDetailsErrorCodeInternalError,
+		ProblemDetailsErrorCodeRecalculationAlreadyPending,
+		ProblemDetailsErrorCodeRecalculationNotFound,
 	}
 }
 
@@ -1184,6 +1839,10 @@ func (s ProblemDetailsErrorCode) MarshalText() ([]byte, error) {
 		return []byte(s), nil
 	case ProblemDetailsErrorCodeNotSetOwner:
 		return []byte(s), nil
+	case ProblemDetailsErrorCodeSetPosterNotFound:
+		return []byte(s), nil
+	case ProblemDetailsErrorCodeInvalidSetPoster:
+		return []byte(s), nil
 	case ProblemDetailsErrorCodeCollectionNotFound:
 		return []byte(s), nil
 	case ProblemDetailsErrorCodeCollectionEntryNotFound:
@@ -1196,6 +1855,14 @@ func (s ProblemDetailsErrorCode) MarshalText() ([]byte, error) {
 		return []byte(s), nil
 	case ProblemDetailsErrorCodeScoreAlreadyInCollection:
 		return []byte(s), nil
+	case ProblemDetailsErrorCodeScoreInUse:
+		return []byte(s), nil
+	case ProblemDetailsErrorCodeInvalidScoreMetadata:
+		return []byte(s), nil
+	case ProblemDetailsErrorCodeCollectionCoverNotFound:
+		return []byte(s), nil
+	case ProblemDetailsErrorCodeInvalidCollectionCover:
+		return []byte(s), nil
 	case ProblemDetailsErrorCodeEndpointNotFound:
 		return []byte(s), nil
 	case ProblemDetailsErrorCodeMethodNotAllowed:
@@ -1205,6 +1872,10 @@ func (s ProblemDetailsErrorCode) MarshalText() ([]byte, error) {
 	case ProblemDetailsErrorCodeRequestBodyTooLarge:
 		return []byte(s), nil
 	case ProblemDetailsErrorCodeInternalError:
+		return []byte(s), nil
+	case ProblemDetailsErrorCodeRecalculationAlreadyPending:
+		return []byte(s), nil
+	case ProblemDetailsErrorCodeRecalculationNotFound:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -1247,6 +1918,12 @@ func (s *ProblemDetailsErrorCode) UnmarshalText(data []byte) error {
 	case ProblemDetailsErrorCodeNotSetOwner:
 		*s = ProblemDetailsErrorCodeNotSetOwner
 		return nil
+	case ProblemDetailsErrorCodeSetPosterNotFound:
+		*s = ProblemDetailsErrorCodeSetPosterNotFound
+		return nil
+	case ProblemDetailsErrorCodeInvalidSetPoster:
+		*s = ProblemDetailsErrorCodeInvalidSetPoster
+		return nil
 	case ProblemDetailsErrorCodeCollectionNotFound:
 		*s = ProblemDetailsErrorCodeCollectionNotFound
 		return nil
@@ -1265,6 +1942,18 @@ func (s *ProblemDetailsErrorCode) UnmarshalText(data []byte) error {
 	case ProblemDetailsErrorCodeScoreAlreadyInCollection:
 		*s = ProblemDetailsErrorCodeScoreAlreadyInCollection
 		return nil
+	case ProblemDetailsErrorCodeScoreInUse:
+		*s = ProblemDetailsErrorCodeScoreInUse
+		return nil
+	case ProblemDetailsErrorCodeInvalidScoreMetadata:
+		*s = ProblemDetailsErrorCodeInvalidScoreMetadata
+		return nil
+	case ProblemDetailsErrorCodeCollectionCoverNotFound:
+		*s = ProblemDetailsErrorCodeCollectionCoverNotFound
+		return nil
+	case ProblemDetailsErrorCodeInvalidCollectionCover:
+		*s = ProblemDetailsErrorCodeInvalidCollectionCover
+		return nil
 	case ProblemDetailsErrorCodeEndpointNotFound:
 		*s = ProblemDetailsErrorCodeEndpointNotFound
 		return nil
@@ -1279,6 +1968,12 @@ func (s *ProblemDetailsErrorCode) UnmarshalText(data []byte) error {
 		return nil
 	case ProblemDetailsErrorCodeInternalError:
 		*s = ProblemDetailsErrorCodeInternalError
+		return nil
+	case ProblemDetailsErrorCodeRecalculationAlreadyPending:
+		*s = ProblemDetailsErrorCodeRecalculationAlreadyPending
+		return nil
+	case ProblemDetailsErrorCodeRecalculationNotFound:
+		*s = ProblemDetailsErrorCodeRecalculationNotFound
 		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)
@@ -1316,6 +2011,83 @@ func (*ProblemDetailsStatusCode) healthzRes() {}
 type PutCollectionBadRequest ProblemDetails
 
 func (*PutCollectionBadRequest) putCollectionRes() {}
+
+type PutCollectionCoverBadRequest ProblemDetails
+
+func (*PutCollectionCoverBadRequest) putCollectionCoverRes() {}
+
+type PutCollectionCoverForbidden ProblemDetails
+
+func (*PutCollectionCoverForbidden) putCollectionCoverRes() {}
+
+// PutCollectionCoverNoContent is response for PutCollectionCover operation.
+type PutCollectionCoverNoContent struct {
+	ETag string
+}
+
+// GetETag returns the value of ETag.
+func (s *PutCollectionCoverNoContent) GetETag() string {
+	return s.ETag
+}
+
+// SetETag sets the value of ETag.
+func (s *PutCollectionCoverNoContent) SetETag(val string) {
+	s.ETag = val
+}
+
+func (*PutCollectionCoverNoContent) putCollectionCoverRes() {}
+
+type PutCollectionCoverNotFound ProblemDetails
+
+func (*PutCollectionCoverNotFound) putCollectionCoverRes() {}
+
+// A PNG or JPEG image.
+// Ref: #
+type PutCollectionCoverReqImageJpeg struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s PutCollectionCoverReqImageJpeg) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+func (*PutCollectionCoverReqImageJpeg) putCollectionCoverReq() {}
+
+// A PNG or JPEG image.
+// Ref: #
+type PutCollectionCoverReqImagePNG struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s PutCollectionCoverReqImagePNG) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+func (*PutCollectionCoverReqImagePNG) putCollectionCoverReq() {}
+
+type PutCollectionCoverRequestEntityTooLarge ProblemDetails
+
+func (*PutCollectionCoverRequestEntityTooLarge) putCollectionCoverRes() {}
+
+type PutCollectionCoverUnauthorized ProblemDetails
+
+func (*PutCollectionCoverUnauthorized) putCollectionCoverRes() {}
+
+type PutCollectionCoverUnsupportedMediaType ProblemDetails
+
+func (*PutCollectionCoverUnsupportedMediaType) putCollectionCoverRes() {}
 
 type PutCollectionEntryBadRequest ProblemDetails
 
@@ -1392,6 +2164,30 @@ func (*PutScoreBadRequest) putScoreRes() {}
 type PutScoreForbidden ProblemDetails
 
 func (*PutScoreForbidden) putScoreRes() {}
+
+type PutScoreMetadataBadRequest ProblemDetails
+
+func (*PutScoreMetadataBadRequest) putScoreMetadataRes() {}
+
+type PutScoreMetadataForbidden ProblemDetails
+
+func (*PutScoreMetadataForbidden) putScoreMetadataRes() {}
+
+type PutScoreMetadataNotFound ProblemDetails
+
+func (*PutScoreMetadataNotFound) putScoreMetadataRes() {}
+
+type PutScoreMetadataRequestEntityTooLarge ProblemDetails
+
+func (*PutScoreMetadataRequestEntityTooLarge) putScoreMetadataRes() {}
+
+type PutScoreMetadataUnauthorized ProblemDetails
+
+func (*PutScoreMetadataUnauthorized) putScoreMetadataRes() {}
+
+type PutScoreMetadataUnsupportedMediaType ProblemDetails
+
+func (*PutScoreMetadataUnsupportedMediaType) putScoreMetadataRes() {}
 
 // PutScoreOK is response for PutScore operation.
 type PutScoreOK struct{}
@@ -1502,6 +2298,101 @@ type PutSetForbidden ProblemDetails
 
 func (*PutSetForbidden) putSetRes() {}
 
+type PutSetPosterBadRequest ProblemDetails
+
+func (*PutSetPosterBadRequest) putSetPosterRes() {}
+
+type PutSetPosterForbidden ProblemDetails
+
+func (*PutSetPosterForbidden) putSetPosterRes() {}
+
+// PutSetPosterNoContent is response for PutSetPoster operation.
+type PutSetPosterNoContent struct {
+	ETag string
+}
+
+// GetETag returns the value of ETag.
+func (s *PutSetPosterNoContent) GetETag() string {
+	return s.ETag
+}
+
+// SetETag sets the value of ETag.
+func (s *PutSetPosterNoContent) SetETag(val string) {
+	s.ETag = val
+}
+
+func (*PutSetPosterNoContent) putSetPosterRes() {}
+
+type PutSetPosterNotFound ProblemDetails
+
+func (*PutSetPosterNotFound) putSetPosterRes() {}
+
+// A JPEG, PNG or WebP picture.
+// Ref: #
+type PutSetPosterReqImageJpeg struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s PutSetPosterReqImageJpeg) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+func (*PutSetPosterReqImageJpeg) putSetPosterReq() {}
+
+// A JPEG, PNG or WebP picture.
+// Ref: #
+type PutSetPosterReqImagePNG struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s PutSetPosterReqImagePNG) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+func (*PutSetPosterReqImagePNG) putSetPosterReq() {}
+
+// A JPEG, PNG or WebP picture.
+// Ref: #
+type PutSetPosterReqImageWEBP struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s PutSetPosterReqImageWEBP) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+func (*PutSetPosterReqImageWEBP) putSetPosterReq() {}
+
+type PutSetPosterRequestEntityTooLarge ProblemDetails
+
+func (*PutSetPosterRequestEntityTooLarge) putSetPosterRes() {}
+
+type PutSetPosterUnauthorized ProblemDetails
+
+func (*PutSetPosterUnauthorized) putSetPosterRes() {}
+
+type PutSetPosterUnsupportedMediaType ProblemDetails
+
+func (*PutSetPosterUnsupportedMediaType) putSetPosterRes() {}
+
 type PutSetRequestEntityTooLarge ProblemDetails
 
 func (*PutSetRequestEntityTooLarge) putSetRes() {}
@@ -1514,7 +2405,249 @@ type PutSetUnsupportedMediaType ProblemDetails
 
 func (*PutSetUnsupportedMediaType) putSetRes() {}
 
-// The metadata of a score, extracted from its MusicXML document.
+// One recalculation of the metadata of every score: where it is, and what it found so far. What it
+// found is written as it goes, so a running one says how far it got.
+// Ref: #
+type Recalculation struct {
+	// The id it is followed by.
+	ID uuid.UUID `json:"id"`
+	//  - `pending`: waiting for the one running to be done.
+	//  - `running`: being run.
+	//  - `done`: every document there was to read, was read.
+	//  - `failed`: the server could not go on; `error` says why.
+	//  - `interrupted`: it was running when the server stopped, and the server was told not to run it
+	//    again when it started.
+	State       RecalculationState `json:"state"`
+	RequestedAt time.Time          `json:"requested_at"`
+	// When it started running, or last started again. Not there while it is pending.
+	StartedAt OptDateTime `json:"started_at"`
+	// When it was done, failed or interrupted.
+	FinishedAt OptDateTime `json:"finished_at"`
+	// How many documents there were to read when it started. Not there before it did.
+	Total OptInt `json:"total"`
+	// How many documents it has read so far, the unreadable ones included.
+	Scores int `json:"scores"`
+	// The scores whose listing said something else than their document, and was corrected.
+	Changed []uuid.UUID `json:"changed"`
+	// The scores whose document could not be read, or named something the listing cannot hold. Their
+	// listing is as it was.
+	Unreadable []uuid.UUID `json:"unreadable"`
+	// Why it failed or was interrupted.
+	Error OptString `json:"error"`
+}
+
+// GetID returns the value of ID.
+func (s *Recalculation) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetState returns the value of State.
+func (s *Recalculation) GetState() RecalculationState {
+	return s.State
+}
+
+// GetRequestedAt returns the value of RequestedAt.
+func (s *Recalculation) GetRequestedAt() time.Time {
+	return s.RequestedAt
+}
+
+// GetStartedAt returns the value of StartedAt.
+func (s *Recalculation) GetStartedAt() OptDateTime {
+	return s.StartedAt
+}
+
+// GetFinishedAt returns the value of FinishedAt.
+func (s *Recalculation) GetFinishedAt() OptDateTime {
+	return s.FinishedAt
+}
+
+// GetTotal returns the value of Total.
+func (s *Recalculation) GetTotal() OptInt {
+	return s.Total
+}
+
+// GetScores returns the value of Scores.
+func (s *Recalculation) GetScores() int {
+	return s.Scores
+}
+
+// GetChanged returns the value of Changed.
+func (s *Recalculation) GetChanged() []uuid.UUID {
+	return s.Changed
+}
+
+// GetUnreadable returns the value of Unreadable.
+func (s *Recalculation) GetUnreadable() []uuid.UUID {
+	return s.Unreadable
+}
+
+// GetError returns the value of Error.
+func (s *Recalculation) GetError() OptString {
+	return s.Error
+}
+
+// SetID sets the value of ID.
+func (s *Recalculation) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetState sets the value of State.
+func (s *Recalculation) SetState(val RecalculationState) {
+	s.State = val
+}
+
+// SetRequestedAt sets the value of RequestedAt.
+func (s *Recalculation) SetRequestedAt(val time.Time) {
+	s.RequestedAt = val
+}
+
+// SetStartedAt sets the value of StartedAt.
+func (s *Recalculation) SetStartedAt(val OptDateTime) {
+	s.StartedAt = val
+}
+
+// SetFinishedAt sets the value of FinishedAt.
+func (s *Recalculation) SetFinishedAt(val OptDateTime) {
+	s.FinishedAt = val
+}
+
+// SetTotal sets the value of Total.
+func (s *Recalculation) SetTotal(val OptInt) {
+	s.Total = val
+}
+
+// SetScores sets the value of Scores.
+func (s *Recalculation) SetScores(val int) {
+	s.Scores = val
+}
+
+// SetChanged sets the value of Changed.
+func (s *Recalculation) SetChanged(val []uuid.UUID) {
+	s.Changed = val
+}
+
+// SetUnreadable sets the value of Unreadable.
+func (s *Recalculation) SetUnreadable(val []uuid.UUID) {
+	s.Unreadable = val
+}
+
+// SetError sets the value of Error.
+func (s *Recalculation) SetError(val OptString) {
+	s.Error = val
+}
+
+func (*Recalculation) getMetadataRecalculationRes() {}
+
+// RecalculationHeaders wraps Recalculation with response headers.
+type RecalculationHeaders struct {
+	Location string
+	Response Recalculation
+}
+
+// GetLocation returns the value of Location.
+func (s *RecalculationHeaders) GetLocation() string {
+	return s.Location
+}
+
+// GetResponse returns the value of Response.
+func (s *RecalculationHeaders) GetResponse() Recalculation {
+	return s.Response
+}
+
+// SetLocation sets the value of Location.
+func (s *RecalculationHeaders) SetLocation(val string) {
+	s.Location = val
+}
+
+// SetResponse sets the value of Response.
+func (s *RecalculationHeaders) SetResponse(val Recalculation) {
+	s.Response = val
+}
+
+func (*RecalculationHeaders) requestMetadataRecalculationRes() {}
+
+//   - `pending`: waiting for the one running to be done.
+//   - `running`: being run.
+//   - `done`: every document there was to read, was read.
+//   - `failed`: the server could not go on; `error` says why.
+//   - `interrupted`: it was running when the server stopped, and the server was told not to run it
+//     again when it started.
+type RecalculationState string
+
+const (
+	RecalculationStatePending     RecalculationState = "pending"
+	RecalculationStateRunning     RecalculationState = "running"
+	RecalculationStateDone        RecalculationState = "done"
+	RecalculationStateFailed      RecalculationState = "failed"
+	RecalculationStateInterrupted RecalculationState = "interrupted"
+)
+
+// AllValues returns all RecalculationState values.
+func (RecalculationState) AllValues() []RecalculationState {
+	return []RecalculationState{
+		RecalculationStatePending,
+		RecalculationStateRunning,
+		RecalculationStateDone,
+		RecalculationStateFailed,
+		RecalculationStateInterrupted,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s RecalculationState) MarshalText() ([]byte, error) {
+	switch s {
+	case RecalculationStatePending:
+		return []byte(s), nil
+	case RecalculationStateRunning:
+		return []byte(s), nil
+	case RecalculationStateDone:
+		return []byte(s), nil
+	case RecalculationStateFailed:
+		return []byte(s), nil
+	case RecalculationStateInterrupted:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *RecalculationState) UnmarshalText(data []byte) error {
+	switch RecalculationState(data) {
+	case RecalculationStatePending:
+		*s = RecalculationStatePending
+		return nil
+	case RecalculationStateRunning:
+		*s = RecalculationStateRunning
+		return nil
+	case RecalculationStateDone:
+		*s = RecalculationStateDone
+		return nil
+	case RecalculationStateFailed:
+		*s = RecalculationStateFailed
+		return nil
+	case RecalculationStateInterrupted:
+		*s = RecalculationStateInterrupted
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type RequestMetadataRecalculationConflict ProblemDetails
+
+func (*RequestMetadataRecalculationConflict) requestMetadataRecalculationRes() {}
+
+type RequestMetadataRecalculationForbidden ProblemDetails
+
+func (*RequestMetadataRecalculationForbidden) requestMetadataRecalculationRes() {}
+
+type RequestMetadataRecalculationUnauthorized ProblemDetails
+
+func (*RequestMetadataRecalculationUnauthorized) requestMetadataRecalculationRes() {}
+
+// The metadata of a score, extracted from its MusicXML document when it is uploaded and written back
+// into it when an editor corrects it. The tags are the exception: they are kept here only.
 // Ref: #
 type Score struct {
 	// The id the score was stored under.
@@ -1529,10 +2662,13 @@ type Score struct {
 	Languages []string `json:"languages"`
 	// The instruments the score is written for.
 	Instruments []string `json:"instruments"`
-	// When the score was last uploaded.
+	// When the score was last uploaded, or its metadata last corrected.
 	LastChangedAt time.Time `json:"last_changed_at"`
 	// The tags the score is filed under.
 	Tags []string `json:"tags"`
+	// Whose rights the score is under: what the `rights` elements of its document say, a line for each,
+	// without the space around them and without the blank ones. An empty string when it says nothing.
+	Copyright string `json:"copyright"`
 }
 
 // GetID returns the value of ID.
@@ -1575,6 +2711,11 @@ func (s *Score) GetTags() []string {
 	return s.Tags
 }
 
+// GetCopyright returns the value of Copyright.
+func (s *Score) GetCopyright() string {
+	return s.Copyright
+}
+
 // SetID sets the value of ID.
 func (s *Score) SetID(val uuid.UUID) {
 	s.ID = val
@@ -1615,7 +2756,13 @@ func (s *Score) SetTags(val []string) {
 	s.Tags = val
 }
 
-func (*Score) getScoreRes() {}
+// SetCopyright sets the value of Copyright.
+func (s *Score) SetCopyright(val string) {
+	s.Copyright = val
+}
+
+func (*Score) getScoreRes()         {}
+func (*Score) putScoreMetadataRes() {}
 
 // Who wrote the score.
 type ScoreCreators struct {
@@ -1717,6 +2864,14 @@ type Set struct {
 	// Whether this set is the caller's to change. A set that is only shared with the caller can be read
 	// but not written or deleted.
 	IsOwner bool `json:"is_owner"`
+	// Whether the gig has a poster, and nothing else about it.
+	//
+	// The poster is a resource of its own, at `/sets/{setId}/poster`, and a set never carries any of it: a
+	// set is synced every time a song is moved, and its poster changes about once per gig. Putting up a
+	// poster, replacing it or taking it down is a change to the set all the same, so a client hears that
+	// there is something to look at the way it hears about anything else the set says — and asks the
+	// poster itself whether the picture it kept is still the one that is up.
+	HasPoster bool `json:"has_poster"`
 	// When the set was last written.
 	LastChangedAt time.Time `json:"last_changed_at"`
 }
@@ -1749,6 +2904,11 @@ func (s *Set) GetSharedWith() []string {
 // GetIsOwner returns the value of IsOwner.
 func (s *Set) GetIsOwner() bool {
 	return s.IsOwner
+}
+
+// GetHasPoster returns the value of HasPoster.
+func (s *Set) GetHasPoster() bool {
+	return s.HasPoster
 }
 
 // GetLastChangedAt returns the value of LastChangedAt.
@@ -1784,6 +2944,11 @@ func (s *Set) SetSharedWith(val []string) {
 // SetIsOwner sets the value of IsOwner.
 func (s *Set) SetIsOwner(val bool) {
 	s.IsOwner = val
+}
+
+// SetHasPoster sets the value of HasPoster.
+func (s *Set) SetHasPoster(val bool) {
+	s.HasPoster = val
 }
 
 // SetLastChangedAt sets the value of LastChangedAt.
@@ -1895,7 +3060,38 @@ func (s *SetEntry) SetView(val EntryView) {
 
 func (*SetEntry) putSetEntryRes() {}
 
-// A collection as the client states it: what the group of pieces is, and who may read it.
+// A set or collection named by its id and its title, for when an answer has to say which one it means
+// and a person has to recognise it.
+// Ref: #
+type TitledResource struct {
+	// The id the set or collection is stored under.
+	ID uuid.UUID `json:"id"`
+	// What its owner calls it. Empty when they have not called it anything.
+	Title string `json:"title"`
+}
+
+// GetID returns the value of ID.
+func (s *TitledResource) GetID() uuid.UUID {
+	return s.ID
+}
+
+// GetTitle returns the value of Title.
+func (s *TitledResource) GetTitle() string {
+	return s.Title
+}
+
+// SetID sets the value of ID.
+func (s *TitledResource) SetID(val uuid.UUID) {
+	s.ID = val
+}
+
+// SetTitle sets the value of Title.
+func (s *TitledResource) SetTitle(val string) {
+	s.Title = val
+}
+
+// A collection as the client states it: what the group of pieces is. Who may read it is not something
+// to state: every score viewer can.
 //
 // What is in it is not here. An entry is a resource of its own, written and taken out one at a time at
 // `/collections/{collectionId}/entries/{entryId}`, so a collection is created empty and filled
@@ -1905,23 +3101,6 @@ func (*SetEntry) putSetEntryRes() {}
 type WriteCollection struct {
 	Title       string `json:"title"`
 	Description string `json:"description"`
-	// The addresses the collection should be readable by.
-	//
-	// They are compared in lower case, since an address says nothing about who it belongs to by the case
-	// it was typed in. Anything that is not an address is refused rather than tidied up, so a share that
-	// was going to go nowhere is said so at the time it is written. The owner's own address is ignored:
-	// they already have the collection.
-	SharedWith []string `json:"shared_with"`
-	// Whether every signed-in user should be able to read the collection, rather than only the addresses
-	// in `shared_with`. It is still the owner's alone to change.
-	//
-	// Left out, the collection stays as public or as private as it is, and one that is being created is
-	// private. That is what lets a client that does not know about it correct a title without making a
-	// public collection private behind the owner's back.
-	//
-	// Making a collection private again is told to everybody who could read it only because it was public,
-	// the way taking an address off it is.
-	IsPublic OptBool `json:"is_public"`
 }
 
 // GetTitle returns the value of Title.
@@ -1934,16 +3113,6 @@ func (s *WriteCollection) GetDescription() string {
 	return s.Description
 }
 
-// GetSharedWith returns the value of SharedWith.
-func (s *WriteCollection) GetSharedWith() []string {
-	return s.SharedWith
-}
-
-// GetIsPublic returns the value of IsPublic.
-func (s *WriteCollection) GetIsPublic() OptBool {
-	return s.IsPublic
-}
-
 // SetTitle sets the value of Title.
 func (s *WriteCollection) SetTitle(val string) {
 	s.Title = val
@@ -1952,16 +3121,6 @@ func (s *WriteCollection) SetTitle(val string) {
 // SetDescription sets the value of Description.
 func (s *WriteCollection) SetDescription(val string) {
 	s.Description = val
-}
-
-// SetSharedWith sets the value of SharedWith.
-func (s *WriteCollection) SetSharedWith(val []string) {
-	s.SharedWith = val
-}
-
-// SetIsPublic sets the value of IsPublic.
-func (s *WriteCollection) SetIsPublic(val OptBool) {
-	s.IsPublic = val
 }
 
 // One piece of a collection as the owner of the collection states it.
@@ -2063,6 +3222,306 @@ func (s *WriteEntryView) SetHiddenParts(val []string) {
 // SetZoom sets the value of Zoom.
 func (s *WriteEntryView) SetZoom(val OptFloat64) {
 	s.Zoom = val
+}
+
+// What a score says about itself, as an editor states it: the whole of it, every time. A field that is
+// left as it was is sent as it was, and an empty string or an empty list says there is none.
+//
+// The languages and the instruments are not here. They are read out of the music itself, and are
+// changed by uploading a different document.
+//
+// Only what the editor changed is written into the document: this is compared with `before`, what the
+// editor started from, or with the score as it is listed when `before` is left out.
+// Ref: #
+type WriteScoreMetadata struct {
+	// The work the score is part of.
+	Work WriteScoreMetadataWork `json:"work"`
+	// The movement within the work.
+	Movement WriteScoreMetadataMovement `json:"movement"`
+	// Who wrote the score, in the order they should be named. Only the composers and lyricists are
+	// written; anybody else the document credits, an arranger or a translator, is left as they are.
+	Creators WriteScoreMetadataCreators `json:"creators"`
+	// The tags the score is filed under.
+	Tags []string `json:"tags"`
+	// Whose rights the score is under, a line for each `rights` element it is written as. Lines are
+	// trimmed, a blank one is dropped, and an empty string says there is none.
+	Copyright string `json:"copyright"`
+	// What the editor started from: the metadata as this client last knew the score to read, before the
+	// changes it is sending now. What is the same here and above is left in the document as it is,
+	// whatever the document or the listing says there, so a client whose copy is behind — or whose last
+	// write is still being answered — only ever writes what it changed.
+	//
+	// Left out, the score as it is listed is what is compared with, which is what an editor was shown only
+	// as long as nobody else wrote in between.
+	Before OptWriteScoreMetadataBefore `json:"before"`
+}
+
+// GetWork returns the value of Work.
+func (s *WriteScoreMetadata) GetWork() WriteScoreMetadataWork {
+	return s.Work
+}
+
+// GetMovement returns the value of Movement.
+func (s *WriteScoreMetadata) GetMovement() WriteScoreMetadataMovement {
+	return s.Movement
+}
+
+// GetCreators returns the value of Creators.
+func (s *WriteScoreMetadata) GetCreators() WriteScoreMetadataCreators {
+	return s.Creators
+}
+
+// GetTags returns the value of Tags.
+func (s *WriteScoreMetadata) GetTags() []string {
+	return s.Tags
+}
+
+// GetCopyright returns the value of Copyright.
+func (s *WriteScoreMetadata) GetCopyright() string {
+	return s.Copyright
+}
+
+// GetBefore returns the value of Before.
+func (s *WriteScoreMetadata) GetBefore() OptWriteScoreMetadataBefore {
+	return s.Before
+}
+
+// SetWork sets the value of Work.
+func (s *WriteScoreMetadata) SetWork(val WriteScoreMetadataWork) {
+	s.Work = val
+}
+
+// SetMovement sets the value of Movement.
+func (s *WriteScoreMetadata) SetMovement(val WriteScoreMetadataMovement) {
+	s.Movement = val
+}
+
+// SetCreators sets the value of Creators.
+func (s *WriteScoreMetadata) SetCreators(val WriteScoreMetadataCreators) {
+	s.Creators = val
+}
+
+// SetTags sets the value of Tags.
+func (s *WriteScoreMetadata) SetTags(val []string) {
+	s.Tags = val
+}
+
+// SetCopyright sets the value of Copyright.
+func (s *WriteScoreMetadata) SetCopyright(val string) {
+	s.Copyright = val
+}
+
+// SetBefore sets the value of Before.
+func (s *WriteScoreMetadata) SetBefore(val OptWriteScoreMetadataBefore) {
+	s.Before = val
+}
+
+// What the editor started from: the metadata as this client last knew the score to read, before the
+// changes it is sending now. What is the same here and above is left in the document as it is,
+// whatever the document or the listing says there, so a client whose copy is behind — or whose last
+// write is still being answered — only ever writes what it changed.
+//
+// Left out, the score as it is listed is what is compared with, which is what an editor was shown only
+// as long as nobody else wrote in between.
+type WriteScoreMetadataBefore struct {
+	Work      WriteScoreMetadataBeforeWork     `json:"work"`
+	Movement  WriteScoreMetadataBeforeMovement `json:"movement"`
+	Creators  WriteScoreMetadataBeforeCreators `json:"creators"`
+	Copyright string                           `json:"copyright"`
+}
+
+// GetWork returns the value of Work.
+func (s *WriteScoreMetadataBefore) GetWork() WriteScoreMetadataBeforeWork {
+	return s.Work
+}
+
+// GetMovement returns the value of Movement.
+func (s *WriteScoreMetadataBefore) GetMovement() WriteScoreMetadataBeforeMovement {
+	return s.Movement
+}
+
+// GetCreators returns the value of Creators.
+func (s *WriteScoreMetadataBefore) GetCreators() WriteScoreMetadataBeforeCreators {
+	return s.Creators
+}
+
+// GetCopyright returns the value of Copyright.
+func (s *WriteScoreMetadataBefore) GetCopyright() string {
+	return s.Copyright
+}
+
+// SetWork sets the value of Work.
+func (s *WriteScoreMetadataBefore) SetWork(val WriteScoreMetadataBeforeWork) {
+	s.Work = val
+}
+
+// SetMovement sets the value of Movement.
+func (s *WriteScoreMetadataBefore) SetMovement(val WriteScoreMetadataBeforeMovement) {
+	s.Movement = val
+}
+
+// SetCreators sets the value of Creators.
+func (s *WriteScoreMetadataBefore) SetCreators(val WriteScoreMetadataBeforeCreators) {
+	s.Creators = val
+}
+
+// SetCopyright sets the value of Copyright.
+func (s *WriteScoreMetadataBefore) SetCopyright(val string) {
+	s.Copyright = val
+}
+
+type WriteScoreMetadataBeforeCreators struct {
+	Composers []string `json:"composers"`
+	Lyricists []string `json:"lyricists"`
+}
+
+// GetComposers returns the value of Composers.
+func (s *WriteScoreMetadataBeforeCreators) GetComposers() []string {
+	return s.Composers
+}
+
+// GetLyricists returns the value of Lyricists.
+func (s *WriteScoreMetadataBeforeCreators) GetLyricists() []string {
+	return s.Lyricists
+}
+
+// SetComposers sets the value of Composers.
+func (s *WriteScoreMetadataBeforeCreators) SetComposers(val []string) {
+	s.Composers = val
+}
+
+// SetLyricists sets the value of Lyricists.
+func (s *WriteScoreMetadataBeforeCreators) SetLyricists(val []string) {
+	s.Lyricists = val
+}
+
+type WriteScoreMetadataBeforeMovement struct {
+	Title  string `json:"title"`
+	Number string `json:"number"`
+}
+
+// GetTitle returns the value of Title.
+func (s *WriteScoreMetadataBeforeMovement) GetTitle() string {
+	return s.Title
+}
+
+// GetNumber returns the value of Number.
+func (s *WriteScoreMetadataBeforeMovement) GetNumber() string {
+	return s.Number
+}
+
+// SetTitle sets the value of Title.
+func (s *WriteScoreMetadataBeforeMovement) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetNumber sets the value of Number.
+func (s *WriteScoreMetadataBeforeMovement) SetNumber(val string) {
+	s.Number = val
+}
+
+type WriteScoreMetadataBeforeWork struct {
+	Title  string `json:"title"`
+	Number string `json:"number"`
+}
+
+// GetTitle returns the value of Title.
+func (s *WriteScoreMetadataBeforeWork) GetTitle() string {
+	return s.Title
+}
+
+// GetNumber returns the value of Number.
+func (s *WriteScoreMetadataBeforeWork) GetNumber() string {
+	return s.Number
+}
+
+// SetTitle sets the value of Title.
+func (s *WriteScoreMetadataBeforeWork) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetNumber sets the value of Number.
+func (s *WriteScoreMetadataBeforeWork) SetNumber(val string) {
+	s.Number = val
+}
+
+// Who wrote the score, in the order they should be named. Only the composers and lyricists are
+// written; anybody else the document credits, an arranger or a translator, is left as they are.
+type WriteScoreMetadataCreators struct {
+	Composers []string `json:"composers"`
+	Lyricists []string `json:"lyricists"`
+}
+
+// GetComposers returns the value of Composers.
+func (s *WriteScoreMetadataCreators) GetComposers() []string {
+	return s.Composers
+}
+
+// GetLyricists returns the value of Lyricists.
+func (s *WriteScoreMetadataCreators) GetLyricists() []string {
+	return s.Lyricists
+}
+
+// SetComposers sets the value of Composers.
+func (s *WriteScoreMetadataCreators) SetComposers(val []string) {
+	s.Composers = val
+}
+
+// SetLyricists sets the value of Lyricists.
+func (s *WriteScoreMetadataCreators) SetLyricists(val []string) {
+	s.Lyricists = val
+}
+
+// The movement within the work.
+type WriteScoreMetadataMovement struct {
+	Title  string `json:"title"`
+	Number string `json:"number"`
+}
+
+// GetTitle returns the value of Title.
+func (s *WriteScoreMetadataMovement) GetTitle() string {
+	return s.Title
+}
+
+// GetNumber returns the value of Number.
+func (s *WriteScoreMetadataMovement) GetNumber() string {
+	return s.Number
+}
+
+// SetTitle sets the value of Title.
+func (s *WriteScoreMetadataMovement) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetNumber sets the value of Number.
+func (s *WriteScoreMetadataMovement) SetNumber(val string) {
+	s.Number = val
+}
+
+// The work the score is part of.
+type WriteScoreMetadataWork struct {
+	Title  string `json:"title"`
+	Number string `json:"number"`
+}
+
+// GetTitle returns the value of Title.
+func (s *WriteScoreMetadataWork) GetTitle() string {
+	return s.Title
+}
+
+// GetNumber returns the value of Number.
+func (s *WriteScoreMetadataWork) GetNumber() string {
+	return s.Number
+}
+
+// SetTitle sets the value of Title.
+func (s *WriteScoreMetadataWork) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetNumber sets the value of Number.
+func (s *WriteScoreMetadataWork) SetNumber(val string) {
+	s.Number = val
 }
 
 // A set as the client states it: what the gig is, and who may read it.

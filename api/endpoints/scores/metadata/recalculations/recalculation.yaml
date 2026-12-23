@@ -1,0 +1,65 @@
+type: object
+description: |
+  One recalculation of the metadata of every score: where it is, and what it
+  found so far. What it found is written as it goes, so a running one says how
+  far it got.
+required:
+  - id
+  - state
+  - requested_at
+  - scores
+  - changed
+  - unreadable
+properties:
+  id:
+    type: string
+    format: uuid
+    description: The id it is followed by.
+  state:
+    type: string
+    description: |
+      - `pending`: waiting for the one running to be done.
+      - `running`: being run.
+      - `done`: every document there was to read, was read.
+      - `failed`: the server could not go on; `error` says why.
+      - `interrupted`: it was running when the server stopped, and the server
+        was told not to run it again when it started.
+    enum: [pending, running, done, failed, interrupted]
+  requested_at:
+    type: string
+    format: date-time
+  started_at:
+    type: string
+    format: date-time
+    description: When it started running, or last started again. Not there while it is pending.
+  finished_at:
+    type: string
+    format: date-time
+    description: When it was done, failed or interrupted.
+  total:
+    type: integer
+    minimum: 0
+    description: How many documents there were to read when it started. Not there before it did.
+    examples: [120]
+  scores:
+    type: integer
+    minimum: 0
+    description: How many documents it has read so far, the unreadable ones included.
+    examples: [57]
+  changed:
+    type: array
+    description: The scores whose listing said something else than their document, and was corrected.
+    items:
+      type: string
+      format: uuid
+  unreadable:
+    type: array
+    description: |
+      The scores whose document could not be read, or named something the
+      listing cannot hold. Their listing is as it was.
+    items:
+      type: string
+      format: uuid
+  error:
+    type: string
+    description: Why it failed or was interrupted.

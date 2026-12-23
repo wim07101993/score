@@ -39,5 +39,5 @@ class HealthApi {
     _i3.String? correlationId,
     _i4.TonikCancellation? cancellation,
   }) async =>
-      _healthz(correlationId: correlationId, cancellation: cancellation);
+      this._healthz(correlationId: correlationId, cancellation: cancellation);
 }

@@ -7,10 +7,8 @@ import (
 
 var ErrCollectionNotFound = errors.New("no collection found with the given id")
 
-// ErrCollectionEntryNotFound is an entry the caller cannot write a view of: it
-// is not there, it is not in the collection they named, or the collection is
-// not one they can read. Which of those it is, is not said: it would answer
-// questions about other people's collections.
+// ErrCollectionEntryNotFound is an entry that is not there, or is not in the
+// collection the caller named.
 var ErrCollectionEntryNotFound = errors.New("no entry found with the given id in the given collection")
 
 var ErrNotCollectionOwner = errors.New("only the owner of a collection can change it")
@@ -58,4 +56,19 @@ type ErrScoreAlreadyInCollection struct {
 func (err *ErrScoreAlreadyInCollection) Error() string {
 	return fmt.Sprintf("score %s is already in this collection, as entry %s",
 		err.ScoreId, err.EntryId)
+}
+
+// ErrCollectionCoverNotFound is a collection that has no cover art. One that is
+// not there is ErrCollectionNotFound.
+var ErrCollectionCoverNotFound = errors.New("the collection has no cover")
+
+// ErrInvalidCollectionCover is an image that is not one the server keeps as a
+// cover: not an image at all, not the kind it was said to be, or too large to
+// draw.
+type ErrInvalidCollectionCover struct {
+	Reason string
+}
+
+func (err *ErrInvalidCollectionCover) Error() string {
+	return fmt.Sprintf("invalid collection cover: %s", err.Reason)
 }

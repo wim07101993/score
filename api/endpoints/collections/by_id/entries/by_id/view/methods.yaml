@@ -10,14 +10,14 @@ put:
     Stores the caller's own view of this entry, replacing whatever they had said
     before, and returns it as it now reads.
 
-    Anyone who can read the collection can write their own view of its entries:
+    Everybody can read a collection, and so write their own view of its entries:
     it says nothing about the collection and changes nothing anybody else sees,
     so it asks no more of a player than reading the collection does. Being the
     owner is neither needed nor enough to write somebody else's — there is no
     way to write a view that is not your own.
 
-    A collection the caller cannot read, and an entry that is not in the
-    collection named, are answered the same way as one that is not there at all.
+    An entry that is not in the collection named is answered the same way as one
+    that is not there at all.
 
     Requires the `score_viewer` role.
   tags: [collections]

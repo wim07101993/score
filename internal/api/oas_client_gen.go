@@ -31,19 +31,39 @@ func trimTrailingSlashes(u *url.URL) {
 type Invoker interface {
 	// DeleteCollection invokes deleteCollection operation.
 	//
-	// Deletes the collection: its pieces, its shares and how anybody reads them are removed. Its id is
-	// kept, with when it was deleted, its owner, who it was shared with and whether it was ever public,
-	// and it keeps turning up in their change windows — everybody's, for one that was public — as
-	// nothing but its id and `deleted_at`, so that a client holding a copy learns that it is gone.
-	// Fetching it by id answers 404.
+	// Deletes the collection: its pieces and how anybody reads them are removed. Its id is kept, with when
+	// it was deleted and its owner, and it keeps turning up in everybody's change windows as nothing but
+	// its id and `deleted_at`, so that a client holding a copy learns that it is gone. Fetching it by id
+	// answers 404.
+	//
+	// With `With-Scores=true`, the scores in it are deleted too, in the same go: a book is often uploaded
+	// for itself, and wanted gone the same way. Each is deleted as `DELETE /scores/{scoreId}` would, for
+	// everybody, except the ones that are also in a set or in another collection, whoever's that is: those
+	// are kept, since nothing is taken out of one behind its owner's back. The answer is then 200, saying
+	// which scores were deleted and which were kept. Either the collection and every score that can go are
+	// deleted, or nothing is.
 	//
 	// Only the owner of a collection can delete it. A collection that is not there, already deleted, or
 	// not the caller's is answered the same way.
 	//
-	// Requires the `score_viewer` role.
+	// Requires the `score_viewer` role, and with `With-Scores=true` the `score_editor` role as well:
+	// deleting scores is the editor's, whichever way they are deleted. Without it the answer is 403 and
+	// nothing is deleted.
 	//
 	// DELETE /collections/{collectionId}
 	DeleteCollection(ctx context.Context, params DeleteCollectionParams) (DeleteCollectionRes, error)
+	// DeleteCollectionCover invokes deleteCollectionCover operation.
+	//
+	// Removes the collection's cover. A collection that has no cover is answered the same way: what the
+	// caller asked for is a collection without a cover, and that is what there is.
+	//
+	// Only the owner of a collection can take its cover off. The collection counts as changed when there
+	// was a cover to take off, so that everyone hears about it at their next sync.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// DELETE /collections/{collectionId}/cover
+	DeleteCollectionCover(ctx context.Context, params DeleteCollectionCoverParams) (DeleteCollectionCoverRes, error)
 	// DeleteCollectionEntry invokes deleteCollectionEntry operation.
 	//
 	// Removes the entry. What every player said about how they look at it goes with it: it was about a
@@ -60,6 +80,26 @@ type Invoker interface {
 	//
 	// DELETE /collections/{collectionId}/entries/{entryId}
 	DeleteCollectionEntry(ctx context.Context, params DeleteCollectionEntryParams) (DeleteCollectionEntryRes, error)
+	// DeleteScore invokes deleteScore operation.
+	//
+	// Deletes the score: its document and its metadata are removed. Its id is kept, with when it was
+	// deleted, and it keeps turning up in every change window of the scores as nothing but its id and
+	// `deleted_at`, so that a client holding a copy learns that it is gone. Fetching it by id answers 404.
+	// Uploading a document under the same id again makes it a score again, listed as changed rather than
+	// deleted.
+	//
+	// A score that is in a set or a collection is not deleted, whoever's set or collection it is: nothing
+	// is taken out of one without its owner doing it. The answer is 409 with `score_in_use`, and it says
+	// where the score is. The collections are named in `usedInCollections`, and the sets the caller can
+	// read, their own and the ones shared with them, in `usedInSets`; the sets of other people that the
+	// caller cannot read are only counted, in `usedInOtherSets`, because what somebody else calls a gig
+	// the caller is not in is none of the caller's business.
+	//
+	// Requires the `score_editor` role: the same as uploading or replacing a score, since it is the same
+	// library everybody reads from.
+	//
+	// DELETE /scores/{scoreId}
+	DeleteScore(ctx context.Context, params DeleteScoreParams) (DeleteScoreRes, error)
 	// DeleteSet invokes deleteSet operation.
 	//
 	// Deletes the set: its entries, its shares and how anybody reads them are removed. Its id is kept,
@@ -67,10 +107,19 @@ type Invoker interface {
 	// change windows as nothing but its id and `deleted_at`, so that a client holding a copy learns that
 	// it is gone. Fetching it by id answers 404.
 	//
+	// With `With-Scores=true`, the scores in it are deleted too, in the same go: the music of a one-off
+	// gig is often uploaded for it, and wanted gone with it. Each is deleted as `DELETE /scores/{scoreId}`
+	// would, for everybody, except the ones that are also in another set or in a collection, whoever's
+	// that is: those are kept, since nothing is taken out of one behind its owner's back. An entry that is
+	// on paper has no score to delete. The answer is then 200, saying which scores were deleted and which
+	// were kept. Either the set and every score that can go are deleted, or nothing is.
+	//
 	// Only the owner of a set can delete it. A set that is not there, already deleted, or not the caller's
 	// is answered the same way.
 	//
-	// Requires the `score_viewer` role.
+	// Requires the `score_viewer` role, and with `With-Scores=true` the `score_editor` role as well:
+	// deleting scores is the editor's, whichever way they are deleted. Without it the answer is 403 and
+	// nothing is deleted.
 	//
 	// DELETE /sets/{setId}
 	DeleteSet(ctx context.Context, params DeleteSetParams) (DeleteSetRes, error)
@@ -89,11 +138,24 @@ type Invoker interface {
 	//
 	// DELETE /sets/{setId}/entries/{entryId}
 	DeleteSetEntry(ctx context.Context, params DeleteSetEntryParams) (DeleteSetEntryRes, error)
+	// DeleteSetPoster invokes deleteSetPoster operation.
+	//
+	// Removes the poster, so that the set has none. The set counts as changed, so that everyone it is
+	// shared with stops seeing it at their next sync.
+	//
+	// A set that already has no poster is answered the same way: what the caller wanted is a set without a
+	// poster, and that is what there is.
+	//
+	// Only the owner of a set can take its poster down.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// DELETE /sets/{setId}/poster
+	DeleteSetPoster(ctx context.Context, params DeleteSetPosterParams) (DeleteSetPosterRes, error)
 	// GetCollection invokes getCollection operation.
 	//
-	// Returns the collection, whether the caller owns it, it is shared with them, or it is public.
-	// `is_owner` and `is_shared_with_caller` say which it is, and `shared_with` is only filled in for the
-	// owner.
+	// Returns the collection, whoever's it is: every score viewer can read it. `is_owner` says whether it
+	// is the caller's to change.
 	//
 	// The pieces come back by title. A collection has no order of its own, so that is not one: it is the
 	// order a list somebody is looking through should be in.
@@ -102,6 +164,29 @@ type Invoker interface {
 	//
 	// GET /collections/{collectionId}
 	GetCollection(ctx context.Context, params GetCollectionParams) (GetCollectionRes, error)
+	// GetCollectionCover invokes getCollectionCover operation.
+	//
+	// Returns the image, in the media type it was uploaded in, with an `ETag` that names it: the same tag
+	// is the same image. A caller that sends the tag of the copy it has in `If-None-Match` is answered
+	// `304 Not Modified`, with no body, while that is still the cover — which is what lets a client
+	// check its copy without downloading it again.
+	//
+	// Everybody can read a collection, and its cover with it. Whether there is one is in the collection's
+	// `has_cover`; a collection without one is answered with `collection_cover_not_found`.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// GET /collections/{collectionId}/cover
+	GetCollectionCover(ctx context.Context, params GetCollectionCoverParams) (GetCollectionCoverRes, error)
+	// GetMetadataRecalculation invokes getMetadataRecalculation operation.
+	//
+	// Returns the recalculation as it stands: whether it is waiting, running or over, how many documents
+	// it has read of how many, and which scores it corrected or could not read so far.
+	//
+	// Requires the `score_editor` role, as asking for one does.
+	//
+	// GET /scores/metadata/recalculations/{recalculationId}
+	GetMetadataRecalculation(ctx context.Context, params GetMetadataRecalculationParams) (GetMetadataRecalculationRes, error)
 	// GetScore invokes getScore operation.
 	//
 	// Returns either the metadata of the score or the MusicXML document it was extracted from, whichever
@@ -122,6 +207,25 @@ type Invoker interface {
 	//
 	// GET /sets/{setId}
 	GetSet(ctx context.Context, params GetSetParams) (GetSetRes, error)
+	// GetSetPoster invokes getSetPoster operation.
+	//
+	// Returns the picture, in the media type it was uploaded in, with its entity tag in `ETag`.
+	//
+	// The set says only whether it has a poster. A client that kept the picture sends the tag it was given
+	// in `If-None-Match`, and is answered `304 Not Modified` with nothing in it while that is still the
+	// poster: the picture is fetched once per poster rather than once per sync. A set changes whenever its
+	// poster does, so a client only has to ask after the sets whose `last_changed_at` moved.
+	//
+	// Everyone who can read the set can read its poster: it is what the gig looks like on the wall, and
+	// the band is playing it.
+	//
+	// A set that is not there, or that the caller cannot read, is `set_not_found`; a set that has no
+	// poster is `set_poster_not_found`.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// GET /sets/{setId}/poster
+	GetSetPoster(ctx context.Context, params GetSetPosterParams) (GetSetPosterRes, error)
 	// Healthz invokes healthz operation.
 	//
 	// Answers `OK` as long as the server is serving. Public.
@@ -130,16 +234,12 @@ type Invoker interface {
 	Healthz(ctx context.Context, params HealthzParams) (HealthzRes, error)
 	// ListCollections invokes listCollections operation.
 	//
-	// Returns every collection the caller owns, that is shared with them, or that is public, whose last
-	// change falls within the given window, most recently changed first. Both ends of the window are
-	// inclusive and both are required: a client synchronises by asking for everything since the moment it
-	// last asked.
+	// Returns every collection, whoever's it is, whose last change falls within the given window, most
+	// recently changed first. Both ends of the window are inclusive and both are required: a client
+	// synchronises by asking for everything since the moment it last asked.
 	//
 	// Collections that were deleted within the window are returned too, as nothing but their id and
-	// `deleted_at`, so that a client holding a copy learns that it is gone rather than syncing it back. So
-	// is a collection the caller can no longer read: one their address was taken off, or one that was made
-	// private while they could only read it because it was public. To them it is gone, and it is said the
-	// same way.
+	// `deleted_at`, so that a client holding a copy learns that it is gone rather than syncing it back.
 	//
 	// Requires the `score_viewer` role. A collection names scores but changes nothing about them, so
 	// keeping one asks no more of a user than reading the scores in it.
@@ -151,6 +251,12 @@ type Invoker interface {
 	// Returns the metadata of every score whose last change falls within the given window, most recently
 	// changed first. Both ends of the window are inclusive and both are required: a client synchronises by
 	// asking for everything since the moment it last asked.
+	//
+	// With `Include-Deleted=true`, a score that was deleted within the window is listed as well, as
+	// nothing but its id and `deleted_at`, in the order of when it was deleted, so that a client holding a
+	// copy knows to drop it. Without it every item is a whole score. Sets and collections list their
+	// deleted ones always; scores only on request, because the clients built before scores could be
+	// deleted read every item as a score and would fail on the first one that is not.
 	//
 	// Requires the `score_viewer` role.
 	//
@@ -187,6 +293,25 @@ type Invoker interface {
 	//
 	// PUT /collections/{collectionId}
 	PutCollection(ctx context.Context, request *WriteCollection, params PutCollectionParams) (PutCollectionRes, error)
+	// PutCollectionCover invokes putCollectionCover operation.
+	//
+	// Stores the image as the collection's cover, replacing whatever cover it had, and answers with the
+	// `ETag` it is served under from now on — so the client that uploaded it can keep its copy without
+	// downloading it.
+	//
+	// A cover is a PNG or a JPEG — what a phone camera and a scanner write — of at most 8 MiB and at
+	// most 8192 pixels on either side, which is any photo a phone takes of a book. The image is read
+	// before it is stored: a body that is not an image of the media type it was sent as is refused with
+	// `invalid_collection_cover`, a larger one with `request_body_too_large`, and any other media type
+	// with `unsupported_media_type`.
+	//
+	// Only the owner of a collection can change its cover. The collection counts as changed, so that
+	// everyone hears about the new cover at their next sync.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// PUT /collections/{collectionId}/cover
+	PutCollectionCover(ctx context.Context, request PutCollectionCoverReq, params PutCollectionCoverParams) (PutCollectionCoverRes, error)
 	// PutCollectionEntry invokes putCollectionEntry operation.
 	//
 	// Stores the entry under the given id and returns it as it now reads, including how the caller looks
@@ -209,8 +334,7 @@ type Invoker interface {
 	//
 	// Only the owner of a collection can write its entries: what is in it is the collection, and the
 	// collection is theirs. How anybody reads it is not — that is
-	// `/collections/{collectionId}/entries/{entryId}/view`, which everyone the collection is shared with
-	// writes for themselves.
+	// `/collections/{collectionId}/entries/{entryId}/view`, which everyone writes for themselves.
 	//
 	// Requires the `score_viewer` role.
 	//
@@ -221,13 +345,13 @@ type Invoker interface {
 	// Stores the caller's own view of this entry, replacing whatever they had said before, and returns it
 	// as it now reads.
 	//
-	// Anyone who can read the collection can write their own view of its entries: it says nothing about
+	// Everybody can read a collection, and so write their own view of its entries: it says nothing about
 	// the collection and changes nothing anybody else sees, so it asks no more of a player than reading
 	// the collection does. Being the owner is neither needed nor enough to write somebody else's — there
 	// is no way to write a view that is not your own.
 	//
-	// A collection the caller cannot read, and an entry that is not in the collection named, are answered
-	// the same way as one that is not there at all.
+	// An entry that is not in the collection named is answered the same way as one that is not there at
+	// all.
 	//
 	// Requires the `score_viewer` role.
 	//
@@ -244,6 +368,50 @@ type Invoker interface {
 	//
 	// PUT /scores/{scoreId}
 	PutScore(ctx context.Context, request PutScoreReq, params PutScoreParams) (PutScoreRes, error)
+	// PutScoreMetadata invokes putScoreMetadata operation.
+	//
+	// Corrects the title, number, creators and copyright of the score, and the tags it is filed under, and
+	// returns the score as it now reads.
+	//
+	// The body is the metadata as the editor wants it to read, and it is compared with the score as it is
+	// listed — what the editor was shown — to tell what they changed. Only that is written into the
+	// MusicXML document: a field that is the same as in the listing leaves its element alone, whatever the
+	// document says there, and of the composers and lyricists only the ones that were added or taken out
+	// are. A listing can say less than its document, when it was read by an older server, and correcting
+	// the title of such a score does not take out of the document the lyricist the editor was never shown.
+	//
+	// What changed is written into the `work`, `movement-number` and `movement-title`, the `creator`s of
+	// the `identification`, and its `rights`. A composer or lyricist that is added gets a `creator` of
+	// their own after the last one of their kind, and one that is taken out takes out only the `creator`
+	// that names them; the others stay as they were written. A changed copyright is written as one
+	// `rights` for each of its lines, in place of the ones there were. Every other byte of the document
+	// — the notes, the layout, the other creators, the comments an editor left in it — is the byte it
+	// was, and an element the document did not have yet is put where the MusicXML schema says it goes. A
+	// value emptied takes the element out, and a `work` or `identification` with nothing left in it goes
+	// with it.
+	//
+	// The listing is then read out of the document again, the way an upload reads it, so the score that
+	// comes back is what the document says — including what it kept that the editor was not shown.
+	//
+	// The tags are not in the document. MusicXML has no element for what a band files a piece under, and
+	// they are the one thing about a score that is written here rather than read out of what was uploaded;
+	// uploading a better document keeps them.
+	//
+	// The languages and the instruments are not written here at all. They are read out of the music —
+	// what the lyrics are in, what the parts are played on — and saying otherwise in a listing would
+	// only make it disagree with the music; a different document is uploaded with `PUT /scores/{scoreId}`.
+	//
+	// Names are trimmed, and a blank one or one that is already in the list is dropped rather than
+	// refused. A value holding a character an XML document cannot hold is refused with
+	// `invalid_score_metadata`, and nothing is stored.
+	//
+	// The score counts as changed, so it turns up in the next window a client asks `GET /scores` for —
+	// and a client holding the document should fetch it again.
+	//
+	// Requires the `score_editor` role, as uploading does: this changes the document everybody reads.
+	//
+	// PUT /scores/{scoreId}/metadata
+	PutScoreMetadata(ctx context.Context, request *WriteScoreMetadata, params PutScoreMetadataParams) (PutScoreMetadataRes, error)
 	// PutSet invokes putSet operation.
 	//
 	// Stores the set under the given id, replacing whatever was stored under it before, and returns it as
@@ -297,6 +465,67 @@ type Invoker interface {
 	//
 	// PUT /sets/{setId}/entries/{entryId}/view
 	PutSetEntryView(ctx context.Context, request *WriteEntryView, params PutSetEntryViewParams) (PutSetEntryViewRes, error)
+	// PutSetPoster invokes putSetPoster operation.
+	//
+	// Stores the picture as the poster of the set, replacing the one it had, and answers with nothing but
+	// its entity tag in `ETag`, which is what a client keeps the picture it sent under. The set counts as
+	// changed, so that everyone it is shared with hears about the new poster at their next sync.
+	//
+	// A poster is a JPEG, a PNG or a WebP, sent as what it is: the body has to be a picture of the type
+	// its `Content-Type` names, and it has to be one that can be read, or it is refused as
+	// `invalid_set_poster` with a `reason`. Anything else — a GIF, a PDF, a HEIC straight off a phone
+	// — is `unsupported_media_type`.
+	//
+	// There are two bounds, and both are there for whoever opens the set rather than for the server. A
+	// poster is at most 10 MiB, which is more than any photo a phone takes or any poster exported for
+	// print at a sensible resolution needs, and larger is `request_body_too_large` with `maxBytes`. It is
+	// at most 8192 pixels on either side, since a picture is drawn from every pixel it has, whatever its
+	// file size: a small file can unpack into more memory than a phone on a stand has to spare.
+	//
+	// Only the owner of a set can put up its poster: what the gig is, is the set, and the set is theirs. A
+	// set has to exist before it can have a poster; writing one for a set that is not there is
+	// `set_not_found`.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// PUT /sets/{setId}/poster
+	PutSetPoster(ctx context.Context, request PutSetPosterReq, params PutSetPosterParams) (PutSetPosterRes, error)
+	// RequestMetadataRecalculation invokes requestMetadataRecalculation operation.
+	//
+	// Queues a recalculation and answers it as it was queued, with `202 Accepted`: it runs in the
+	// background, and is followed with `GET /scores/metadata/recalculations/{recalculationId}`, which
+	// `Location` points at.
+	//
+	// A recalculation reads the metadata of every score out of its MusicXML document the way an upload
+	// reads it, and corrects the listing of each score that says something else. The document is what the
+	// listing comes from: it is read out of it on upload, and `PUT /scores/{scoreId}/metadata` writes a
+	// correction into both. A listing can still fall behind its document, when it was stored by a version
+	// of the server that read documents differently or wrongly — one that put a lyricist among the
+	// composers, or did not read a kind of creator at all. This brings every listing up to what the server
+	// reads today, without anybody having to upload the documents again.
+	//
+	// Only a score whose listing changes counts as changed, and turns up in the next window a client asks
+	// `GET /scores` for. One whose listing already says what its document says is left alone, so a
+	// recalculation with nothing to correct sends no device after any score. The tags are left as they
+	// are: they are in no document. A document that cannot be read, or that names something the listing
+	// cannot hold, leaves its score as it was and is named in `unreadable`. Nothing about the documents
+	// themselves changes.
+	//
+	// One recalculation runs at a time, and at most one waits behind it. Asked for while none is running,
+	// it starts at once; while one is running, it waits for that one. Asked for while one is already
+	// waiting, nothing is queued — that one has not started, so it reads everything a second one would
+	// — and the request is refused with `409` and `recalculation_already_pending`, the waiting one's id
+	// in `recalculationId`.
+	//
+	// The queue is kept by the server across restarts. A recalculation that was running when the server
+	// stopped is run again from the start when it starts again, unless the server is started with
+	// `-skip-interrupted-recalculation`; then it is left `interrupted`.
+	//
+	// Requires the `score_editor` role, as uploading does: this changes what everybody reads in the
+	// listing.
+	//
+	// POST /scores/metadata/recalculations
+	RequestMetadataRecalculation(ctx context.Context, params RequestMetadataRecalculationParams) (RequestMetadataRecalculationRes, error)
 }
 
 // Client implements OAS client.
@@ -342,16 +571,24 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 
 // DeleteCollection invokes deleteCollection operation.
 //
-// Deletes the collection: its pieces, its shares and how anybody reads them are removed. Its id is
-// kept, with when it was deleted, its owner, who it was shared with and whether it was ever public,
-// and it keeps turning up in their change windows — everybody's, for one that was public — as
-// nothing but its id and `deleted_at`, so that a client holding a copy learns that it is gone.
-// Fetching it by id answers 404.
+// Deletes the collection: its pieces and how anybody reads them are removed. Its id is kept, with when
+// it was deleted and its owner, and it keeps turning up in everybody's change windows as nothing but
+// its id and `deleted_at`, so that a client holding a copy learns that it is gone. Fetching it by id
+// answers 404.
+//
+// With `With-Scores=true`, the scores in it are deleted too, in the same go: a book is often uploaded
+// for itself, and wanted gone the same way. Each is deleted as `DELETE /scores/{scoreId}` would, for
+// everybody, except the ones that are also in a set or in another collection, whoever's that is: those
+// are kept, since nothing is taken out of one behind its owner's back. The answer is then 200, saying
+// which scores were deleted and which were kept. Either the collection and every score that can go are
+// deleted, or nothing is.
 //
 // Only the owner of a collection can delete it. A collection that is not there, already deleted, or
 // not the caller's is answered the same way.
 //
-// Requires the `score_viewer` role.
+// Requires the `score_viewer` role, and with `With-Scores=true` the `score_editor` role as well:
+// deleting scores is the editor's, whichever way they are deleted. Without it the answer is 403 and
+// nothing is deleted.
 //
 // DELETE /collections/{collectionId}
 func (c *Client) DeleteCollection(ctx context.Context, params DeleteCollectionParams) (DeleteCollectionRes, error) {
@@ -417,6 +654,27 @@ func (c *Client) sendDeleteCollection(ctx context.Context, params DeleteCollecti
 		pathParts[1] = encoded
 	}
 	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeQueryParams"
+	q := uri.NewQueryEncoder()
+	{
+		// Encode "With-Scores" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "With-Scores",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.WithScores.Get(); ok {
+				return e.EncodeValue(conv.BoolToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	u.RawQuery = q.Values().Encode()
 
 	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "DELETE", u)
@@ -490,6 +748,161 @@ func (c *Client) sendDeleteCollection(ctx context.Context, params DeleteCollecti
 
 	stage = "DecodeResponse"
 	result, err := decodeDeleteCollectionResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// DeleteCollectionCover invokes deleteCollectionCover operation.
+//
+// Removes the collection's cover. A collection that has no cover is answered the same way: what the
+// caller asked for is a collection without a cover, and that is what there is.
+//
+// Only the owner of a collection can take its cover off. The collection counts as changed when there
+// was a cover to take off, so that everyone hears about it at their next sync.
+//
+// Requires the `score_viewer` role.
+//
+// DELETE /collections/{collectionId}/cover
+func (c *Client) DeleteCollectionCover(ctx context.Context, params DeleteCollectionCoverParams) (DeleteCollectionCoverRes, error) {
+	res, err := c.sendDeleteCollectionCover(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendDeleteCollectionCover(ctx context.Context, params DeleteCollectionCoverParams) (res DeleteCollectionCoverRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("deleteCollectionCover"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}/cover"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DeleteCollectionCoverOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/collections/"
+	{
+		// Encode "collectionId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "collectionId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.CollectionId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/cover"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "DELETE", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, DeleteCollectionCoverOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeDeleteCollectionCoverResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -674,6 +1087,168 @@ func (c *Client) sendDeleteCollectionEntry(ctx context.Context, params DeleteCol
 	return result, nil
 }
 
+// DeleteScore invokes deleteScore operation.
+//
+// Deletes the score: its document and its metadata are removed. Its id is kept, with when it was
+// deleted, and it keeps turning up in every change window of the scores as nothing but its id and
+// `deleted_at`, so that a client holding a copy learns that it is gone. Fetching it by id answers 404.
+// Uploading a document under the same id again makes it a score again, listed as changed rather than
+// deleted.
+//
+// A score that is in a set or a collection is not deleted, whoever's set or collection it is: nothing
+// is taken out of one without its owner doing it. The answer is 409 with `score_in_use`, and it says
+// where the score is. The collections are named in `usedInCollections`, and the sets the caller can
+// read, their own and the ones shared with them, in `usedInSets`; the sets of other people that the
+// caller cannot read are only counted, in `usedInOtherSets`, because what somebody else calls a gig
+// the caller is not in is none of the caller's business.
+//
+// Requires the `score_editor` role: the same as uploading or replacing a score, since it is the same
+// library everybody reads from.
+//
+// DELETE /scores/{scoreId}
+func (c *Client) DeleteScore(ctx context.Context, params DeleteScoreParams) (DeleteScoreRes, error) {
+	res, err := c.sendDeleteScore(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendDeleteScore(ctx context.Context, params DeleteScoreParams) (res DeleteScoreRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("deleteScore"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/scores/{scoreId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DeleteScoreOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [2]string
+	pathParts[0] = "/scores/"
+	{
+		// Encode "scoreId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "scoreId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ScoreId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "DELETE", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, DeleteScoreOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeDeleteScoreResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
 // DeleteSet invokes deleteSet operation.
 //
 // Deletes the set: its entries, its shares and how anybody reads them are removed. Its id is kept,
@@ -681,10 +1256,19 @@ func (c *Client) sendDeleteCollectionEntry(ctx context.Context, params DeleteCol
 // change windows as nothing but its id and `deleted_at`, so that a client holding a copy learns that
 // it is gone. Fetching it by id answers 404.
 //
+// With `With-Scores=true`, the scores in it are deleted too, in the same go: the music of a one-off
+// gig is often uploaded for it, and wanted gone with it. Each is deleted as `DELETE /scores/{scoreId}`
+// would, for everybody, except the ones that are also in another set or in a collection, whoever's
+// that is: those are kept, since nothing is taken out of one behind its owner's back. An entry that is
+// on paper has no score to delete. The answer is then 200, saying which scores were deleted and which
+// were kept. Either the set and every score that can go are deleted, or nothing is.
+//
 // Only the owner of a set can delete it. A set that is not there, already deleted, or not the caller's
 // is answered the same way.
 //
-// Requires the `score_viewer` role.
+// Requires the `score_viewer` role, and with `With-Scores=true` the `score_editor` role as well:
+// deleting scores is the editor's, whichever way they are deleted. Without it the answer is 403 and
+// nothing is deleted.
 //
 // DELETE /sets/{setId}
 func (c *Client) DeleteSet(ctx context.Context, params DeleteSetParams) (DeleteSetRes, error) {
@@ -750,6 +1334,27 @@ func (c *Client) sendDeleteSet(ctx context.Context, params DeleteSetParams) (res
 		pathParts[1] = encoded
 	}
 	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeQueryParams"
+	q := uri.NewQueryEncoder()
+	{
+		// Encode "With-Scores" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "With-Scores",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.WithScores.Get(); ok {
+				return e.EncodeValue(conv.BoolToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	u.RawQuery = q.Values().Encode()
 
 	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "DELETE", u)
@@ -1006,11 +1611,167 @@ func (c *Client) sendDeleteSetEntry(ctx context.Context, params DeleteSetEntryPa
 	return result, nil
 }
 
+// DeleteSetPoster invokes deleteSetPoster operation.
+//
+// Removes the poster, so that the set has none. The set counts as changed, so that everyone it is
+// shared with stops seeing it at their next sync.
+//
+// A set that already has no poster is answered the same way: what the caller wanted is a set without a
+// poster, and that is what there is.
+//
+// Only the owner of a set can take its poster down.
+//
+// Requires the `score_viewer` role.
+//
+// DELETE /sets/{setId}/poster
+func (c *Client) DeleteSetPoster(ctx context.Context, params DeleteSetPosterParams) (DeleteSetPosterRes, error) {
+	res, err := c.sendDeleteSetPoster(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendDeleteSetPoster(ctx context.Context, params DeleteSetPosterParams) (res DeleteSetPosterRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("deleteSetPoster"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/sets/{setId}/poster"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DeleteSetPosterOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/sets/"
+	{
+		// Encode "setId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "setId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.SetId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/poster"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "DELETE", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, DeleteSetPosterOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeDeleteSetPosterResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
 // GetCollection invokes getCollection operation.
 //
-// Returns the collection, whether the caller owns it, it is shared with them, or it is public.
-// `is_owner` and `is_shared_with_caller` say which it is, and `shared_with` is only filled in for the
-// owner.
+// Returns the collection, whoever's it is: every score viewer can read it. `is_owner` says whether it
+// is the caller's to change.
 //
 // The pieces come back by title. A collection has no order of its own, so that is not one: it is the
 // order a list somebody is looking through should be in.
@@ -1154,6 +1915,339 @@ func (c *Client) sendGetCollection(ctx context.Context, params GetCollectionPara
 
 	stage = "DecodeResponse"
 	result, err := decodeGetCollectionResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// GetCollectionCover invokes getCollectionCover operation.
+//
+// Returns the image, in the media type it was uploaded in, with an `ETag` that names it: the same tag
+// is the same image. A caller that sends the tag of the copy it has in `If-None-Match` is answered
+// `304 Not Modified`, with no body, while that is still the cover — which is what lets a client
+// check its copy without downloading it again.
+//
+// Everybody can read a collection, and its cover with it. Whether there is one is in the collection's
+// `has_cover`; a collection without one is answered with `collection_cover_not_found`.
+//
+// Requires the `score_viewer` role.
+//
+// GET /collections/{collectionId}/cover
+func (c *Client) GetCollectionCover(ctx context.Context, params GetCollectionCoverParams) (GetCollectionCoverRes, error) {
+	res, err := c.sendGetCollectionCover(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendGetCollectionCover(ctx context.Context, params GetCollectionCoverParams) (res GetCollectionCoverRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getCollectionCover"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}/cover"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetCollectionCoverOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/collections/"
+	{
+		// Encode "collectionId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "collectionId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.CollectionId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/cover"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "If-None-Match",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.IfNoneMatch.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Accept",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return params.Accept.EncodeURI(e)
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, GetCollectionCoverOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeGetCollectionCoverResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// GetMetadataRecalculation invokes getMetadataRecalculation operation.
+//
+// Returns the recalculation as it stands: whether it is waiting, running or over, how many documents
+// it has read of how many, and which scores it corrected or could not read so far.
+//
+// Requires the `score_editor` role, as asking for one does.
+//
+// GET /scores/metadata/recalculations/{recalculationId}
+func (c *Client) GetMetadataRecalculation(ctx context.Context, params GetMetadataRecalculationParams) (GetMetadataRecalculationRes, error) {
+	res, err := c.sendGetMetadataRecalculation(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendGetMetadataRecalculation(ctx context.Context, params GetMetadataRecalculationParams) (res GetMetadataRecalculationRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getMetadataRecalculation"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/scores/metadata/recalculations/{recalculationId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetMetadataRecalculationOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [2]string
+	pathParts[0] = "/scores/metadata/recalculations/"
+	{
+		// Encode "recalculationId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "recalculationId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.RecalculationId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, GetMetadataRecalculationOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeGetMetadataRecalculationResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -1479,6 +2573,193 @@ func (c *Client) sendGetSet(ctx context.Context, params GetSetParams) (res GetSe
 	return result, nil
 }
 
+// GetSetPoster invokes getSetPoster operation.
+//
+// Returns the picture, in the media type it was uploaded in, with its entity tag in `ETag`.
+//
+// The set says only whether it has a poster. A client that kept the picture sends the tag it was given
+// in `If-None-Match`, and is answered `304 Not Modified` with nothing in it while that is still the
+// poster: the picture is fetched once per poster rather than once per sync. A set changes whenever its
+// poster does, so a client only has to ask after the sets whose `last_changed_at` moved.
+//
+// Everyone who can read the set can read its poster: it is what the gig looks like on the wall, and
+// the band is playing it.
+//
+// A set that is not there, or that the caller cannot read, is `set_not_found`; a set that has no
+// poster is `set_poster_not_found`.
+//
+// Requires the `score_viewer` role.
+//
+// GET /sets/{setId}/poster
+func (c *Client) GetSetPoster(ctx context.Context, params GetSetPosterParams) (GetSetPosterRes, error) {
+	res, err := c.sendGetSetPoster(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendGetSetPoster(ctx context.Context, params GetSetPosterParams) (res GetSetPosterRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getSetPoster"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/sets/{setId}/poster"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetSetPosterOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/sets/"
+	{
+		// Encode "setId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "setId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.SetId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/poster"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "If-None-Match",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.IfNoneMatch.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Accept",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return params.Accept.EncodeURI(e)
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, GetSetPosterOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeGetSetPosterResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
 // Healthz invokes healthz operation.
 //
 // Answers `OK` as long as the server is serving. Public.
@@ -1578,16 +2859,12 @@ func (c *Client) sendHealthz(ctx context.Context, params HealthzParams) (res Hea
 
 // ListCollections invokes listCollections operation.
 //
-// Returns every collection the caller owns, that is shared with them, or that is public, whose last
-// change falls within the given window, most recently changed first. Both ends of the window are
-// inclusive and both are required: a client synchronises by asking for everything since the moment it
-// last asked.
+// Returns every collection, whoever's it is, whose last change falls within the given window, most
+// recently changed first. Both ends of the window are inclusive and both are required: a client
+// synchronises by asking for everything since the moment it last asked.
 //
 // Collections that were deleted within the window are returned too, as nothing but their id and
-// `deleted_at`, so that a client holding a copy learns that it is gone rather than syncing it back. So
-// is a collection the caller can no longer read: one their address was taken off, or one that was made
-// private while they could only read it because it was public. To them it is gone, and it is said the
-// same way.
+// `deleted_at`, so that a client holding a copy learns that it is gone rather than syncing it back.
 //
 // Requires the `score_viewer` role. A collection names scores but changes nothing about them, so
 // keeping one asks no more of a user than reading the scores in it.
@@ -1756,6 +3033,12 @@ func (c *Client) sendListCollections(ctx context.Context, params ListCollections
 // changed first. Both ends of the window are inclusive and both are required: a client synchronises by
 // asking for everything since the moment it last asked.
 //
+// With `Include-Deleted=true`, a score that was deleted within the window is listed as well, as
+// nothing but its id and `deleted_at`, in the order of when it was deleted, so that a client holding a
+// copy knows to drop it. Without it every item is a whole score. Sets and collections list their
+// deleted ones always; scores only on request, because the clients built before scores could be
+// deleted read every item as a score and would fail on the first one that is not.
+//
 // Requires the `score_viewer` role.
 //
 // GET /scores
@@ -1831,6 +3114,23 @@ func (c *Client) sendListScores(ctx context.Context, params ListScoresParams) (r
 
 		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
 			return e.EncodeValue(conv.DateTimeToString(params.ChangesUntil))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	{
+		// Encode "Include-Deleted" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "Include-Deleted",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.IncludeDeleted.Get(); ok {
+				return e.EncodeValue(conv.BoolToString(val))
+			}
+			return nil
 		}); err != nil {
 			return res, errors.Wrap(err, "encode query")
 		}
@@ -2248,6 +3548,171 @@ func (c *Client) sendPutCollection(ctx context.Context, request *WriteCollection
 	return result, nil
 }
 
+// PutCollectionCover invokes putCollectionCover operation.
+//
+// Stores the image as the collection's cover, replacing whatever cover it had, and answers with the
+// `ETag` it is served under from now on — so the client that uploaded it can keep its copy without
+// downloading it.
+//
+// A cover is a PNG or a JPEG — what a phone camera and a scanner write — of at most 8 MiB and at
+// most 8192 pixels on either side, which is any photo a phone takes of a book. The image is read
+// before it is stored: a body that is not an image of the media type it was sent as is refused with
+// `invalid_collection_cover`, a larger one with `request_body_too_large`, and any other media type
+// with `unsupported_media_type`.
+//
+// Only the owner of a collection can change its cover. The collection counts as changed, so that
+// everyone hears about the new cover at their next sync.
+//
+// Requires the `score_viewer` role.
+//
+// PUT /collections/{collectionId}/cover
+func (c *Client) PutCollectionCover(ctx context.Context, request PutCollectionCoverReq, params PutCollectionCoverParams) (PutCollectionCoverRes, error) {
+	res, err := c.sendPutCollectionCover(ctx, request, params)
+	return res, err
+}
+
+func (c *Client) sendPutCollectionCover(ctx context.Context, request PutCollectionCoverReq, params PutCollectionCoverParams) (res PutCollectionCoverRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putCollectionCover"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}/cover"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutCollectionCoverOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/collections/"
+	{
+		// Encode "collectionId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "collectionId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.CollectionId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/cover"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodePutCollectionCoverRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, PutCollectionCoverOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodePutCollectionCoverResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
 // PutCollectionEntry invokes putCollectionEntry operation.
 //
 // Stores the entry under the given id and returns it as it now reads, including how the caller looks
@@ -2270,8 +3735,7 @@ func (c *Client) sendPutCollection(ctx context.Context, request *WriteCollection
 //
 // Only the owner of a collection can write its entries: what is in it is the collection, and the
 // collection is theirs. How anybody reads it is not — that is
-// `/collections/{collectionId}/entries/{entryId}/view`, which everyone the collection is shared with
-// writes for themselves.
+// `/collections/{collectionId}/entries/{entryId}/view`, which everyone writes for themselves.
 //
 // Requires the `score_viewer` role.
 //
@@ -2446,13 +3910,13 @@ func (c *Client) sendPutCollectionEntry(ctx context.Context, request *WriteColle
 // Stores the caller's own view of this entry, replacing whatever they had said before, and returns it
 // as it now reads.
 //
-// Anyone who can read the collection can write their own view of its entries: it says nothing about
+// Everybody can read a collection, and so write their own view of its entries: it says nothing about
 // the collection and changes nothing anybody else sees, so it asks no more of a player than reading
 // the collection does. Being the owner is neither needed nor enough to write somebody else's — there
 // is no way to write a view that is not your own.
 //
-// A collection the caller cannot read, and an entry that is not in the collection named, are answered
-// the same way as one that is not there at all.
+// An entry that is not in the collection named is answered the same way as one that is not there at
+// all.
 //
 // Requires the `score_viewer` role.
 //
@@ -2772,6 +4236,196 @@ func (c *Client) sendPutScore(ctx context.Context, request PutScoreReq, params P
 
 	stage = "DecodeResponse"
 	result, err := decodePutScoreResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// PutScoreMetadata invokes putScoreMetadata operation.
+//
+// Corrects the title, number, creators and copyright of the score, and the tags it is filed under, and
+// returns the score as it now reads.
+//
+// The body is the metadata as the editor wants it to read, and it is compared with the score as it is
+// listed — what the editor was shown — to tell what they changed. Only that is written into the
+// MusicXML document: a field that is the same as in the listing leaves its element alone, whatever the
+// document says there, and of the composers and lyricists only the ones that were added or taken out
+// are. A listing can say less than its document, when it was read by an older server, and correcting
+// the title of such a score does not take out of the document the lyricist the editor was never shown.
+//
+// What changed is written into the `work`, `movement-number` and `movement-title`, the `creator`s of
+// the `identification`, and its `rights`. A composer or lyricist that is added gets a `creator` of
+// their own after the last one of their kind, and one that is taken out takes out only the `creator`
+// that names them; the others stay as they were written. A changed copyright is written as one
+// `rights` for each of its lines, in place of the ones there were. Every other byte of the document
+// — the notes, the layout, the other creators, the comments an editor left in it — is the byte it
+// was, and an element the document did not have yet is put where the MusicXML schema says it goes. A
+// value emptied takes the element out, and a `work` or `identification` with nothing left in it goes
+// with it.
+//
+// The listing is then read out of the document again, the way an upload reads it, so the score that
+// comes back is what the document says — including what it kept that the editor was not shown.
+//
+// The tags are not in the document. MusicXML has no element for what a band files a piece under, and
+// they are the one thing about a score that is written here rather than read out of what was uploaded;
+// uploading a better document keeps them.
+//
+// The languages and the instruments are not written here at all. They are read out of the music —
+// what the lyrics are in, what the parts are played on — and saying otherwise in a listing would
+// only make it disagree with the music; a different document is uploaded with `PUT /scores/{scoreId}`.
+//
+// Names are trimmed, and a blank one or one that is already in the list is dropped rather than
+// refused. A value holding a character an XML document cannot hold is refused with
+// `invalid_score_metadata`, and nothing is stored.
+//
+// The score counts as changed, so it turns up in the next window a client asks `GET /scores` for —
+// and a client holding the document should fetch it again.
+//
+// Requires the `score_editor` role, as uploading does: this changes the document everybody reads.
+//
+// PUT /scores/{scoreId}/metadata
+func (c *Client) PutScoreMetadata(ctx context.Context, request *WriteScoreMetadata, params PutScoreMetadataParams) (PutScoreMetadataRes, error) {
+	res, err := c.sendPutScoreMetadata(ctx, request, params)
+	return res, err
+}
+
+func (c *Client) sendPutScoreMetadata(ctx context.Context, request *WriteScoreMetadata, params PutScoreMetadataParams) (res PutScoreMetadataRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putScoreMetadata"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/scores/{scoreId}/metadata"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutScoreMetadataOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/scores/"
+	{
+		// Encode "scoreId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "scoreId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ScoreId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/metadata"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodePutScoreMetadataRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, PutScoreMetadataOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodePutScoreMetadataResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -3299,6 +4953,337 @@ func (c *Client) sendPutSetEntryView(ctx context.Context, request *WriteEntryVie
 
 	stage = "DecodeResponse"
 	result, err := decodePutSetEntryViewResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// PutSetPoster invokes putSetPoster operation.
+//
+// Stores the picture as the poster of the set, replacing the one it had, and answers with nothing but
+// its entity tag in `ETag`, which is what a client keeps the picture it sent under. The set counts as
+// changed, so that everyone it is shared with hears about the new poster at their next sync.
+//
+// A poster is a JPEG, a PNG or a WebP, sent as what it is: the body has to be a picture of the type
+// its `Content-Type` names, and it has to be one that can be read, or it is refused as
+// `invalid_set_poster` with a `reason`. Anything else — a GIF, a PDF, a HEIC straight off a phone
+// — is `unsupported_media_type`.
+//
+// There are two bounds, and both are there for whoever opens the set rather than for the server. A
+// poster is at most 10 MiB, which is more than any photo a phone takes or any poster exported for
+// print at a sensible resolution needs, and larger is `request_body_too_large` with `maxBytes`. It is
+// at most 8192 pixels on either side, since a picture is drawn from every pixel it has, whatever its
+// file size: a small file can unpack into more memory than a phone on a stand has to spare.
+//
+// Only the owner of a set can put up its poster: what the gig is, is the set, and the set is theirs. A
+// set has to exist before it can have a poster; writing one for a set that is not there is
+// `set_not_found`.
+//
+// Requires the `score_viewer` role.
+//
+// PUT /sets/{setId}/poster
+func (c *Client) PutSetPoster(ctx context.Context, request PutSetPosterReq, params PutSetPosterParams) (PutSetPosterRes, error) {
+	res, err := c.sendPutSetPoster(ctx, request, params)
+	return res, err
+}
+
+func (c *Client) sendPutSetPoster(ctx context.Context, request PutSetPosterReq, params PutSetPosterParams) (res PutSetPosterRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putSetPoster"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/sets/{setId}/poster"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutSetPosterOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/sets/"
+	{
+		// Encode "setId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "setId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.SetId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/poster"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodePutSetPosterRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, PutSetPosterOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodePutSetPosterResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// RequestMetadataRecalculation invokes requestMetadataRecalculation operation.
+//
+// Queues a recalculation and answers it as it was queued, with `202 Accepted`: it runs in the
+// background, and is followed with `GET /scores/metadata/recalculations/{recalculationId}`, which
+// `Location` points at.
+//
+// A recalculation reads the metadata of every score out of its MusicXML document the way an upload
+// reads it, and corrects the listing of each score that says something else. The document is what the
+// listing comes from: it is read out of it on upload, and `PUT /scores/{scoreId}/metadata` writes a
+// correction into both. A listing can still fall behind its document, when it was stored by a version
+// of the server that read documents differently or wrongly — one that put a lyricist among the
+// composers, or did not read a kind of creator at all. This brings every listing up to what the server
+// reads today, without anybody having to upload the documents again.
+//
+// Only a score whose listing changes counts as changed, and turns up in the next window a client asks
+// `GET /scores` for. One whose listing already says what its document says is left alone, so a
+// recalculation with nothing to correct sends no device after any score. The tags are left as they
+// are: they are in no document. A document that cannot be read, or that names something the listing
+// cannot hold, leaves its score as it was and is named in `unreadable`. Nothing about the documents
+// themselves changes.
+//
+// One recalculation runs at a time, and at most one waits behind it. Asked for while none is running,
+// it starts at once; while one is running, it waits for that one. Asked for while one is already
+// waiting, nothing is queued — that one has not started, so it reads everything a second one would
+// — and the request is refused with `409` and `recalculation_already_pending`, the waiting one's id
+// in `recalculationId`.
+//
+// The queue is kept by the server across restarts. A recalculation that was running when the server
+// stopped is run again from the start when it starts again, unless the server is started with
+// `-skip-interrupted-recalculation`; then it is left `interrupted`.
+//
+// Requires the `score_editor` role, as uploading does: this changes what everybody reads in the
+// listing.
+//
+// POST /scores/metadata/recalculations
+func (c *Client) RequestMetadataRecalculation(ctx context.Context, params RequestMetadataRecalculationParams) (RequestMetadataRecalculationRes, error) {
+	res, err := c.sendRequestMetadataRecalculation(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendRequestMetadataRecalculation(ctx context.Context, params RequestMetadataRecalculationParams) (res RequestMetadataRecalculationRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("requestMetadataRecalculation"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/scores/metadata/recalculations"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, RequestMetadataRecalculationOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/scores/metadata/recalculations"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, RequestMetadataRecalculationOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeRequestMetadataRecalculationResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

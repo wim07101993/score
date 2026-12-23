@@ -28,12 +28,14 @@ var cfg = &config.Config{}
 var dc *bootstrap.DependencyContainer
 
 var configPath string
+var skipInterruptedRecalculation bool
 
 func main() {
 	ctx := context.Background()
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug})))
 
 	flag.StringVar(&configPath, "config", "", "Specifies the file from which config should be read. If none is provided, only environment variables are read.")
+	flag.BoolVar(&skipInterruptedRecalculation, "skip-interrupted-recalculation", false, "Leaves a recalculation of the metadata that was running when the server stopped interrupted, rather than running it again from the start. Can also be set as SKIP_INTERRUPTED_RECALCULATION or skipInterruptedRecalculation in the config file.")
 	flag.Parse()
 
 	fromEnv, err := config.FromEnv()
@@ -50,6 +52,10 @@ func main() {
 		}
 		slog.Debug("file config", slog.Any("config", fromFile.Redacted()))
 		cfg.CopyFrom(fromFile)
+	}
+
+	if skipInterruptedRecalculation {
+		cfg.SkipInterruptedRecalculation = true
 	}
 
 	slog.Info("validating config")
@@ -73,6 +79,10 @@ func main() {
 
 	if err := runMigrations(ctx); err != nil {
 		slog.Error("failed to run migrations", slogctx.Err(err))
+		os.Exit(1)
+	}
+	if err := runRecalculations(ctx); err != nil {
+		slog.Error("failed to start running recalculations", slogctx.Err(err))
 		os.Exit(1)
 	}
 	if err := serveHttp(ctx); err != nil {
@@ -103,6 +113,18 @@ func runMigrations(ctx context.Context) (err error) {
 
 	slogctx.Info(ctx, "migrated successfully")
 	return err
+}
+
+// runRecalculations starts running the recalculations of the metadata in the
+// background, for as long as the process lives: the one that was running when
+// the server stopped first, then the ones that are asked for.
+func runRecalculations(ctx context.Context) error {
+	recalculator, err := dc.Recalculator.Provide(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to create the recalculator: %w", err)
+	}
+	go recalculator.Run(ctx, !cfg.SkipInterruptedRecalculation)
+	return nil
 }
 
 func serveHttp(ctx context.Context) (err error) {

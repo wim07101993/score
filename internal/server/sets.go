@@ -6,6 +6,7 @@ import (
 
 	"score/internal"
 	"score/internal/api"
+	"score/internal/auth"
 	"score/internal/oidc"
 	"score/internal/set"
 
@@ -214,10 +215,23 @@ func (h *Handler) PutSetEntryView(
 	return &view, nil
 }
 
+// DeleteSet deletes a set its owner asked to delete; see set.Delete.
+// With-Scores takes the scores in it along, in the same transaction, the ones
+// that are also somewhere else excepted; see set.DeleteWithItsScores.
 func (h *Handler) DeleteSet(ctx context.Context, params api.DeleteSetParams) (api.DeleteSetRes, error) {
 	user, err := callerOf(ctx)
 	if err != nil {
 		return nil, err
+	}
+
+	withScores := params.WithScores.Or(false)
+	// Asked here rather than by the operation's security: it only applies
+	// with the parameter, and a viewer may delete their own set.
+	if withScores {
+		userInfo, _ := ctx.Value(internal.UserInfoKey).(*oidc.UserInfo)
+		if _, isEditor := userInfo.Roles[auth.RoleScoreEditor]; !isEditor {
+			return nil, auth.ErrMissingRole.WithAdditionalData("required_role", auth.RoleScoreEditor)
+		}
 	}
 
 	dbConn, err := h.db.Provide(ctx)
@@ -226,14 +240,43 @@ func (h *Handler) DeleteSet(ctx context.Context, params api.DeleteSetParams) (ap
 	}
 	defer dbConn.Release()
 
-	if err := set.Delete(ctx, dbConn, params.SetId.String(), user); err != nil {
+	if !withScores {
+		if err := set.Delete(ctx, dbConn, params.SetId.String(), user); err != nil {
+			if errors.Is(err, set.ErrSetNotFound) {
+				return nil, ErrSetNotFound
+			}
+			return nil, ErrDeleteSet.WithParent(err)
+		}
+		return &api.DeleteSetNoContent{}, nil
+	}
+
+	deleted, kept, err := set.DeleteWithItsScores(ctx, dbConn, params.SetId.String(), user)
+	if err != nil {
 		if errors.Is(err, set.ErrSetNotFound) {
 			return nil, ErrSetNotFound
 		}
 		return nil, ErrDeleteSet.WithParent(err)
 	}
 
-	return &api.DeleteSetNoContent{}, nil
+	scores := api.DeletedScores{
+		Deleted: make([]uuid.UUID, 0, len(deleted)),
+		Kept:    make([]uuid.UUID, 0, len(kept)),
+	}
+	for _, id := range deleted {
+		parsed, err := uuid.Parse(id)
+		if err != nil {
+			return nil, ErrDeleteSet.WithParent(err)
+		}
+		scores.Deleted = append(scores.Deleted, parsed)
+	}
+	for _, id := range kept {
+		parsed, err := uuid.Parse(id)
+		if err != nil {
+			return nil, ErrDeleteSet.WithParent(err)
+		}
+		scores.Kept = append(scores.Kept, parsed)
+	}
+	return &scores, nil
 }
 
 func saveSetFailed(err error) error {
@@ -325,6 +368,7 @@ func mapSetToApi(stored *set.Set) (*api.Set, error) {
 		Entries:       entries,
 		SharedWith:    stored.SharedWith,
 		IsOwner:       stored.IsOwner,
+		HasPoster:     stored.HasPoster,
 		LastChangedAt: stored.LastChangedAt,
 	}, nil
 }

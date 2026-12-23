@@ -8,7 +8,7 @@ class MarkScoreViewed({
   required final GetScore getScore,
 }) extends Behaviour<String, void> {
   @override
-  String get description => 'marking a score as looked at';
+  String get description => 'mark score viewed';
 
   @override
   Future<void> action(String scoreId, BehaviourTrack? track) async {

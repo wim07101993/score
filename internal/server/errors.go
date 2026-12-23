@@ -33,6 +33,22 @@ var (
 		api.ProblemDetailsErrorCodeInvalidMusicXML,
 		"invalid music xml",
 	)
+	ErrInvalidScoreMetadata = api.NewProblemDetailsError(
+		http.StatusBadRequest,
+		api.ProblemDetailsErrorCodeInvalidScoreMetadata,
+		"the metadata holds something that cannot be written into a music xml document",
+	)
+	// ErrScoreInUse is a score that is not deleted because a set or a
+	// collection plays it. It is a conflict for the same reason
+	// ErrScoreAlreadyInCollection is: there is nothing wrong with the request,
+	// it is at odds with what is stored. What it is at odds with goes along
+	// with it, as the sets and collections the caller can read and a count of
+	// the ones they cannot.
+	ErrScoreInUse = api.NewProblemDetailsError(
+		http.StatusConflict,
+		api.ProblemDetailsErrorCodeScoreInUse,
+		"the score is in a set or a collection; take it out of those before deleting it",
+	)
 	ErrRequestBodyTooLarge = api.NewProblemDetailsError(
 		http.StatusRequestEntityTooLarge,
 		api.ProblemDetailsErrorCodeRequestBodyTooLarge,
@@ -61,6 +77,18 @@ var (
 		api.ProblemDetailsErrorCodeNotSetOwner,
 		"only the owner of a set can change it",
 	)
+	// ErrSetPosterNotFound is a set the caller can read that has no poster. A
+	// set they cannot read is ErrSetNotFound, poster or not.
+	ErrSetPosterNotFound = api.NewProblemDetailsError(
+		http.StatusNotFound,
+		api.ProblemDetailsErrorCodeSetPosterNotFound,
+		"the set has no poster",
+	)
+	ErrInvalidSetPoster = api.NewProblemDetailsError(
+		http.StatusBadRequest,
+		api.ProblemDetailsErrorCodeInvalidSetPoster,
+		"invalid set poster",
+	)
 	ErrInvalidSet = api.NewProblemDetailsError(
 		http.StatusBadRequest,
 		api.ProblemDetailsErrorCodeInvalidSet,
@@ -83,18 +111,14 @@ var (
 		"no collection found with the given id",
 	)
 	// ErrCollectionEntryNotFound is the answer to writing a view of an entry
-	// that is not there, is not in the collection that was named, or is in a
-	// collection the caller cannot read. Telling those apart would answer
-	// questions about other people's collections.
+	// that is not there, or is not in the collection that was named.
 	ErrCollectionEntryNotFound = api.NewProblemDetailsError(
 		http.StatusNotFound,
 		api.ProblemDetailsErrorCodeCollectionEntryNotFound,
 		"no entry found with the given id in the given collection",
 	)
-	// ErrNotCollectionOwner is only ever the answer to writing a collection
-	// that is shared with the caller. Reading one they may not see at all is
-	// ErrCollectionNotFound: saying "not yours" about a collection would say
-	// that it exists.
+	// ErrNotCollectionOwner is the answer to writing a collection that is
+	// somebody else's. Reading it is everybody's.
 	ErrNotCollectionOwner = api.NewProblemDetailsError(
 		http.StatusForbidden,
 		api.ProblemDetailsErrorCodeNotCollectionOwner,
@@ -125,6 +149,18 @@ var (
 		api.ProblemDetailsErrorCodeScoreAlreadyInCollection,
 		"the collection already holds this score",
 	)
+	// ErrCollectionCoverNotFound is a collection the caller can read that has
+	// no cover. One they cannot read is ErrCollectionNotFound, cover or not.
+	ErrCollectionCoverNotFound = api.NewProblemDetailsError(
+		http.StatusNotFound,
+		api.ProblemDetailsErrorCodeCollectionCoverNotFound,
+		"the collection has no cover",
+	)
+	ErrInvalidCollectionCover = api.NewProblemDetailsError(
+		http.StatusBadRequest,
+		api.ProblemDetailsErrorCodeInvalidCollectionCover,
+		"invalid collection cover",
+	)
 
 	ErrReadRequestBody = api.NewProblemDetailsError(
 		http.StatusInternalServerError,
@@ -140,6 +176,38 @@ var (
 		http.StatusInternalServerError,
 		api.ProblemDetailsErrorCodeInternalError,
 		"failed to save score",
+	)
+	ErrSaveScoreMetadata = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to save the metadata of the score",
+	)
+	ErrRequestMetadataRecalculation = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to queue a recalculation of the metadata of the scores",
+	)
+	ErrGetMetadataRecalculation = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to read the recalculation",
+	)
+	// ErrRecalculationAlreadyPending is a recalculation asked for while one is
+	// already waiting; it carries that one's id as recalculationId.
+	ErrRecalculationAlreadyPending = api.NewProblemDetailsError(
+		http.StatusConflict,
+		api.ProblemDetailsErrorCodeRecalculationAlreadyPending,
+		"a recalculation is already waiting to run",
+	)
+	ErrRecalculationNotFound = api.NewProblemDetailsError(
+		http.StatusNotFound,
+		api.ProblemDetailsErrorCodeRecalculationNotFound,
+		"no recalculation found with the given id",
+	)
+	ErrDeleteScore = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to delete score",
 	)
 	ErrListScores = api.NewProblemDetailsError(
 		http.StatusInternalServerError,
@@ -181,6 +249,21 @@ var (
 		api.ProblemDetailsErrorCodeInternalError,
 		"failed to save the view of a set entry",
 	)
+	ErrGetSetPoster = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to get the poster of a set",
+	)
+	ErrSaveSetPoster = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to save the poster of a set",
+	)
+	ErrDeleteSetPoster = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to delete the poster of a set",
+	)
 	ErrGetCollection = api.NewProblemDetailsError(
 		http.StatusInternalServerError,
 		api.ProblemDetailsErrorCodeInternalError,
@@ -215,6 +298,21 @@ var (
 		http.StatusInternalServerError,
 		api.ProblemDetailsErrorCodeInternalError,
 		"failed to save the view of a collection entry",
+	)
+	ErrGetCollectionCover = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to get the cover of a collection",
+	)
+	ErrSaveCollectionCover = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to save the cover of a collection",
+	)
+	ErrDeleteCollectionCover = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to delete the cover of a collection",
 	)
 	// ErrNoUserInfo is a request that got past the security handler without a
 	// caller on it. Nothing should be able to arrange that, so it is a fault

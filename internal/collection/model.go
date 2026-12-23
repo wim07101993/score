@@ -19,8 +19,10 @@ const (
 //
 // It is the other half of what a set is. A set is a gig — the same song may
 // come round twice in it, and the order is what is played — while a collection
-// is a shelf: order says nothing, and a score is in it or it is not. Everything
-// else is the same, because it is the same music: it is shared by address, its
+// is a shelf: order says nothing, and a score is in it or it is not. And a gig
+// is the business of the band that plays it, while a shelf is there for
+// everybody: any score viewer can read any collection, and only its owner can
+// change it. Everything else is the same, because it is the same music: its
 // entries carry the key the group plays a piece in, and every player has their
 // own view of every entry.
 type Collection struct {
@@ -34,32 +36,34 @@ type Collection struct {
 	// something in.
 	Entries []Entry `json:"entries"`
 
-	// SharedWith holds the addresses the collection is readable by. It is only
-	// filled in for the owner: who else someone shares with is not the business
-	// of the people they share with.
-	SharedWith []string `json:"shared_with"`
-
 	// IsOwner tells the caller whether this collection is theirs to change.
 	IsOwner bool `json:"is_owner"`
 
-	// IsPublic says every signed-in user can read the collection. Unlike
-	// SharedWith it is told to everybody who reads it: everybody it applies
-	// to can read the collection anyway.
-	IsPublic bool `json:"is_public"`
-
-	// IsSharedWithCaller says the caller's own address is on the collection.
-	// One they neither own nor are shared with is one they read because it is
-	// public, and a client keeps those apart from the ones that are theirs.
-	IsSharedWithCaller bool `json:"is_shared_with_caller"`
-
 	LastChangedAt time.Time  `json:"last_changed_at"`
 	DeletedAt     *time.Time `json:"deleted_at"`
+
+	// HasCover is whether the collection has cover art. It is all a
+	// collection says about its cover: the image, and which one it is, are
+	// read on their own, with GetCover.
+	HasCover bool `json:"has_cover"`
+}
+
+// Cover is a collection's cover art, as it is served.
+type Cover struct {
+	MediaType string
+
+	// Digest is the SHA-256 of the image, in lower-case hex. The same digest is
+	// the same image, which is what makes it the tag a client keeps its copy
+	// under.
+	Digest string
+
+	Content []byte
 }
 
 // Entry is one piece as it stands in a collection.
 //
-// Everything here but View is the same for everyone the collection is shared
-// with: it is what the group does with the piece, and it is the owner's to say.
+// Everything here but View is the same for everyone:
+// it is what the group does with the piece, and it is the owner's to say.
 // View is the caller's own and nobody else's.
 //
 // There is no position. Where a piece comes in a collection is not a thing a
@@ -99,19 +103,12 @@ type EntryView struct {
 	Zoom          float64  `json:"zoom"`
 }
 
-// WriteCollection is what a collection is, as the client states it: the group
-// of pieces, and who may read it. What is in it is not here — an entry is a
-// resource of its own, so a collection is created empty and filled afterwards.
+// WriteCollection is what a collection is, as the client states it: what the
+// group of pieces is. What is in it is not here — an entry is a resource of its
+// own, so a collection is created empty and filled afterwards.
 type WriteCollection struct {
-	Title       string   `json:"title"`
-	Description string   `json:"description"`
-	SharedWith  []string `json:"shared_with"`
-
-	// IsPublic is nil when the client did not say, which leaves the collection
-	// as public or as private as it is — and private when it is being created.
-	// A client that does not know there is such a thing can still correct a
-	// title without making a public collection private behind the owner's back.
-	IsPublic *bool `json:"is_public"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
 }
 
 // WriteEntry is one entry as the owner of the collection states it: what the

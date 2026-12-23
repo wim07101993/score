@@ -32,6 +32,7 @@ typedef ScoreDetailBodyBuilder = Widget Function(
   required bool keptAsYourReading,
   required VoidCallback startPerforming,
   required VoidCallback stopPerforming,
+  required VoidCallback? delete,
 });
 
 class const ScoreDetailsScaffold({
@@ -45,6 +46,10 @@ class const ScoreDetailsScaffold({
   final ScoreDetailBodyBuilder? bodyBuilder,
   required final bool isPerforming,
   required final void Function(bool isPerforming) onPerformingChanged,
+
+  /// Deleting the score, offered to editors next to replacing it. Only the
+  /// page of the score itself gives it.
+  final VoidCallback? onDelete,
   super.key,
 }) extends StatefulWidget {
   static ScoreDetailBodyBuilder defaultBodyBuilder =
@@ -56,6 +61,7 @@ class const ScoreDetailsScaffold({
         required bool keptAsYourReading,
         required VoidCallback startPerforming,
         required VoidCallback stopPerforming,
+        required VoidCallback? delete,
       }) {
         return ScoreDetailBody(
           score: score,
@@ -64,6 +70,7 @@ class const ScoreDetailsScaffold({
           stopPerforming: stopPerforming,
           isSidebarOpen: isSidebarOpen,
           keptAsYourReading: keptAsYourReading,
+          delete: delete,
         );
       };
 
@@ -226,6 +233,7 @@ class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
                   keptAsYourReading: widget.saveViewSettings != null,
                   startPerforming: startPerforming,
                   stopPerforming: stopPerforming,
+                  delete: widget.onDelete,
                 ),
               if (score == null && !widget.isLoading)
                 widget.notFoundBuilder?.call(context) ?? const ScoreNotFound(),
@@ -258,6 +266,7 @@ final class const ScoreDetailBody({
   required final VoidCallback stopPerforming,
   required final bool isSidebarOpen,
   final bool keptAsYourReading = false,
+  final VoidCallback? delete,
   super.key,
 }) extends StatelessWidget {
   static const double minAboutWidth = 280;
@@ -273,6 +282,7 @@ final class const ScoreDetailBody({
         controller: viewController,
         onPerform: startPerforming,
         keptAsYourReading: keptAsYourReading,
+        onDelete: delete,
       ),
     );
 

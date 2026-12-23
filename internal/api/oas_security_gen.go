@@ -39,8 +39,14 @@ var oauth2ScopesOAuth2 = map[string][]string{
 	DeleteCollectionOperation: []string{
 		"score_viewer",
 	},
+	DeleteCollectionCoverOperation: []string{
+		"score_viewer",
+	},
 	DeleteCollectionEntryOperation: []string{
 		"score_viewer",
+	},
+	DeleteScoreOperation: []string{
+		"score_editor",
 	},
 	DeleteSetOperation: []string{
 		"score_viewer",
@@ -48,13 +54,25 @@ var oauth2ScopesOAuth2 = map[string][]string{
 	DeleteSetEntryOperation: []string{
 		"score_viewer",
 	},
+	DeleteSetPosterOperation: []string{
+		"score_viewer",
+	},
 	GetCollectionOperation: []string{
 		"score_viewer",
+	},
+	GetCollectionCoverOperation: []string{
+		"score_viewer",
+	},
+	GetMetadataRecalculationOperation: []string{
+		"score_editor",
 	},
 	GetScoreOperation: []string{
 		"score_viewer",
 	},
 	GetSetOperation: []string{
+		"score_viewer",
+	},
+	GetSetPosterOperation: []string{
 		"score_viewer",
 	},
 	ListCollectionsOperation: []string{
@@ -69,6 +87,9 @@ var oauth2ScopesOAuth2 = map[string][]string{
 	PutCollectionOperation: []string{
 		"score_viewer",
 	},
+	PutCollectionCoverOperation: []string{
+		"score_viewer",
+	},
 	PutCollectionEntryOperation: []string{
 		"score_viewer",
 	},
@@ -76,6 +97,9 @@ var oauth2ScopesOAuth2 = map[string][]string{
 		"score_viewer",
 	},
 	PutScoreOperation: []string{
+		"score_editor",
+	},
+	PutScoreMetadataOperation: []string{
 		"score_editor",
 	},
 	PutSetOperation: []string{
@@ -86,6 +110,12 @@ var oauth2ScopesOAuth2 = map[string][]string{
 	},
 	PutSetEntryViewOperation: []string{
 		"score_viewer",
+	},
+	PutSetPosterOperation: []string{
+		"score_viewer",
+	},
+	RequestMetadataRecalculationOperation: []string{
+		"score_editor",
 	},
 }
 

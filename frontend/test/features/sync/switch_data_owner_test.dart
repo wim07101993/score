@@ -1,7 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:score/features/auth/storage/data_owner_store.dart';
+import 'package:score/features/collections/models/collection_cover.dart';
+import 'package:score/features/collections/storage/viewed_collections_store.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
 import 'package:score/features/sets/models.dart';
+import 'package:score/features/sets/storage/viewed_sets_store.dart';
 import 'package:score/features/sync/behaviours/forget_sets_and_collections.dart';
 import 'package:score/features/sync/behaviours/switch_data_owner.dart';
 
@@ -11,15 +16,23 @@ void main() {
   late Stores stores;
   late DataOwnerStore owners;
   late SwitchDataOwner switchDataOwner;
+  late ViewedSetsStore viewedSets;
+  late ViewedCollectionsStore viewedCollections;
 
   setUp(() async {
     stores = await Stores.inMemory();
     owners = DataOwnerStore(database: stores.databases.data);
+    viewedSets = ViewedSetsStore(client: stores.databases.data);
+    viewedCollections = ViewedCollectionsStore(client: stores.databases.data);
     switchDataOwner = SwitchDataOwner(
       owners: owners,
       forget: ForgetSetsAndCollections(
         sets: stores.sets,
+        viewedSets: viewedSets,
+        posters: stores.posters,
         collections: stores.collections,
+        viewedCollections: viewedCollections,
+        covers: stores.covers,
         syncDates: stores.syncDates,
       ),
     );
@@ -34,7 +47,26 @@ void main() {
         lastChangedAt: DateTime.utc(2026),
       ),
     );
+    await stores.posters.write((
+      setId: 'set',
+      etag: '"etag"',
+      setLastChangedAt: DateTime.utc(2026),
+    ), Uint8List.fromList([1]));
     await stores.syncDates.keepLastSyncedAt(SyncSets.key, DateTime.utc(2026));
+    await stores.covers.write(
+      'book',
+      CollectionCover(
+        image: Uint8List.fromList(const [1, 2, 3]),
+        etag: '"abc"',
+        collectionLastChangedAt: DateTime.utc(2026),
+      ),
+    );
+    await viewedSets.put(
+      ViewedSet(setId: 'set', lastViewedAt: DateTime.utc(2026)),
+    );
+    await viewedCollections.put(
+      ViewedCollection(collectionId: 'book', lastViewedAt: DateTime.utc(2026)),
+    );
   });
 
   test('the first account to sign in keeps what is on the device', () async {
@@ -42,6 +74,7 @@ void main() {
 
     expect(await owners.owner(), 'alice');
     expect(await stores.sets.getAll(), hasLength(1));
+    expect(await viewedSets.getAll(), hasLength(1));
   });
 
   test('the same account signing in again keeps what it had', () async {
@@ -63,6 +96,18 @@ void main() {
 
     expect(await owners.owner(), 'bob');
     expect(await stores.sets.getAll(), isEmpty);
+    expect(await stores.posters.kept(), isEmpty);
+    expect(
+      await stores.covers.collectionIds(),
+      isEmpty,
+      reason: 'the covers of their collections go with them',
+    );
+    expect(
+      await viewedSets.getAll(),
+      isEmpty,
+      reason: 'what they opened says what they had',
+    );
+    expect(await viewedCollections.getAll(), isEmpty);
     expect(
       (await stores.syncDates.lastSyncedAt(SyncSets.key)).isBefore(
         DateTime.utc(2026),

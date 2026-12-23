@@ -38,10 +38,6 @@ void main() {
       );
     });
 
-    test('the public collections are not a collection called public', () {
-      expect(_at('/collections/public'), _route(PublicCollectionsRoute.name));
-    });
-
     test('anything unrecognised is the list of scores', () {
       expect(_at('/nowhere'), _route(ScoresRoute.name));
       expect(_at('/'), _route(ScoresRoute.name));
@@ -144,6 +140,10 @@ void main() {
       expect(_at('/scores/new'), _route(NewScoreRoute.name));
     });
 
+    test('uploading a collection is not a collection called upload', () {
+      expect(_at('/collections/upload'), _route(UploadCollectionRoute.name));
+    });
+
     test('a score is played from its own address', () {
       expect(
         _at('/scores/abc?isPerforming=true'),
@@ -170,6 +170,7 @@ void main() {
         '/sets/abc/def',
         '/sets/abc/def?isPerforming=true',
         '/collections',
+        '/collections/upload',
         '/collections/abc',
         '/collections/abc/def',
         '/collections/abc/def?isPerforming=true',
@@ -216,20 +217,20 @@ void main() {
       ]);
     });
 
+    test('uploading a collection is left to the list of collections', () {
+      expect(_pathsAt('/collections/upload'), [
+        '/scores',
+        '/collections',
+        '/collections/upload',
+      ]);
+    });
+
     test('a piece of a collection is left through it', () {
       expect(_pathsAt('/collections/def/ghi'), [
         '/scores',
         '/collections',
         '/collections/def',
         '/collections/def/ghi',
-      ]);
-    });
-
-    test('the public collections have the list of collections behind them', () {
-      expect(_pathsAt('/collections/public'), [
-        '/scores',
-        '/collections',
-        '/collections/public',
       ]);
     });
 

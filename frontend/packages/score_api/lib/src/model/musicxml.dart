@@ -4,4 +4,5 @@
 
 import 'package:tonik_util/tonik_util.dart' as _i1;
 
+/// A MusicXML document.
 typedef Musicxml = _i1.TonikFile;

@@ -7,6 +7,7 @@ import 'package:score/features/scores/behaviours/sync_scores.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sets/notifiers/sets_notifier.dart';
+import 'package:score/features/sets/widgets/set_poster_image.dart';
 import 'package:score/features/sync/behaviours/syncer.dart';
 import 'package:score/router.dart';
 import 'package:score/widgets/offline_notice.dart';
@@ -23,6 +24,7 @@ class const SetsPage({
 class _SetsPageState() extends State<SetsPage> {
   final _auth = GetIt.I<AuthNotifier>();
   final _sets = GetIt.I<SetsNotifier>();
+  final _query = TextEditingController();
 
   bool _offline = false;
 
@@ -30,6 +32,12 @@ class _SetsPageState() extends State<SetsPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+  }
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
   }
 
   Future<void> _sync() async {
@@ -74,11 +82,14 @@ class _SetsPageState() extends State<SetsPage> {
       body: !mayView
           ? const Center(child: Text('Sets are for score viewers.'))
           : ListenableBuilder(
-              listenable: _sets,
+              listenable: Listenable.merge([_sets, _query]),
               builder: (context, _) {
                 final sets = _sets.sets;
+                final matching = sets
+                    .where((set) => set.matches(_query.text))
+                    .toList(growable: false);
 
-                return RefreshIndicator(
+                final list = RefreshIndicator(
                   onRefresh: _sync,
                   child: sets.isEmpty
                       ? ListView(
@@ -96,17 +107,50 @@ class _SetsPageState() extends State<SetsPage> {
                             ),
                           ],
                         )
+                      : matching.isEmpty
+                      ? ListView(
+                          children: [
+                            if (_offline) const OfflineNotice(),
+                            Padding(
+                              padding: const EdgeInsets.all(32),
+                              child: Text(
+                                'No set matches “${_query.text.trim()}”.',
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ],
+                        )
                       : ListView.builder(
                           padding: const EdgeInsets.all(12),
-                          itemCount: sets.length + (_offline ? 1 : 0),
+                          itemCount: matching.length + (_offline ? 1 : 0),
                           itemBuilder: (context, index) {
                             if (_offline && index == 0) {
                               return const OfflineNotice();
                             }
-                            final set = sets[index - (_offline ? 1 : 0)];
+                            final set = matching[index - (_offline ? 1 : 0)];
                             return _SetCard(set: set);
                           },
                         ),
+                );
+
+                // Nothing to search before there is something to find.
+                if (sets.isEmpty) return list;
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                      child: TextField(
+                        controller: _query,
+                        decoration: const InputDecoration(
+                          prefixIcon: Icon(Icons.search),
+                          hintText: 'title or description',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    Expanded(child: list),
+                  ],
                 );
               },
             ),
@@ -129,42 +173,62 @@ class const _SetCard({
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final count = set.entries.length;
+    final about = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(set.displayTitle, style: theme.textTheme.titleMedium),
+        if (set.description.trim().isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(set.description, style: theme.textTheme.bodySmall),
+        ],
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Text(
+              '$count score${count == 1 ? '' : 's'}',
+              style: theme.textTheme.labelMedium,
+            ),
+            if (_state.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              Chip(
+                label: Text(_state),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => context.router.push(SetDetailRoute(setId: set.id)),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(set.displayTitle, style: theme.textTheme.titleMedium),
-              if (set.description.trim().isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(set.description, style: theme.textTheme.bodySmall),
-              ],
-              const SizedBox(height: 8),
-              Row(
+        // A poster is upright, so it stands at the side of the card rather
+        // than across the top of it: as tall as an A-size sheet is for its
+        // width, and cut to that shape when it is not one, so that every card
+        // with a poster is the same height and the list reads as a list.
+        child: !set.hasPoster
+            ? Padding(padding: const EdgeInsets.all(16), child: about)
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '$count score${count == 1 ? '' : 's'}',
-                    style: theme.textTheme.labelMedium,
+                  SizedBox(
+                    width: 72,
+                    height: 102,
+                    child: SetPosterImage(set: set),
                   ),
-                  if (_state.isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    Chip(
-                      label: Text(_state),
-                      visualDensity: VisualDensity.compact,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: about,
                     ),
-                  ],
+                  ),
                 ],
               ),
-            ],
-          ),
-        ),
       ),
     );
   }

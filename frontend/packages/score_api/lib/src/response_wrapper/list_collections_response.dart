@@ -4,9 +4,10 @@
 
 import 'dart:core' as _i3;
 
+import 'package:collection/collection.dart' as _i4;
 import 'package:meta/meta.dart' as _i1;
 import 'package:score_api/src/model/get_collections_response.dart' as _i2;
-import 'package:score_api/src/model/problem_details.dart' as _i4;
+import 'package:score_api/src/model/problem_details.dart' as _i5;
 
 sealed class ListCollectionsResponse {
   const ListCollectionsResponse();
@@ -21,18 +22,23 @@ class ListCollectionsResponse200 extends ListCollectionsResponse {
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
     if (_i3.identical(this, other)) return true;
-    return other is ListCollectionsResponse200 && other.body == this.body;
+    const _$deepEquals = _i4.DeepCollectionEquality();
+    return other is ListCollectionsResponse200 &&
+        _$deepEquals.equals(other.body, this.body);
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode {
+    const deepEquals = _i4.DeepCollectionEquality();
+    return deepEquals.hash(this.body);
+  }
 }
 
 @_i1.immutable
 class ListCollectionsResponse400 extends ListCollectionsResponse {
   const ListCollectionsResponse400({required this.body});
 
-  final _i4.ProblemDetails body;
+  final _i5.ProblemDetails body;
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -41,14 +47,14 @@ class ListCollectionsResponse400 extends ListCollectionsResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
 class ListCollectionsResponse401 extends ListCollectionsResponse {
   const ListCollectionsResponse401({required this.body});
 
-  final _i4.ProblemDetails body;
+  final _i5.ProblemDetails body;
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -57,14 +63,14 @@ class ListCollectionsResponse401 extends ListCollectionsResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
 class ListCollectionsResponse403 extends ListCollectionsResponse {
   const ListCollectionsResponse403({required this.body});
 
-  final _i4.ProblemDetails body;
+  final _i5.ProblemDetails body;
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -73,14 +79,14 @@ class ListCollectionsResponse403 extends ListCollectionsResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
 class ListCollectionsResponseDefault extends ListCollectionsResponse {
   const ListCollectionsResponseDefault({required this.body});
 
-  final _i4.ProblemDetails body;
+  final _i5.ProblemDetails body;
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -89,5 +95,5 @@ class ListCollectionsResponseDefault extends ListCollectionsResponse {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }

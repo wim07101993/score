@@ -30,8 +30,8 @@ put:
 
     Only the owner of a collection can write its entries: what is in it is the
     collection, and the collection is theirs. How anybody reads it is not — that
-    is `/collections/{collectionId}/entries/{entryId}/view`, which everyone the
-    collection is shared with writes for themselves.
+    is `/collections/{collectionId}/entries/{entryId}/view`, which everyone
+    writes for themselves.
 
     Requires the `score_viewer` role.
   tags: [collections]

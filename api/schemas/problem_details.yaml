@@ -76,17 +76,25 @@ properties:
       - invalid_set_entry
       - unknown_score
       - not_set_owner
+      - set_poster_not_found
+      - invalid_set_poster
       - collection_not_found
       - collection_entry_not_found
       - invalid_collection
       - invalid_collection_entry
       - not_collection_owner
       - score_already_in_collection
+      - score_in_use
+      - invalid_score_metadata
+      - collection_cover_not_found
+      - invalid_collection_cover
       - endpoint_not_found
       - method_not_allowed
       - unsupported_media_type
       - request_body_too_large
       - internal_error
+      - recalculation_already_pending
+      - recalculation_not_found
     examples: [score_not_found]
   entryId:
     type: string
@@ -96,3 +104,34 @@ properties:
       collection already holds the score in, so that a client can point at that
       one rather than put the score in again.
     examples: ['0b5c3a8e-2f4d-4e6a-9c1b-7d8e9f0a1b2c']
+  recalculationId:
+    type: string
+    format: uuid
+    description: |
+      An extension member, only on `recalculation_already_pending`: the
+      recalculation that is already waiting to run, so that a client can
+      follow that one rather than ask again.
+    examples: ['6f1c2b9e-4b7a-4c1e-9d2f-3a8b5c7d9e0f']
+  usedInSets:
+    type: array
+    description: |
+      An extension member, only on `score_in_use`: the sets the score is in
+      that the caller can read, their own and the ones shared with them, by
+      title.
+    items:
+      $ref: './titled_resource.yaml'
+  usedInCollections:
+    type: array
+    description: |
+      An extension member, only on `score_in_use`: the collections the score is
+      in, whoever's they are, by title.
+    items:
+      $ref: './titled_resource.yaml'
+  usedInOtherSets:
+    type: integer
+    minimum: 0
+    description: |
+      An extension member, only on `score_in_use`: how many sets of other
+      people the score is in that the caller cannot read. They are counted
+      rather than named: what they are called is their owners' business.
+    examples: [2]

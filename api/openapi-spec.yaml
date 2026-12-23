@@ -6,8 +6,9 @@ info:
     API to manage sheet music.
 
     A score is a MusicXML document plus the metadata that is extracted from it
-    when it is uploaded. The document itself is written and read as MusicXML;
-    everything else is JSON.
+    when it is uploaded, and that an editor can correct afterwards, in the
+    document and the listing at once. The document itself is written and read
+    as MusicXML; everything else is JSON.
 
     This document is the outline. It says which paths exist and points at the
     file that describes each of them. What a path is, is written down with that
@@ -43,12 +44,20 @@ security:
 paths:
   /scores:
     $ref: './endpoints/scores/methods.yaml'
+  /scores/metadata/recalculations:
+    $ref: './endpoints/scores/metadata/recalculations/methods.yaml'
+  /scores/metadata/recalculations/{recalculationId}:
+    $ref: './endpoints/scores/metadata/recalculations/by_id/methods.yaml'
   /scores/{scoreId}:
     $ref: './endpoints/scores/by_id/methods.yaml'
+  /scores/{scoreId}/metadata:
+    $ref: './endpoints/scores/by_id/metadata/methods.yaml'
   /sets:
     $ref: './endpoints/sets/methods.yaml'
   /sets/{setId}:
     $ref: './endpoints/sets/by_id/methods.yaml'
+  /sets/{setId}/poster:
+    $ref: './endpoints/sets/by_id/poster/methods.yaml'
   /sets/{setId}/entries/{entryId}:
     $ref: './endpoints/sets/by_id/entries/by_id/methods.yaml'
   /sets/{setId}/entries/{entryId}/view:
@@ -57,6 +66,8 @@ paths:
     $ref: './endpoints/collections/methods.yaml'
   /collections/{collectionId}:
     $ref: './endpoints/collections/by_id/methods.yaml'
+  /collections/{collectionId}/cover:
+    $ref: './endpoints/collections/by_id/cover/methods.yaml'
   /collections/{collectionId}/entries/{entryId}:
     $ref: './endpoints/collections/by_id/entries/by_id/methods.yaml'
   /collections/{collectionId}/entries/{entryId}/view:

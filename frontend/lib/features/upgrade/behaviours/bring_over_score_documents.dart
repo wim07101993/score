@@ -10,8 +10,7 @@ class BringOverScoreDocuments({
   static const _doneKey = 'score_documents_brought_over';
 
   @override
-  String get description =>
-      'bringing over the scores the previous version kept on this device';
+  String get description => 'bring over score documents';
 
   @override
   Future<void> action(BehaviourTrack? track) async {

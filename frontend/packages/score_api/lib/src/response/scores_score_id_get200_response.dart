@@ -25,7 +25,7 @@ class ScoresScoreIdGet200ResponseJson extends ScoresScoreIdGet200Response {
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -43,7 +43,7 @@ class ScoresScoreIdGet200ResponseVndRecordareMusicxml
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }
 
 @_i1.immutable
@@ -63,5 +63,5 @@ class ScoresScoreIdGet200ResponseVndRecordareMusicxmlXml
   }
 
   @_i3.override
-  _i3.int get hashCode => body.hashCode;
+  _i3.int get hashCode => this.body.hashCode;
 }

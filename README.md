@@ -119,8 +119,18 @@ api/
 │   ├── scores/
 │   │   ├── methods.yaml         what GET /scores answers to
 │   │   ├── get_scores_response.yaml
+│   │   ├── listed_score.yaml    a score, or what is left of a deleted one
+│   │   ├── write_score_metadata.yaml
+│   │   ├── metadata/
+│   │   │   └── recalculations/
+│   │   │       ├── methods.yaml what POST /scores/metadata/recalculations answers to
+│   │   │       ├── recalculation.yaml
+│   │   │       └── by_id/
+│   │   │           └── methods.yaml what GET …/recalculations/{recalculationId} answers to
 │   │   └── by_id/
-│   │       ├── methods.yaml     what GET and PUT /scores/{scoreId} answer to
+│   │       ├── methods.yaml     what GET, PUT and DELETE /scores/{scoreId} answer to
+│   │       ├── metadata/
+│   │       │   └── methods.yaml what PUT /scores/{scoreId}/metadata answers to
 │   │       ├── get_score_response.yaml
 │   │       ├── put_score_request.yaml
 │   │       └── musicxml_document.yaml
@@ -131,6 +141,10 @@ api/
 │   │   ├── set_entry.yaml
 │   │   └── by_id/               a resource under a resource is a directory
 │   │       ├── methods.yaml         under a directory: the path is the path
+│   │       ├── poster/
+│   │       │   ├── methods.yaml
+│   │       │   ├── etag_header.yaml
+│   │       │   └── poster_image.yaml
 │   │       └── entries/
 │   │           └── by_id/
 │   │               ├── methods.yaml
@@ -143,6 +157,10 @@ api/
 │       ├── collection_entry.yaml
 │       └── by_id/
 │           ├── methods.yaml
+│           ├── cover/
+│           │   ├── methods.yaml     the cover art, and all there is about it
+│           │   ├── cover_image.yaml
+│           │   └── etag.yaml
 │           └── entries/
 │               └── by_id/
 │                   ├── methods.yaml
@@ -152,7 +170,8 @@ api/
 ├── responses/                   what a failure comes back as, a file per status
 ├── schemas/                     what more than one endpoint is written in
 │   ├── problem_details.yaml
-│   ├── deleted_resource.yaml    what a listing says about a deleted set or collection
+│   ├── deleted_resource.yaml    what a listing says about a deleted score, set or collection
+│   ├── titled_resource.yaml     a set or collection named in an answer
 │   ├── entry_view.yaml          a set and a collection are read the same way
 │   └── write_entry_view.yaml
 └── security/
@@ -303,6 +322,86 @@ the player looking at the wrong song when the band starts the next one. When
 somebody gets round to uploading it, the same entry is given a score and keeps
 its place and everything anybody said about it.
 
+### What a score says about itself is corrected in the score
+
+The title, the numbers and the names a score is listed by are read out of its
+MusicXML when it is uploaded, and what a notation program wrote there is often
+not what a library wants to be searched by: "Untitled score", a composer in the
+lyricist's field, a page number in the title. An editor corrects them on the
+score page, and `PUT /scores/{scoreId}/metadata` writes them into the document
+as well as into the listing, so that a download, a re-upload elsewhere or the
+next notation program to open it says the same as the library does.
+
+The document is edited, not written again, and only with what the editor
+changed. What they send is compared with what they started from — the app sends
+that along as `before`: what it last wrote, or the score as it was opened — and
+a field they left alone leaves its element alone, an added name is one `creator` more
+after the others of its kind, and a name taken out takes out only its own. A
+listing read by an older server can say less than its document, and correcting
+the title of such a score does not take out the lyricist nobody was shown; the
+listing is read out of the document again afterwards, and shows them. The rest
+of the document, down to the byte, is what was uploaded, and an element that
+was not there yet is put where the MusicXML schema has it. Before
+it is stored the result is read back the way an upload is read, and a write
+whose document would not say exactly what was asked is refused. Tags are the
+exception: MusicXML has no place for them, so they are the library's and live
+in the listing alone, and replacing a score keeps them. The instruments and
+languages are not editable at all: they are read from the music — the parts
+and the lyrics — and changing what the listing says without changing the music
+would make it say something the score does not.
+
+Because the document is the source, the listing can always be read out of it
+again. A recalculation does that for every score, the way an upload reads a
+document today, and corrects each listing that says something else: one stored
+by a server that read documents wrongly — that once put a lyricist among the
+composers — or that did not read a kind of creator yet. Only the scores whose
+listing changes move into the next sync window, the tags stay as they are, and
+a document that cannot be read keeps its listing and is named.
+
+It takes as long as the library is large, so it is a job rather than a request.
+`POST /scores/metadata/recalculations` queues one and answers `202 Accepted`
+with its id, and `GET /scores/metadata/recalculations/{recalculationId}` follows
+it: waiting, running — how many documents of how many, and what it corrected so
+far — or over. One runs at a time and at most one waits behind it; asking while
+one waits is refused with `409` naming that one, since it has not started and
+will read everything a second one would. The queue is a table rather than
+something the server holds in memory, so a recalculation that was running when
+the server stopped is run again from the start when it comes back, unless it is
+started with `-skip-interrupted-recalculation`. That assumes one server: a
+second one starting while the first runs a recalculation would take it for
+interrupted.
+
+It is written as it is changed, like a set: a field when it is left, a name
+when it is added or taken out, held back a moment so a handful of changes is one
+write. Like a set it is written online only; a write that cannot get through
+says so and keeps what was typed. A device that kept the old document fetches
+the new one the next time it opens the score with a network: what it kept
+remembers which change of the score it was fetched at.
+
+### A score is deleted for everybody, and only once nothing plays it
+
+An editor deletes a score from its page, after saying yes to a question that
+says it cannot be undone. `DELETE /scores/{scoreId}` takes the same role as
+uploading one, and it needs the server: the score is gone from the library
+everybody reads from, so a delete kept on one device to be sent later would
+have it gone there and on every stand still.
+
+A score that is in a set or a collection is not deleted, whoever's it is:
+nothing is taken out of somebody's gig or book behind their back. The server
+answers `409` with `score_in_use`, naming the collections and the sets the
+editor can read, and counting the sets of other people, whose names are not
+theirs to know, and the app says that and deletes nothing.
+
+The server keeps the id of a deleted score with when it went, in
+`deleted_scores`, the way it keeps deleted sets and collections, and the change
+window of the scores lists it as nothing but that — to a client that asks with
+`Include-Deleted=true`. Sets and collections list their deleted ones always;
+scores could not be deleted at first, and the builds from then read every item
+of the listing as a score, so without the parameter the listing is what it was
+before. A device drops the score at its next sync, and the document it kept of
+it along with it. Uploading a
+document under the same id again makes it a score again, listed as changed.
+
 ### A set is a gig; a collection is a book
 
 The other way a player groups music is not an order at all. A book the pieces
@@ -312,9 +411,19 @@ piece is either in it or it is not. Writing that down as a set means inventing a
 running order nobody means anything by, and a number nobody means anything by is
 a number somebody will end up sorting on.
 
-So a collection is its own resource, mirroring a set. Two things differ, and
-they are the only two:
+So a collection is its own resource, mirroring a set. Three things differ, and
+they are the only three:
 
+- **It is there for everybody.** A gig is the business of the band that plays
+  it, so a set is shared by address. A book is worth more to everybody who would
+  want it than to the ones whose address somebody thought of, so every
+  collection can be read by every `score_viewer`, always: there is nothing to
+  switch on and nobody to add. Changing it stays its owner's. All of them come
+  down with everybody's sync, on the one list of collections, where a player's
+  own are marked as theirs, and a deleted one is told to everybody as gone.
+  `shared_with` is still in what a collection reads as, always empty: the apps
+  installed from when a collection was shared by address cannot read one
+  without it.
 - **There is no position.** A collection comes back by title, which is not an
   order it has — it is the order a list somebody is looking through should be
   in. What a piece is called is in its score rather than in its entry, so the
@@ -343,9 +452,8 @@ lights it for a moment instead of putting up a dialog. It is the one refusal
 `CollectionsApiError` singles out.
 
 Everything else is the same, because it is the same music read by the same
-people: a collection is shared by address, its entries carry the key the group
-plays a piece in, every player has their own view of every entry, and all of it
-is written on the device first and pushed afterwards. A view is literally the
+people: the entries of a collection carry the key the group plays a piece in,
+every player has their own view of every entry, and all of it is written on the device first and pushed afterwards. A view is literally the
 same schema in both — `api/schemas/entry_view.yaml` — because a piece read a
 fourth up off a tablet at arm's length is read that way whether it was opened
 out of a gig or out of a book. What a view belongs to is the entry, so a score
@@ -360,33 +468,98 @@ also steps along the running order of the gig. Either is put on the stand with
 `?isPerforming=true`, as a score on its own is at
 `/scores/<id>?isPerforming=true`.
 
-### A collection can be everybody's to read
+### A gig has a poster
 
-A book is the kind of thing that is worth more to a whole community than to one
-band, and sharing it by address means knowing every address up front — the
-player who would have wanted it is exactly the one nobody thought of. So the
-owner of a collection can make it public: everybody who signs in can read it,
-play from it and read its pieces their own way, exactly as if it were shared
-with them, and it stays the owner's alone to change. The scores in it are
-readable to them the way any score is to a score viewer, so nothing more has to
-be opened up for a public collection to be played from.
+The owner of a set can put up a picture as its poster — the gig poster, the
+one on the wall of the bar — replace it, and take it down. Everyone the set is
+shared with sees it: on the list of sets, beside or above the running order,
+and on the whole screen with a tap.
 
-A public collection comes down with everybody's sync, so that one somebody found
-opens on a stage without a network like any other. The app keeps those off the
-list of collections all the same — that list is what a player keeps — and
-lists the public ones that are neither theirs nor shared with them on a page of
-their own, `/collections/public`. `is_shared_with_caller` is what tells the two
-apart.
+```
+GET    /sets/{setId}/poster     200 the picture and its ETag     everyone
+                                304 when If-None-Match names it
+PUT    /sets/{setId}/poster     204 and the new ETag             the owner
+DELETE /sets/{setId}/poster     204, also when there was none
+```
 
-Making it private again is taking everybody off it at once, and is told the way
-taking one address off is: the listing answers it as gone, from that moment, to
-everybody who is neither its owner nor on its list of addresses. Who could read
-it is not known — that is the point of public — so what is written down is the
-moment rather than a name per reader; a device that never had the collection is
-told about something it does not hold, and drops nothing. Deleting a collection
-that was ever public is told to everybody for the same reason. A write that says
-nothing about `is_public` leaves the collection as it is, so a client that
-predates it can still correct a title without making a public book private.
+The picture is kept in the database, as a score's document is, in a table of
+its own so that listing the sets never drags one along. A set says nothing
+about its poster but `has_poster`: everything else is on the poster's own
+path, and nothing about it is written with the set. Its entity tag is the
+SHA-256 of the picture, quoted, so the same picture has the same tag and a
+replaced one never has the tag of the one before.
+
+That tag and the set's `last_changed_at` are what keep a sync cheap. Putting
+up, replacing or taking down a poster is a change to the set, which is how
+everybody hears about it; but a set also changes every time a song is moved,
+and its poster about once per gig. So the device keeps each picture with its
+tag and the `last_changed_at` of the set it was fetched for, and after a sync
+of the sets asks again only for the sets with a poster whose `last_changed_at`
+moved since — with the tag in `If-None-Match`, so that a poster that is still
+the same is answered `304 Not Modified` and is not sent again. The pictures of
+sets that no longer have one, or are gone, are forgotten. All of that happens
+after the sync that brought the sets in, so that a poster is there before the
+gig rather than when the set is opened at it.
+
+A poster is a JPEG, a PNG or a WebP, the kinds every platform the app runs on
+draws without help, and the server reads the picture to make sure it is the
+kind it says it is. It is at most 10 MiB, and at most 8192 pixels on either
+side: a picture is drawn from every pixel it has rather than from its file, and
+a phone on a stand has only so much memory to unpack one into. The device
+decodes it no larger than it is drawn for the same reason.
+
+Like everything else about a set, it is written as it is picked: there is no
+save button for it, and it needs a network, since the server has to take it
+before the device keeps it. The set says nothing of the poster's shape, so it
+is laid out in an upright A-size frame and the picture is cropped to it; held
+up on the whole screen, it keeps its own shape.
+
+### A collection can have a cover
+
+A list of books is easier to look through by their covers than by their
+titles, so a collection can have cover art: an image its owner uploads —
+the front of the book, a photo of the band — that everyone
+sees with it in the list and on its page.
+
+All there is about a cover is at a path of its own, and none of it is in what
+`GET` and `PUT /collections/{id}` read and write — for the same reason a score's
+MusicXML is not part of its metadata:
+
+```
+GET    /collections/{id}/cover                    the image      everyone
+PUT    /collections/{id}/cover                                   the owner
+DELETE /collections/{id}/cover
+```
+
+The collection itself says only whether it has one, `has_cover`. The image,
+what kind of image it is, and which one it is, are the cover's: a `GET` answers
+with the image and an `ETag`, the SHA-256 of the image in quotes, and a `PUT`
+answers `204` with the tag the new cover is served under. A `DELETE` answers
+`204` whether there was a cover or not.
+
+A cover is a PNG or a JPEG, at most 8 MiB and at most 8192 pixels on either
+side. The server reads as much of the image as it takes to know that — that it
+is an image at all, and the kind it was sent as — and stores it in PostgreSQL
+next to the collection, byte for byte as it was sent, the way a score's
+MusicXML is. Giving a collection a cover, replacing it and taking it off are
+changes to the collection, so everyone hears about them at their next sync.
+
+A device keeps the cover of every collection it has that has one, next to the
+scores it keeps (a directory of files on a device, the origin's private file
+system in a browser), together with the tag it was served under and when the
+collection had last changed at the time. Since changing a cover changes the
+collection, that is enough to know when to ask: after every sync of the
+collections, a cover kept for a collection that has not changed since is left
+alone without a request, one kept for a collection that has is asked about with
+`If-None-Match` — a corrected title costs a `304` and no image — and only a
+cover that was replaced is downloaded again. A collection that has no cover any
+more, or is gone, has its copy let go of, and so does everything kept for the
+previous account when somebody else signs in. The device that uploaded a cover
+keeps it under the tag the server answered with, and never downloads it.
+
+There is nothing to save afterwards: picking an image uploads it there and
+then, and like everything else about a collection it is written to the server
+first, so without a network the owner is told so and the cover stays as it was.
 
 ### Three resources, not one
 
@@ -520,8 +693,11 @@ $ go run . -config ./config.json
 `HTTP_SERVER_PORT` (`httpServerPort` in the file) defaults to 7001, and
 `MAX_REQUEST_BODY_BYTES` (`maxRequestBodyBytes`) to 32MiB — the largest score
 this server will read, and what keeps one upload from deciding how much memory
-it uses. Every other setting is required and the server refuses to start
-without it. The server runs the migrations itself on start-up, so
+it uses. `SKIP_INTERRUPTED_RECALCULATION` (`skipInterruptedRecalculation`, or
+the `-skip-interrupted-recalculation` flag) leaves a recalculation of the
+metadata that was running when the server stopped interrupted rather than
+running it again. Every other setting is required and the server refuses to
+start without it. The server runs the migrations itself on start-up, so
 `db/migrations` has to be reachable from the working directory.
 
 The frontend is a Flutter app of its own, and on the web the port is not a

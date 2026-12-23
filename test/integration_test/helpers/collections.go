@@ -184,38 +184,15 @@ func MustPutCollectionEntryView(
 	return saved
 }
 
-// WriteCollectionOf is a collection as a client states it, with the lists
-// filled in. They are required by the API, and a test that does not care about
-// them should not have to say so.
+// WriteCollectionOf is a collection as a client states it.
 //
 // It says nothing about what is in it: a collection is created empty, and the
 // pieces go in one at a time afterwards. See MustFillCollection.
-func WriteCollectionOf(title string, sharedWith []string) *api.WriteCollection {
-	if sharedWith == nil {
-		sharedWith = []string{}
-	}
+func WriteCollectionOf(title string) *api.WriteCollection {
 	return &api.WriteCollection{
 		Title:       title,
 		Description: "",
-		SharedWith:  sharedWith,
 	}
-}
-
-// PublicWriteCollectionOf is WriteCollectionOf for a collection every signed-in
-// user can read.
-func PublicWriteCollectionOf(title string, sharedWith []string) *api.WriteCollection {
-	write := WriteCollectionOf(title, sharedWith)
-	write.IsPublic = api.NewOptBool(true)
-	return write
-}
-
-// PrivateWriteCollectionOf is WriteCollectionOf for a collection that says it
-// is not public, rather than saying nothing about it — which leaves a public
-// one public.
-func PrivateWriteCollectionOf(title string, sharedWith []string) *api.WriteCollection {
-	write := WriteCollectionOf(title, sharedWith)
-	write.IsPublic = api.NewOptBool(false)
-	return write
 }
 
 // TitlesOf is what the entries of a collection are filed under, which is what a

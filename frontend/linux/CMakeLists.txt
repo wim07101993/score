@@ -34,6 +34,14 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     "Debug" "Profile" "Release")
 endif()
 
+# A debug build is an app of its own, next to the installed one. The id is
+# where the app keeps its data (path_provider's ~/.local/share/<id>), and a
+# debug run talks to a server on this machine while the installed app talks to
+# production: sharing a folder put the scores of one in the other's list.
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+  set(APPLICATION_ID "${APPLICATION_ID}.debug")
+endif()
+
 # Compilation settings that should be applied to most targets.
 #
 # Be cautious about adding new options here, as plugins use this function by

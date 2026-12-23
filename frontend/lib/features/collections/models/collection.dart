@@ -1,4 +1,5 @@
 import 'package:score/features/collections/models/collection_entry.dart';
+import 'package:score/features/scores/search.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sync/models/syncable.dart';
 import 'package:score/helpers/json_map_extensions.dart';
@@ -10,13 +11,10 @@ class const Collection({
   required final String title,
   required final String description,
   required final List<CollectionEntry> entries,
-  required final List<String> sharedWith,
   required final bool isOwner,
-  final bool isPublic = false,
-  final bool isSharedWithCaller = false,
+  final bool hasCover = false,
 }) implements SyncableModel {
   factory fromJson(Map json) {
-    final isOwner = json.get<bool>('is_owner') ?? true;
     return Collection(
       id:
           json.get(idFieldKey) ??
@@ -28,13 +26,8 @@ class const Collection({
           .where((entry) => scoreIdOf(entry['score_id']) != null)
           .map(CollectionEntry.fromJson)
           .toList(growable: false),
-      sharedWith: json.getList('shared_with'),
-      isOwner: isOwner,
-      isPublic: json.get<bool>('is_public') ?? false,
-      // Kept on this device from before a collection could be public, one
-      // that was not ours was one shared with us: there was no other way to
-      // have it.
-      isSharedWithCaller: json.get<bool>('is_shared_with_caller') ?? !isOwner,
+      isOwner: json.get<bool>('is_owner') ?? true,
+      hasCover: json.get<bool>('has_cover') ?? false,
       lastChangedAt:
           json.get(lastChangedAtFieldKey, parser: DateTime.tryParse) ??
           beginningOfTime,
@@ -47,25 +40,28 @@ class const Collection({
   String get displayTitle =>
       title.trim().isEmpty ? 'Untitled collection' : title;
 
+  /// Whether every word of [query] is in the title or the description,
+  /// whatever their case or accents, as a score is searched.
+  bool matches(String query) {
+    final text = forSearch('$displayTitle $description');
+    return searchWords(query).every(text.contains);
+  }
+
   Collection copyWith({
     String? title,
     String? description,
     List<CollectionEntry>? entries,
-    List<String>? sharedWith,
     bool? isOwner,
-    bool? isPublic,
-    bool? isSharedWithCaller,
     DateTime? lastChangedAt,
+    bool? hasCover,
   }) => Collection(
     id: id,
     title: title ?? this.title,
     description: description ?? this.description,
     entries: entries ?? this.entries,
-    sharedWith: sharedWith ?? this.sharedWith,
     isOwner: isOwner ?? this.isOwner,
-    isPublic: isPublic ?? this.isPublic,
-    isSharedWithCaller: isSharedWithCaller ?? this.isSharedWithCaller,
     lastChangedAt: lastChangedAt ?? this.lastChangedAt,
+    hasCover: hasCover ?? this.hasCover,
   );
 
   Map<String, Object?> toJson() => {
@@ -73,10 +69,8 @@ class const Collection({
     'title': title,
     'description': description,
     'entries': entries.map((entry) => entry.toJson()).toList(growable: false),
-    'shared_with': sharedWith,
     'is_owner': isOwner,
-    'is_public': isPublic,
-    'is_shared_with_caller': isSharedWithCaller,
+    'has_cover': hasCover,
     lastChangedAtFieldKey: lastChangedAt.toUtc().toIso8601String(),
   };
 }

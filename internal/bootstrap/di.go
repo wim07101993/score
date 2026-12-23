@@ -12,6 +12,7 @@ import (
 	"score/internal/auth"
 	"score/internal/logging"
 	"score/internal/oidc"
+	"score/internal/score"
 	"score/internal/server"
 	"score/internal/storage"
 
@@ -36,6 +37,7 @@ type DependencyContainer struct {
 	AuthSecurityHandler Provider[*auth.SecurityHandler]
 	OidcClient          Provider[*oidc.Client]
 	PgxPool             Provider[*pgxpool.Pool]
+	Recalculator        Provider[*score.Recalculator]
 	PgxConn             Provider[*pgxpool.Conn]
 	Migrate             Provider[*DependencyWithCleanup[*migrate.Migrate]]
 
@@ -64,6 +66,7 @@ func DefaultDependencyContainer(
 	dc.AuthSecurityHandler = NewLazySingleton(dc.NewAuthSecurityHandler)
 	dc.OidcClient = NewLazySingleton(dc.NewOidcClient)
 	dc.PgxPool = NewLazySingleton(dc.NewPgPool)
+	dc.Recalculator = NewLazySingleton(dc.NewRecalculator)
 	dc.PgxConn = NewFactory(dc.NewPgConn)
 	dc.Logger = NewFactory(dc.NewLogger)
 	dc.Migrate = NewFactory(dc.NewMigrate)
@@ -109,7 +112,7 @@ func (di *DependencyContainer) NewHttpHandler(ctx context.Context) (_ http.Handl
 	}
 
 	return server.Cors(logging.Wrap(
-		server.LimitRequestBody(config.MaxRequestBodyBytes, apiServer))), nil
+		server.LimitRequestBody(config.MaxRequestBodyBytes, server.KeepContentTypeInContext(apiServer)))), nil
 }
 
 func (di *DependencyContainer) NewApiServer(ctx context.Context) (_ *api.Server, err error) {
@@ -135,7 +138,26 @@ func (di *DependencyContainer) NewApiServer(ctx context.Context) (_ *api.Server,
 }
 
 func (di *DependencyContainer) NewServerHandler(ctx context.Context) (_ *server.Handler, err error) {
-	return server.New(di.PgxConn), nil
+	var recalculator *score.Recalculator
+
+	if recalculator, err = di.Recalculator.Provide(ctx); err != nil {
+		return nil, fmt.Errorf("failed to get the recalculator: %w", err)
+	}
+
+	return server.New(di.PgxConn, recalculator), nil
+}
+
+// NewRecalculator is the one that runs the recalculations of this server.
+// It is a singleton: the handler tells it about the recalculations asked for,
+// and it is the one that has to be running to hear it.
+func (di *DependencyContainer) NewRecalculator(ctx context.Context) (_ *score.Recalculator, err error) {
+	var pool *pgxpool.Pool
+
+	if pool, err = di.PgxPool.Provide(ctx); err != nil {
+		return nil, fmt.Errorf("failed to get database connection pool: %w", err)
+	}
+
+	return score.NewRecalculator(pool), nil
 }
 
 func (di *DependencyContainer) NewApiServerOpts(ctx context.Context) (_ []api.ServerOption, err error) {
@@ -252,6 +274,7 @@ func (di *DependencyContainer) NewScope() *DependencyContainer {
 		AuthSecurityHandler: ScopeProvider(di.AuthSecurityHandler),
 		OidcClient:          ScopeProvider(di.OidcClient),
 		PgxPool:             ScopeProvider(di.PgxPool),
+		Recalculator:        ScopeProvider(di.Recalculator),
 		PgxConn:             ScopeProvider(di.PgxConn),
 		Migrate:             ScopeProvider(di.Migrate),
 

@@ -16,7 +16,7 @@ class DeleteSetEntry({
   required final FetchSet fetch,
 }) extends Behaviour<DeleteSetEntryParams, ScoreSet> {
   @override
-  String get description => 'taking a song out of a set';
+  String get description => 'delete set entry';
 
   @override
   Future<ScoreSet> action(

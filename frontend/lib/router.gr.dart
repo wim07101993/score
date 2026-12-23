@@ -168,6 +168,22 @@ class CollectionsRoute extends PageRouteInfo<void> {
 }
 
 /// generated route for
+/// [DeveloperOptionsPage]
+class DeveloperOptionsRoute extends PageRouteInfo<void> {
+  const DeveloperOptionsRoute({List<PageRouteInfo>? children})
+    : super(DeveloperOptionsRoute.name, initialChildren: children);
+
+  static const String name = 'DeveloperOptionsRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const DeveloperOptionsPage();
+    },
+  );
+}
+
+/// generated route for
 /// [LogsPage]
 class LogsRoute extends PageRouteInfo<void> {
   const LogsRoute({List<PageRouteInfo>? children})
@@ -211,22 +227,6 @@ class ProfileRoute extends PageRouteInfo<void> {
     name,
     builder: (data) {
       return const ProfilePage();
-    },
-  );
-}
-
-/// generated route for
-/// [PublicCollectionsPage]
-class PublicCollectionsRoute extends PageRouteInfo<void> {
-  const PublicCollectionsRoute({List<PageRouteInfo>? children})
-    : super(PublicCollectionsRoute.name, initialChildren: children);
-
-  static const String name = 'PublicCollectionsRoute';
-
-  static PageInfo page = PageInfo(
-    name,
-    builder: (data) {
-      return const PublicCollectionsPage();
     },
   );
 }
@@ -481,6 +481,22 @@ class SettingsRoute extends PageRouteInfo<void> {
     name,
     builder: (data) {
       return const SettingsPage();
+    },
+  );
+}
+
+/// generated route for
+/// [UploadCollectionPage]
+class UploadCollectionRoute extends PageRouteInfo<void> {
+  const UploadCollectionRoute({List<PageRouteInfo>? children})
+    : super(UploadCollectionRoute.name, initialChildren: children);
+
+  static const String name = 'UploadCollectionRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const UploadCollectionPage();
     },
   );
 }

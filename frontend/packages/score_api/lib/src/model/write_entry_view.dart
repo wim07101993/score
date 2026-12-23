@@ -25,6 +25,7 @@ class WriteEntryView extends _i1.ObjectParameterEncodable
   factory WriteEntryView.fromSimple(
     _i3.String? value, {
     required _i3.bool explode,
+    _i3.bool isHeader = false,
   }) {
     final _$values = value.decodeObject(
       explode: explode,
@@ -32,6 +33,8 @@ class WriteEntryView extends _i1.ObjectParameterEncodable
       expectedKeys: {r'transposition', r'hidden_parts', r'zoom'},
       listKeys: {r'hidden_parts'},
       context: r'WriteEntryView',
+      isHeader: isHeader,
+      percentDecodeKeys: false,
     );
     return WriteEntryView(
       transposition: _$values[r'transposition'].decodeSimpleInt(
@@ -39,6 +42,7 @@ class WriteEntryView extends _i1.ObjectParameterEncodable
       ),
       hiddenParts: _$values[r'hidden_parts'].decodeSimpleStringList(
         context: r'WriteEntryView.hidden_parts',
+        isHeader: isHeader,
       ),
       zoom: _$values.containsKey(r'zoom')
           ? _$values[r'zoom'].decodeSimpleDouble(
@@ -130,13 +134,28 @@ class WriteEntryView extends _i1.ObjectParameterEncodable
 
   @_i3.override
   _i3.Object? toJson() => {
-    r'transposition': transposition,
-    r'hidden_parts': hiddenParts,
-    if (zoom != null) r'zoom': zoom,
+    r'transposition': this.transposition,
+    r'hidden_parts': this.hiddenParts,
+    if (this.zoom != null) r'zoom': this.zoom,
   };
 
-  $$WriteEntryViewCopyWith<WriteEntryView> get copyWith =>
-      _WriteEntryViewCopyWith(this);
+  WriteEntryView Function({
+    _i3.int? transposition,
+    _i3.List<_i3.String>? hiddenParts,
+    _i3.double? zoom,
+  })
+  get copyWith {
+    const _i3.Object _sentinel = _i3.Object();
+    return ({
+      _i3.int? transposition,
+      _i3.List<_i3.String>? hiddenParts,
+      _i3.Object? zoom = _sentinel,
+    }) => WriteEntryView(
+      transposition: transposition ?? this.transposition,
+      hiddenParts: hiddenParts ?? this.hiddenParts,
+      zoom: _i3.identical(zoom, _sentinel) ? this.zoom : (zoom as _i3.double?),
+    );
+  }
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -152,9 +171,9 @@ class WriteEntryView extends _i1.ObjectParameterEncodable
   _i3.int get hashCode {
     const deepEquals = _i4.DeepCollectionEquality();
     return _i3.Object.hashAll([
-      transposition,
-      deepEquals.hash(hiddenParts),
-      zoom,
+      this.transposition,
+      deepEquals.hash(this.hiddenParts),
+      this.zoom,
     ]);
   }
 
@@ -166,11 +185,11 @@ class WriteEntryView extends _i1.ObjectParameterEncodable
   }) {
     final _$result = <_i3.String, _i1.PropertyValue>{};
     _$result[r'transposition'] = _i1.PropertyValue.scalar(
-      transposition.toString(),
+      this.transposition.toString(),
     );
-    _$result[r'hidden_parts'] = _i1.PropertyValue.array(hiddenParts);
-    if (zoom != null) {
-      _$result[r'zoom'] = _i1.PropertyValue.scalar(zoom!.toString());
+    _$result[r'hidden_parts'] = _i1.PropertyValue.array(this.hiddenParts);
+    if (this.zoom != null) {
+      _$result[r'zoom'] = _i1.PropertyValue.scalar(this.zoom!.toString());
     }
     return _$result;
   }
@@ -185,53 +204,5 @@ class WriteEntryView extends _i1.ObjectParameterEncodable
     throw _i1.EncodingException(
       r'Cannot uriEncode WriteEntryView: complex types cannot be URI-encoded',
     );
-  }
-}
-
-abstract class $$WriteEntryViewCopyWith<$Res> {
-  factory $$WriteEntryViewCopyWith(WriteEntryView value) =
-      _WriteEntryViewCopyWith<$Res>;
-
-  $Res call({
-    _i3.int? transposition,
-    _i3.List<_i3.String>? hiddenParts,
-    _i3.double? zoom,
-  });
-  _i3.int get transposition;
-  _i3.List<_i3.String> get hiddenParts;
-  _i3.double? get zoom;
-}
-
-class _WriteEntryViewCopyWith<$Res> implements $$WriteEntryViewCopyWith<$Res> {
-  _WriteEntryViewCopyWith(this._value);
-
-  static const _sentinel = _i3.Object();
-
-  final WriteEntryView _value;
-
-  @_i3.override
-  _i3.int get transposition => _value.transposition;
-
-  @_i3.override
-  _i3.List<_i3.String> get hiddenParts => _value.hiddenParts;
-
-  @_i3.override
-  _i3.double? get zoom => _value.zoom;
-
-  @_i3.override
-  $Res call({
-    _i3.Object? transposition = _sentinel,
-    _i3.Object? hiddenParts = _sentinel,
-    _i3.Object? zoom = _sentinel,
-  }) {
-    return (WriteEntryView(
-      transposition: _i3.identical(transposition, _sentinel)
-          ? this.transposition
-          : (transposition as _i3.int),
-      hiddenParts: _i3.identical(hiddenParts, _sentinel)
-          ? this.hiddenParts
-          : (hiddenParts as _i3.List<_i3.String>),
-      zoom: _i3.identical(zoom, _sentinel) ? this.zoom : (zoom as _i3.double?),
-    ) as $Res);
   }
 }

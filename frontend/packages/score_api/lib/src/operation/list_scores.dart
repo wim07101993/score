@@ -6,8 +6,8 @@ import 'dart:convert' as _i6;
 import 'dart:core' as _i3;
 
 import 'package:http/http.dart' as _i5;
+import 'package:score_api/src/model/listed_score.dart' as _i7;
 import 'package:score_api/src/model/problem_details.dart' as _i8;
-import 'package:score_api/src/model/score.dart' as _i7;
 import 'package:score_api/src/operation/http_operation.dart' as _i1;
 import 'package:score_api/src/response_wrapper/list_scores_response.dart'
     as _i2;
@@ -16,9 +16,12 @@ import 'package:tonik_util/tonik_util.dart' as _i4;
 final class ListScores extends _i1.HttpOperation<_i2.ListScoresResponse> {
   ListScores(super.baseUrl, super.clientAccessor);
 
+  static const _i3.bool includeDeletedDefault = false;
+
   _i3.Future<_i4.TonikResult<_i2.ListScoresResponse, _i5.Response>> call({
     required _i3.DateTime changesSince,
     required _i3.DateTime changesUntil,
+    _i3.bool includeDeleted = includeDeletedDefault,
     _i3.String? correlationId,
     _i4.TonikCancellation? cancellation,
   }) {
@@ -30,6 +33,7 @@ final class ListScores extends _i1.HttpOperation<_i2.ListScoresResponse> {
         query: _queryParameters(
           changesSince: changesSince,
           changesUntil: changesUntil,
+          includeDeleted: includeDeleted,
         ),
         data: _data(),
         options: _options(correlationId: correlationId),
@@ -49,6 +53,7 @@ final class ListScores extends _i1.HttpOperation<_i2.ListScoresResponse> {
   _i3.String? _queryParameters({
     required _i3.DateTime changesSince,
     required _i3.DateTime changesUntil,
+    _i3.bool? includeDeleted,
   }) {
     final _$entries = <_i4.ParameterEntry>[];
     _$entries.addAll(
@@ -67,6 +72,16 @@ final class ListScores extends _i1.HttpOperation<_i2.ListScoresResponse> {
         textEncoding: _i6.utf8,
       ),
     );
+    if (includeDeleted != null) {
+      _$entries.addAll(
+        includeDeleted.toForm(
+          r'Include-Deleted',
+          explode: true,
+          allowEmpty: false,
+          textEncoding: _i6.utf8,
+        ),
+      );
+    }
     if (_$entries.isEmpty) {
       return null;
     }
@@ -77,7 +92,7 @@ final class ListScores extends _i1.HttpOperation<_i2.ListScoresResponse> {
 
   _i3.Map<_i3.String, _i3.String> _options({_i3.String? correlationId}) {
     final _$headers = <_i3.String, _i3.String>{};
-    _$headers['Accept'] = r'application/json';
+    _$headers['Accept'] = r'application/json,application/problem+json';
     if (correlationId != null) {
       _$headers[r'X-Correlation-ID'] = correlationId.toSimple(
         explode: false,
@@ -95,21 +110,49 @@ final class ListScores extends _i1.HttpOperation<_i2.ListScoresResponse> {
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
         final _$body = _$json
             .decodeJsonList<_i3.Object?>()
-            .map(_i7.Score.fromJson)
+            .map(_i7.ListedScore.fromJson)
             .toList();
         return _i2.ListScoresResponse200(body: _$body);
+      case (200, _):
+        final _$content = response.headers['content-type'] ?? 'not specified';
+        final _$matched = _$mediaType ?? 'none';
+        final _$status = response.statusCode;
+        throw _i4.ResponseDecodingException(
+          'Unexpected content type: ${_$content} (matched as: ${_$matched}) for status code: ${_$status}',
+        );
       case (400, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
         final _$body = _i8.ProblemDetails.fromJson(_$json);
         return _i2.ListScoresResponse400(body: _$body);
+      case (400, _):
+        final _$content = response.headers['content-type'] ?? 'not specified';
+        final _$matched = _$mediaType ?? 'none';
+        final _$status = response.statusCode;
+        throw _i4.ResponseDecodingException(
+          'Unexpected content type: ${_$content} (matched as: ${_$matched}) for status code: ${_$status}',
+        );
       case (401, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
         final _$body = _i8.ProblemDetails.fromJson(_$json);
         return _i2.ListScoresResponse401(body: _$body);
+      case (401, _):
+        final _$content = response.headers['content-type'] ?? 'not specified';
+        final _$matched = _$mediaType ?? 'none';
+        final _$status = response.statusCode;
+        throw _i4.ResponseDecodingException(
+          'Unexpected content type: ${_$content} (matched as: ${_$matched}) for status code: ${_$status}',
+        );
       case (403, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
         final _$body = _i8.ProblemDetails.fromJson(_$json);
         return _i2.ListScoresResponse403(body: _$body);
+      case (403, _):
+        final _$content = response.headers['content-type'] ?? 'not specified';
+        final _$matched = _$mediaType ?? 'none';
+        final _$status = response.statusCode;
+        throw _i4.ResponseDecodingException(
+          'Unexpected content type: ${_$content} (matched as: ${_$matched}) for status code: ${_$status}',
+        );
       case (_, r'application/problem+json'):
         final _$json = _i4.decodeResponseJson<_i3.Object?>(response.bodyBytes);
         final _$body = _i8.ProblemDetails.fromJson(_$json);

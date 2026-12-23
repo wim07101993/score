@@ -77,7 +77,7 @@ Score _score(
   creators: Creators(composers: composers, lyricists: lyricists),
   instruments: instruments,
   tags: tags,
-  lastFetchedFileAt: downloaded ? _changed : null,
+  fileLastChangedAt: downloaded ? _changed : null,
 );
 
 final _scores = [
@@ -206,7 +206,6 @@ final _collection = Collection(
     CollectionEntry(id: '1', scoreId: 'amazing-grace'),
     CollectionEntry(id: '2', scoreId: 'swing-low'),
   ],
-  sharedWith: const [],
   isOwner: true,
   lastChangedAt: _changed,
 );

@@ -15,10 +15,12 @@ import 'package:tonik_util/tonik_util.dart' as _i1;
 ///
 /// It is the other half of what a set is. A set is a gig — the same song may come
 /// round twice in it, and the order is what is played — while a collection is a
-/// shelf: order says nothing, and a score is in it or it is not. Everything else
-/// is the same, because it is the same music: it is shared by address, its
-/// entries carry the key the group plays a piece in, and every player has their
-/// own view of every entry.
+/// shelf: order says nothing, and a score is in it or it is not. And a gig is the
+/// business of the band that plays it, while a shelf is there for everybody: any
+/// score viewer can read any collection, and only its owner can change it.
+/// Everything else is the same, because it is the same music: its entries carry
+/// the key the group plays a piece in, and every player has their own view of
+/// every entry.
 ///
 /// A collection says how a score is played, never what it is. Nothing in it
 /// changes a score, and a score can be in as many collections as it belongs to
@@ -34,14 +36,14 @@ class Collection extends _i1.ObjectParameterEncodable
     required this.entries,
     required this.sharedWith,
     required this.isOwner,
-    required this.isPublic,
-    required this.isSharedWithCaller,
     required this.lastChangedAt,
+    required this.hasCover,
   });
 
   factory Collection.fromSimple(
     _i3.String? value, {
     required _i3.bool explode,
+    _i3.bool isHeader = false,
   }) {
     throw _i1.SimpleDecodingException(
       r'Simple encoding not supported for Collection: contains complex types',
@@ -66,14 +68,11 @@ class Collection extends _i1.ObjectParameterEncodable
       isOwner: _$map[r'is_owner'].decodeJsonBool(
         context: r'Collection.is_owner',
       ),
-      isPublic: _$map[r'is_public'].decodeJsonBool(
-        context: r'Collection.is_public',
-      ),
-      isSharedWithCaller: _$map[r'is_shared_with_caller'].decodeJsonBool(
-        context: r'Collection.is_shared_with_caller',
-      ),
       lastChangedAt: _$map[r'last_changed_at'].decodeJsonDateTime(
         context: r'Collection.last_changed_at',
+      ),
+      hasCover: _$map[r'has_cover'].decodeJsonBool(
+        context: r'Collection.has_cover',
       ),
     );
   }
@@ -109,61 +108,75 @@ class Collection extends _i1.ObjectParameterEncodable
   ///
   final _i3.List<_i4.CollectionEntry> entries;
 
-  /// The addresses the collection is readable by.
-  ///
-  /// Only filled in for the owner; for everyone else it is empty. Who else
-  /// someone shares with is not the business of the people they share with.
+  /// Always empty: a collection is not shared with anybody in particular,
+  /// since every score viewer can read it. It is still here because the apps
+  /// installed from when it was cannot read a collection without it.
   ///
   ///
   /// **Example**:
   /// ```json
-  /// [
-  ///   "bas@example.com"
-  /// ]
+  /// []
   /// ```
+  @_i3.Deprecated('This property is deprecated.')
   final _i3.List<_i3.String> sharedWith;
 
-  /// Whether this collection is the caller's to change. A collection that is
-  /// only shared with the caller, or that is public, can be read but not
-  /// written or deleted.
+  /// Whether this collection is the caller's to change. Somebody
+  /// else's can be read but not written or deleted.
   ///
   final _i3.bool isOwner;
-
-  /// Whether every signed-in user can read the collection, rather than only
-  /// its owner and the addresses it is shared with.
-  ///
-  /// Unlike `shared_with` this is told to everybody who can read it: there is
-  /// nothing private about the answer, since everybody it applies to can read
-  /// the collection anyway.
-  ///
-  final _i3.bool isPublic;
-
-  /// Whether the caller's own address is one the collection is shared with.
-  /// Always false for the owner, who is never on their own list.
-  ///
-  /// A collection the caller neither owns nor is shared with is one they can
-  /// read because it is public. A client tells those apart so that what
-  /// somebody keeps and what everybody can find are not one list.
-  ///
-  final _i3.bool isSharedWithCaller;
 
   /// When the collection was last written.
   final _i3.DateTime lastChangedAt;
 
+  /// Whether the collection has cover art. That is all a collection says about
+  /// it: the image, what kind it is and which one it is, are at
+  /// `/collections/{collectionId}/cover`.
+  ///
+  final _i3.bool hasCover;
+
   @_i3.override
   _i3.Object? toJson() => {
-    r'id': id,
-    r'title': title,
-    r'description': description,
-    r'entries': entries.map((e) => e.toJson()).toList(),
-    r'shared_with': sharedWith,
-    r'is_owner': isOwner,
-    r'is_public': isPublic,
-    r'is_shared_with_caller': isSharedWithCaller,
-    r'last_changed_at': lastChangedAt.toTimeZonedIso8601String(),
+    r'id': this.id,
+    r'title': this.title,
+    r'description': this.description,
+    r'entries': this.entries.map((e) => e.toJson()).toList(),
+    r'shared_with': this.sharedWith,
+    r'is_owner': this.isOwner,
+    r'last_changed_at': this.lastChangedAt.toTimeZonedIso8601String(),
+    r'has_cover': this.hasCover,
   };
 
-  $$CollectionCopyWith<Collection> get copyWith => _CollectionCopyWith(this);
+  Collection Function({
+    _i3.String? id,
+    _i3.String? title,
+    _i3.String? description,
+    _i3.List<_i4.CollectionEntry>? entries,
+    _i3.List<_i3.String>? sharedWith,
+    _i3.bool? isOwner,
+    _i3.DateTime? lastChangedAt,
+    _i3.bool? hasCover,
+  })
+  get copyWith {
+    return ({
+      _i3.String? id,
+      _i3.String? title,
+      _i3.String? description,
+      _i3.List<_i4.CollectionEntry>? entries,
+      _i3.List<_i3.String>? sharedWith,
+      _i3.bool? isOwner,
+      _i3.DateTime? lastChangedAt,
+      _i3.bool? hasCover,
+    }) => Collection(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      entries: entries ?? this.entries,
+      sharedWith: sharedWith ?? this.sharedWith,
+      isOwner: isOwner ?? this.isOwner,
+      lastChangedAt: lastChangedAt ?? this.lastChangedAt,
+      hasCover: hasCover ?? this.hasCover,
+    );
+  }
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -176,24 +189,22 @@ class Collection extends _i1.ObjectParameterEncodable
         _$deepEquals.equals(other.entries, this.entries) &&
         _$deepEquals.equals(other.sharedWith, this.sharedWith) &&
         other.isOwner == this.isOwner &&
-        other.isPublic == this.isPublic &&
-        other.isSharedWithCaller == this.isSharedWithCaller &&
-        other.lastChangedAt == this.lastChangedAt;
+        other.lastChangedAt == this.lastChangedAt &&
+        other.hasCover == this.hasCover;
   }
 
   @_i3.override
   _i3.int get hashCode {
     const deepEquals = _i5.DeepCollectionEquality();
     return _i3.Object.hashAll([
-      id,
-      title,
-      description,
-      deepEquals.hash(entries),
-      deepEquals.hash(sharedWith),
-      isOwner,
-      isPublic,
-      isSharedWithCaller,
-      lastChangedAt,
+      this.id,
+      this.title,
+      this.description,
+      deepEquals.hash(this.entries),
+      deepEquals.hash(this.sharedWith),
+      this.isOwner,
+      this.lastChangedAt,
+      this.hasCover,
     ]);
   }
 
@@ -216,106 +227,5 @@ class Collection extends _i1.ObjectParameterEncodable
     throw _i1.EncodingException(
       r'Cannot uriEncode Collection: complex types cannot be URI-encoded',
     );
-  }
-}
-
-abstract class $$CollectionCopyWith<$Res> {
-  factory $$CollectionCopyWith(Collection value) = _CollectionCopyWith<$Res>;
-
-  $Res call({
-    _i3.String? id,
-    _i3.String? title,
-    _i3.String? description,
-    _i3.List<_i4.CollectionEntry>? entries,
-    _i3.List<_i3.String>? sharedWith,
-    _i3.bool? isOwner,
-    _i3.bool? isPublic,
-    _i3.bool? isSharedWithCaller,
-    _i3.DateTime? lastChangedAt,
-  });
-  _i3.String get id;
-  _i3.String get title;
-  _i3.String get description;
-  _i3.List<_i4.CollectionEntry> get entries;
-  _i3.List<_i3.String> get sharedWith;
-  _i3.bool get isOwner;
-  _i3.bool get isPublic;
-  _i3.bool get isSharedWithCaller;
-  _i3.DateTime get lastChangedAt;
-}
-
-class _CollectionCopyWith<$Res> implements $$CollectionCopyWith<$Res> {
-  _CollectionCopyWith(this._value);
-
-  static const _sentinel = _i3.Object();
-
-  final Collection _value;
-
-  @_i3.override
-  _i3.String get id => _value.id;
-
-  @_i3.override
-  _i3.String get title => _value.title;
-
-  @_i3.override
-  _i3.String get description => _value.description;
-
-  @_i3.override
-  _i3.List<_i4.CollectionEntry> get entries => _value.entries;
-
-  @_i3.override
-  _i3.List<_i3.String> get sharedWith => _value.sharedWith;
-
-  @_i3.override
-  _i3.bool get isOwner => _value.isOwner;
-
-  @_i3.override
-  _i3.bool get isPublic => _value.isPublic;
-
-  @_i3.override
-  _i3.bool get isSharedWithCaller => _value.isSharedWithCaller;
-
-  @_i3.override
-  _i3.DateTime get lastChangedAt => _value.lastChangedAt;
-
-  @_i3.override
-  $Res call({
-    _i3.Object? id = _sentinel,
-    _i3.Object? title = _sentinel,
-    _i3.Object? description = _sentinel,
-    _i3.Object? entries = _sentinel,
-    _i3.Object? sharedWith = _sentinel,
-    _i3.Object? isOwner = _sentinel,
-    _i3.Object? isPublic = _sentinel,
-    _i3.Object? isSharedWithCaller = _sentinel,
-    _i3.Object? lastChangedAt = _sentinel,
-  }) {
-    return (Collection(
-      id: _i3.identical(id, _sentinel) ? this.id : (id as _i3.String),
-      title: _i3.identical(title, _sentinel)
-          ? this.title
-          : (title as _i3.String),
-      description: _i3.identical(description, _sentinel)
-          ? this.description
-          : (description as _i3.String),
-      entries: _i3.identical(entries, _sentinel)
-          ? this.entries
-          : (entries as _i3.List<_i4.CollectionEntry>),
-      sharedWith: _i3.identical(sharedWith, _sentinel)
-          ? this.sharedWith
-          : (sharedWith as _i3.List<_i3.String>),
-      isOwner: _i3.identical(isOwner, _sentinel)
-          ? this.isOwner
-          : (isOwner as _i3.bool),
-      isPublic: _i3.identical(isPublic, _sentinel)
-          ? this.isPublic
-          : (isPublic as _i3.bool),
-      isSharedWithCaller: _i3.identical(isSharedWithCaller, _sentinel)
-          ? this.isSharedWithCaller
-          : (isSharedWithCaller as _i3.bool),
-      lastChangedAt: _i3.identical(lastChangedAt, _sentinel)
-          ? this.lastChangedAt
-          : (lastChangedAt as _i3.DateTime),
-    ) as $Res);
   }
 }

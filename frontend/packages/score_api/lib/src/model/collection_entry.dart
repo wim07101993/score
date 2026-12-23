@@ -11,8 +11,7 @@ import 'package:tonik_util/tonik_util.dart' as _i1;
 
 /// One piece as it stands in a collection.
 ///
-/// Everything here but `view` is the same for everyone the collection is shared
-/// with: it is what the group does with the piece, and it is the owner's to say.
+/// Everything here but `view` is the same for everyone: it is what the group does with the piece, and it is the owner's to say.
 /// `view` is the caller's own and nobody else's.
 ///
 /// There is no position. Where a piece comes in a collection is not a thing a
@@ -33,6 +32,7 @@ class CollectionEntry extends _i1.ObjectParameterEncodable
   factory CollectionEntry.fromSimple(
     _i3.String? value, {
     required _i3.bool explode,
+    _i3.bool isHeader = false,
   }) {
     throw _i1.SimpleDecodingException(
       r'Simple encoding not supported for CollectionEntry: contains complex types',
@@ -109,7 +109,7 @@ class CollectionEntry extends _i1.ObjectParameterEncodable
 
   /// How far the group plays this one from where it is written, in semitones,
   /// negative for down. It is the arrangement rather than anyone's own reading
-  /// of it: everybody the collection is shared with plays it in this key, and
+  /// of it: everybody plays it in this key, and
   /// what one player reads it as on top of that is in their `view`.
   ///
   ///
@@ -124,15 +124,35 @@ class CollectionEntry extends _i1.ObjectParameterEncodable
 
   @_i3.override
   _i3.Object? toJson() => {
-    r'id': id,
-    r'score_id': scoreId,
-    r'description': description,
-    r'transposition': transposition,
-    r'view': view.toJson(),
+    r'id': this.id,
+    r'score_id': this.scoreId,
+    r'description': this.description,
+    r'transposition': this.transposition,
+    r'view': this.view.toJson(),
   };
 
-  $$CollectionEntryCopyWith<CollectionEntry> get copyWith =>
-      _CollectionEntryCopyWith(this);
+  CollectionEntry Function({
+    _i3.String? id,
+    _i3.String? scoreId,
+    _i3.String? description,
+    _i3.int? transposition,
+    _i4.EntryView? view,
+  })
+  get copyWith {
+    return ({
+      _i3.String? id,
+      _i3.String? scoreId,
+      _i3.String? description,
+      _i3.int? transposition,
+      _i4.EntryView? view,
+    }) => CollectionEntry(
+      id: id ?? this.id,
+      scoreId: scoreId ?? this.scoreId,
+      description: description ?? this.description,
+      transposition: transposition ?? this.transposition,
+      view: view ?? this.view,
+    );
+  }
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -147,7 +167,13 @@ class CollectionEntry extends _i1.ObjectParameterEncodable
 
   @_i3.override
   _i3.int get hashCode {
-    return _i3.Object.hashAll([id, scoreId, description, transposition, view]);
+    return _i3.Object.hashAll([
+      this.id,
+      this.scoreId,
+      this.description,
+      this.transposition,
+      this.view,
+    ]);
   }
 
   _i1.EncodingShape get currentEncodingShape => _i1.EncodingShape.complex;
@@ -169,72 +195,5 @@ class CollectionEntry extends _i1.ObjectParameterEncodable
     throw _i1.EncodingException(
       r'Cannot uriEncode CollectionEntry: complex types cannot be URI-encoded',
     );
-  }
-}
-
-abstract class $$CollectionEntryCopyWith<$Res> {
-  factory $$CollectionEntryCopyWith(CollectionEntry value) =
-      _CollectionEntryCopyWith<$Res>;
-
-  $Res call({
-    _i3.String? id,
-    _i3.String? scoreId,
-    _i3.String? description,
-    _i3.int? transposition,
-    _i4.EntryView? view,
-  });
-  _i3.String get id;
-  _i3.String get scoreId;
-  _i3.String get description;
-  _i3.int get transposition;
-  _i4.EntryView get view;
-}
-
-class _CollectionEntryCopyWith<$Res>
-    implements $$CollectionEntryCopyWith<$Res> {
-  _CollectionEntryCopyWith(this._value);
-
-  static const _sentinel = _i3.Object();
-
-  final CollectionEntry _value;
-
-  @_i3.override
-  _i3.String get id => _value.id;
-
-  @_i3.override
-  _i3.String get scoreId => _value.scoreId;
-
-  @_i3.override
-  _i3.String get description => _value.description;
-
-  @_i3.override
-  _i3.int get transposition => _value.transposition;
-
-  @_i3.override
-  _i4.EntryView get view => _value.view;
-
-  @_i3.override
-  $Res call({
-    _i3.Object? id = _sentinel,
-    _i3.Object? scoreId = _sentinel,
-    _i3.Object? description = _sentinel,
-    _i3.Object? transposition = _sentinel,
-    _i3.Object? view = _sentinel,
-  }) {
-    return (CollectionEntry(
-      id: _i3.identical(id, _sentinel) ? this.id : (id as _i3.String),
-      scoreId: _i3.identical(scoreId, _sentinel)
-          ? this.scoreId
-          : (scoreId as _i3.String),
-      description: _i3.identical(description, _sentinel)
-          ? this.description
-          : (description as _i3.String),
-      transposition: _i3.identical(transposition, _sentinel)
-          ? this.transposition
-          : (transposition as _i3.int),
-      view: _i3.identical(view, _sentinel)
-          ? this.view
-          : (view as _i4.EntryView),
-    ) as $Res);
   }
 }

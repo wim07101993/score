@@ -121,7 +121,7 @@ func SaveEntry(
 		return nil, fmt.Errorf("failed to save the entry: %w", err)
 	}
 
-	// What is in a collection is what everybody it is shared with reads from,
+	// What is in a collection is what everybody reads from,
 	// so a change to it is a change to the collection for all of them.
 	if err := touchCollection(ctx, tx, collectionId); err != nil {
 		return nil, err
@@ -197,37 +197,25 @@ func DeleteEntry(
 // requireOwnedCollection answers whether the caller may change this collection.
 //
 // A collection that is not there, or has been deleted, is not one to write
-// entries of. One that is somebody else's is theirs to fill — but that is only
-// worth saying to somebody who can see it at all: telling a stranger that a
-// collection is not theirs tells them it exists, so for them it is not there.
-// Everybody can see a public one, so to everybody it is somebody else's.
+// entries of. One that is somebody else's is theirs to fill, and saying so
+// gives nothing away: everybody can read it.
 func requireOwnedCollection(ctx context.Context, tx pgx.Tx, collectionId string, user User) error {
 	const query = `
-		SELECT c.owner_subject, (sh.email IS NOT NULL OR c.is_public) AS readable
-		FROM collections AS c
-		LEFT JOIN collection_shares AS sh
-			ON sh.collection_id = c.id AND sh.email = @email
-		WHERE c.id = @id
-		FOR NO KEY UPDATE OF c`
+		SELECT owner_subject FROM collections
+		WHERE id = @id
+		FOR NO KEY UPDATE`
 
-	var (
-		owner    string
-		readable bool
-	)
-	err := tx.QueryRow(ctx, query, pgx.NamedArgs{"id": collectionId, "email": user.Email}).
-		Scan(&owner, &readable)
+	var owner string
+	err := tx.QueryRow(ctx, query, pgx.NamedArgs{"id": collectionId}).Scan(&owner)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return ErrCollectionNotFound
 	case err != nil:
 		return fmt.Errorf("failed to look up the owner of the collection: %w", err)
-	case owner == user.Subject:
-		return nil
-	case readable:
+	case owner != user.Subject:
 		return ErrNotCollectionOwner
-	default:
-		return ErrCollectionNotFound
 	}
+	return nil
 }
 
 // requireScoreIsNotInCollectionYet is the rule that makes a collection a
@@ -266,7 +254,7 @@ func requireScoreIsNotInCollectionYet(
 }
 
 // touchCollection says the collection changed now. What is in it is what
-// everybody it is shared with reads from, so a change to it is a change for all
+// everybody reads from, so a change to it is a change for all
 // of them and belongs in the window their next sync asks about.
 func touchCollection(ctx context.Context, tx pgx.Tx, collectionId string) error {
 	const query = `UPDATE collections SET lastChangedAt = @lastChangedAt WHERE id = @id`

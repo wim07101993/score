@@ -7,7 +7,7 @@ import 'package:score/features/auth/widgets/profile_page.dart';
 import 'package:score/features/collections/widgets/collection_detail_page.dart';
 import 'package:score/features/collections/widgets/collection_score_detail/collection_entry_page.dart';
 import 'package:score/features/collections/widgets/collections_page.dart';
-import 'package:score/features/collections/widgets/public_collections_page.dart';
+import 'package:score/features/collections/widgets/upload_collection/upload_collection_page.dart';
 import 'package:score/features/observability/widgets/logs_page.dart';
 import 'package:score/features/scores/widgets/new_score/new_score_page.dart';
 import 'package:score/features/scores/widgets/score_detail/score_detail_page.dart';
@@ -15,6 +15,7 @@ import 'package:score/features/scores/widgets/score_list/scores_page.dart';
 import 'package:score/features/sets/widgets/set_detail_page.dart';
 import 'package:score/features/sets/widgets/set_score_detail/set_entry_page.dart';
 import 'package:score/features/sets/widgets/sets_page.dart';
+import 'package:score/features/settings/widgets/developer_options_page.dart';
 import 'package:score/features/settings/widgets/settings_page.dart';
 
 part 'router.gr.dart';
@@ -31,14 +32,13 @@ class AppRouter() extends RootStackRouter {
     _detail(SetDetailRoute.page, '/sets/:setId'),
     _detail(SetEntryRoute.page, '/sets/:setId/:entryId'),
     AutoRoute(page: CollectionsRoute.page, path: '/collections'),
-    // Ahead of a collection's own address, which would otherwise take
-    // `public` for the id of one.
-    AutoRoute(page: PublicCollectionsRoute.page, path: '/collections/public'),
+    AutoRoute(page: UploadCollectionRoute.page, path: '/collections/upload'),
     _detail(CollectionDetailRoute.page, '/collections/:collectionId'),
     _detail(CollectionEntryRoute.page, '/collections/:collectionId/:entryId'),
     AutoRoute(page: ProfileRoute.page, path: '/profile'),
     AutoRoute(page: SettingsRoute.page, path: '/settings'),
     AutoRoute(page: LogsRoute.page, path: '/settings/logs'),
+    AutoRoute(page: DeveloperOptionsRoute.page, path: '/settings/developer'),
     RedirectRoute(path: '*', redirectTo: '/scores'),
   ];
 
@@ -130,7 +130,7 @@ class AppRouter() extends RootStackRouter {
       ScoresRoute.name => [target],
       SetsRoute.name || CollectionsRoute.name => [const ScoresRoute(), target],
       SetDetailRoute.name => [const ScoresRoute(), const SetsRoute(), target],
-      CollectionDetailRoute.name || PublicCollectionsRoute.name => [
+      CollectionDetailRoute.name || UploadCollectionRoute.name => [
         const ScoresRoute(),
         const CollectionsRoute(),
         target,

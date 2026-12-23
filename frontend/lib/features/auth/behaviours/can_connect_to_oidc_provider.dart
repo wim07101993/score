@@ -10,6 +10,9 @@ class CanConnectToOidcProvider({
   required final OidcConfig config,
 }) extends BehaviourWithoutInput<bool> {
   @override
+  String get description => 'can connect to oidc provider';
+
+  @override
   Future<bool> action(BehaviourTrack? track) {
     return httpClient
         .get(config.healthzEndpoint)

@@ -11,7 +11,7 @@ for Android, Linux, Windows and the web.
 - the identifier of your account, which the server gets from the sign-in
 - the scores you upload (MusicXML files) and what you write about them: titles,
   creators, tags, notes
-- your sets and collections, and who you share them with
+- your sets and collections, and who you share your sets with
 - technical logs of requests, kept to run and repair the server
 
 **Only on your device:**
@@ -26,14 +26,24 @@ for Android, Linux, Windows and the web.
 
 Signing in happens on the page of the identity provider (Zitadel) the server
 uses, in your browser. Your account there, with its email address and name, is
-kept by that provider; the app only receives an identifier and the tokens to
-reach the server with.
+kept by that provider. The app receives an identifier, the tokens to reach the
+server with, and your name and email address, which it shows on your profile
+and keeps on your device with the tokens.
+
+## Checking for a newer version
+
+Under Settings, About, the app can check whether a newer version of it is out.
+Only when you ask it to, it asks GitHub, where the app is released, for the
+newest release. GitHub then sees your IP address, as any website you visit
+does; nothing about you or your library is sent.
 
 ## What is not done
 
 No ads, no analytics, no tracking. Nothing is sold, and nothing is given to
-anyone else. A score, set or collection is seen by other people only when you
-share it with them.
+anyone else. A set is seen by other people only when you share it with them.
+Scores and collections are there for everyone who may use the library on the
+server: what you upload or put in a collection, and the title, description and
+cover you give it, can be seen by all of them.
 
 Everything between the app and the server is sent encrypted (HTTPS).
 

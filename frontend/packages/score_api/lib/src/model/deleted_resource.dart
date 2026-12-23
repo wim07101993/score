@@ -8,7 +8,7 @@ import 'dart:core' as _i3;
 import 'package:meta/meta.dart' as _i2;
 import 'package:tonik_util/tonik_util.dart' as _i1;
 
-/// A set or collection that was deleted, as a listing answers it.
+/// A score, set or collection that was deleted, as a listing answers it.
 ///
 /// Everything about it is gone but its id and when it went, which is all a
 /// client holding a copy needs to drop it.
@@ -21,6 +21,7 @@ class DeletedResource extends _i1.ObjectParameterEncodable
   factory DeletedResource.fromSimple(
     _i3.String? value, {
     required _i3.bool explode,
+    _i3.bool isHeader = false,
   }) {
     final _$values = value.decodeObject(
       explode: explode,
@@ -28,6 +29,8 @@ class DeletedResource extends _i1.ObjectParameterEncodable
       expectedKeys: {r'id', r'deleted_at'},
       listKeys: {},
       context: r'DeletedResource',
+      isHeader: isHeader,
+      percentDecodeKeys: false,
     );
     return DeletedResource(
       id: _$values[r'id'].decodeSimpleString(context: r'DeletedResource.id'),
@@ -74,12 +77,17 @@ class DeletedResource extends _i1.ObjectParameterEncodable
 
   @_i3.override
   _i3.Object? toJson() => {
-    r'id': id,
-    r'deleted_at': deletedAt.toTimeZonedIso8601String(),
+    r'id': this.id,
+    r'deleted_at': this.deletedAt.toTimeZonedIso8601String(),
   };
 
-  $$DeletedResourceCopyWith<DeletedResource> get copyWith =>
-      _DeletedResourceCopyWith(this);
+  DeletedResource Function({_i3.String? id, _i3.DateTime? deletedAt})
+  get copyWith {
+    return ({_i3.String? id, _i3.DateTime? deletedAt}) => DeletedResource(
+      id: id ?? this.id,
+      deletedAt: deletedAt ?? this.deletedAt,
+    );
+  }
 
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
@@ -91,7 +99,7 @@ class DeletedResource extends _i1.ObjectParameterEncodable
 
   @_i3.override
   _i3.int get hashCode {
-    return _i3.Object.hashAll([id, deletedAt]);
+    return _i3.Object.hashAll([this.id, this.deletedAt]);
   }
 
   _i1.EncodingShape get currentEncodingShape => _i1.EncodingShape.complex;
@@ -101,9 +109,9 @@ class DeletedResource extends _i1.ObjectParameterEncodable
     _i3.bool allowEmpty = true,
   }) {
     final _$result = <_i3.String, _i1.PropertyValue>{};
-    _$result[r'id'] = _i1.PropertyValue.scalar(id);
+    _$result[r'id'] = _i1.PropertyValue.scalar(this.id);
     _$result[r'deleted_at'] = _i1.PropertyValue.scalar(
-      deletedAt.toTimeZonedIso8601String(),
+      this.deletedAt.toTimeZonedIso8601String(),
     );
     return _$result;
   }
@@ -118,39 +126,5 @@ class DeletedResource extends _i1.ObjectParameterEncodable
     throw _i1.EncodingException(
       r'Cannot uriEncode DeletedResource: complex types cannot be URI-encoded',
     );
-  }
-}
-
-abstract class $$DeletedResourceCopyWith<$Res> {
-  factory $$DeletedResourceCopyWith(DeletedResource value) =
-      _DeletedResourceCopyWith<$Res>;
-
-  $Res call({_i3.String? id, _i3.DateTime? deletedAt});
-  _i3.String get id;
-  _i3.DateTime get deletedAt;
-}
-
-class _DeletedResourceCopyWith<$Res>
-    implements $$DeletedResourceCopyWith<$Res> {
-  _DeletedResourceCopyWith(this._value);
-
-  static const _sentinel = _i3.Object();
-
-  final DeletedResource _value;
-
-  @_i3.override
-  _i3.String get id => _value.id;
-
-  @_i3.override
-  _i3.DateTime get deletedAt => _value.deletedAt;
-
-  @_i3.override
-  $Res call({_i3.Object? id = _sentinel, _i3.Object? deletedAt = _sentinel}) {
-    return (DeletedResource(
-      id: _i3.identical(id, _sentinel) ? this.id : (id as _i3.String),
-      deletedAt: _i3.identical(deletedAt, _sentinel)
-          ? this.deletedAt
-          : (deletedAt as _i3.DateTime),
-    ) as $Res);
   }
 }

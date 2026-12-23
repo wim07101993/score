@@ -21,7 +21,7 @@ class Syncer<T extends SyncableModel>({
   static const overlap = Duration(minutes: 15);
 
   @override
-  String get description => 'syncing the $syncDateKey';
+  String get description => 'syncer $syncDateKey';
 
   @override
   Future<void> action(BehaviourTrack? track) async {

@@ -75,6 +75,28 @@ func TestUploadingAScoreReturnsTheSameDocument(t *testing.T) {
 		"the stored document differs from the uploaded one")
 }
 
+// TestUploadingAScoreThatStartsWithAByteOrderMark guards a file some programs
+// write: UTF-8 with a byte order mark in front. It is well-formed XML, and was
+// refused as not being MusicXML.
+func TestUploadingAScoreThatStartsWithAByteOrderMark(t *testing.T) {
+	t.Parallel()
+
+	h := harness.NewScope()
+	idp := helpers.Ensure(t, h.IdentityProvider, "idp")
+	client := helpers.Ensure(t, h.ApiClient, "ApiClient")
+
+	client.Security.Token = idp.IssueToken(t, auth.RoleScoreViewer, auth.RoleScoreEditor)
+
+	document := helpers.ExampleMusicXml(t, helpers.ExampleWithWork)
+	scoreId := uuid.New()
+	helpers.MustPutScore(t, client, scoreId, "\ufeff"+document)
+
+	assert.Equal(t, "An die ferne Geliebte (Page 1)", mustGetScore(t, client, scoreId).Work.Title,
+		"the metadata was not read from the document")
+	assert.Equal(t, document, mustGetScoreDocument(t, client, scoreId, helpers.MusicXmlContentType),
+		"the document should be stored without the mark in front of it")
+}
+
 // TestUploadingAScoreExtractsItsMetadata is the heart of the API: a document
 // goes in, and the fields the frontend lists scores by come back out.
 func TestUploadingAScoreExtractsItsMetadata(t *testing.T) {
@@ -363,11 +385,7 @@ func TestListingScoresReturnsTheScoresInTheWindow(t *testing.T) {
 
 		scores := mustListScores(t, client, aWhileAgo(), soon())
 
-		listed := make([]uuid.UUID, 0, len(scores))
-		for _, score := range scores {
-			listed = append(listed, score.ID)
-		}
-		assert.Subset(t, listed, []uuid.UUID{first, second},
+		assert.Subset(t, idsOf(scores), []uuid.UUID{first, second},
 			"a score uploaded within the window should be listed in it")
 	})
 
@@ -395,11 +413,7 @@ func TestListingScoresReturnsTheScoresInTheWindow(t *testing.T) {
 			aWhileAgo().In(farEast),
 			soon().In(farWest))
 
-		listed := make([]uuid.UUID, 0, len(scores))
-		for _, score := range scores {
-			listed = append(listed, score.ID)
-		}
-		assert.Subset(t, listed, []uuid.UUID{first, second},
+		assert.Subset(t, idsOf(scores), []uuid.UUID{first, second},
 			"the window a client wrote in its own zone should hold what the same window holds in UTC")
 	})
 }
@@ -469,11 +483,27 @@ func TestAListingThatIsCutOffIsNotAnsweredAsAShortList(t *testing.T) {
 
 func mustListScores(t *testing.T, client *helpers.ApiClient, since, until time.Time) api.GetScoresResponse {
 	t.Helper()
-
-	res, err := client.ListScores(t.Context(), api.ListScoresParams{
+	return mustListScoresAsked(t, client, api.ListScoresParams{
 		ChangesSince: since,
 		ChangesUntil: until,
 	})
+}
+
+// mustListScoresWithDeleted lists the window the way a client that knows about
+// deleted scores asks for it: with what is left of the ones that were deleted.
+func mustListScoresWithDeleted(t *testing.T, client *helpers.ApiClient, since, until time.Time) api.GetScoresResponse {
+	t.Helper()
+	return mustListScoresAsked(t, client, api.ListScoresParams{
+		ChangesSince:   since,
+		ChangesUntil:   until,
+		IncludeDeleted: api.NewOptBool(true),
+	})
+}
+
+func mustListScoresAsked(t *testing.T, client *helpers.ApiClient, params api.ListScoresParams) api.GetScoresResponse {
+	t.Helper()
+
+	res, err := client.ListScores(t.Context(), params)
 	require.NoError(t, err, "failed to list scores")
 
 	scores, ok := res.(*api.GetScoresResponse)

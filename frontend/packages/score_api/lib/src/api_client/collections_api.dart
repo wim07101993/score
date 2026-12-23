@@ -2,35 +2,46 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
-import 'dart:core' as _i9;
+import 'dart:core' as _i12;
 
-import 'package:http/http.dart' as _i12;
-import 'package:score_api/src/model/write_collection.dart' as _i15;
-import 'package:score_api/src/model/write_collection_entry.dart' as _i18;
-import 'package:score_api/src/model/write_entry_view.dart' as _i21;
+import 'package:http/http.dart' as _i15;
+import 'package:score_api/src/model/write_collection.dart' as _i18;
+import 'package:score_api/src/model/write_collection_entry.dart' as _i25;
+import 'package:score_api/src/model/write_entry_view.dart' as _i28;
 import 'package:score_api/src/operation/delete_collection.dart' as _i5;
-import 'package:score_api/src/operation/delete_collection_entry.dart' as _i7;
+import 'package:score_api/src/operation/delete_collection_cover.dart' as _i8;
+import 'package:score_api/src/operation/delete_collection_entry.dart' as _i10;
 import 'package:score_api/src/operation/get_collection.dart' as _i3;
+import 'package:score_api/src/operation/get_collection_cover.dart' as _i6;
 import 'package:score_api/src/operation/list_collections.dart' as _i2;
 import 'package:score_api/src/operation/put_collection.dart' as _i4;
-import 'package:score_api/src/operation/put_collection_entry.dart' as _i6;
-import 'package:score_api/src/operation/put_collection_entry_view.dart' as _i8;
+import 'package:score_api/src/operation/put_collection_cover.dart' as _i7;
+import 'package:score_api/src/operation/put_collection_entry.dart' as _i9;
+import 'package:score_api/src/operation/put_collection_entry_view.dart' as _i11;
+import 'package:score_api/src/request_body/collections_collection_id_cover_put_body_request_body.dart'
+    as _i22;
+import 'package:score_api/src/response_wrapper/delete_collection_cover_response.dart'
+    as _i23;
 import 'package:score_api/src/response_wrapper/delete_collection_entry_response.dart'
-    as _i19;
+    as _i26;
 import 'package:score_api/src/response_wrapper/delete_collection_response.dart'
-    as _i16;
-import 'package:score_api/src/response_wrapper/get_collection_response.dart'
-    as _i13;
-import 'package:score_api/src/response_wrapper/list_collections_response.dart'
-    as _i11;
-import 'package:score_api/src/response_wrapper/put_collection_entry_response.dart'
-    as _i17;
-import 'package:score_api/src/response_wrapper/put_collection_entry_view_response.dart'
+    as _i19;
+import 'package:score_api/src/response_wrapper/get_collection_cover_response.dart'
     as _i20;
-import 'package:score_api/src/response_wrapper/put_collection_response.dart'
+import 'package:score_api/src/response_wrapper/get_collection_response.dart'
+    as _i16;
+import 'package:score_api/src/response_wrapper/list_collections_response.dart'
     as _i14;
+import 'package:score_api/src/response_wrapper/put_collection_cover_response.dart'
+    as _i21;
+import 'package:score_api/src/response_wrapper/put_collection_entry_response.dart'
+    as _i24;
+import 'package:score_api/src/response_wrapper/put_collection_entry_view_response.dart'
+    as _i27;
+import 'package:score_api/src/response_wrapper/put_collection_response.dart'
+    as _i17;
 import 'package:score_api/src/server/server.dart' as _i1;
-import 'package:tonik_util/tonik_util.dart' as _i10;
+import 'package:tonik_util/tonik_util.dart' as _i13;
 
 /// The unordered groups of scores that belong together: a book, a band's
 /// repertoire.
@@ -47,15 +58,27 @@ class CollectionsApi {
         server.baseUrl,
         () => server.client,
       ),
-      _putCollectionEntry = _i6.PutCollectionEntry(
+      _getCollectionCover = _i6.GetCollectionCover(
         server.baseUrl,
         () => server.client,
       ),
-      _deleteCollectionEntry = _i7.DeleteCollectionEntry(
+      _putCollectionCover = _i7.PutCollectionCover(
         server.baseUrl,
         () => server.client,
       ),
-      _putCollectionEntryView = _i8.PutCollectionEntryView(
+      _deleteCollectionCover = _i8.DeleteCollectionCover(
+        server.baseUrl,
+        () => server.client,
+      ),
+      _putCollectionEntry = _i9.PutCollectionEntry(
+        server.baseUrl,
+        () => server.client,
+      ),
+      _deleteCollectionEntry = _i10.DeleteCollectionEntry(
+        server.baseUrl,
+        () => server.client,
+      ),
+      _putCollectionEntryView = _i11.PutCollectionEntryView(
         server.baseUrl,
         () => server.client,
       );
@@ -68,25 +91,27 @@ class CollectionsApi {
 
   final _i5.DeleteCollection _deleteCollection;
 
-  final _i6.PutCollectionEntry _putCollectionEntry;
+  final _i6.GetCollectionCover _getCollectionCover;
 
-  final _i7.DeleteCollectionEntry _deleteCollectionEntry;
+  final _i7.PutCollectionCover _putCollectionCover;
 
-  final _i8.PutCollectionEntryView _putCollectionEntryView;
+  final _i8.DeleteCollectionCover _deleteCollectionCover;
+
+  final _i9.PutCollectionEntry _putCollectionEntry;
+
+  final _i10.DeleteCollectionEntry _deleteCollectionEntry;
+
+  final _i11.PutCollectionEntryView _putCollectionEntryView;
 
   /// List the collections that changed within a window.
-  /// Returns every collection the caller owns, that is shared with them, or that
-  /// is public, whose last change falls within the given window, most recently
-  /// changed first. Both ends of the window are inclusive and both are required:
-  /// a client synchronises by asking for everything since the moment it last
-  /// asked.
+  /// Returns every collection, whoever's it is, whose last change falls within
+  /// the given window, most recently changed first. Both ends of the window are
+  /// inclusive and both are required: a client synchronises by asking for
+  /// everything since the moment it last asked.
   ///
   /// Collections that were deleted within the window are returned too, as
   /// nothing but their id and `deleted_at`, so that a client holding a copy
-  /// learns that it is gone rather than syncing it back. So is a collection the
-  /// caller can no longer read: one their address was taken off, or one that was
-  /// made private while they could only read it because it was public. To them it
-  /// is gone, and it is said the same way.
+  /// learns that it is gone rather than syncing it back.
   ///
   /// Requires the `score_viewer` role. A collection names scores but changes
   /// nothing about them, so keeping one asks no more of a user than reading the
@@ -118,13 +143,13 @@ class CollectionsApi {
   /// ```
   /// 2024-01-01T00:00:00Z
   /// ```
-  _i9.Future<_i10.TonikResult<_i11.ListCollectionsResponse, _i12.Response>>
+  _i12.Future<_i13.TonikResult<_i14.ListCollectionsResponse, _i15.Response>>
   listCollections({
-    required _i9.DateTime changesSince,
-    required _i9.DateTime changesUntil,
-    _i9.String? correlationId,
-    _i10.TonikCancellation? cancellation,
-  }) async => _listCollections(
+    required _i12.DateTime changesSince,
+    required _i12.DateTime changesUntil,
+    _i12.String? correlationId,
+    _i13.TonikCancellation? cancellation,
+  }) async => this._listCollections(
     changesSince: changesSince,
     changesUntil: changesUntil,
     correlationId: correlationId,
@@ -132,9 +157,8 @@ class CollectionsApi {
   );
 
   /// Fetch a single collection.
-  /// Returns the collection, whether the caller owns it, it is shared with them,
-  /// or it is public. `is_owner` and `is_shared_with_caller` say which it is, and
-  /// `shared_with` is only filled in for the owner.
+  /// Returns the collection, whoever's it is: every score viewer can read it.
+  /// `is_owner` says whether it is the caller's to change.
   ///
   /// The pieces come back by title. A collection has no order of its own, so that
   /// is not one: it is the order a list somebody is looking through should be in.
@@ -153,12 +177,12 @@ class CollectionsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i9.Future<_i10.TonikResult<_i13.GetCollectionResponse, _i12.Response>>
+  _i12.Future<_i13.TonikResult<_i16.GetCollectionResponse, _i15.Response>>
   getCollection({
-    required _i9.String collectionId,
-    _i9.String? correlationId,
-    _i10.TonikCancellation? cancellation,
-  }) async => _getCollection(
+    required _i12.String collectionId,
+    _i12.String? correlationId,
+    _i13.TonikCancellation? cancellation,
+  }) async => this._getCollection(
     collectionId: collectionId,
     correlationId: correlationId,
     cancellation: cancellation,
@@ -193,29 +217,88 @@ class CollectionsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i9.Future<_i10.TonikResult<_i14.PutCollectionResponse, _i12.Response>>
+  _i12.Future<_i13.TonikResult<_i17.PutCollectionResponse, _i15.Response>>
   putCollection({
-    required _i15.WriteCollection body,
-    required _i9.String collectionId,
-    _i9.String? correlationId,
-    _i10.TonikCancellation? cancellation,
-  }) async => _putCollection(
+    required _i18.WriteCollection body,
+    required _i12.String collectionId,
+    _i12.String? correlationId,
+    _i13.TonikCancellation? cancellation,
+  }) async => this._putCollection(
     body: body,
     collectionId: collectionId,
     correlationId: correlationId,
     cancellation: cancellation,
   );
 
-  /// Delete a collection.
-  /// Deletes the collection: its pieces, its shares and how anybody reads them
-  /// are removed. Its id is kept, with when it was deleted, its owner, who it
-  /// was shared with and whether it was ever public, and it keeps turning up in
-  /// their change windows — everybody's, for one that was public — as nothing
-  /// but its id and `deleted_at`, so that a client holding a copy learns that it
-  /// is gone. Fetching it by id answers 404.
+  /// Delete a collection, and if asked for, the scores in it.
+  /// Deletes the collection: its pieces and how anybody reads them are removed.
+  /// Its id is kept, with when it was deleted and its owner, and it keeps turning
+  /// up in everybody's change windows as nothing but its id and `deleted_at`, so
+  /// that a client holding a copy learns that it is gone. Fetching it by id
+  /// answers 404.
+  ///
+  /// With `With-Scores=true`, the scores in it are deleted too, in the same go: a
+  /// book is often uploaded for itself, and wanted gone the same way. Each is
+  /// deleted as `DELETE /scores/{scoreId}` would, for everybody, except the ones
+  /// that are also in a set or in another collection, whoever's that is: those
+  /// are kept, since nothing is taken out of one behind its owner's back. The
+  /// answer is then 200, saying which scores were deleted and which were kept.
+  /// Either the collection and every score that can go are deleted, or nothing
+  /// is.
   ///
   /// Only the owner of a collection can delete it. A collection that is not
   /// there, already deleted, or not the caller's is answered the same way.
+  ///
+  /// Requires the `score_viewer` role, and with `With-Scores=true` the
+  /// `score_editor` role as well: deleting scores is the editor's, whichever
+  /// way they are deleted. Without it the answer is 403 and nothing is deleted.
+  ///
+  ///
+  /// Security:
+  /// - OAuth2: An access token of the OIDC provider the server is configured against, sent as
+  /// `Authorization: Bearer {token}`.
+  ///
+  ///   Required scopes: score_viewer, score_editor
+  /// [collectionId] The id the collection is stored under.
+  /// [withScores] Whether the scores in the set or collection are deleted along with it.
+  /// Without it, or with `false`, the scores stay where they are, and only the set
+  /// or collection is deleted.
+  ///
+  /// [correlationId] An id a caller ties its own requests together with. The server logs the
+  /// request under it and answers a failure with it as the `instance` of the
+  /// problem, so that reporting a failure is enough to find it. A caller that
+  /// sends nothing, or sends something that is not a uuid, is given one.
+  ///
+  ///
+  /// Parameter examples:
+  /// [withScores]:
+  /// **Example**:
+  /// ```json
+  /// true
+  /// ```
+  _i12.Future<_i13.TonikResult<_i19.DeleteCollectionResponse, _i15.Response>>
+  deleteCollection({
+    required _i12.String collectionId,
+    _i12.bool withScores = _i5.DeleteCollection.withScoresDefault,
+    _i12.String? correlationId,
+    _i13.TonikCancellation? cancellation,
+  }) async => this._deleteCollection(
+    collectionId: collectionId,
+    withScores: withScores,
+    correlationId: correlationId,
+    cancellation: cancellation,
+  );
+
+  /// Fetch the cover art of a collection.
+  /// Returns the image, in the media type it was uploaded in, with an `ETag`
+  /// that names it: the same tag is the same image. A caller that sends the tag
+  /// of the copy it has in `If-None-Match` is answered `304 Not Modified`, with
+  /// no body, while that is still the cover — which is what lets a client check
+  /// its copy without downloading it again.
+  ///
+  /// Everybody can read a collection, and its cover with it. Whether there is
+  /// one is in the collection's `has_cover`; a collection without one is answered
+  /// with `collection_cover_not_found`.
   ///
   /// Requires the `score_viewer` role.
   ///
@@ -231,12 +314,98 @@ class CollectionsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i9.Future<_i10.TonikResult<_i16.DeleteCollectionResponse, _i12.Response>>
-  deleteCollection({
-    required _i9.String collectionId,
-    _i9.String? correlationId,
-    _i10.TonikCancellation? cancellation,
-  }) async => _deleteCollection(
+  /// [ifNoneMatch] The entity tags of the representations the caller already has, as RFC 9110
+  /// writes them: quoted, separated by commas, `*` for any at all. An operation
+  /// that honours it answers `304 Not Modified` with no body when what it would
+  /// send has one of these tags, so a client that kept a picture asks whether it
+  /// is still the right one without fetching it again.
+  ///
+  _i12.Future<_i13.TonikResult<_i20.GetCollectionCoverResponse, _i15.Response>>
+  getCollectionCover({
+    required _i12.String collectionId,
+    _i12.String? correlationId,
+    _i12.String? ifNoneMatch,
+    _i13.TonikCancellation? cancellation,
+  }) async => this._getCollectionCover(
+    collectionId: collectionId,
+    correlationId: correlationId,
+    ifNoneMatch: ifNoneMatch,
+    cancellation: cancellation,
+  );
+
+  /// Give a collection cover art, or replace it.
+  /// Stores the image as the collection's cover, replacing whatever cover it
+  /// had, and answers with the `ETag` it is served under from now on — so the
+  /// client that uploaded it can keep its copy without downloading it.
+  ///
+  /// A cover is a PNG or a JPEG — what a phone camera and a scanner write — of at
+  /// most 8 MiB and at most 8192 pixels on either side, which is any photo a
+  /// phone takes of a book. The image is read before it is stored: a body that
+  /// is not an image of the media type it was sent as is refused with
+  /// `invalid_collection_cover`, a larger one with `request_body_too_large`, and
+  /// any other media type with `unsupported_media_type`.
+  ///
+  /// Only the owner of a collection can change its cover. The collection counts
+  /// as changed, so that everyone hears about the new cover at their next sync.
+  ///
+  /// Requires the `score_viewer` role.
+  ///
+  ///
+  /// Security:
+  /// - OAuth2: An access token of the OIDC provider the server is configured against, sent as
+  /// `Authorization: Bearer {token}`.
+  ///
+  ///   Required scopes: score_viewer, score_editor
+  /// [collectionId] The id the collection is stored under.
+  /// [correlationId] An id a caller ties its own requests together with. The server logs the
+  /// request under it and answers a failure with it as the `instance` of the
+  /// problem, so that reporting a failure is enough to find it. A caller that
+  /// sends nothing, or sends something that is not a uuid, is given one.
+  ///
+  _i12.Future<_i13.TonikResult<_i21.PutCollectionCoverResponse, _i15.Response>>
+  putCollectionCover({
+    required _i22.CollectionsCollectionIdCoverPutBodyRequestBody body,
+    required _i12.String collectionId,
+    _i12.String? correlationId,
+    _i13.TonikCancellation? cancellation,
+  }) async => this._putCollectionCover(
+    body: body,
+    collectionId: collectionId,
+    correlationId: correlationId,
+    cancellation: cancellation,
+  );
+
+  /// Take the cover art off a collection.
+  /// Removes the collection's cover. A collection that has no cover is answered
+  /// the same way: what the caller asked for is a collection without a cover,
+  /// and that is what there is.
+  ///
+  /// Only the owner of a collection can take its cover off. The collection
+  /// counts as changed when there was a cover to take off, so that everyone
+  /// hears about it at their next sync.
+  ///
+  /// Requires the `score_viewer` role.
+  ///
+  ///
+  /// Security:
+  /// - OAuth2: An access token of the OIDC provider the server is configured against, sent as
+  /// `Authorization: Bearer {token}`.
+  ///
+  ///   Required scopes: score_viewer, score_editor
+  /// [collectionId] The id the collection is stored under.
+  /// [correlationId] An id a caller ties its own requests together with. The server logs the
+  /// request under it and answers a failure with it as the `instance` of the
+  /// problem, so that reporting a failure is enough to find it. A caller that
+  /// sends nothing, or sends something that is not a uuid, is given one.
+  ///
+  _i12.Future<
+    _i13.TonikResult<_i23.DeleteCollectionCoverResponse, _i15.Response>
+  >
+  deleteCollectionCover({
+    required _i12.String collectionId,
+    _i12.String? correlationId,
+    _i13.TonikCancellation? cancellation,
+  }) async => this._deleteCollectionCover(
     collectionId: collectionId,
     correlationId: correlationId,
     cancellation: cancellation,
@@ -266,8 +435,8 @@ class CollectionsApi {
   ///
   /// Only the owner of a collection can write its entries: what is in it is the
   /// collection, and the collection is theirs. How anybody reads it is not — that
-  /// is `/collections/{collectionId}/entries/{entryId}/view`, which everyone the
-  /// collection is shared with writes for themselves.
+  /// is `/collections/{collectionId}/entries/{entryId}/view`, which everyone
+  /// writes for themselves.
   ///
   /// Requires the `score_viewer` role.
   ///
@@ -284,14 +453,14 @@ class CollectionsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i9.Future<_i10.TonikResult<_i17.PutCollectionEntryResponse, _i12.Response>>
+  _i12.Future<_i13.TonikResult<_i24.PutCollectionEntryResponse, _i15.Response>>
   putCollectionEntry({
-    required _i18.WriteCollectionEntry body,
-    required _i9.String collectionId,
-    required _i9.String entryId,
-    _i9.String? correlationId,
-    _i10.TonikCancellation? cancellation,
-  }) async => _putCollectionEntry(
+    required _i25.WriteCollectionEntry body,
+    required _i12.String collectionId,
+    required _i12.String entryId,
+    _i12.String? correlationId,
+    _i13.TonikCancellation? cancellation,
+  }) async => this._putCollectionEntry(
     body: body,
     collectionId: collectionId,
     entryId: entryId,
@@ -326,15 +495,15 @@ class CollectionsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i9.Future<
-    _i10.TonikResult<_i19.DeleteCollectionEntryResponse, _i12.Response>
+  _i12.Future<
+    _i13.TonikResult<_i26.DeleteCollectionEntryResponse, _i15.Response>
   >
   deleteCollectionEntry({
-    required _i9.String collectionId,
-    required _i9.String entryId,
-    _i9.String? correlationId,
-    _i10.TonikCancellation? cancellation,
-  }) async => _deleteCollectionEntry(
+    required _i12.String collectionId,
+    required _i12.String entryId,
+    _i12.String? correlationId,
+    _i13.TonikCancellation? cancellation,
+  }) async => this._deleteCollectionEntry(
     collectionId: collectionId,
     entryId: entryId,
     correlationId: correlationId,
@@ -345,14 +514,14 @@ class CollectionsApi {
   /// Stores the caller's own view of this entry, replacing whatever they had said
   /// before, and returns it as it now reads.
   ///
-  /// Anyone who can read the collection can write their own view of its entries:
+  /// Everybody can read a collection, and so write their own view of its entries:
   /// it says nothing about the collection and changes nothing anybody else sees,
   /// so it asks no more of a player than reading the collection does. Being the
   /// owner is neither needed nor enough to write somebody else's — there is no
   /// way to write a view that is not your own.
   ///
-  /// A collection the caller cannot read, and an entry that is not in the
-  /// collection named, are answered the same way as one that is not there at all.
+  /// An entry that is not in the collection named is answered the same way as one
+  /// that is not there at all.
   ///
   /// Requires the `score_viewer` role.
   ///
@@ -369,16 +538,16 @@ class CollectionsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i9.Future<
-    _i10.TonikResult<_i20.PutCollectionEntryViewResponse, _i12.Response>
+  _i12.Future<
+    _i13.TonikResult<_i27.PutCollectionEntryViewResponse, _i15.Response>
   >
   putCollectionEntryView({
-    required _i21.WriteEntryView body,
-    required _i9.String collectionId,
-    required _i9.String entryId,
-    _i9.String? correlationId,
-    _i10.TonikCancellation? cancellation,
-  }) async => _putCollectionEntryView(
+    required _i28.WriteEntryView body,
+    required _i12.String collectionId,
+    required _i12.String entryId,
+    _i12.String? correlationId,
+    _i13.TonikCancellation? cancellation,
+  }) async => this._putCollectionEntryView(
     body: body,
     collectionId: collectionId,
     entryId: entryId,
