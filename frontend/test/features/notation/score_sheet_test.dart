@@ -253,6 +253,40 @@ void _smoke() {
     expect(controller.score.measureCount, greaterThan(0));
   });
 
+  testWidgets('leaves an empty part out of its system, once asked to', (
+    tester,
+  ) async {
+    final score = parseMusicXml(_read('BeetAnGeSample.musicxml'));
+    for (final measure in score.parts.first.measures) {
+      measure.events.clear();
+    }
+    final view = ScoreController(score: score);
+    addTearDown(view.dispose);
+
+    Future<Set<String>> partsDrawn({required bool hideEmptyParts}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ScoreSheet(
+              controller: view,
+              hideEmptyParts: hideEmptyParts,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      return {
+        for (final system in view.layoutFor(800).systems)
+          for (final staff in system.staves) staff.part.id,
+      };
+    }
+
+    final all = {for (final part in score.parts) part.id};
+    expect(await partsDrawn(hideEmptyParts: false), all);
+    expect(await partsDrawn(hideEmptyParts: true), {score.parts.last.id});
+    expect(await partsDrawn(hideEmptyParts: false), all);
+  });
+
   test('leaves a hidden part off the page', () {
     final parts = readParts(parseMusicXml(_read('BeetAnGeSample.musicxml')));
     final view = _controllerFor(

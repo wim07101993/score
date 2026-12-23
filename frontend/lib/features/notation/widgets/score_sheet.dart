@@ -15,47 +15,51 @@ class const ScoreSheet({
   ),
 
   final SheetPalette? palette,
+
+  /// Whether a part is left out of the systems it only has rests in.
+  final bool hideEmptyParts = false,
 }) extends StatefulWidget {
   @override
   State<ScoreSheet> createState() => _ScoreSheetState();
 }
 
 class _ScoreSheetState() extends State<ScoreSheet> {
-  SheetPalette? _applied;
+  EngravingStyle? _applied;
   ScoreController? _appliedTo;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _applyPalette();
+    _applyStyle();
   }
 
   @override
   void didUpdateWidget(ScoreSheet old) {
     super.didUpdateWidget(old);
-    _applyPalette();
+    _applyStyle();
   }
 
   SheetPalette get _palette =>
       widget.palette ??
       SheetPalette.forBrightness(Theme.of(context).brightness);
 
-  void _applyPalette() {
-    final palette = _palette;
+  void _applyStyle() {
+    final style = _styleFor(_palette);
     final controller = widget.controller;
-    if (palette == _applied && identical(controller, _appliedTo)) {
+    if (style == _applied && identical(controller, _appliedTo)) {
       return;
     }
-    _applied = palette;
+    _applied = style;
     _appliedTo = controller;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        controller.style = _styleFor(palette);
+        controller.style = style;
       }
     });
   }
 
   EngravingStyle _styleFor(SheetPalette palette) => EngravingStyle(
+    hideEmptyParts: widget.hideEmptyParts,
     colors: NotationColors(
       ink: palette.ink,
       staffLines: palette.ink,

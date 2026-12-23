@@ -2,6 +2,7 @@ import 'package:behaviour/behaviour.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
+import 'package:score/features/settings/behaviours/set_hide_empty_parts.dart';
 import 'package:score/features/settings/behaviours/set_page_look.dart';
 import 'package:score/features/settings/behaviours/set_theme_mode.dart';
 import 'package:score/features/settings/notifiers/settings_notifier.dart';
@@ -12,11 +13,13 @@ void main() {
   late Stores store;
   late SetThemeMode setThemeMode;
   late SetPageLook setPageLook;
+  late SetHideEmptyParts setHideEmptyParts;
 
   setUp(() async {
     store = await Stores.inMemory();
     setThemeMode = SetThemeMode(store: store.settings);
     setPageLook = SetPageLook(store: store.settings);
+    setHideEmptyParts = SetHideEmptyParts(store: store.settings);
   });
 
   Future<SettingsNotifier> start() async {
@@ -74,6 +77,41 @@ void main() {
     await store.databases.data.close();
 
     expect(await failing(ThemeMode.dark), isA<Failed<void>>());
+  });
+
+  group('hiding empty parts', () {
+    test('is off on a device that has never been asked', () async {
+      expect((await start()).value.hideEmptyParts, isFalse);
+    });
+
+    test('is found at the next start the way it was left', () async {
+      await setHideEmptyParts.action(true, null);
+      expect((await start()).value.hideEmptyParts, isTrue);
+
+      await setHideEmptyParts.action(false, null);
+      expect((await start()).value.hideEmptyParts, isFalse);
+      expect(await store.settings.read('hide_empty_parts'), isNull);
+    });
+
+    test('leaves the other settings alone, and they leave it', () async {
+      final settings = await start();
+      await setThemeMode.action(ThemeMode.dark, null);
+      await setHideEmptyParts.action(true, null);
+      await settle();
+      expect(settings.value.themeMode, ThemeMode.dark);
+      expect(settings.value.hideEmptyParts, isTrue);
+
+      await setThemeMode.action(ThemeMode.light, null);
+      await setPageLook.action(
+        const SetPageLookParams(
+          brightness: Brightness.dark,
+          look: (brightness: 0.4, warmth: 0.3),
+        ),
+        null,
+      );
+      await settle();
+      expect(settings.value.hideEmptyParts, isTrue);
+    });
   });
 
   group('the lamp on the page', () {

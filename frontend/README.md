@@ -72,6 +72,15 @@ the sheet paints its own paper. Splitting them is not a style question: paper
 fixed to white while the ink followed a dark theme is pale grey notes on a white
 page, which is how this arrived.
 
+### Parts that rest
+
+**Settings** has a switch, off until somebody turns it on, that leaves a part
+out of the systems it only has rests in. It goes for every score on the device
+and is kept there, like the theme; hiding a part everywhere in one score is the
+part selector's. The leaving out is the engraver's
+(`EngravingStyle.hideEmptyParts`): a part keeps its staves where a chord symbol
+or a direction is written over its rests, and where nobody plays.
+
 ### The page has a lamp on it
 
 **A score is ink on paper however dark the room is.** Every dark page that

@@ -1076,10 +1076,11 @@ packages:
   songbird_music_notation:
     dependency: "direct main"
     description:
-      name: songbird_music_notation
-      sha256: "47351bfa390215a55f8562f2367de2e6bf43772b9ed3e32f9aca56975ba0c057"
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/songbird_music_notation"
+      ref: "773dbdcb616a683211f46945a07c7a95ea9e3d23"
+      resolved-ref: "773dbdcb616a683211f46945a07c7a95ea9e3d23"
+      url: "https://github.com/wim07101993/songbird_music_notation.git"
+    source: git
     version: "0.2.0"
   songbird_musicxml:
     dependency: "direct main"
