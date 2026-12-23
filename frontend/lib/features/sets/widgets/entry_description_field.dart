@@ -64,11 +64,15 @@ class _EntryDescriptionFieldState() extends State<EntryDescriptionField> {
       controller: _controller,
       focusNode: _focus,
       enabled: widget.enabled,
+      minLines: 1,
+      maxLines: null,
       decoration: const InputDecoration(
         isDense: true,
         hintText: 'capo 2, second verse only, straight into the next',
       ),
-      onSubmitted: _submit,
+      // Enter starts a new line, so leaving the field is what saves it. On a
+      // phone a tap beside a field does not leave it by itself.
+      onTapOutside: (_) => _focus.unfocus(),
     );
   }
 }

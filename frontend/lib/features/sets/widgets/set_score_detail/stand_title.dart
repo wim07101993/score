@@ -15,6 +15,9 @@ class const StandTitle({
     final theme = Theme.of(context);
     final previous = way.previous;
     final next = way.next;
+    // The bar has room for one line each, and what is written next to an entry,
+    // which is also what one played from paper is called, can have more.
+    final lineBreak = RegExp(r'\s*\n\s*');
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -32,13 +35,19 @@ class const StandTitle({
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(title, overflow: TextOverflow.ellipsis),
+                    Text(
+                      title.replaceAll(lineBreak, ' '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     Text(
                       [
                         '${way.position} of ${way.count}',
                         way.title,
-                        if (way.note.isNotEmpty) way.note,
+                        if (way.note.isNotEmpty)
+                          way.note.replaceAll(lineBreak, ' '),
                       ].join(' · '),
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall,
                     ),
