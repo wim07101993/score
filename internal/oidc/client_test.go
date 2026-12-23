@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,7 +15,7 @@ import (
 
 // providerAnswering is a user-info endpoint that answers every call with the
 // given claims.
-func providerAnswering(t *testing.T, claims map[string]any) *Client {
+func providerAnswering(t *testing.T, claims map[string]any, rolesKey ...string) *Client {
 	t.Helper()
 
 	server := httptest.NewServer(http.HandlerFunc(func(res http.ResponseWriter, req *http.Request) {
@@ -23,7 +24,7 @@ func providerAnswering(t *testing.T, claims map[string]any) *Client {
 	}))
 	t.Cleanup(server.Close)
 
-	return NewClient(ClientConfig{UserInfoUrl: server.URL, IntrospectionUrl: server.URL})
+	return NewClient(ClientConfig{UserInfoUrl: server.URL, IntrospectionUrl: server.URL, RolesKey: strings.Join(rolesKey, ",")})
 }
 
 // An address is only the caller's when the provider vouches for it. Anything
@@ -83,4 +84,54 @@ func TestTheClientGivesUpOnAProviderThatStalls(t *testing.T) {
 	_, err = client.GetUserInfo(context.Background(), "token")
 	assert.Error(t, err, "a provider that never answers should be an error")
 	assert.Less(t, time.Since(started), 5*time.Second, "the client waited on the provider regardless")
+}
+
+// The roles key can name several claims, and a caller has the roles of every one
+// of them: a Zitadel service user has its roles in the claim named after the
+// project, somebody who signed in through the app in the generic one.
+func TestACallerHasTheRolesOfEveryClaimTheRolesKeyNames(t *testing.T) {
+	const generic = "urn:zitadel:iam:org:project:roles"
+	const ofProject = "urn:zitadel:iam:org:project:42:roles"
+	cases := map[string]struct {
+		claims map[string]any
+		key    []string
+		want   []string
+	}{
+		"the one claim named": {
+			claims: map[string]any{generic: map[string]any{"score_viewer": map[string]any{}}},
+			key:    []string{generic},
+			want:   []string{"score_viewer"},
+		},
+		"only the second of two named claims is there": {
+			claims: map[string]any{ofProject: map[string]any{"score_editor": map[string]any{}}},
+			key:    []string{generic, " " + ofProject},
+			want:   []string{"score_editor"},
+		},
+		"both named claims are there": {
+			claims: map[string]any{
+				generic:   map[string]any{"score_viewer": map[string]any{}},
+				ofProject: map[string]any{"score_editor": map[string]any{}},
+			},
+			key:  []string{generic, ofProject},
+			want: []string{"score_editor", "score_viewer"},
+		},
+		"a claim that is not named gives nothing": {
+			claims: map[string]any{ofProject: map[string]any{"score_editor": map[string]any{}}},
+			key:    []string{generic},
+			want:   []string{},
+		},
+	}
+
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			user, err := providerAnswering(t, c.claims, c.key...).GetUserInfo(t.Context(), "token")
+			require.NoError(t, err)
+
+			got := make([]string, 0, len(user.Roles))
+			for role := range user.Roles {
+				got = append(got, role)
+			}
+			assert.ElementsMatch(t, c.want, got)
+		})
+	}
 }

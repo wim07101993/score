@@ -64,7 +64,18 @@ func (c *Client) GetUserInfo(ctx context.Context, token string) (*UserInfo, erro
 	name, _ := (userInfo["name"]).(string)
 	sub, _ := (userInfo["sub"]).(string)
 	email, _ := (userInfo["email"]).(string)
-	roles, _ := (userInfo[c.config.RolesKey]).(map[string]any)
+	// RolesKey can name several claims, separated by commas, and a caller has
+	// the roles of all of them. Zitadel only fills the generic project roles
+	// claim for somebody who signed in through one of the project's apps; a
+	// service user that gets its token with client credentials has its roles
+	// in the claim named after the project's id instead.
+	roles := map[string]any{}
+	for _, key := range strings.Split(c.config.RolesKey, ",") {
+		claim, _ := (userInfo[strings.TrimSpace(key)]).(map[string]any)
+		for role, value := range claim {
+			roles[role] = value
+		}
+	}
 	return &UserInfo{
 		Name:          name,
 		Subject:       sub,

@@ -622,6 +622,18 @@ Authentication can be done using any OIDC provider. We use Zitadel in the
 docker-compose file but any OIDC server. Roles are checked using getting the 
 user-info from the idp. 
 
+`ROLES_KEY` names the user-info claim the roles are read from. It can name
+several, separated by commas, and a caller has the roles of all of them. With
+Zitadel that matters for service users: a token got with client credentials
+carries its roles in the claim named after the project's id
+(`urn:zitadel:iam:org:project:<project id>:roles`), not in the generic
+`urn:zitadel:iam:org:project:roles` that sign-ins through the app fill. To let
+both in:
+
+```bash
+$ export ROLES_KEY=urn:zitadel:iam:org:project:roles,urn:zitadel:iam:org:project:<project id>:roles
+```
+
 **A token that has run out takes away the API and nothing else.** The scores are
 on the device and are drawn from the device, so nothing about signing in is
 allowed to stop the app from starting: `App.updateAuth` never throws, and every
