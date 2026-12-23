@@ -435,9 +435,10 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
 
   Widget _picker(Collection? collection) {
     final needle = _filter.text.trim();
-    final scores =
-        _scores.scores.where((score) => score.matches(needle)).toList()
-          ..sort((a, b) => a.title.compareTo(b.title));
+    final scores = _scores.scores
+        .where((score) => score.matches(needle))
+        .take(5)
+        .toList(growable: false);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
