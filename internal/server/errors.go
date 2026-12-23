@@ -117,12 +117,13 @@ var (
 		api.ProblemDetailsErrorCodeCollectionEntryNotFound,
 		"no entry found with the given id in the given collection",
 	)
-	// ErrNotCollectionOwner is the answer to writing a collection that is
-	// somebody else's. Reading it is everybody's.
-	ErrNotCollectionOwner = api.NewProblemDetailsError(
+	// ErrNotCollectionEditor is the answer to writing a collection the caller
+	// neither owns nor was given to change. Its code says owner, from when only
+	// the owner could: the installed apps know it by that.
+	ErrNotCollectionEditor = api.NewProblemDetailsError(
 		http.StatusForbidden,
 		api.ProblemDetailsErrorCodeNotCollectionOwner,
-		"only the owner of a collection can change it",
+		"only the owner of a collection and the people it is shared with can change it",
 	)
 	ErrInvalidCollection = api.NewProblemDetailsError(
 		http.StatusBadRequest,

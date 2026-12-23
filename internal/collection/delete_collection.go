@@ -174,8 +174,8 @@ func lockOwnedCollection(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs) err
 }
 
 // moveToDeleted takes the collection out of collections, and with it its
-// entries and how anybody reads them, and remembers in deleted_collections that
-// it was there, so that everybody is told it is gone.
+// entries, its shares and how anybody reads them, and remembers in
+// deleted_collections that it was there, so that everybody is told it is gone.
 func moveToDeleted(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs) error {
 	const moveQuery = `
 		INSERT INTO deleted_collections (id, owner_subject, deleted_at)

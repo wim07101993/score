@@ -51,9 +51,9 @@ const (
 // the image is served under, which is what lets a device keep its copy and ask
 // only whether it is still the one.
 //
-// Only the owner of a collection can change its cover. It is
+// Whoever may change a collection can change its cover. It is
 // ErrCollectionNotFound for a collection that is not there,
-// ErrNotCollectionOwner for one that is somebody else's, and
+// ErrNotCollectionEditor for one the caller may not change, and
 // ErrInvalidCollectionCover for an image the server does not keep.
 func SaveCover(
 	ctx context.Context,
@@ -78,7 +78,7 @@ func SaveCover(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	if err := requireOwnedCollection(ctx, tx, collectionId, user); err != nil {
+	if err := requireEditableCollection(ctx, tx, collectionId, user); err != nil {
 		return "", err
 	}
 
@@ -99,10 +99,9 @@ func SaveCover(
 		return "", fmt.Errorf("failed to save the cover: %w", err)
 	}
 
-	// The cover is what everybody finds the collection by, so
-	// a new one is a change to the collection for all of them — and the change
-	// is what tells their devices to ask whether the copy they have is still
-	// the one.
+	// The cover is what everybody finds the collection by, so a new one is a
+	// change to the collection for all of them — and the change is what tells
+	// their devices to ask whether the copy they have is still the one.
 	if err := touchCollection(ctx, tx, collectionId); err != nil {
 		return "", err
 	}
@@ -118,9 +117,9 @@ func SaveCover(
 // that is what there is — but it is then not changed either, so nobody's next
 // sync hears about it.
 //
-// Only the owner of a collection can take its cover off. It is
+// Whoever may change a collection can take its cover off. It is
 // ErrCollectionNotFound for a collection that is not there and
-// ErrNotCollectionOwner for one that is somebody else's.
+// ErrNotCollectionEditor for one the caller may not change.
 func DeleteCover(ctx context.Context, db *pgxpool.Conn, collectionId string, user User) error {
 	slogctx.Info(ctx, "deleting collection cover", slog.String("collectionId", collectionId))
 
@@ -130,7 +129,7 @@ func DeleteCover(ctx context.Context, db *pgxpool.Conn, collectionId string, use
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	if err := requireOwnedCollection(ctx, tx, collectionId, user); err != nil {
+	if err := requireEditableCollection(ctx, tx, collectionId, user); err != nil {
 		return err
 	}
 

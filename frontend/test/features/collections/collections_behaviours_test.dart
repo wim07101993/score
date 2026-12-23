@@ -82,7 +82,9 @@ class _Api() extends CollectionsApi {
       title: writeCollection['title']! as String,
       description: writeCollection['description']! as String,
       entries: existing?.entries ?? const [],
+      sharedWith: (writeCollection['shared_with']! as List).cast<String>(),
       isOwner: true,
+      canEdit: true,
       lastChangedAt: DateTime.utc(2026, 10),
     );
   }
@@ -488,7 +490,9 @@ void main() {
         title: 'The Real Book',
         description: '',
         entries: const [],
+        sharedWith: const [],
         isOwner: false,
+        canEdit: false,
         lastChangedAt: DateTime.utc(2026, 9),
       );
 

@@ -11,8 +11,8 @@ import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/widgets/collection_cover_image.dart';
 import 'package:score/widgets/error_snack_bar.dart';
 
-/// Where the owner gives a collection its cover art, replaces it, or takes it
-/// off.
+/// Where whoever may change a collection gives it its cover art, replaces it,
+/// or takes it off.
 ///
 /// There is nothing to save afterwards: an image that is picked is uploaded
 /// there and then, and taking the cover off takes it off. A cover is written to

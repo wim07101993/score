@@ -92,7 +92,9 @@ class TestCollectionsApi() extends CollectionsApi {
       title: writeCollection['title']! as String,
       description: writeCollection['description']! as String,
       entries: collections[collectionId]?.entries ?? const [],
+      sharedWith: const [],
       isOwner: true,
+      canEdit: true,
       lastChangedAt: DateTime.utc(2026, 12),
     );
   }

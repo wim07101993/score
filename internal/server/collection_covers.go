@@ -137,8 +137,8 @@ func (h *Handler) PutCollectionCover(
 			WithParent(err)
 	case errors.Is(err, collection.ErrCollectionNotFound):
 		return nil, ErrCollectionNotFound
-	case errors.Is(err, collection.ErrNotCollectionOwner):
-		return nil, ErrNotCollectionOwner
+	case errors.Is(err, collection.ErrNotCollectionEditor):
+		return nil, ErrNotCollectionEditor
 	case err != nil:
 		return nil, ErrSaveCollectionCover.WithParent(err)
 	}
@@ -167,8 +167,8 @@ func (h *Handler) DeleteCollectionCover(
 	switch {
 	case errors.Is(err, collection.ErrCollectionNotFound):
 		return nil, ErrCollectionNotFound
-	case errors.Is(err, collection.ErrNotCollectionOwner):
-		return nil, ErrNotCollectionOwner
+	case errors.Is(err, collection.ErrNotCollectionEditor):
+		return nil, ErrNotCollectionEditor
 	case err != nil:
 		return nil, ErrDeleteCollectionCover.WithParent(err)
 	}

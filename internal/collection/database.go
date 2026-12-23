@@ -2,6 +2,7 @@ package collection
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -9,20 +10,33 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// User is who is asking after a collection. A collection belongs to someone by
-// subject; reading one takes nothing more than the role the request carries,
-// which is asked about before anything here is called.
+// User is who is asking after a collection. A collection belongs to someone by subject
+// and is shared with the people who may change it by address, so telling what
+// someone may do takes both. Reading one takes neither: that is everybody's.
 //
 // It is this package's own idea of a caller rather than the one the auth layer
 // hands around, so that nothing down here has to know how somebody proved who
-// they are.
+// they are. Build one with NewUser rather than by hand: the address has to be
+// in the form shares are compared in, and NewUser is what puts it there.
 type User struct {
 	Subject string
+	Email   string
+}
+
+func NewUser(subject, email string) User {
+	return User{Subject: subject, Email: NormalizeEmail(email)}
+}
+
+func NormalizeEmail(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
 }
 
 // selectCollections is the head of both the lookup of one collection and the
 // listing of a window of them: they select the same columns, in the order
 // scanCollections reads them, and differ only in what they filter by.
+//
+// The join on shares is what makes one the caller's to change: it finds a row
+// when their address is on it, which comes along as `shared`.
 //
 // A collection is last changed at the later of two moments, and which two
 // depends on who is asking. One is when the collection itself was written,
@@ -35,12 +49,14 @@ type User struct {
 // Of the cover, only whether there is one comes along. Everything else about
 // it — the image, what kind it is, which one it is — is read at its own path.
 const selectCollections = `
-	SELECT id, owner_subject, title, description, last_changed_at, has_cover
+	SELECT id, owner_subject, shared, title, description, last_changed_at, has_cover
 	FROM (
 		SELECT c.id, c.owner_subject, c.title, c.description,
+		       (sh.email IS NOT NULL) AS shared,
 		       GREATEST(c.lastChangedAt, COALESCE(v.last_changed_at, c.lastChangedAt)) AS last_changed_at,
 		       EXISTS (SELECT 1 FROM collection_covers AS cv WHERE cv.collection_id = c.id) AS has_cover
 		FROM collections AS c
+		LEFT JOIN collection_shares AS sh ON sh.collection_id = c.id AND sh.email = @email
 		LEFT JOIN LATERAL (
 			SELECT max(ev.last_changed_at) AS last_changed_at
 			FROM collection_entry_views AS ev
@@ -57,12 +73,13 @@ func scanCollections(rows pgx.Rows, user User) ([]*Collection, error) {
 		var (
 			id            string
 			ownerSubject  string
+			shared        bool
 			title         string
 			description   string
 			lastChangedAt time.Time
 			hasCover      bool
 		)
-		if err := rows.Scan(&id, &ownerSubject, &title, &description, &lastChangedAt,
+		if err := rows.Scan(&id, &ownerSubject, &shared, &title, &description, &lastChangedAt,
 			&hasCover); err != nil {
 			return nil, err
 		}
@@ -79,7 +96,9 @@ func scanCollections(rows pgx.Rows, user User) ([]*Collection, error) {
 			Title:         title,
 			Description:   description,
 			Entries:       make([]Entry, 0),
+			SharedWith:    make([]string, 0),
 			IsOwner:       ownerSubject == user.Subject,
+			CanEdit:       ownerSubject == user.Subject || shared,
 			LastChangedAt: lastChangedAt,
 			HasCover:      hasCover,
 		})
@@ -103,6 +122,7 @@ func scanDeleted(rows pgx.Rows) ([]*Collection, error) {
 		deleted = append(deleted, &Collection{
 			Id:            id,
 			Entries:       make([]Entry, 0),
+			SharedWith:    make([]string, 0),
 			LastChangedAt: deletedAt,
 			DeletedAt:     &deletedAt,
 		})
@@ -110,9 +130,9 @@ func scanDeleted(rows pgx.Rows) ([]*Collection, error) {
 	return deleted, rows.Err()
 }
 
-// fillIn reads the entries of the given collections. It is one query
+// fillIn reads the entries and shares of the given collections. It is one query
 // for all of them rather than one per collection, so that listing a window
-// costs the same round trips however many collections are in it.
+// costs the same three round trips however many collections are in it.
 func fillIn(ctx context.Context, db *pgxpool.Conn, collections []*Collection, user User) error {
 	if len(collections) == 0 {
 		return nil
@@ -153,7 +173,6 @@ func fillIn(ctx context.Context, db *pgxpool.Conn, collections []*Collection, us
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
 	for rows.Next() {
 		var (
 			collectionId      string
@@ -165,6 +184,7 @@ func fillIn(ctx context.Context, db *pgxpool.Conn, collections []*Collection, us
 		)
 		if err := rows.Scan(&collectionId, &entry.Id, &entry.ScoreId, &entry.Description,
 			&transposition, &viewTransposition, &hiddenParts, &zoom); err != nil {
+			rows.Close()
 			return err
 		}
 		entry.Transposition = int(transposition)
@@ -178,7 +198,36 @@ func fillIn(ctx context.Context, db *pgxpool.Conn, collections []*Collection, us
 			c.Entries = append(c.Entries, entry)
 		}
 	}
-	return rows.Err()
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+
+	// Who may change a collection is only the owner's business, which is what
+	// the join on owner_subject says: for everybody else no row comes back and
+	// SharedWith stays empty.
+	const sharesQuery = `
+		SELECT sh.collection_id, sh.email
+		FROM collection_shares AS sh
+		JOIN collections AS c ON c.id = sh.collection_id
+		WHERE sh.collection_id = ANY(@ids) AND c.owner_subject = @subject
+		ORDER BY sh.email`
+
+	shareRows, err := db.Query(ctx, sharesQuery, pgx.NamedArgs{"ids": ids, "subject": user.Subject})
+	if err != nil {
+		return err
+	}
+	defer shareRows.Close()
+	for shareRows.Next() {
+		var collectionId, email string
+		if err := shareRows.Scan(&collectionId, &email); err != nil {
+			return err
+		}
+		if c := byId[collectionId]; c != nil {
+			c.SharedWith = append(c.SharedWith, email)
+		}
+	}
+	return shareRows.Err()
 }
 
 // emptyWhenNil keeps an absent list an empty list rather than a null, so that a

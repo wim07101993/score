@@ -38,7 +38,9 @@ func TestMigrationsCanBeRolledBackAndReapplied(t *testing.T) {
 
 // A collection from when they were shared by address has never been told to
 // most devices, and a device only asks for what changed since it last asked. So
-// it has to count as changed by the migration that makes it everybody's.
+// it has to count as changed by the migration that makes it everybody's. Who it
+// was shared with was given it to read, and is not to change it now. A set stays
+// as it was, with everybody it is shared with.
 func TestMakingCollectionsPublicBringsTheOldOnesToEveryDevice(t *testing.T) {
 	t.Parallel()
 
@@ -69,7 +71,24 @@ func TestMakingCollectionsPublicBringsTheOldOnesToEveryDevice(t *testing.T) {
 		VALUES ($1, 'owner', '{bas@example.com}', '2026-01-01T00:00:00Z')`, deletedId)
 	require.NoError(t, err)
 
+	setId := uuid.New()
+	_, err = db.Exec(t.Context(), `
+		INSERT INTO sets (id, owner_subject, title, description, lastChangedAt)
+		VALUES ($1, 'owner', 'Friday', '', '2026-01-01T00:00:00Z')`, setId)
+	require.NoError(t, err)
+	_, err = db.Exec(t.Context(), `
+		INSERT INTO set_shares (set_id, email) VALUES ($1, 'bas@example.com')`, setId)
+	require.NoError(t, err)
+
 	require.NoError(t, migrator.Dependency.Up())
+
+	var collectionShares, setShares int
+	require.NoError(t, db.QueryRow(t.Context(),
+		`SELECT (SELECT count(*) FROM collection_shares), (SELECT count(*) FROM set_shares)`).
+		Scan(&collectionShares, &setShares))
+	assert.Zero(t, collectionShares,
+		"somebody a collection was shared with to read should not be able to change it")
+	assert.Equal(t, 1, setShares, "a set should still be shared with whoever it was")
 
 	var (
 		title         string

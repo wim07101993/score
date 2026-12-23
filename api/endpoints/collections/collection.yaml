@@ -7,10 +7,10 @@ description: |
   round twice in it, and the order is what is played — while a collection is a
   shelf: order says nothing, and a score is in it or it is not. And a gig is the
   business of the band that plays it, while a shelf is there for everybody: any
-  score viewer can read any collection, and only its owner can change it.
-  Everything else is the same, because it is the same music: its entries carry
-  the key the group plays a piece in, and every player has their own view of
-  every entry.
+  score viewer can read any collection, and its owner and the people it is
+  shared with can change it. Everything else is the same, because it is the same
+  music: its entries carry the key the group plays a piece in, and every player
+  has their own view of every entry.
 
   A collection says how a score is played, never what it is. Nothing in it
   changes a score, and a score can be in as many collections as it belongs to
@@ -22,6 +22,7 @@ required:
   - entries
   - shared_with
   - is_owner
+  - can_edit
   - last_changed_at
   - has_cover
 properties:
@@ -47,21 +48,27 @@ properties:
       $ref: 'collection_entry.yaml'
   shared_with:
     type: array
-    deprecated: true
     description: |
-      Always empty: a collection is not shared with anybody in particular,
-      since every score viewer can read it. It is still here because the apps
-      installed from when it was cannot read a collection without it.
+      The addresses of the people who may change the collection besides its owner.
+
+      Only filled in for the owner; for everyone else it is empty. Everybody can
+      read the collection, and whose addresses are on it is not everybody's business:
+      `can_edit` says whether the caller may change it.
     items:
       type: string
       format: email
     examples:
-      - []
+      - [bas@example.com]
   is_owner:
     type: boolean
     description: |
-      Whether this collection is the caller's to change. Somebody
-      else's can be read but not written or deleted.
+      Whether this collection is the caller's: theirs to delete, and to say who may
+      change it.
+  can_edit:
+    type: boolean
+    description: |
+      Whether the caller may change this collection: it is theirs, or it is shared
+      with them. Everybody else can read it.
   last_changed_at:
     type: string
     format: date-time

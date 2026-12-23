@@ -404,7 +404,9 @@ extension on api.Collection {
     entries: entries
         .map((el) => el.toCollectionEntry())
         .toList(growable: false),
+    sharedWith: sharedWith,
     isOwner: isOwner,
+    canEdit: canEdit,
     lastChangedAt: lastChangedAt,
     hasCover: hasCover,
   );

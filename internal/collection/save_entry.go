@@ -29,11 +29,11 @@ import (
 // written next to them, and two lines of a book nobody has scanned are two
 // pieces.
 //
-// Only the owner of a collection can write its entries: what is in it is the
-// collection, and the collection is theirs. It is ErrCollectionNotFound for a
-// collection that is not there, ErrNotCollectionOwner for one that is somebody
-// else's, ErrUnknownScore for an entry pointing at a score that does not exist,
-// and ErrInvalidCollectionEntry for an entry the caller has to fix.
+// Whoever may change a collection can write its entries. It is
+// ErrCollectionNotFound for a collection that is not there,
+// ErrNotCollectionEditor for one the caller may not change, ErrUnknownScore for
+// an entry pointing at a score that does not exist, and
+// ErrInvalidCollectionEntry for an entry the caller has to fix.
 func SaveEntry(
 	ctx context.Context,
 	db *pgxpool.Conn,
@@ -55,7 +55,7 @@ func SaveEntry(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	if err := requireOwnedCollection(ctx, tx, collectionId, user); err != nil {
+	if err := requireEditableCollection(ctx, tx, collectionId, user); err != nil {
 		return nil, err
 	}
 
@@ -149,9 +149,9 @@ func SaveEntry(
 // how they look at it goes with it: it was about a piece that is no longer in
 // the collection.
 //
-// Only the owner of a collection can take an entry out of it. It is
+// Whoever may change a collection can take an entry out of it. It is
 // ErrCollectionNotFound for a collection that is not there,
-// ErrNotCollectionOwner for one that is somebody else's, and
+// ErrNotCollectionEditor for one the caller may not change, and
 // ErrCollectionEntryNotFound for an entry that is not in the collection that
 // was named.
 func DeleteEntry(
@@ -170,7 +170,7 @@ func DeleteEntry(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	if err := requireOwnedCollection(ctx, tx, collectionId, user); err != nil {
+	if err := requireEditableCollection(ctx, tx, collectionId, user); err != nil {
 		return err
 	}
 
@@ -194,26 +194,31 @@ func DeleteEntry(
 	return nil
 }
 
-// requireOwnedCollection answers whether the caller may change this collection.
-//
-// A collection that is not there, or has been deleted, is not one to write
-// entries of. One that is somebody else's is theirs to fill, and saying so
-// gives nothing away: everybody can read it.
-func requireOwnedCollection(ctx context.Context, tx pgx.Tx, collectionId string, user User) error {
+// requireEditableCollection locks the collection for the rest of the transaction, and
+// refuses a caller who may not change it: ErrNotCollectionEditor for somebody who is
+// neither its owner nor on its shares, and ErrCollectionNotFound for a collection that is
+// not there or has been deleted.
+func requireEditableCollection(ctx context.Context, tx pgx.Tx, collectionId string, user User) error {
 	const query = `
-		SELECT owner_subject FROM collections
-		WHERE id = @id
-		FOR NO KEY UPDATE`
+		SELECT c.owner_subject = @subject OR sh.email IS NOT NULL
+		FROM collections AS c
+		LEFT JOIN collection_shares AS sh ON sh.collection_id = c.id AND sh.email = @email
+		WHERE c.id = @id
+		FOR NO KEY UPDATE OF c`
 
-	var owner string
-	err := tx.QueryRow(ctx, query, pgx.NamedArgs{"id": collectionId}).Scan(&owner)
+	var editable bool
+	err := tx.QueryRow(ctx, query, pgx.NamedArgs{
+		"id":      collectionId,
+		"subject": user.Subject,
+		"email":   user.Email,
+	}).Scan(&editable)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return ErrCollectionNotFound
 	case err != nil:
-		return fmt.Errorf("failed to look up the owner of the collection: %w", err)
-	case owner != user.Subject:
-		return ErrNotCollectionOwner
+		return fmt.Errorf("failed to look up who may change the collection: %w", err)
+	case !editable:
+		return ErrNotCollectionEditor
 	}
 	return nil
 }

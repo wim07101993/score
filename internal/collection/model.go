@@ -21,10 +21,10 @@ const (
 // come round twice in it, and the order is what is played — while a collection
 // is a shelf: order says nothing, and a score is in it or it is not. And a gig
 // is the business of the band that plays it, while a shelf is there for
-// everybody: any score viewer can read any collection, and only its owner can
-// change it. Everything else is the same, because it is the same music: its
-// entries carry the key the group plays a piece in, and every player has their
-// own view of every entry.
+// everybody: any score viewer can read any collection, and its owner and the
+// people it is shared with can change it. Everything else is the same, because
+// it is the same music: its entries carry the key the group plays a piece in,
+// and every player has their own view of every entry.
 type Collection struct {
 	Id          string `json:"id"`
 	Title       string `json:"title"`
@@ -36,8 +36,18 @@ type Collection struct {
 	// something in.
 	Entries []Entry `json:"entries"`
 
-	// IsOwner tells the caller whether this collection is theirs to change.
+	// SharedWith holds the addresses of the people who may change the collection
+	// besides its owner. It is only filled in for the owner: everybody can read
+	// the collection, and whose addresses are on it is not everybody's business.
+	SharedWith []string `json:"shared_with"`
+
+	// IsOwner tells the caller whether this collection is theirs: theirs to delete, and
+	// to say who may change it.
 	IsOwner bool `json:"is_owner"`
+
+	// CanEdit tells the caller whether they may change this collection: it is theirs, or
+	// it is shared with them.
+	CanEdit bool `json:"can_edit"`
 
 	LastChangedAt time.Time  `json:"last_changed_at"`
 	DeletedAt     *time.Time `json:"deleted_at"`
@@ -63,7 +73,8 @@ type Cover struct {
 // Entry is one piece as it stands in a collection.
 //
 // Everything here but View is the same for everyone:
-// it is what the group does with the piece, and it is the owner's to say.
+// it is what the group does with the piece, and it is said by whoever may change
+// the collection.
 // View is the caller's own and nobody else's.
 //
 // There is no position. Where a piece comes in a collection is not a thing a
@@ -104,14 +115,15 @@ type EntryView struct {
 }
 
 // WriteCollection is what a collection is, as the client states it: what the
-// group of pieces is. What is in it is not here — an entry is a resource of its
+// group of pieces is, and who may change it. What is in it is not here — an entry is a resource of its
 // own, so a collection is created empty and filled afterwards.
 type WriteCollection struct {
-	Title       string `json:"title"`
-	Description string `json:"description"`
+	Title       string   `json:"title"`
+	Description string   `json:"description"`
+	SharedWith  []string `json:"shared_with"`
 }
 
-// WriteEntry is one entry as the owner of the collection states it: what the
+// WriteEntry is one entry as whoever may change the collection states it: what the
 // group does with one piece, and nothing about how anybody looks at it. A view
 // belongs to a player rather than to a collection, so writing an entry leaves
 // every player's view of it alone, the owner's own included.

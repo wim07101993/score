@@ -206,7 +206,9 @@ final _collection = Collection(
     CollectionEntry(id: '1', scoreId: 'amazing-grace'),
     CollectionEntry(id: '2', scoreId: 'swing-low'),
   ],
+  sharedWith: const [],
   isOwner: true,
+  canEdit: true,
   lastChangedAt: _changed,
 );
 

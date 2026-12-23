@@ -21,6 +21,7 @@ func Get(ctx context.Context, db *pgxpool.Conn, collectionId string, user User) 
 	rows, err := db.Query(ctx, query, pgx.NamedArgs{
 		"id":      collectionId,
 		"subject": user.Subject,
+		"email":   user.Email,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to query database: %w", err)
@@ -35,7 +36,7 @@ func Get(ctx context.Context, db *pgxpool.Conn, collectionId string, user User) 
 	}
 
 	if err := fillIn(ctx, db, collections, user); err != nil {
-		return nil, fmt.Errorf("failed to read the entries of the collection: %w", err)
+		return nil, fmt.Errorf("failed to read the entries and shares of the collection: %w", err)
 	}
 	return collections[0], nil
 }
@@ -55,6 +56,7 @@ func List(
 
 	rows, err := db.Query(ctx, query, pgx.NamedArgs{
 		"subject": user.Subject,
+		"email":   user.Email,
 		"since":   changesSince,
 		"until":   changesUntil,
 	})
@@ -68,7 +70,7 @@ func List(
 	}
 
 	if err := fillIn(ctx, db, collections, user); err != nil {
-		return nil, fmt.Errorf("failed to read the entries of the collections: %w", err)
+		return nil, fmt.Errorf("failed to read the entries and shares of the collections: %w", err)
 	}
 
 	// The headstones are added after the entries are read, so that nothing is

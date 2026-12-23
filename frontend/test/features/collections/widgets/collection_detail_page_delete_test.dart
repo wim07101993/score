@@ -46,7 +46,9 @@ final _book = Collection(
     for (final scoreId in _titles.keys)
       CollectionEntry(id: 'entry-$scoreId', scoreId: scoreId),
   ],
+  sharedWith: const [],
   isOwner: true,
+  canEdit: true,
   lastChangedAt: DateTime.utc(2026),
 );
 

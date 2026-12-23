@@ -11,7 +11,8 @@ var ErrCollectionNotFound = errors.New("no collection found with the given id")
 // collection the caller named.
 var ErrCollectionEntryNotFound = errors.New("no entry found with the given id in the given collection")
 
-var ErrNotCollectionOwner = errors.New("only the owner of a collection can change it")
+// ErrNotCollectionEditor is a collection the caller neither owns nor was given to change.
+var ErrNotCollectionEditor = errors.New("only the owner of a collection and the people it is shared with can change it")
 
 type ErrInvalidCollection struct {
 	Reason string

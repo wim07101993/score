@@ -33,11 +33,13 @@ import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/scores/notifiers/scores_notifier.dart';
 import 'package:score/features/scores/widgets/score_list/filter/score_search_field.dart';
 import 'package:score/features/scores/widgets/score_list/score_library.dart';
+import 'package:score/features/sets/models.dart';
 import 'package:score/router.dart';
 import 'package:score/storage/api_exception.dart';
 import 'package:score/widgets/error_snack_bar.dart';
 import 'package:score/widgets/save_button.dart';
 import 'package:score/widgets/semitones.dart';
+import 'package:score/widgets/shared_with_field.dart';
 import 'package:score/widgets/show_all_parts_button.dart';
 import 'package:score/widgets/unsaved_changes_guard.dart';
 import 'package:uuid/uuid.dart';
@@ -60,6 +62,7 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
   static const _uuid = Uuid();
   final _title = TextEditingController();
   final _description = TextEditingController();
+  final _sharedWith = TextEditingController();
   final _filter = TextEditingController();
 
   final Map<String, GlobalKey> _entryKeys = {};
@@ -92,6 +95,7 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
     _pointing?.cancel();
     _title.dispose();
     _description.dispose();
+    _sharedWith.dispose();
     _filter
       ..removeListener(_onFilterChanged)
       ..dispose();
@@ -115,7 +119,7 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
       _loading = false;
       _editing =
           widget.collectionId == 'new' ||
-          (stored != null && stored.isOwner && stored.entries.isEmpty);
+          (stored != null && stored.canEdit && stored.entries.isEmpty);
     });
 
     _collections.addListener(_takeStoredChanges);
@@ -153,6 +157,7 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
 
     show(_title, collection?.title ?? '');
     show(_description, collection?.description ?? '');
+    show(_sharedWith, (collection?.sharedWith ?? const []).join('\n'));
     _dirty = false;
   }
 
@@ -160,21 +165,27 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
 
   bool get _isOwner => _stored?.isOwner ?? true;
 
+  bool get _canEdit => _stored?.canEdit ?? true;
+
   bool get _isStored => _stored != null;
 
   Future<void> _save() async {
     final title = _title.text;
     final description = _description.text;
+    final sharedWith = _sharedWith.text;
     try {
       (await GetIt.I<SaveCollection>()(
         SaveCollectionParams(
           id: _collectionId,
           title: title,
           description: description,
+          sharedWith: addressesIn(sharedWith),
         ),
       )).orThrow();
       if (!mounted) return;
-      if (_title.text == title && _description.text == description) {
+      if (_title.text == title &&
+          _description.text == description &&
+          _sharedWith.text == sharedWith) {
         setState(_readFromStored);
       }
       if (widget.collectionId == 'new' && !_dirty) {
@@ -337,32 +348,32 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
   }
 
   String _stateOf(Collection? collection) {
-    if (!_isOwner) return 'read only';
+    if (!_canEdit) return 'read only';
     if (_dirty) return 'not saved';
     if (collection == null) return 'new collection';
     return 'saved';
   }
 
-  Widget _about(bool owner) {
+  Widget _about(bool canEdit) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         CollectionTitleField(
           controller: _title,
-          enabled: owner,
+          enabled: canEdit,
           onChanged: (_) => setState(() => _dirty = true),
         ),
         const SizedBox(height: 12),
         CollectionDescriptionField(
           controller: _description,
-          enabled: owner,
+          enabled: canEdit,
           onChanged: (_) => setState(() => _dirty = true),
         ),
       ],
     );
   }
 
-  Widget _entries(Collection? collection, bool owner) {
+  Widget _entries(Collection? collection, bool canEdit) {
     final entries = CollectionEntry.sortByTitle(
       collection?.entries ?? const <CollectionEntry>[],
       (scoreId) => _scores.getScore(scoreId)?.title,
@@ -393,7 +404,7 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
               key: _entryKeys.putIfAbsent(entry.id, GlobalKey.new),
               entry: entry,
               collectionId: _collectionId,
-              owner: owner,
+              canEdit: canEdit,
               pointedAt: _pointedAt == entry.id,
               score: _scores.getScore(entry.scoreId),
               onDescription: (text) =>
@@ -466,6 +477,29 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
     );
   }
 
+  Widget _sharing() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Who can change it',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Every score viewer can read this collection and play from it. The people'
+          ' here can change it too, one address per line. Deleting it, and who'
+          ' is on this list, stays yours.',
+        ),
+        const SizedBox(height: 8),
+        SharedWithField(
+          controller: _sharedWith,
+          onChanged: (_) => setState(() => _dirty = true),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -493,8 +527,8 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
         listenable: Listenable.merge([_collections, _scores]),
         builder: (context, _) {
           final collection = _stored;
-          final owner = _isOwner;
-          final editing = owner && _editing;
+          final canEdit = _canEdit;
+          final editing = canEdit && _editing;
 
           if (!_loading && widget.collectionId != 'new' && collection == null) {
             return Scaffold(
@@ -518,7 +552,7 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
                     icon: const Icon(Icons.check),
                     onPressed: _stopEditing,
                   ),
-                if (owner && !editing)
+                if (canEdit && !editing)
                   IconButton(
                     tooltip: 'Change the collection',
                     icon: const Icon(Icons.edit),
@@ -531,7 +565,7 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
                 : !editing && collection != null
                 ? _CollectionOverview(
                     collection: collection,
-                    owner: owner,
+                    canEdit: canEdit,
                     scoreOf: _scores.getScore,
                     onOpen: _open,
                   )
@@ -540,21 +574,18 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (owner && collection != null) ...[
+                        if (canEdit && collection != null) ...[
                           CollectionCoverField(collection: collection),
                           const SizedBox(height: 24),
                         ],
-                        _about(owner),
+                        _about(canEdit),
                         const SizedBox(height: 24),
-                        _entries(collection, owner),
+                        _entries(collection, canEdit),
                         const SizedBox(height: 24),
-                        if (owner && _isStored) _picker(collection),
-                        if (owner) ...[
+                        if (canEdit && _isStored) _picker(collection),
+                        if (_isOwner) ...[
                           const SizedBox(height: 24),
-                          const Text(
-                            'Every score viewer can read this collection and'
-                            ' play from it; changing it stays yours.',
-                          ),
+                          _sharing(),
                           const SizedBox(height: 32),
                           if (_isStored)
                             DeleteCollectionButton(onPressed: _delete),
@@ -571,7 +602,7 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
 
 class const _CollectionOverview({
   required final Collection collection,
-  required final bool owner,
+  required final bool canEdit,
   required final Score? Function(String scoreId) scoreOf,
   required final void Function(CollectionEntry entry) onOpen,
 }) extends StatelessWidget {
@@ -602,7 +633,7 @@ class const _CollectionOverview({
       onScoreTapped: (score) => onOpen(entryOfScore[score.id]!),
       empty: entries.isNotEmpty
           ? ''
-          : owner
+          : canEdit
           ? 'Nothing in this collection yet. Change the collection to add'
                 ' pieces, or add them from the list of scores.'
           : 'Nothing in this collection yet.',
@@ -634,6 +665,23 @@ class const _CollectionOverview({
             onTap: () => onOpen(entry),
           ),
         ),
+      ],
+      footer: [
+        if (collection.sharedWith.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Who can change it',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(collection.sharedWith.join(', ')),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -717,7 +765,7 @@ class const _EntryCard({
   super.key,
   required final CollectionEntry entry,
   required final String collectionId,
-  required final bool owner,
+  required final bool canEdit,
 
   required final bool pointedAt,
   required final Score? score,
@@ -896,14 +944,14 @@ class _EntryCardState() extends State<_EntryCard> {
                     ),
                   ),
                 ),
-                if (widget.owner)
+                if (widget.canEdit)
                   RemoveCollectionEntryButton(onPressed: _remove),
               ],
             ),
             const SizedBox(height: 8),
             CollectionEntryDescriptionField(
               initialValue: entry.description,
-              enabled: widget.owner,
+              enabled: widget.canEdit,
               onSubmitted: widget.onDescription,
             ),
             const SizedBox(height: 8),
@@ -919,7 +967,7 @@ class _EntryCardState() extends State<_EntryCard> {
                       ' semitones from where it is written. Everyone sees'
                       ' this.',
                   value: _groupTransposition,
-                  enabled: widget.owner,
+                  enabled: widget.canEdit,
                   onChanged: (semitones) {
                     setState(() => _groupTransposition = semitones);
                     _groupWrites.invoke(semitones);

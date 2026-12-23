@@ -11,7 +11,12 @@ class const Collection({
   required final String title,
   required final String description,
   required final List<CollectionEntry> entries,
+  required final List<String> sharedWith,
   required final bool isOwner,
+
+  /// Whether whoever is signed in may change it: it is theirs, or it is shared
+  /// with them. Everybody can read it.
+  required final bool canEdit,
   final bool hasCover = false,
 }) implements SyncableModel {
   factory fromJson(Map json) {
@@ -26,7 +31,10 @@ class const Collection({
           .where((entry) => scoreIdOf(entry['score_id']) != null)
           .map(CollectionEntry.fromJson)
           .toList(growable: false),
+      sharedWith: json.getList('shared_with'),
       isOwner: json.get<bool>('is_owner') ?? true,
+      // One kept from before it could be shared to change says only this.
+      canEdit: json.get<bool>('can_edit') ?? json.get<bool>('is_owner') ?? true,
       hasCover: json.get<bool>('has_cover') ?? false,
       lastChangedAt:
           json.get(lastChangedAtFieldKey, parser: DateTime.tryParse) ??
@@ -51,7 +59,9 @@ class const Collection({
     String? title,
     String? description,
     List<CollectionEntry>? entries,
+    List<String>? sharedWith,
     bool? isOwner,
+    bool? canEdit,
     DateTime? lastChangedAt,
     bool? hasCover,
   }) => Collection(
@@ -59,7 +69,9 @@ class const Collection({
     title: title ?? this.title,
     description: description ?? this.description,
     entries: entries ?? this.entries,
+    sharedWith: sharedWith ?? this.sharedWith,
     isOwner: isOwner ?? this.isOwner,
+    canEdit: canEdit ?? this.canEdit,
     lastChangedAt: lastChangedAt ?? this.lastChangedAt,
     hasCover: hasCover ?? this.hasCover,
   );
@@ -69,7 +81,9 @@ class const Collection({
     'title': title,
     'description': description,
     'entries': entries.map((entry) => entry.toJson()).toList(growable: false),
+    'shared_with': sharedWith,
     'is_owner': isOwner,
+    'can_edit': canEdit,
     'has_cover': hasCover,
     lastChangedAtFieldKey: lastChangedAt.toUtc().toIso8601String(),
   };

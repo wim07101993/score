@@ -47,7 +47,9 @@ Collection _book({int all = 0, int mine = 0}) => Collection(
       ),
     ),
   ],
+  sharedWith: const [],
   isOwner: true,
+  canEdit: true,
   lastChangedAt: DateTime.utc(2026),
 );
 

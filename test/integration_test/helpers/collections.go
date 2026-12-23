@@ -184,14 +184,20 @@ func MustPutCollectionEntryView(
 	return saved
 }
 
-// WriteCollectionOf is a collection as a client states it.
+// WriteCollectionOf is a collection as a client states it, with the lists
+// filled in. They are required by the API, and a test that does not care about
+// them should not have to say so.
 //
 // It says nothing about what is in it: a collection is created empty, and the
 // pieces go in one at a time afterwards. See MustFillCollection.
-func WriteCollectionOf(title string) *api.WriteCollection {
+func WriteCollectionOf(title string, sharedWith []string) *api.WriteCollection {
+	if sharedWith == nil {
+		sharedWith = []string{}
+	}
 	return &api.WriteCollection{
 		Title:       title,
 		Description: "",
+		SharedWith:  sharedWith,
 	}
 }
 

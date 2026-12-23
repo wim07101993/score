@@ -30,7 +30,7 @@ func aCollectionOf(t *testing.T, owner player) uuid.UUID {
 
 	collectionId := uuid.New()
 	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("With a cover"))
+		helpers.WriteCollectionOf("With a cover", nil))
 	return collectionId
 }
 
@@ -231,7 +231,7 @@ func TestACoverIsReadByEveryone(t *testing.T) {
 	assert.True(t, bytes.Equal(cover, served.Content))
 }
 
-func TestOnlyTheOwnerCanChangeTheCover(t *testing.T) {
+func TestSomebodyACollectionIsNotSharedWithCannotChangeItsCover(t *testing.T) {
 	t.Parallel()
 
 	owner, reader := aPlayer(t), aPlayer(t)
@@ -280,7 +280,7 @@ func TestADeletedCollectionTakesItsCoverAlong(t *testing.T) {
 	assert.Equal(t, api.ProblemDetailsErrorCodeCollectionNotFound, notFound.ErrorCode)
 
 	brought := helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("Back again"))
+		helpers.WriteCollectionOf("Back again", nil))
 	assert.False(t, brought.HasCover, "a collection brought back should come back without a cover")
 }
 

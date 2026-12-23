@@ -11,7 +11,8 @@ import 'package:tonik_util/tonik_util.dart' as _i1;
 
 /// One piece as it stands in a collection.
 ///
-/// Everything here but `view` is the same for everyone: it is what the group does with the piece, and it is the owner's to say.
+/// Everything here but `view` is the same for everyone: it is what the group
+/// does with the piece, and whoever may change the collection says it.
 /// `view` is the caller's own and nobody else's.
 ///
 /// There is no position. Where a piece comes in a collection is not a thing a

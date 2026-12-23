@@ -209,7 +209,7 @@ func TestDeletingASetWithItsScoresKeepsTheOnesThatAreElsewhere(t *testing.T) {
 	otherSetId, collectionId := uuid.New(), uuid.New()
 	helpers.MustPutSet(t, stranger.ApiClient, otherSetId, helpers.WriteSetOf("A secret wedding", nil))
 	helpers.MustPutEntry(t, stranger.ApiClient, otherSetId, uuid.New(), helpers.AnEntry(inAnotherSet, 0))
-	helpers.MustPutCollection(t, stranger.ApiClient, collectionId, helpers.WriteCollectionOf("Another book"))
+	helpers.MustPutCollection(t, stranger.ApiClient, collectionId, helpers.WriteCollectionOf("Another book", nil))
 	helpers.MustPutCollectionEntry(t, stranger.ApiClient, collectionId, uuid.New(), helpers.ACollectionEntry(inACollection))
 
 	scores := mustDeleteSetWithItsScores(t, editor.ApiClient, setId)
@@ -299,7 +299,7 @@ func TestAScoreBeingPutIntoACollectionWhileItsSetIsDeletedWithItIsKept(t *testin
 
 	owner := aPlayer(t)
 	collectionId := uuid.New()
-	helpers.MustPutCollection(t, owner.ApiClient, collectionId, helpers.WriteCollectionOf("A book"))
+	helpers.MustPutCollection(t, owner.ApiClient, collectionId, helpers.WriteCollectionOf("A book", nil))
 
 	writer, err := pgx.Connect(ctx, harness.DatabaseUrl)
 	require.NoError(t, err)
@@ -360,7 +360,7 @@ func TestDeletingACollectionRemovesWhatWasInIt(t *testing.T) {
 
 	collectionId := uuid.New()
 	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("Standards"))
+		helpers.WriteCollectionOf("Standards", nil))
 	helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, uuid.New(),
 		helpers.ACollectionEntry(scoreId))
 
@@ -379,7 +379,7 @@ func TestDeletingACollectionRemovesWhatWasInIt(t *testing.T) {
 	assert.True(t, toldItIsGone, "everybody should be told a deleted collection is gone")
 
 	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("Standards again"))
+		helpers.WriteCollectionOf("Standards again", nil))
 
 	revived := helpers.MustGetCollection(t, owner.ApiClient, collectionId)
 	assert.Empty(t, revived.Entries, "what was in a deleted collection should be gone")
@@ -394,7 +394,7 @@ func TestDeletingACollectionLeavesItsScores(t *testing.T) {
 	scoreId := aScore(t)
 
 	collectionId := uuid.New()
-	helpers.MustPutCollection(t, owner.ApiClient, collectionId, helpers.WriteCollectionOf("Standards"))
+	helpers.MustPutCollection(t, owner.ApiClient, collectionId, helpers.WriteCollectionOf("Standards", nil))
 	helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, uuid.New(), helpers.ACollectionEntry(scoreId))
 
 	mustDeleteCollection(t, owner.ApiClient, collectionId)
@@ -430,7 +430,7 @@ func TestDeletingACollectionWithItsScoresDeletesThem(t *testing.T) {
 
 	collectionId := uuid.New()
 	helpers.MustPutCollection(t, editor.ApiClient, collectionId,
-		helpers.WriteCollectionOf("A book"))
+		helpers.WriteCollectionOf("A book", nil))
 	helpers.MustPutCollectionEntry(t, editor.ApiClient, collectionId, uuid.New(), helpers.ACollectionEntry(first))
 	helpers.MustPutCollectionEntry(t, editor.ApiClient, collectionId, uuid.New(), helpers.ACollectionEntry(second))
 
@@ -469,7 +469,7 @@ func TestDeletingACollectionWithItsScoresKeepsTheOnesThatAreElsewhere(t *testing
 	}
 
 	collectionId := uuid.New()
-	helpers.MustPutCollection(t, editor.ApiClient, collectionId, helpers.WriteCollectionOf("A book"))
+	helpers.MustPutCollection(t, editor.ApiClient, collectionId, helpers.WriteCollectionOf("A book", nil))
 	for _, scoreId := range []uuid.UUID{onlyHere, inASet, inAnotherCollection} {
 		helpers.MustPutCollectionEntry(t, editor.ApiClient, collectionId, uuid.New(), helpers.ACollectionEntry(scoreId))
 	}
@@ -477,7 +477,7 @@ func TestDeletingACollectionWithItsScoresKeepsTheOnesThatAreElsewhere(t *testing
 	setId, otherId := uuid.New(), uuid.New()
 	helpers.MustPutSet(t, stranger.ApiClient, setId, helpers.WriteSetOf("A secret wedding", nil))
 	helpers.MustPutEntry(t, stranger.ApiClient, setId, uuid.New(), helpers.AnEntry(inASet, 0))
-	helpers.MustPutCollection(t, stranger.ApiClient, otherId, helpers.WriteCollectionOf("Another book"))
+	helpers.MustPutCollection(t, stranger.ApiClient, otherId, helpers.WriteCollectionOf("Another book", nil))
 	helpers.MustPutCollectionEntry(t, stranger.ApiClient, otherId, uuid.New(), helpers.ACollectionEntry(inAnotherCollection))
 
 	scores := mustDeleteCollectionWithItsScores(t, editor.ApiClient, collectionId)
@@ -504,7 +504,7 @@ func TestDeletingACollectionWithItsScoresRequiresTheEditorRole(t *testing.T) {
 	scoreId := aScore(t)
 
 	collectionId := uuid.New()
-	helpers.MustPutCollection(t, owner.ApiClient, collectionId, helpers.WriteCollectionOf("Standards"))
+	helpers.MustPutCollection(t, owner.ApiClient, collectionId, helpers.WriteCollectionOf("Standards", nil))
 	helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, uuid.New(), helpers.ACollectionEntry(scoreId))
 
 	res, err := owner.DeleteCollection(t.Context(), api.DeleteCollectionParams{
@@ -532,7 +532,7 @@ func TestDeletingSomebodyElsesCollectionWithItsScoresIsNotFound(t *testing.T) {
 
 	collectionId := uuid.New()
 	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
-		helpers.WriteCollectionOf("Standards"))
+		helpers.WriteCollectionOf("Standards", nil))
 	helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, uuid.New(), helpers.ACollectionEntry(scoreId))
 
 	res, err := editor.DeleteCollection(t.Context(), api.DeleteCollectionParams{
@@ -800,9 +800,9 @@ func TestAScoreInACollectionIsNotDeleted(t *testing.T) {
 	helpers.MustPutScore(t, editor.ApiClient, scoreId, helpers.MusicXmlWithWorkAndMovement)
 
 	own, strangers := uuid.New(), uuid.New()
-	helpers.MustPutCollection(t, editor.ApiClient, own, helpers.WriteCollectionOf("Standards"))
+	helpers.MustPutCollection(t, editor.ApiClient, own, helpers.WriteCollectionOf("Standards", nil))
 	helpers.MustPutCollectionEntry(t, editor.ApiClient, own, uuid.New(), helpers.ACollectionEntry(scoreId))
-	helpers.MustPutCollection(t, stranger.ApiClient, strangers, helpers.WriteCollectionOf("The stranger's book"))
+	helpers.MustPutCollection(t, stranger.ApiClient, strangers, helpers.WriteCollectionOf("The stranger's book", nil))
 	helpers.MustPutCollectionEntry(t, stranger.ApiClient, strangers, uuid.New(), helpers.ACollectionEntry(scoreId))
 
 	refused := mustBeRefusedAsInUse(t, editor.ApiClient, scoreId)
@@ -927,7 +927,7 @@ func TestAScoreBeingPutIntoASetWhileItsCollectionIsDeletedWithItIsKept(t *testin
 	scoreId := uuid.New()
 	helpers.MustPutScore(t, editor, scoreId, helpers.MusicXmlWithWorkAndMovement)
 	collectionId := uuid.New()
-	helpers.MustPutCollection(t, editor, collectionId, helpers.WriteCollectionOf("A book"))
+	helpers.MustPutCollection(t, editor, collectionId, helpers.WriteCollectionOf("A book", nil))
 	helpers.MustPutCollectionEntry(t, editor, collectionId, uuid.New(), helpers.ACollectionEntry(scoreId))
 
 	owner := aPlayer(t)

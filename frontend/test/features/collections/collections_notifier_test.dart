@@ -10,7 +10,9 @@ Collection _collection(String title, {String? id}) => Collection(
   title: title,
   description: '',
   entries: const [],
+  sharedWith: const [],
   isOwner: true,
+  canEdit: true,
   lastChangedAt: DateTime.utc(2026),
 );
 

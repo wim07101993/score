@@ -8,7 +8,8 @@ import 'dart:core' as _i3;
 import 'package:meta/meta.dart' as _i2;
 import 'package:tonik_util/tonik_util.dart' as _i1;
 
-/// One piece of a collection as the owner of the collection states it.
+/// One piece of a collection as whoever may change the collection
+/// states it.
 ///
 /// It says what the group does with the piece and nothing about how anyone looks
 /// at it: a view belongs to a player rather than to a collection, and is written

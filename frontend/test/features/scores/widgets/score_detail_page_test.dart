@@ -58,7 +58,9 @@ Collection _collection({required List<CollectionEntry> entries}) => Collection(
   title: 'Classics',
   description: '',
   entries: entries,
+  sharedWith: const [],
   isOwner: true,
+  canEdit: true,
   lastChangedAt: DateTime.utc(2026),
 );
 

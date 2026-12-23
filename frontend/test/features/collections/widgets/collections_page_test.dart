@@ -21,12 +21,15 @@ Collection _collection(
   String title, {
   String description = '',
   bool isOwner = true,
+  bool canEdit = true,
 }) => Collection(
   id: id,
   title: title,
   description: description,
   entries: const [],
+  sharedWith: const [],
   isOwner: isOwner,
+  canEdit: canEdit,
   lastChangedAt: DateTime.utc(2026),
 );
 
@@ -35,8 +38,13 @@ Future<void> _show(WidgetTester tester) async {
     await GetIt.I.registerForTesting(user: _viewer);
     for (final collection in [
       _collection('1', 'Sunday mass'),
-      _collection('2', 'Friday at the Lamb', description: 'the café gig'),
-      _collection('3', 'Christmas concert', isOwner: false),
+      _collection(
+        '2',
+        'Friday at the Lamb',
+        description: 'the café gig',
+        isOwner: false,
+      ),
+      _collection('3', 'Christmas concert', isOwner: false, canEdit: false),
     ]) {
       await GetIt.I<CollectionsDatabase>().put(collection);
     }
@@ -81,18 +89,18 @@ void main() {
     ]);
   });
 
-  testWidgets('lists the collections of other people too, and marks the own', (
-    tester,
-  ) async {
+  testWidgets('lists the collections of other people too, and marks the ones'
+      ' that can be changed', (tester) async {
     await _show(tester);
 
-    Finder yoursOn(String title) => find.descendant(
+    Finder on(String title, String mark) => find.descendant(
       of: find.ancestor(of: find.text(title), matching: find.byType(Card)),
-      matching: find.text('yours'),
+      matching: find.text(mark),
     );
-    expect(yoursOn('Sunday mass'), findsOneWidget);
+    expect(on('Sunday mass', 'yours'), findsOneWidget);
+    expect(on('Friday at the Lamb', 'you can change it'), findsOneWidget);
     expect(find.text('Christmas concert'), findsOneWidget);
-    expect(yoursOn('Christmas concert'), findsNothing);
+    expect(find.byType(Chip), findsNWidgets(2));
   });
 
   testWidgets('shows only the collections that match what is searched', (

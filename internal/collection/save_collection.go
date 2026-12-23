@@ -12,15 +12,19 @@ import (
 	slogctx "github.com/veqryn/slog-context"
 )
 
-// Save creates or replaces what a collection is: its title and what it
-// is about. What is in it is not touched — that is SaveEntry and
+// Save creates or replaces what a collection is: its title, what it is about, and
+// who may change it. What is in it is not touched — that is SaveEntry and
 // DeleteEntry, one entry at a time.
 //
-// A collection that is not there yet belongs to whoever writes it; one that is
-// can only be written by its owner, which is ErrNotCollectionOwner.
+// A collection that is not there yet belongs to whoever writes it; one that is can
+// be written by its owner and the people it is shared with, and is
+// ErrNotCollectionEditor for everybody else. Who it is shared with is the
+// owner's to say: what anybody else writes about that is left out, since they
+// are not told who is on it and could only write it wrong. One that was deleted
+// is only brought back by its owner.
 //
-// It is one transaction: a collection that is brought back is written and taken
-// off the deleted ones together, so that it is never both there and gone.
+// It is one transaction: a collection and the addresses it is shared with are
+// written together, and half of a replacement is not a collection anybody asked for.
 func Save(
 	ctx context.Context,
 	db *pgxpool.Conn,
@@ -36,21 +40,36 @@ func Save(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	// Locked before it is asked whose it is: when its owner is deleting it right
+	// now, what is read next is that it was deleted, rather than a collection that
+	// somebody it was shared with would bring back by writing it.
+	_, err = tx.Exec(ctx, `SELECT 1 FROM collections WHERE id = @id FOR NO KEY UPDATE`,
+		pgx.NamedArgs{"id": collectionId})
+	if err != nil {
+		return fmt.Errorf("failed to lock the collection: %w", err)
+	}
+
 	const ownerQuery = `
-		SELECT owner_subject FROM collections WHERE id = @id
+		SELECT owner_subject,
+		       EXISTS (SELECT 1 FROM collection_shares WHERE collection_id = @id AND email = @email) AS shared
+		FROM collections WHERE id = @id
 		UNION ALL
-		SELECT owner_subject FROM deleted_collections WHERE id = @id
+		SELECT owner_subject, FALSE FROM deleted_collections WHERE id = @id
 		LIMIT 1`
-	var owner string
-	err = tx.QueryRow(ctx, ownerQuery, pgx.NamedArgs{"id": collectionId}).Scan(&owner)
+	var (
+		owner  string
+		shared bool
+	)
+	err = tx.QueryRow(ctx, ownerQuery, pgx.NamedArgs{"id": collectionId, "email": user.Email}).
+		Scan(&owner, &shared)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		// A collection that is not there yet belongs to whoever is creating it.
 		owner = user.Subject
 	case err != nil:
 		return fmt.Errorf("failed to look up the owner of the collection: %w", err)
-	case owner != user.Subject:
-		return ErrNotCollectionOwner
+	case owner != user.Subject && !shared:
+		return ErrNotCollectionEditor
 	}
 
 	const upsertQuery = `
@@ -86,6 +105,22 @@ func Save(
 	// correcting a title, and a client that has not looked at the collection in
 	// a while cannot empty it by saying nothing about it.
 
+	if owner == user.Subject {
+		_, err = tx.Exec(ctx, `DELETE FROM collection_shares WHERE collection_id = @collection_id`,
+			pgx.NamedArgs{"collection_id": collectionId})
+		if err != nil {
+			return fmt.Errorf("failed to clear the shares of the collection: %w", err)
+		}
+		for _, email := range normalizedShares(write.SharedWith, user.Email) {
+			_, err = tx.Exec(ctx,
+				`INSERT INTO collection_shares (collection_id, email) VALUES (@collection_id, @email) ON CONFLICT DO NOTHING`,
+				pgx.NamedArgs{"collection_id": collectionId, "email": email})
+			if err != nil {
+				return fmt.Errorf("failed to share the collection: %w", err)
+			}
+		}
+	}
+
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("failed to commit the collection: %w", err)
 	}
@@ -102,4 +137,25 @@ func validateTransposition(semitones int, what string) error {
 			what, semitones, MinTransposition, MaxTransposition)}
 	}
 	return nil
+}
+
+// normalizedShares tidies the addresses a collection is shared with: they are
+// lowered so that looking one up is a plain comparison, blanks are dropped, and
+// the owner is not shared with, since they may change it already.
+func normalizedShares(emails []string, ownerEmail string) []string {
+	seen := make(map[string]struct{}, len(emails))
+	shares := make([]string, 0, len(emails))
+
+	for _, email := range emails {
+		normalized := NormalizeEmail(email)
+		if normalized == "" || normalized == ownerEmail {
+			continue
+		}
+		if _, duplicate := seen[normalized]; duplicate {
+			continue
+		}
+		seen[normalized] = struct{}{}
+		shares = append(shares, normalized)
+	}
+	return shares
 }

@@ -10,10 +10,10 @@ import (
 type Handler interface {
 	// DeleteCollection implements deleteCollection operation.
 	//
-	// Deletes the collection: its pieces and how anybody reads them are removed. Its id is kept, with when
-	// it was deleted and its owner, and it keeps turning up in everybody's change windows as nothing but
-	// its id and `deleted_at`, so that a client holding a copy learns that it is gone. Fetching it by id
-	// answers 404.
+	// Deletes the collection: its pieces, its shares and how anybody reads them are removed. Its id is
+	// kept, with when it was deleted and its owner, and it keeps turning up in everybody's change windows
+	// as nothing but its id and `deleted_at`, so that a client holding a copy learns that it is gone.
+	// Fetching it by id answers 404.
 	//
 	// With `With-Scores=true`, the scores in it are deleted too, in the same go: a book is often uploaded
 	// for itself, and wanted gone the same way. Each is deleted as `DELETE /scores/{scoreId}` would, for
@@ -36,8 +36,9 @@ type Handler interface {
 	// Removes the collection's cover. A collection that has no cover is answered the same way: what the
 	// caller asked for is a collection without a cover, and that is what there is.
 	//
-	// Only the owner of a collection can take its cover off. The collection counts as changed when there
-	// was a cover to take off, so that everyone hears about it at their next sync.
+	// The owner of a collection and the people it is shared with can take its cover off. The collection
+	// counts as changed when there was a cover to take off, so that everyone hears about it at their next
+	// sync.
 	//
 	// Requires the `score_viewer` role.
 	//
@@ -51,9 +52,8 @@ type Handler interface {
 	// Unlike a collection, an entry is removed rather than kept as a headstone. A client that is holding a
 	// copy learns it is gone from the collection it is in, which it reads whole.
 	//
-	// Only the owner of a collection can take an entry out of it. An entry that is not there, is not in
-	// the collection that was named, or is in a collection the caller cannot read, are all answered the
-	// same way.
+	// The owner of a collection and the people it is shared with can take an entry out of it. An entry
+	// that is not there, and one that is not in the collection that was named, are answered the same way.
 	//
 	// Requires the `score_viewer` role.
 	//
@@ -133,8 +133,8 @@ type Handler interface {
 	DeleteSetPoster(ctx context.Context, params DeleteSetPosterParams) (DeleteSetPosterRes, error)
 	// GetCollection implements getCollection operation.
 	//
-	// Returns the collection, whoever's it is: every score viewer can read it. `is_owner` says whether it
-	// is the caller's to change.
+	// Returns the collection, whoever's it is: every score viewer can read it. `can_edit` says whether the
+	// caller may change it, and `shared_with`, who else may, is only filled in for the owner.
 	//
 	// The pieces come back by title. A collection has no order of its own, so that is not one: it is the
 	// order a list somebody is looking through should be in.
@@ -259,7 +259,8 @@ type Handler interface {
 	//
 	// Stores the collection under the given id, replacing whatever was stored under it before, and returns
 	// it as it now reads. A collection that is not there yet belongs to whoever creates it; one that is
-	// can only be written by its owner.
+	// can be written by its owner and the people it is shared with. Who it is shared with is only the
+	// owner's to write, and so is bringing back a collection that was deleted.
 	//
 	// What is in the collection is not written here and is not touched by writing here: an entry is a
 	// resource of its own, so a collection is created empty and filled afterwards.
@@ -284,8 +285,8 @@ type Handler interface {
 	// `invalid_collection_cover`, a larger one with `request_body_too_large`, and any other media type
 	// with `unsupported_media_type`.
 	//
-	// Only the owner of a collection can change its cover. The collection counts as changed, so that
-	// everyone hears about the new cover at their next sync.
+	// The owner of a collection and the people it is shared with can change its cover. The collection
+	// counts as changed, so that everyone hears about the new cover at their next sync.
 	//
 	// Requires the `score_viewer` role.
 	//
@@ -311,9 +312,9 @@ type Handler interface {
 	// is refused rather than taken over: it would point this collection's entry at what another
 	// collection's players said about theirs.
 	//
-	// Only the owner of a collection can write its entries: what is in it is the collection, and the
-	// collection is theirs. How anybody reads it is not — that is
-	// `/collections/{collectionId}/entries/{entryId}/view`, which everyone writes for themselves.
+	// The owner of a collection and the people it is shared with can write its entries. How anybody reads
+	// one is not theirs to say: that is `/collections/{collectionId}/entries/{entryId}/view`, which
+	// everyone writes for themselves.
 	//
 	// Requires the `score_viewer` role.
 	//

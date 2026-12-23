@@ -56,6 +56,10 @@ func (s *Collection) encodeFields(e *jx.Encoder) {
 		e.Bool(s.IsOwner)
 	}
 	{
+		e.FieldStart("can_edit")
+		e.Bool(s.CanEdit)
+	}
+	{
 		e.FieldStart("last_changed_at")
 		json.EncodeDateTime(e, s.LastChangedAt)
 	}
@@ -65,15 +69,16 @@ func (s *Collection) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfCollection = [8]string{
+var jsonFieldsNameOfCollection = [9]string{
 	0: "id",
 	1: "title",
 	2: "description",
 	3: "entries",
 	4: "shared_with",
 	5: "is_owner",
-	6: "last_changed_at",
-	7: "has_cover",
+	6: "can_edit",
+	7: "last_changed_at",
+	8: "has_cover",
 }
 
 // Decode decodes Collection from json.
@@ -81,7 +86,7 @@ func (s *Collection) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode Collection to nil")
 	}
-	var requiredBitSet [1]uint8
+	var requiredBitSet [2]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -171,8 +176,20 @@ func (s *Collection) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"is_owner\"")
 			}
-		case "last_changed_at":
+		case "can_edit":
 			requiredBitSet[0] |= 1 << 6
+			if err := func() error {
+				v, err := d.Bool()
+				s.CanEdit = bool(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"can_edit\"")
+			}
+		case "last_changed_at":
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				v, err := json.DecodeDateTime(d)
 				s.LastChangedAt = v
@@ -184,7 +201,7 @@ func (s *Collection) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"last_changed_at\"")
 			}
 		case "has_cover":
-			requiredBitSet[0] |= 1 << 7
+			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
 				v, err := d.Bool()
 				s.HasCover = bool(v)
@@ -204,8 +221,9 @@ func (s *Collection) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
+	for i, mask := range [2]uint8{
 		0b11111111,
+		0b00000001,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -3345,6 +3363,19 @@ func (s *ListedCollection) Decode(d *jx.Decoder) error {
 	if err := d.Capture(func(d *jx.Decoder) error {
 		return d.ObjBytes(func(d *jx.Decoder, key []byte) error {
 			switch string(key) {
+			case "can_edit":
+				// Type-based discrimination: check if field has expected JSON type
+				if typ := d.Next(); typ != jx.Bool {
+					// Field exists but has wrong type, not a match for this variant
+					return d.Skip()
+				}
+				match := CollectionListedCollection
+				if found && s.Type != match {
+					s.Type = ""
+					return errors.Errorf("multiple oneOf matches: (%v, %v)", s.Type, match)
+				}
+				found = true
+				s.Type = match
 			case "deleted_at":
 				match := DeletedResourceListedCollection
 				if found && s.Type != match {
@@ -8379,11 +8410,20 @@ func (s *WriteCollection) encodeFields(e *jx.Encoder) {
 		e.FieldStart("description")
 		e.Str(s.Description)
 	}
+	{
+		e.FieldStart("shared_with")
+		e.ArrStart()
+		for _, elem := range s.SharedWith {
+			e.Str(elem)
+		}
+		e.ArrEnd()
+	}
 }
 
-var jsonFieldsNameOfWriteCollection = [2]string{
+var jsonFieldsNameOfWriteCollection = [3]string{
 	0: "title",
 	1: "description",
+	2: "shared_with",
 }
 
 // Decode decodes WriteCollection from json.
@@ -8419,6 +8459,26 @@ func (s *WriteCollection) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"description\"")
 			}
+		case "shared_with":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				s.SharedWith = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.SharedWith = append(s.SharedWith, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"shared_with\"")
+			}
 		default:
 			return d.Skip()
 		}
@@ -8429,7 +8489,7 @@ func (s *WriteCollection) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00000011,
+		0b00000111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

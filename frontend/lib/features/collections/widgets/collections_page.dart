@@ -183,6 +183,12 @@ class _CollectionsPageState() extends State<CollectionsPage> {
 class const _CollectionCard({
   required final Collection collection,
 }) extends StatelessWidget {
+  String get _state => switch (collection) {
+    Collection(isOwner: true) => 'yours',
+    Collection(canEdit: true) => 'you can change it',
+    _ => '',
+  };
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -231,10 +237,10 @@ class const _CollectionCard({
                           '$count piece${count == 1 ? '' : 's'}',
                           style: theme.textTheme.labelMedium,
                         ),
-                        if (collection.isOwner) ...[
+                        if (_state.isNotEmpty) ...[
                           const SizedBox(width: 8),
-                          const Chip(
-                            label: Text('yours'),
+                          Chip(
+                            label: Text(_state),
                             visualDensity: VisualDensity.compact,
                             materialTapTargetSize:
                                 MaterialTapTargetSize.shrinkWrap,

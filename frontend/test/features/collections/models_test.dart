@@ -49,7 +49,9 @@ void main() {
             ),
           ),
         ],
+        sharedWith: const ['bas@example.com'],
         isOwner: true,
+        canEdit: true,
         lastChangedAt: DateTime.utc(2026, 9, 1, 12),
       );
 
@@ -60,6 +62,7 @@ void main() {
 
       expect(back.title, 'The Real Book, vol. 1');
       expect(back.description, 'what the band can be asked for');
+      expect(back.sharedWith, ['bas@example.com']);
       expect(back.lastChangedAt, DateTime.utc(2026, 9, 1, 12));
       final scanned = back.entries.first;
       expect(scanned.scoreId, 'score-1');
@@ -175,7 +178,9 @@ void main() {
         title: 'The Real Book',
         description: '',
         entries: const [],
+        sharedWith: const [],
         isOwner: true,
+        canEdit: true,
         lastChangedAt: DateTime.utc(2026, 9),
         hasCover: true,
       );
@@ -253,7 +258,9 @@ void main() {
       title: title,
       description: description,
       entries: const [],
+      sharedWith: const [],
       isOwner: true,
+      canEdit: true,
       lastChangedAt: DateTime.utc(2026),
     );
 

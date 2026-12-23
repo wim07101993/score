@@ -17,10 +17,10 @@ import 'package:tonik_util/tonik_util.dart' as _i1;
 /// round twice in it, and the order is what is played — while a collection is a
 /// shelf: order says nothing, and a score is in it or it is not. And a gig is the
 /// business of the band that plays it, while a shelf is there for everybody: any
-/// score viewer can read any collection, and only its owner can change it.
-/// Everything else is the same, because it is the same music: its entries carry
-/// the key the group plays a piece in, and every player has their own view of
-/// every entry.
+/// score viewer can read any collection, and its owner and the people it is
+/// shared with can change it. Everything else is the same, because it is the same
+/// music: its entries carry the key the group plays a piece in, and every player
+/// has their own view of every entry.
 ///
 /// A collection says how a score is played, never what it is. Nothing in it
 /// changes a score, and a score can be in as many collections as it belongs to
@@ -36,6 +36,7 @@ class Collection extends _i1.ObjectParameterEncodable
     required this.entries,
     required this.sharedWith,
     required this.isOwner,
+    required this.canEdit,
     required this.lastChangedAt,
     required this.hasCover,
   });
@@ -67,6 +68,9 @@ class Collection extends _i1.ObjectParameterEncodable
       ),
       isOwner: _$map[r'is_owner'].decodeJsonBool(
         context: r'Collection.is_owner',
+      ),
+      canEdit: _$map[r'can_edit'].decodeJsonBool(
+        context: r'Collection.can_edit',
       ),
       lastChangedAt: _$map[r'last_changed_at'].decodeJsonDateTime(
         context: r'Collection.last_changed_at',
@@ -108,22 +112,30 @@ class Collection extends _i1.ObjectParameterEncodable
   ///
   final _i3.List<_i4.CollectionEntry> entries;
 
-  /// Always empty: a collection is not shared with anybody in particular,
-  /// since every score viewer can read it. It is still here because the apps
-  /// installed from when it was cannot read a collection without it.
+  /// The addresses of the people who may change the collection besides its owner.
+  ///
+  /// Only filled in for the owner; for everyone else it is empty. Everybody can
+  /// read the collection, and whose addresses are on it is not everybody's business:
+  /// `can_edit` says whether the caller may change it.
   ///
   ///
   /// **Example**:
   /// ```json
-  /// []
+  /// [
+  ///   "bas@example.com"
+  /// ]
   /// ```
-  @_i3.Deprecated('This property is deprecated.')
   final _i3.List<_i3.String> sharedWith;
 
-  /// Whether this collection is the caller's to change. Somebody
-  /// else's can be read but not written or deleted.
+  /// Whether this collection is the caller's: theirs to delete, and to say who may
+  /// change it.
   ///
   final _i3.bool isOwner;
+
+  /// Whether the caller may change this collection: it is theirs, or it is shared
+  /// with them. Everybody else can read it.
+  ///
+  final _i3.bool canEdit;
 
   /// When the collection was last written.
   final _i3.DateTime lastChangedAt;
@@ -142,6 +154,7 @@ class Collection extends _i1.ObjectParameterEncodable
     r'entries': this.entries.map((e) => e.toJson()).toList(),
     r'shared_with': this.sharedWith,
     r'is_owner': this.isOwner,
+    r'can_edit': this.canEdit,
     r'last_changed_at': this.lastChangedAt.toTimeZonedIso8601String(),
     r'has_cover': this.hasCover,
   };
@@ -153,6 +166,7 @@ class Collection extends _i1.ObjectParameterEncodable
     _i3.List<_i4.CollectionEntry>? entries,
     _i3.List<_i3.String>? sharedWith,
     _i3.bool? isOwner,
+    _i3.bool? canEdit,
     _i3.DateTime? lastChangedAt,
     _i3.bool? hasCover,
   })
@@ -164,6 +178,7 @@ class Collection extends _i1.ObjectParameterEncodable
       _i3.List<_i4.CollectionEntry>? entries,
       _i3.List<_i3.String>? sharedWith,
       _i3.bool? isOwner,
+      _i3.bool? canEdit,
       _i3.DateTime? lastChangedAt,
       _i3.bool? hasCover,
     }) => Collection(
@@ -173,6 +188,7 @@ class Collection extends _i1.ObjectParameterEncodable
       entries: entries ?? this.entries,
       sharedWith: sharedWith ?? this.sharedWith,
       isOwner: isOwner ?? this.isOwner,
+      canEdit: canEdit ?? this.canEdit,
       lastChangedAt: lastChangedAt ?? this.lastChangedAt,
       hasCover: hasCover ?? this.hasCover,
     );
@@ -189,6 +205,7 @@ class Collection extends _i1.ObjectParameterEncodable
         _$deepEquals.equals(other.entries, this.entries) &&
         _$deepEquals.equals(other.sharedWith, this.sharedWith) &&
         other.isOwner == this.isOwner &&
+        other.canEdit == this.canEdit &&
         other.lastChangedAt == this.lastChangedAt &&
         other.hasCover == this.hasCover;
   }
@@ -203,6 +220,7 @@ class Collection extends _i1.ObjectParameterEncodable
       deepEquals.hash(this.entries),
       deepEquals.hash(this.sharedWith),
       this.isOwner,
+      this.canEdit,
       this.lastChangedAt,
       this.hasCover,
     ]);

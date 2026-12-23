@@ -22,9 +22,9 @@ func (s *XxxUnknownErrorStatusCode) Error() string {
 // It is the other half of what a set is. A set is a gig — the same song may come round twice in it,
 // and the order is what is played — while a collection is a shelf: order says nothing, and a score
 // is in it or it is not. And a gig is the business of the band that plays it, while a shelf is there
-// for everybody: any score viewer can read any collection, and only its owner can change it.
-// Everything else is the same, because it is the same music: its entries carry the key the group plays
-// a piece in, and every player has their own view of every entry.
+// for everybody: any score viewer can read any collection, and its owner and the people it is shared
+// with can change it. Everything else is the same, because it is the same music: its entries carry the
+// key the group plays a piece in, and every player has their own view of every entry.
 //
 // A collection says how a score is played, never what it is. Nothing in it changes a score, and a
 // score can be in as many collections as it belongs to without any of them changing it.
@@ -40,15 +40,17 @@ type Collection struct {
 	// A collection has no order of its own, so this is not one: it is the order a list somebody is looking
 	// through should be in. Nothing about a collection changes when two of them swap places.
 	Entries []CollectionEntry `json:"entries"`
-	// Always empty: a collection is not shared with anybody in particular, since every score viewer can
-	// read it. It is still here because the apps installed from when it was cannot read a collection
-	// without it.
+	// The addresses of the people who may change the collection besides its owner.
 	//
-	// Deprecated: schema marks this property as deprecated.
+	// Only filled in for the owner; for everyone else it is empty. Everybody can read the collection, and
+	// whose addresses are on it is not everybody's business: `can_edit` says whether the caller may change
+	// it.
 	SharedWith []string `json:"shared_with"`
-	// Whether this collection is the caller's to change. Somebody else's can be read but not written or
-	// deleted.
+	// Whether this collection is the caller's: theirs to delete, and to say who may change it.
 	IsOwner bool `json:"is_owner"`
+	// Whether the caller may change this collection: it is theirs, or it is shared with them. Everybody
+	// else can read it.
+	CanEdit bool `json:"can_edit"`
 	// When the collection was last written.
 	LastChangedAt time.Time `json:"last_changed_at"`
 	// Whether the collection has cover art. That is all a collection says about it: the image, what kind
@@ -84,6 +86,11 @@ func (s *Collection) GetSharedWith() []string {
 // GetIsOwner returns the value of IsOwner.
 func (s *Collection) GetIsOwner() bool {
 	return s.IsOwner
+}
+
+// GetCanEdit returns the value of CanEdit.
+func (s *Collection) GetCanEdit() bool {
+	return s.CanEdit
 }
 
 // GetLastChangedAt returns the value of LastChangedAt.
@@ -126,6 +133,11 @@ func (s *Collection) SetIsOwner(val bool) {
 	s.IsOwner = val
 }
 
+// SetCanEdit sets the value of CanEdit.
+func (s *Collection) SetCanEdit(val bool) {
+	s.CanEdit = val
+}
+
 // SetLastChangedAt sets the value of LastChangedAt.
 func (s *Collection) SetLastChangedAt(val time.Time) {
 	s.LastChangedAt = val
@@ -142,7 +154,7 @@ func (*Collection) putCollectionRes() {}
 // One piece as it stands in a collection.
 //
 // Everything here but `view` is the same for everyone: it is what the group does with the piece, and
-// it is the owner's to say. `view` is the caller's own and nobody else's.
+// whoever may change the collection says it. `view` is the caller's own and nobody else's.
 //
 // There is no position. Where a piece comes in a collection is not a thing a collection has an answer
 // to, and a number nobody means anything by is a number somebody will end up sorting on.
@@ -3090,8 +3102,7 @@ func (s *TitledResource) SetTitle(val string) {
 	s.Title = val
 }
 
-// A collection as the client states it: what the group of pieces is. Who may read it is not something
-// to state: every score viewer can.
+// A collection as the client states it: what the group of pieces is, and who may change it.
 //
 // What is in it is not here. An entry is a resource of its own, written and taken out one at a time at
 // `/collections/{collectionId}/entries/{entryId}`, so a collection is created empty and filled
@@ -3101,6 +3112,17 @@ func (s *TitledResource) SetTitle(val string) {
 type WriteCollection struct {
 	Title       string `json:"title"`
 	Description string `json:"description"`
+	// The addresses of the people who may change the collection besides its owner. Reading it is not
+	// something to share: every score viewer can.
+	//
+	// Only the owner says who these are. Somebody else who may change the collection is not told, so what
+	// they send here is left out and the list stays as it is.
+	//
+	// They are compared in lower case, since an address says nothing about who it belongs to by the case
+	// it was typed in. Anything that is not an address is refused rather than tidied up, so a share that
+	// was going to go nowhere is said so at the time it is written. The owner's own address is ignored:
+	// they can change the collection already.
+	SharedWith []string `json:"shared_with"`
 }
 
 // GetTitle returns the value of Title.
@@ -3113,6 +3135,11 @@ func (s *WriteCollection) GetDescription() string {
 	return s.Description
 }
 
+// GetSharedWith returns the value of SharedWith.
+func (s *WriteCollection) GetSharedWith() []string {
+	return s.SharedWith
+}
+
 // SetTitle sets the value of Title.
 func (s *WriteCollection) SetTitle(val string) {
 	s.Title = val
@@ -3123,7 +3150,12 @@ func (s *WriteCollection) SetDescription(val string) {
 	s.Description = val
 }
 
-// One piece of a collection as the owner of the collection states it.
+// SetSharedWith sets the value of SharedWith.
+func (s *WriteCollection) SetSharedWith(val []string) {
+	s.SharedWith = val
+}
+
+// One piece of a collection as whoever may change the collection states it.
 //
 // It says what the group does with the piece and nothing about how anyone looks at it: a view belongs
 // to a player rather than to a collection, and is written by the player it belongs to at

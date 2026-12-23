@@ -11,7 +11,7 @@ for Android, Linux, Windows and the web.
 - the identifier of your account, which the server gets from the sign-in
 - the scores you upload (MusicXML files) and what you write about them: titles,
   creators, tags, notes
-- your sets and collections, and who you share your sets with
+- your sets and collections, and who you share them with
 - technical logs of requests, kept to run and repair the server
 
 **Only on your device:**
@@ -43,7 +43,8 @@ No ads, no analytics, no tracking. Nothing is sold, and nothing is given to
 anyone else. A set is seen by other people only when you share it with them.
 Scores and collections are there for everyone who may use the library on the
 server: what you upload or put in a collection, and the title, description and
-cover you give it, can be seen by all of them.
+cover you give it, can be seen by all of them. Who you let change a collection
+is only shown to you.
 
 Everything between the app and the server is sent encrypted (HTTPS).
 
