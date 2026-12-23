@@ -189,7 +189,11 @@ Future<void> _askToDelete(
   await _settle(tester);
   await tester.tap(find.byTooltip('Change the set'));
   await _settle(tester);
-  await tester.ensureVisible(find.text('Delete this set'));
+  await tester.dragUntilVisible(
+    find.text('Delete this set'),
+    find.byType(ListView),
+    const Offset(0, -300),
+  );
   await tester.tap(find.text('Delete this set'));
   await tester.pumpAndSettle();
   expect(find.text('Delete this set?'), findsOneWidget);
