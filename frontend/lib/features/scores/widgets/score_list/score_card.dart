@@ -1,14 +1,15 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:score/features/collections/widgets/add_score_to_collection_button.dart';
 import 'package:score/features/scores/instruments.dart';
 import 'package:score/features/scores/models/score.dart';
-import 'package:score/features/sets/widgets/add_score_to_set_button.dart';
 
 class const ScoreCard({
   super.key,
   required final Score score,
   required final VoidCallback onTap,
   final String? note,
+
+  /// What stands at the end of the card.
+  final List<Widget> trailing = const [],
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -25,8 +26,7 @@ class const ScoreCard({
               Expanded(
                 child: body(theme),
               ),
-              AddScoreToCollectionButton(scoreId: score.id),
-              AddScoreToSetButton(scoreId: score.id),
+              ...trailing,
             ],
           ),
         ),

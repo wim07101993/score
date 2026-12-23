@@ -7,10 +7,10 @@ import 'package:score/features/scores/models/work.dart';
 import 'package:score/features/scores/storage/scores_api.dart';
 import 'package:score/features/scores/storage/scores_database.dart';
 import 'package:score/features/scores/widgets/score_list/filter/score_search_field.dart';
+import 'package:score/features/scores/widgets/score_list/score_card.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sets/storage/sets_api.dart';
 import 'package:score/features/sets/storage/sets_database.dart';
-import 'package:score/features/sets/widgets/add_score_chip.dart';
 import 'package:score/features/sync/models/syncable.dart';
 import 'package:score/router.dart';
 
@@ -51,6 +51,8 @@ final _gig = ScoreSet(
 class _Api() extends SetsApi {
   this : super(clientFactory: testClientFactory());
 
+  final List<String> added = [];
+
   @override
   Future<bool> canBeReached() async => true;
 
@@ -66,6 +68,25 @@ class _Api() extends SetsApi {
   @override
   Future<FetchedPoster?> getPoster(String setId, {String? ifNoneMatch}) async =>
       null;
+
+  @override
+  Future<({SetEntry entry, int? position})> putEntry(
+    String setId,
+    String entryId,
+    Map<String, Object?> writeEntry,
+  ) async {
+    final scoreId = writeEntry['score_id']! as String;
+    added.add(scoreId);
+    return (
+      entry: SetEntry(
+        id: entryId,
+        scoreId: scoreId,
+        description: '',
+        transposition: 0,
+      ),
+      position: null,
+    );
+  }
 }
 
 Future<void> _settle(WidgetTester tester) async {
@@ -78,7 +99,7 @@ Future<void> _settle(WidgetTester tester) async {
 
 /// Opens the set, with [_titles] on this device. It is empty, so it opens as its
 /// owner changes it.
-Future<void> _change(WidgetTester tester) async {
+Future<_Api> _change(WidgetTester tester) async {
   tester.view
     ..physicalSize = const Size(800, 2000)
     ..devicePixelRatio = 1;
@@ -99,11 +120,12 @@ Future<void> _change(WidgetTester tester) async {
       );
     }
   });
+  final api = _Api();
   GetIt.I
     ..unregister<ScoresApi>()
     ..registerSingleton<ScoresApi>(TestScoresApi())
     ..unregister<SetsApi>()
-    ..registerSingleton<SetsApi>(_Api());
+    ..registerSingleton<SetsApi>(api);
   await tester.pumpWidget(
     MaterialApp.router(
       routerConfig: AppRouter().config(
@@ -112,12 +134,13 @@ Future<void> _change(WidgetTester tester) async {
     ),
   );
   await _settle(tester);
+  return api;
 }
 
 /// The scores that are offered, in the order they are offered in.
 List<String> _offered(WidgetTester tester) => tester
-    .widgetList<AddScoreChip>(find.byType(AddScoreChip))
-    .map((chip) => chip.title)
+    .widgetList<ScoreCard>(find.byType(ScoreCard))
+    .map((card) => card.score.title)
     .toList();
 
 void main() {
@@ -138,5 +161,14 @@ void main() {
     await _settle(tester);
 
     expect(_offered(tester), ['Embraceable You']);
+  });
+
+  testWidgets('puts a score into the set when it is tapped', (tester) async {
+    final api = await _change(tester);
+
+    await tester.tap(find.byTooltip('Add to this set').at(1));
+    await _settle(tester);
+
+    expect(api.added, ['Misty']);
   });
 }

@@ -11,6 +11,7 @@ import 'package:score/features/scores/behaviours/sync_scores.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/notifiers/scores_notifier.dart';
 import 'package:score/features/scores/widgets/score_list/filter/score_search_field.dart';
+import 'package:score/features/scores/widgets/score_list/score_card.dart';
 import 'package:score/features/sets/behaviours/delete_set.dart';
 import 'package:score/features/sets/behaviours/delete_set_entry.dart';
 import 'package:score/features/sets/behaviours/delete_set_poster.dart';
@@ -24,7 +25,6 @@ import 'package:score/features/sets/behaviours/save_set_poster.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sets/notifiers/sets_notifier.dart';
-import 'package:score/features/sets/widgets/add_score_chip.dart';
 import 'package:score/features/sets/widgets/choose_poster_button.dart';
 import 'package:score/features/sets/widgets/delete_set_button.dart';
 import 'package:score/features/sets/widgets/delete_set_dialog.dart';
@@ -539,17 +539,20 @@ class _SetDetailPageState() extends State<SetDetailPage> {
             ' next sync.',
           )
         else
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final score in scores)
-                AddScoreChip(
-                  title: score.title,
-                  onPressed: () => _addScore(score.id),
+          for (final score in scores)
+            ScoreCard(
+              score: score,
+              onTap: () => _addScore(score.id),
+              trailing: const [
+                Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Tooltip(
+                    message: 'Add to this set',
+                    child: Icon(Icons.add),
+                  ),
                 ),
-            ],
-          ),
+              ],
+            ),
         const SizedBox(height: 16),
         const Text(
           'Or a song played from paper. What you write is what the band sees'
