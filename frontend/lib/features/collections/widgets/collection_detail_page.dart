@@ -16,7 +16,6 @@ import 'package:score/features/collections/behaviours/sync_collections.dart';
 import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/models/collection_entry.dart';
 import 'package:score/features/collections/notifiers/collections_notifier.dart';
-import 'package:score/features/collections/widgets/add_score_to_collection_chip.dart';
 import 'package:score/features/collections/widgets/collection_cover_field.dart';
 import 'package:score/features/collections/widgets/collection_cover_image.dart';
 import 'package:score/features/collections/widgets/collection_description_field.dart';
@@ -32,6 +31,7 @@ import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/scores/notifiers/scores_notifier.dart';
 import 'package:score/features/scores/widgets/score_list/filter/score_search_field.dart';
+import 'package:score/features/scores/widgets/score_list/score_card.dart';
 import 'package:score/features/scores/widgets/score_list/score_library.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/router.dart';
@@ -435,9 +435,10 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
 
   Widget _picker(Collection? collection) {
     final needle = _filter.text.trim();
-    final scores =
-        _scores.scores.where((score) => score.matches(needle)).toList()
-          ..sort((a, b) => a.title.compareTo(b.title));
+    final scores = _scores.scores
+        .where((score) => score.matches(needle))
+        .take(5)
+        .toList(growable: false);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -452,27 +453,37 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
             ' next sync.',
           )
         else
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final score in scores)
-                switch (collection?.entries
-                    .where((entry) => entry.scoreId == score.id)
-                    .firstOrNull) {
-                  final alreadyIn? => AddScoreToCollectionChip(
-                    title: score.title,
-                    alreadyIn: true,
-                    onPressed: () => _pointAt(alreadyIn.id),
+          for (final score in scores)
+            switch (collection?.entries
+                .where((entry) => entry.scoreId == score.id)
+                .firstOrNull) {
+              final alreadyIn? => ScoreCard(
+                score: score,
+                onTap: () => _pointAt(alreadyIn.id),
+                trailing: const [
+                  Padding(
+                    padding: EdgeInsets.all(12),
+                    child: Tooltip(
+                      message: 'Already in this collection',
+                      child: Icon(Icons.check),
+                    ),
                   ),
-                  null => AddScoreToCollectionChip(
-                    title: score.title,
-                    alreadyIn: false,
-                    onPressed: () => _writeEntry(scoreId: score.id),
+                ],
+              ),
+              null => ScoreCard(
+                score: score,
+                onTap: () => _writeEntry(scoreId: score.id),
+                trailing: const [
+                  Padding(
+                    padding: EdgeInsets.all(12),
+                    child: Tooltip(
+                      message: 'Add to this collection',
+                      child: Icon(Icons.add),
+                    ),
                   ),
-                },
-            ],
-          ),
+                ],
+              ),
+            },
       ],
     );
   }
