@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/collections/models/collection.dart';
+import 'package:score/features/collections/notifiers/collections_notifier.dart';
 import 'package:score/features/collections/storage/collections_database.dart';
 import 'package:score/features/collections/widgets/collections_page.dart';
 
@@ -35,6 +36,11 @@ Future<void> _show(WidgetTester tester) async {
       _collection('3', 'Christmas concert'),
     ]) {
       await GetIt.I<CollectionsDatabase>().put(collection);
+    }
+    // The page shows what the notifier holds, and the database tells it
+    // about each put a moment later, outside the fake time pumped below.
+    while (GetIt.I<CollectionsNotifier>().value.length < 3) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
     }
   });
   await tester.pumpWidget(const MaterialApp(home: CollectionsPage()));

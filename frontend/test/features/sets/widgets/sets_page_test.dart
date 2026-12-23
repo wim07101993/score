@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/sets/models.dart';
+import 'package:score/features/sets/notifiers/sets_notifier.dart';
 import 'package:score/features/sets/storage/sets_database.dart';
 import 'package:score/features/sets/widgets/sets_page.dart';
 
@@ -34,6 +35,11 @@ Future<void> _show(WidgetTester tester) async {
       _set('3', 'Christmas concert'),
     ]) {
       await GetIt.I<SetsDatabase>().put(set);
+    }
+    // The page shows what the notifier holds, and the database tells it
+    // about each put a moment later, outside the fake time pumped below.
+    while (GetIt.I<SetsNotifier>().value.length < 3) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
     }
   });
   await tester.pumpWidget(const MaterialApp(home: SetsPage()));
