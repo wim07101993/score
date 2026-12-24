@@ -1,9 +1,15 @@
 package musicxml
 
-import "encoding/xml"
+import (
+	"encoding/xml"
+	"slices"
+)
 
 type Defaults struct {
-	LyricLanguage string
+	// LyricLanguages are the languages of the lyrics, one per
+	// <lyric-language>, in document order and without repeats: a score whose
+	// verses are in different languages names each of them.
+	LyricLanguages []string
 }
 
 func readDefaults(r xml.TokenReader, element xml.StartElement) (defaults *Defaults, err error) {
@@ -17,7 +23,11 @@ func readDefaults(r xml.TokenReader, element xml.StartElement) (defaults *Defaul
 				"appearance", "music-font", "word-font", "lyric-font":
 				return ReadUntilClose(r, el)
 			case "lyric-language":
-				defaults.LyricLanguage, err = readLanguage(r, el)
+				var lang string
+				lang, err = readLanguage(r, el)
+				if lang != "" && !slices.Contains(defaults.LyricLanguages, lang) {
+					defaults.LyricLanguages = append(defaults.LyricLanguages, lang)
+				}
 			default:
 				// Not needed here; see ReadObject.
 				err = ReadUntilClose(r, el)

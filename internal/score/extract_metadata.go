@@ -68,8 +68,8 @@ func extractMetadata(score *musicxml.ScorePartwise) extractedMetadata {
 		}
 	}
 
-	if score.Defaults != nil && score.Defaults.LyricLanguage != "" {
-		metadata.languages = []string{score.Defaults.LyricLanguage}
+	if score.Defaults != nil {
+		metadata.languages = score.Defaults.LyricLanguages
 	}
 
 	return metadata
