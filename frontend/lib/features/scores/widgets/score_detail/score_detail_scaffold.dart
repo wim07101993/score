@@ -4,7 +4,9 @@ import 'package:score/features/notation/widgets/score_sheet.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
 import 'package:score/features/scores/debouncer.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
+import 'package:score/features/scores/notifiers/scores_notifier.dart';
 import 'package:score/features/scores/score_controller_extensions.dart';
+import 'package:score/features/scores/widgets/favourite_score_button.dart';
 import 'package:score/features/scores/widgets/score_detail/app_bar/side_bar_button.dart';
 import 'package:score/features/scores/widgets/score_detail/app_bar/zoom_in_button.dart';
 import 'package:score/features/scores/widgets/score_detail/app_bar/zoom_out_button.dart';
@@ -92,6 +94,19 @@ class const ScoreDetailsScaffold({
           title: Text(title, overflow: TextOverflow.ellipsis),
           actions: controller != null
               ? [
+                  // Not while performing, where a tap that misses should not
+                  // change anything.
+                  if (score != null && !isPerforming)
+                    ListenableBuilder(
+                      listenable: GetIt.I<ScoresNotifier>(),
+                      builder: (context, _) => FavouriteScoreButton(
+                        score:
+                            GetIt.I<ScoresNotifier>().getScore(
+                              score.metadata.id,
+                            ) ??
+                            score.metadata,
+                      ),
+                    ),
                   ZoomOutButton(onPressed: controller.zoomOut),
                   ZoomInButton(onPressed: controller.zoomIn),
                   SideBarButton(

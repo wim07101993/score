@@ -369,6 +369,7 @@ func mapSetToApi(stored *set.Set) (*api.Set, error) {
 		SharedWith:    stored.SharedWith,
 		IsOwner:       stored.IsOwner,
 		HasPoster:     stored.HasPoster,
+		IsFavourite:   stored.IsFavourite,
 		LastChangedAt: stored.LastChangedAt,
 	}, nil
 }

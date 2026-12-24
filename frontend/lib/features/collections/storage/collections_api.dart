@@ -392,6 +392,56 @@ class const CollectionsApi({
     }
   }
 
+  Future<void> putFavourite(String collectionId) async {
+    final result = await _api.putCollectionFavourite(
+      collectionId: collectionId,
+    );
+    switch (result) {
+      case TonikSuccess(:final value):
+        switch (value) {
+          case api.PutCollectionFavouriteResponse204():
+            return;
+          case api.PutCollectionFavouriteResponse400(:final body):
+            throw body.toApiException();
+          case api.PutCollectionFavouriteResponse401(:final body):
+            throw body.toApiException();
+          case api.PutCollectionFavouriteResponse403(:final body):
+            throw body.toApiException();
+          case api.PutCollectionFavouriteResponse404(:final body):
+            throw body.toApiException();
+          case api.PutCollectionFavouriteResponseDefault(:final body):
+            throw body.toApiException();
+        }
+      case TonikError():
+        throw result.toApiException();
+    }
+  }
+
+  Future<void> deleteFavourite(String collectionId) async {
+    final result = await _api.deleteCollectionFavourite(
+      collectionId: collectionId,
+    );
+    switch (result) {
+      case TonikSuccess(:final value):
+        switch (value) {
+          case api.DeleteCollectionFavouriteResponse204():
+            return;
+          case api.DeleteCollectionFavouriteResponse400(:final body):
+            throw body.toApiException();
+          case api.DeleteCollectionFavouriteResponse401(:final body):
+            throw body.toApiException();
+          case api.DeleteCollectionFavouriteResponse403(:final body):
+            throw body.toApiException();
+          case api.DeleteCollectionFavouriteResponse404(:final body):
+            throw body.toApiException();
+          case api.DeleteCollectionFavouriteResponseDefault(:final body):
+            throw body.toApiException();
+        }
+      case TonikError():
+        throw result.toApiException();
+    }
+  }
+
   @override
   Future<bool> canBeReached() => clientFactory.canBeReached();
 }
@@ -409,6 +459,7 @@ extension on api.Collection {
     canEdit: canEdit,
     lastChangedAt: lastChangedAt,
     hasCover: hasCover,
+    isFavourite: isFavourite,
   );
 }
 

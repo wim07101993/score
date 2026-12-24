@@ -13,6 +13,9 @@ class const ScoreSet({
   required final List<String> sharedWith,
   required final bool isOwner,
   final bool hasPoster = false,
+
+  /// Whether it is a favourite of whoever is signed in. It is theirs alone.
+  final bool isFavourite = false,
 }) implements SyncableModel {
   factory fromJson(Map json) {
     return ScoreSet(
@@ -26,6 +29,7 @@ class const ScoreSet({
       sharedWith: json.getList('shared_with'),
       isOwner: json.get<bool>('is_owner') ?? true,
       hasPoster: json.get<bool>('has_poster') ?? false,
+      isFavourite: json.get<bool>('is_favourite') ?? false,
       lastChangedAt:
           json.get(lastChangedAtFieldKey, parser: DateTime.tryParse) ??
           beginningOfTime,
@@ -51,6 +55,7 @@ class const ScoreSet({
     List<String>? sharedWith,
     bool? isOwner,
     bool? hasPoster,
+    bool? isFavourite,
     DateTime? lastChangedAt,
   }) => ScoreSet(
     id: id,
@@ -60,6 +65,7 @@ class const ScoreSet({
     sharedWith: sharedWith ?? this.sharedWith,
     isOwner: isOwner ?? this.isOwner,
     hasPoster: hasPoster ?? this.hasPoster,
+    isFavourite: isFavourite ?? this.isFavourite,
     lastChangedAt: lastChangedAt ?? this.lastChangedAt,
   );
 
@@ -71,6 +77,7 @@ class const ScoreSet({
     'shared_with': sharedWith,
     'is_owner': isOwner,
     'has_poster': hasPoster,
+    'is_favourite': isFavourite,
     lastChangedAtFieldKey: lastChangedAt.toUtc().toIso8601String(),
   };
 }

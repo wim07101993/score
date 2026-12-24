@@ -24,6 +24,9 @@ class const Score({
   /// The genre its document says it is, and empty when it says none.
   final String genre = '',
 
+  /// Whether it is a favourite of whoever is signed in. It is theirs alone.
+  final bool isFavourite = false,
+
   /// When the document this device holds was last changed, by the server's
   /// clock: the [lastChangedAt] the score had when the document was fetched.
   ///
@@ -50,6 +53,7 @@ class const Score({
       tags: json.getList('tags'),
       copyright: json.get('copyright') ?? '',
       genre: json.get('genre') ?? '',
+      isFavourite: json.get<bool>('is_favourite') ?? false,
       fileLastChangedAt: json.get(
         'file_last_changed_at',
         parser: DateTime.tryParse,
@@ -110,6 +114,7 @@ class const Score({
   );
 
   Score copyWith({
+    bool? isFavourite,
     DateTime? fileLastChangedAt,
     DateTime? lastViewedAt,
   }) => Score(
@@ -123,6 +128,7 @@ class const Score({
     tags: tags,
     copyright: copyright,
     genre: genre,
+    isFavourite: isFavourite ?? this.isFavourite,
     fileLastChangedAt: fileLastChangedAt ?? this.fileLastChangedAt,
     lastViewedAt: lastViewedAt ?? this.lastViewedAt,
   );
@@ -138,6 +144,7 @@ class const Score({
     'tags': tags,
     'copyright': copyright,
     'genre': genre,
+    'is_favourite': isFavourite,
     'file_last_changed_at': fileLastChangedAt?.toUtc().toIso8601String(),
     'last_viewed_at': lastViewedAt?.toUtc().toIso8601String(),
   };

@@ -13,10 +13,10 @@ import (
 
 // Get reads the metadata of one score. It answers ErrScoreNotFound when
 // nothing is stored under the given id.
-func Get(ctx context.Context, db *pgxpool.Conn, scoreId string) (*Score, error) {
+func Get(ctx context.Context, db *pgxpool.Conn, scoreId string, user User) (*Score, error) {
 	slogctx.Info(ctx, "getting score", slog.String("scoreId", scoreId))
 
-	row := db.QueryRow(ctx, getScoreQuery, scoreId)
+	row := db.QueryRow(ctx, getScoreQuery, scoreId, user.Subject)
 	score, err := scanScore(row)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -65,7 +65,10 @@ const getScoreQuery = `
 		score.instruments,
 		score.tags,
 		score.copyright,
-		score.genre
+		score.genre,
+		EXISTS (
+			SELECT 1 FROM score_favourites AS f
+			WHERE f.score_id = score.id AND f.user_subject = $2 AND f.is_favourite) AS is_favourite
 	FROM scores AS score
 	WHERE score.id = $1
 `

@@ -54,7 +54,14 @@ import (
 // along would be one only the device that typed it ever saw — and the moment
 // is also what tells a device that the document it holds is not the one the
 // server holds any more.
-func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, before *Metadata, metadata Metadata) (*Score, error) {
+func UpdateMetadata(
+	ctx context.Context,
+	db *pgxpool.Conn,
+	scoreId string,
+	user User,
+	before *Metadata,
+	metadata Metadata,
+) (*Score, error) {
 	// Space around a value is how it was typed rather than what it says, and a
 	// name that is blank or already in the list names nobody new. Neither is
 	// worth refusing a write over: what the editor meant is perfectly clear.
@@ -97,7 +104,7 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, befor
 		return nil, fmt.Errorf("failed to read the document to rewrite: %w", err)
 	}
 
-	shown, err := scanScore(tx.QueryRow(ctx, lockScoreQuery, scoreId))
+	shown, err := scanScore(tx.QueryRow(ctx, lockScoreQuery, scoreId, user.Subject))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrScoreNotFound
@@ -163,6 +170,7 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, befor
 	}
 	args := extractMetadata(read).namedArgs(scoreId)
 	args["tags"] = metadata.Tags
+	args["subject"] = user.Subject
 	score, err := scanScore(tx.QueryRow(ctx, updateScoreMetadataQuery, args))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -216,7 +224,10 @@ const lockScoreQuery = `
 		score.instruments,
 		score.tags,
 		score.copyright,
-		score.genre
+		score.genre,
+		EXISTS (
+			SELECT 1 FROM score_favourites AS f
+			WHERE f.score_id = score.id AND f.user_subject = $2 AND f.is_favourite) AS is_favourite
 	FROM scores AS score
 	WHERE score.id = $1
 	FOR UPDATE
@@ -260,5 +271,8 @@ const updateScoreMetadataQuery = `
 		instruments,
 		tags,
 		copyright,
-		genre
+		genre,
+		EXISTS (
+			SELECT 1 FROM score_favourites AS f
+			WHERE f.score_id = scores.id AND f.user_subject = @subject AND f.is_favourite) AS is_favourite
 `

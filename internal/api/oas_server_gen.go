@@ -59,6 +59,18 @@ type Handler interface {
 	//
 	// DELETE /collections/{collectionId}/entries/{entryId}
 	DeleteCollectionEntry(ctx context.Context, params DeleteCollectionEntryParams) (DeleteCollectionEntryRes, error)
+	// DeleteCollectionFavourite implements deleteCollectionFavourite operation.
+	//
+	// The collection is not a favourite of the caller's any more. The collection itself stays as it is,
+	// and so do the favourites of everybody else. It reaches the caller's other devices the way marking it
+	// does.
+	//
+	// One that was not a favourite is answered the same way.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// DELETE /collections/{collectionId}/favourite
+	DeleteCollectionFavourite(ctx context.Context, params DeleteCollectionFavouriteParams) (DeleteCollectionFavouriteRes, error)
 	// DeleteScore implements deleteScore operation.
 	//
 	// Deletes the score: its document and its metadata are removed. Its id is kept, with when it was
@@ -79,6 +91,17 @@ type Handler interface {
 	//
 	// DELETE /scores/{scoreId}
 	DeleteScore(ctx context.Context, params DeleteScoreParams) (DeleteScoreRes, error)
+	// DeleteScoreFavourite implements deleteScoreFavourite operation.
+	//
+	// The score is not a favourite of the caller's any more. The score itself stays as it is, and so do
+	// the favourites of everybody else. It reaches the caller's other devices the way marking it does.
+	//
+	// One that was not a favourite is answered the same way.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// DELETE /scores/{scoreId}/favourite
+	DeleteScoreFavourite(ctx context.Context, params DeleteScoreFavouriteParams) (DeleteScoreFavouriteRes, error)
 	// DeleteSet implements deleteSet operation.
 	//
 	// Deletes the set: its entries, its shares and how anybody reads them are removed. Its id is kept,
@@ -117,6 +140,17 @@ type Handler interface {
 	//
 	// DELETE /sets/{setId}/entries/{entryId}
 	DeleteSetEntry(ctx context.Context, params DeleteSetEntryParams) (DeleteSetEntryRes, error)
+	// DeleteSetFavourite implements deleteSetFavourite operation.
+	//
+	// The set is not a favourite of the caller's any more. The set itself stays as it is, and so do the
+	// favourites of everybody else. It reaches the caller's other devices the way marking it does.
+	//
+	// One that was not a favourite is answered the same way.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// DELETE /sets/{setId}/favourite
+	DeleteSetFavourite(ctx context.Context, params DeleteSetFavouriteParams) (DeleteSetFavouriteRes, error)
 	// DeleteSetPoster implements deleteSetPoster operation.
 	//
 	// Removes the poster, so that the set has none. The set counts as changed, so that everyone it is
@@ -231,6 +265,9 @@ type Handler interface {
 	// changed first. Both ends of the window are inclusive and both are required: a client synchronises by
 	// asking for everything since the moment it last asked.
 	//
+	// A score the caller made a favourite within the window, or no longer one, is listed too, whenever it
+	// last changed itself.
+	//
 	// With `Include-Deleted=true`, a score that was deleted within the window is listed as well, as
 	// nothing but its id and `deleted_at`, in the order of when it was deleted, so that a client holding a
 	// copy knows to drop it. Without it every item is a whole score. Sets and collections list their
@@ -337,6 +374,21 @@ type Handler interface {
 	//
 	// PUT /collections/{collectionId}/entries/{entryId}/view
 	PutCollectionEntryView(ctx context.Context, req *WriteEntryView, params PutCollectionEntryViewParams) (PutCollectionEntryViewRes, error)
+	// PutCollectionFavourite implements putCollectionFavourite operation.
+	//
+	// Marks the collection as a favourite of the caller's. A favourite is the caller's alone: it changes
+	// nothing for anybody else, and nobody else is told. Everybody can read a collection, so everybody can
+	// mark any of them.
+	//
+	// The collection is last changed for the caller at the moment this is written, so that it reaches
+	// their other devices, and for nobody else.
+	//
+	// One that is a favourite already is answered the same way.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// PUT /collections/{collectionId}/favourite
+	PutCollectionFavourite(ctx context.Context, params PutCollectionFavouriteParams) (PutCollectionFavouriteRes, error)
 	// PutScore implements putScore operation.
 	//
 	// Stores the MusicXML document under the given id, replacing whatever was stored under it before, and
@@ -348,6 +400,22 @@ type Handler interface {
 	//
 	// PUT /scores/{scoreId}
 	PutScore(ctx context.Context, req PutScoreReq, params PutScoreParams) (PutScoreRes, error)
+	// PutScoreFavourite implements putScoreFavourite operation.
+	//
+	// Marks the score as a favourite of the caller's. A favourite is the caller's alone: it changes
+	// nothing for anybody else, and nobody else is told. Every viewer can read every score, so every
+	// viewer can mark any of them.
+	//
+	// The score is listed in the caller's change window from the moment this is written, on every device
+	// they have, and in nobody else's. Its `last_changed_at` stays what it was: that is about the score
+	// and its document, and neither has changed.
+	//
+	// One that is a favourite already is answered the same way.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// PUT /scores/{scoreId}/favourite
+	PutScoreFavourite(ctx context.Context, params PutScoreFavouriteParams) (PutScoreFavouriteRes, error)
 	// PutScoreMetadata implements putScoreMetadata operation.
 	//
 	// Corrects the title, number, creators, languages, copyright and genre of the score, and the tags it
@@ -448,6 +516,21 @@ type Handler interface {
 	//
 	// PUT /sets/{setId}/entries/{entryId}/view
 	PutSetEntryView(ctx context.Context, req *WriteEntryView, params PutSetEntryViewParams) (PutSetEntryViewRes, error)
+	// PutSetFavourite implements putSetFavourite operation.
+	//
+	// Marks the set as a favourite of the caller's. A favourite is the caller's alone: it changes nothing
+	// for anybody else, and nobody else is told. A set the caller cannot read is answered as one that is
+	// not there.
+	//
+	// The set is last changed for the caller at the moment this is written, so that it reaches their other
+	// devices, and for nobody else.
+	//
+	// One that is a favourite already is answered the same way.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// PUT /sets/{setId}/favourite
+	PutSetFavourite(ctx context.Context, params PutSetFavouriteParams) (PutSetFavouriteRes, error)
 	// PutSetPoster implements putSetPoster operation.
 	//
 	// Stores the picture as the poster of the set, replacing the one it had, and answers with nothing but

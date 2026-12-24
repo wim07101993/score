@@ -129,6 +129,8 @@ api/
 │   │   │           └── methods.yaml what GET …/recalculations/{recalculationId} answers to
 │   │   └── by_id/
 │   │       ├── methods.yaml     what GET, PUT and DELETE /scores/{scoreId} answer to
+│   │       ├── favourite/
+│   │       │   └── methods.yaml the caller's own; sets and collections have one too
 │   │       ├── metadata/
 │   │       │   └── methods.yaml what PUT /scores/{scoreId}/metadata answers to
 │   │       ├── get_score_response.yaml
@@ -310,6 +312,32 @@ to be scrolled sideways would be unreadable at a gig. While the fingers are
 still down it is stretched, since redrawing every pixel of a pinch would leave
 the music trailing behind them, and what is stretched is exactly what letting go
 draws.
+
+### A favourite is the player's own
+
+A player marks the scores, sets and collections they want to find back quickly
+with a star, and the star next to the search of each list leaves only those. A
+favourite says something about the player and nothing about what they marked, so
+like a view it is theirs alone: it asks for no more than reading the thing does,
+and nobody else is told.
+
+```
+PUT    /scores/{scoreId}/favourite    204, also when it was one already
+DELETE /scores/{scoreId}/favourite    204, also when it was none
+```
+
+Sets and collections have the same two, and all three say `is_favourite` to
+whoever asks. One that is no favourite any more is remembered as that, so that
+the player's other devices hear of it at their next sync.
+
+For a set or a collection, marking it moves its `last_changed_at` for the player
+who did, as a view does. A score's stays where it is, although it does turn up
+in the player's change window: a device tells by that moment whether the
+document it kept is still the right one, and would fetch every favourite again.
+
+The scores on a device stay there when somebody else signs in, since they are
+everybody's. Whose favourites they are is not, so that is forgotten, and the
+next sync asks for all of the scores again to learn it anew.
 
 ### Not every song has a score
 

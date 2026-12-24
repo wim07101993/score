@@ -80,6 +80,18 @@ type Invoker interface {
 	//
 	// DELETE /collections/{collectionId}/entries/{entryId}
 	DeleteCollectionEntry(ctx context.Context, params DeleteCollectionEntryParams) (DeleteCollectionEntryRes, error)
+	// DeleteCollectionFavourite invokes deleteCollectionFavourite operation.
+	//
+	// The collection is not a favourite of the caller's any more. The collection itself stays as it is,
+	// and so do the favourites of everybody else. It reaches the caller's other devices the way marking it
+	// does.
+	//
+	// One that was not a favourite is answered the same way.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// DELETE /collections/{collectionId}/favourite
+	DeleteCollectionFavourite(ctx context.Context, params DeleteCollectionFavouriteParams) (DeleteCollectionFavouriteRes, error)
 	// DeleteScore invokes deleteScore operation.
 	//
 	// Deletes the score: its document and its metadata are removed. Its id is kept, with when it was
@@ -100,6 +112,17 @@ type Invoker interface {
 	//
 	// DELETE /scores/{scoreId}
 	DeleteScore(ctx context.Context, params DeleteScoreParams) (DeleteScoreRes, error)
+	// DeleteScoreFavourite invokes deleteScoreFavourite operation.
+	//
+	// The score is not a favourite of the caller's any more. The score itself stays as it is, and so do
+	// the favourites of everybody else. It reaches the caller's other devices the way marking it does.
+	//
+	// One that was not a favourite is answered the same way.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// DELETE /scores/{scoreId}/favourite
+	DeleteScoreFavourite(ctx context.Context, params DeleteScoreFavouriteParams) (DeleteScoreFavouriteRes, error)
 	// DeleteSet invokes deleteSet operation.
 	//
 	// Deletes the set: its entries, its shares and how anybody reads them are removed. Its id is kept,
@@ -138,6 +161,17 @@ type Invoker interface {
 	//
 	// DELETE /sets/{setId}/entries/{entryId}
 	DeleteSetEntry(ctx context.Context, params DeleteSetEntryParams) (DeleteSetEntryRes, error)
+	// DeleteSetFavourite invokes deleteSetFavourite operation.
+	//
+	// The set is not a favourite of the caller's any more. The set itself stays as it is, and so do the
+	// favourites of everybody else. It reaches the caller's other devices the way marking it does.
+	//
+	// One that was not a favourite is answered the same way.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// DELETE /sets/{setId}/favourite
+	DeleteSetFavourite(ctx context.Context, params DeleteSetFavouriteParams) (DeleteSetFavouriteRes, error)
 	// DeleteSetPoster invokes deleteSetPoster operation.
 	//
 	// Removes the poster, so that the set has none. The set counts as changed, so that everyone it is
@@ -252,6 +286,9 @@ type Invoker interface {
 	// changed first. Both ends of the window are inclusive and both are required: a client synchronises by
 	// asking for everything since the moment it last asked.
 	//
+	// A score the caller made a favourite within the window, or no longer one, is listed too, whenever it
+	// last changed itself.
+	//
 	// With `Include-Deleted=true`, a score that was deleted within the window is listed as well, as
 	// nothing but its id and `deleted_at`, in the order of when it was deleted, so that a client holding a
 	// copy knows to drop it. Without it every item is a whole score. Sets and collections list their
@@ -358,6 +395,21 @@ type Invoker interface {
 	//
 	// PUT /collections/{collectionId}/entries/{entryId}/view
 	PutCollectionEntryView(ctx context.Context, request *WriteEntryView, params PutCollectionEntryViewParams) (PutCollectionEntryViewRes, error)
+	// PutCollectionFavourite invokes putCollectionFavourite operation.
+	//
+	// Marks the collection as a favourite of the caller's. A favourite is the caller's alone: it changes
+	// nothing for anybody else, and nobody else is told. Everybody can read a collection, so everybody can
+	// mark any of them.
+	//
+	// The collection is last changed for the caller at the moment this is written, so that it reaches
+	// their other devices, and for nobody else.
+	//
+	// One that is a favourite already is answered the same way.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// PUT /collections/{collectionId}/favourite
+	PutCollectionFavourite(ctx context.Context, params PutCollectionFavouriteParams) (PutCollectionFavouriteRes, error)
 	// PutScore invokes putScore operation.
 	//
 	// Stores the MusicXML document under the given id, replacing whatever was stored under it before, and
@@ -369,6 +421,22 @@ type Invoker interface {
 	//
 	// PUT /scores/{scoreId}
 	PutScore(ctx context.Context, request PutScoreReq, params PutScoreParams) (PutScoreRes, error)
+	// PutScoreFavourite invokes putScoreFavourite operation.
+	//
+	// Marks the score as a favourite of the caller's. A favourite is the caller's alone: it changes
+	// nothing for anybody else, and nobody else is told. Every viewer can read every score, so every
+	// viewer can mark any of them.
+	//
+	// The score is listed in the caller's change window from the moment this is written, on every device
+	// they have, and in nobody else's. Its `last_changed_at` stays what it was: that is about the score
+	// and its document, and neither has changed.
+	//
+	// One that is a favourite already is answered the same way.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// PUT /scores/{scoreId}/favourite
+	PutScoreFavourite(ctx context.Context, params PutScoreFavouriteParams) (PutScoreFavouriteRes, error)
 	// PutScoreMetadata invokes putScoreMetadata operation.
 	//
 	// Corrects the title, number, creators, languages, copyright and genre of the score, and the tags it
@@ -469,6 +537,21 @@ type Invoker interface {
 	//
 	// PUT /sets/{setId}/entries/{entryId}/view
 	PutSetEntryView(ctx context.Context, request *WriteEntryView, params PutSetEntryViewParams) (PutSetEntryViewRes, error)
+	// PutSetFavourite invokes putSetFavourite operation.
+	//
+	// Marks the set as a favourite of the caller's. A favourite is the caller's alone: it changes nothing
+	// for anybody else, and nobody else is told. A set the caller cannot read is answered as one that is
+	// not there.
+	//
+	// The set is last changed for the caller at the moment this is written, so that it reaches their other
+	// devices, and for nobody else.
+	//
+	// One that is a favourite already is answered the same way.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// PUT /sets/{setId}/favourite
+	PutSetFavourite(ctx context.Context, params PutSetFavouriteParams) (PutSetFavouriteRes, error)
 	// PutSetPoster invokes putSetPoster operation.
 	//
 	// Stores the picture as the poster of the set, replacing the one it had, and answers with nothing but
@@ -1091,6 +1174,161 @@ func (c *Client) sendDeleteCollectionEntry(ctx context.Context, params DeleteCol
 	return result, nil
 }
 
+// DeleteCollectionFavourite invokes deleteCollectionFavourite operation.
+//
+// The collection is not a favourite of the caller's any more. The collection itself stays as it is,
+// and so do the favourites of everybody else. It reaches the caller's other devices the way marking it
+// does.
+//
+// One that was not a favourite is answered the same way.
+//
+// Requires the `score_viewer` role.
+//
+// DELETE /collections/{collectionId}/favourite
+func (c *Client) DeleteCollectionFavourite(ctx context.Context, params DeleteCollectionFavouriteParams) (DeleteCollectionFavouriteRes, error) {
+	res, err := c.sendDeleteCollectionFavourite(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendDeleteCollectionFavourite(ctx context.Context, params DeleteCollectionFavouriteParams) (res DeleteCollectionFavouriteRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("deleteCollectionFavourite"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}/favourite"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DeleteCollectionFavouriteOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/collections/"
+	{
+		// Encode "collectionId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "collectionId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.CollectionId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/favourite"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "DELETE", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, DeleteCollectionFavouriteOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeDeleteCollectionFavouriteResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
 // DeleteScore invokes deleteScore operation.
 //
 // Deletes the score: its document and its metadata are removed. Its id is kept, with when it was
@@ -1246,6 +1484,160 @@ func (c *Client) sendDeleteScore(ctx context.Context, params DeleteScoreParams) 
 
 	stage = "DecodeResponse"
 	result, err := decodeDeleteScoreResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// DeleteScoreFavourite invokes deleteScoreFavourite operation.
+//
+// The score is not a favourite of the caller's any more. The score itself stays as it is, and so do
+// the favourites of everybody else. It reaches the caller's other devices the way marking it does.
+//
+// One that was not a favourite is answered the same way.
+//
+// Requires the `score_viewer` role.
+//
+// DELETE /scores/{scoreId}/favourite
+func (c *Client) DeleteScoreFavourite(ctx context.Context, params DeleteScoreFavouriteParams) (DeleteScoreFavouriteRes, error) {
+	res, err := c.sendDeleteScoreFavourite(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendDeleteScoreFavourite(ctx context.Context, params DeleteScoreFavouriteParams) (res DeleteScoreFavouriteRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("deleteScoreFavourite"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/scores/{scoreId}/favourite"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DeleteScoreFavouriteOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/scores/"
+	{
+		// Encode "scoreId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "scoreId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ScoreId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/favourite"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "DELETE", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, DeleteScoreFavouriteOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeDeleteScoreFavouriteResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -1608,6 +2000,160 @@ func (c *Client) sendDeleteSetEntry(ctx context.Context, params DeleteSetEntryPa
 
 	stage = "DecodeResponse"
 	result, err := decodeDeleteSetEntryResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// DeleteSetFavourite invokes deleteSetFavourite operation.
+//
+// The set is not a favourite of the caller's any more. The set itself stays as it is, and so do the
+// favourites of everybody else. It reaches the caller's other devices the way marking it does.
+//
+// One that was not a favourite is answered the same way.
+//
+// Requires the `score_viewer` role.
+//
+// DELETE /sets/{setId}/favourite
+func (c *Client) DeleteSetFavourite(ctx context.Context, params DeleteSetFavouriteParams) (DeleteSetFavouriteRes, error) {
+	res, err := c.sendDeleteSetFavourite(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendDeleteSetFavourite(ctx context.Context, params DeleteSetFavouriteParams) (res DeleteSetFavouriteRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("deleteSetFavourite"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/sets/{setId}/favourite"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DeleteSetFavouriteOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/sets/"
+	{
+		// Encode "setId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "setId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.SetId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/favourite"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "DELETE", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, DeleteSetFavouriteOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeDeleteSetFavouriteResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -3037,6 +3583,9 @@ func (c *Client) sendListCollections(ctx context.Context, params ListCollections
 // changed first. Both ends of the window are inclusive and both are required: a client synchronises by
 // asking for everything since the moment it last asked.
 //
+// A score the caller made a favourite within the window, or no longer one, is listed too, whenever it
+// last changed itself.
+//
 // With `Include-Deleted=true`, a score that was deleted within the window is listed as well, as
 // nothing but its id and `deleted_at`, in the order of when it was deleted, so that a client holding a
 // copy knows to drop it. Without it every item is a whole score. Sets and collections list their
@@ -4092,6 +4641,164 @@ func (c *Client) sendPutCollectionEntryView(ctx context.Context, request *WriteE
 	return result, nil
 }
 
+// PutCollectionFavourite invokes putCollectionFavourite operation.
+//
+// Marks the collection as a favourite of the caller's. A favourite is the caller's alone: it changes
+// nothing for anybody else, and nobody else is told. Everybody can read a collection, so everybody can
+// mark any of them.
+//
+// The collection is last changed for the caller at the moment this is written, so that it reaches
+// their other devices, and for nobody else.
+//
+// One that is a favourite already is answered the same way.
+//
+// Requires the `score_viewer` role.
+//
+// PUT /collections/{collectionId}/favourite
+func (c *Client) PutCollectionFavourite(ctx context.Context, params PutCollectionFavouriteParams) (PutCollectionFavouriteRes, error) {
+	res, err := c.sendPutCollectionFavourite(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendPutCollectionFavourite(ctx context.Context, params PutCollectionFavouriteParams) (res PutCollectionFavouriteRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putCollectionFavourite"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}/favourite"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutCollectionFavouriteOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/collections/"
+	{
+		// Encode "collectionId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "collectionId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.CollectionId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/favourite"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, PutCollectionFavouriteOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodePutCollectionFavouriteResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
 // PutScore invokes putScore operation.
 //
 // Stores the MusicXML document under the given id, replacing whatever was stored under it before, and
@@ -4241,6 +4948,165 @@ func (c *Client) sendPutScore(ctx context.Context, request PutScoreReq, params P
 
 	stage = "DecodeResponse"
 	result, err := decodePutScoreResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// PutScoreFavourite invokes putScoreFavourite operation.
+//
+// Marks the score as a favourite of the caller's. A favourite is the caller's alone: it changes
+// nothing for anybody else, and nobody else is told. Every viewer can read every score, so every
+// viewer can mark any of them.
+//
+// The score is listed in the caller's change window from the moment this is written, on every device
+// they have, and in nobody else's. Its `last_changed_at` stays what it was: that is about the score
+// and its document, and neither has changed.
+//
+// One that is a favourite already is answered the same way.
+//
+// Requires the `score_viewer` role.
+//
+// PUT /scores/{scoreId}/favourite
+func (c *Client) PutScoreFavourite(ctx context.Context, params PutScoreFavouriteParams) (PutScoreFavouriteRes, error) {
+	res, err := c.sendPutScoreFavourite(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendPutScoreFavourite(ctx context.Context, params PutScoreFavouriteParams) (res PutScoreFavouriteRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putScoreFavourite"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/scores/{scoreId}/favourite"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutScoreFavouriteOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/scores/"
+	{
+		// Encode "scoreId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "scoreId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ScoreId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/favourite"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, PutScoreFavouriteOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodePutScoreFavouriteResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -4961,6 +5827,164 @@ func (c *Client) sendPutSetEntryView(ctx context.Context, request *WriteEntryVie
 
 	stage = "DecodeResponse"
 	result, err := decodePutSetEntryViewResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// PutSetFavourite invokes putSetFavourite operation.
+//
+// Marks the set as a favourite of the caller's. A favourite is the caller's alone: it changes nothing
+// for anybody else, and nobody else is told. A set the caller cannot read is answered as one that is
+// not there.
+//
+// The set is last changed for the caller at the moment this is written, so that it reaches their other
+// devices, and for nobody else.
+//
+// One that is a favourite already is answered the same way.
+//
+// Requires the `score_viewer` role.
+//
+// PUT /sets/{setId}/favourite
+func (c *Client) PutSetFavourite(ctx context.Context, params PutSetFavouriteParams) (PutSetFavouriteRes, error) {
+	res, err := c.sendPutSetFavourite(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendPutSetFavourite(ctx context.Context, params PutSetFavouriteParams) (res PutSetFavouriteRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putSetFavourite"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/sets/{setId}/favourite"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutSetFavouriteOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [3]string
+	pathParts[0] = "/sets/"
+	{
+		// Encode "setId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "setId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.SetId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/favourite"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, PutSetFavouriteOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodePutSetFavouriteResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

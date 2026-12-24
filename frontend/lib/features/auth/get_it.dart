@@ -66,6 +66,7 @@ extension AuthGetItExtensions on GetIt {
         manager: get(),
         owners: get(),
         forget: get(),
+        forgetFavouriteScores: get(),
         logger: logger('Auth'),
       ),
     );

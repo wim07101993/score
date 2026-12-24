@@ -11,7 +11,8 @@ class ScoreFilter() extends ChangeNotifier {
       instruments = SetNotifier({}),
       languages = SetNotifier({}),
       genres = SetNotifier({}),
-      tags = SetNotifier({}) {
+      tags = SetNotifier({}),
+      onlyFavourites = ValueNotifier(false) {
     _subscribeToAll();
   }
 
@@ -22,6 +23,7 @@ class ScoreFilter() extends ChangeNotifier {
   final SetNotifier<String> languages;
   final SetNotifier<String> genres;
   final SetNotifier<String> tags;
+  final ValueNotifier<bool> onlyFavourites;
 
   int get count =>
       composers.length +
@@ -29,10 +31,12 @@ class ScoreFilter() extends ChangeNotifier {
       instruments.length +
       languages.length +
       genres.length +
-      tags.length;
+      tags.length +
+      (onlyFavourites.value ? 1 : 0);
 
   bool call(Score score) {
-    return _fieldContainsAny(score.creators.composers, composers) &&
+    return (!onlyFavourites.value || score.isFavourite) &&
+        _fieldContainsAny(score.creators.composers, composers) &&
         _fieldContainsAny(score.creators.lyricists, lyricists) &&
         _fieldContainsAny(
           score.instruments.map(instrumentName).toList(growable: false),
@@ -62,6 +66,7 @@ class ScoreFilter() extends ChangeNotifier {
       languages.clear();
       genres.clear();
       tags.clear();
+      onlyFavourites.value = false;
     });
   }
 
@@ -73,6 +78,7 @@ class ScoreFilter() extends ChangeNotifier {
     languages.addListener(notifyListeners);
     genres.addListener(notifyListeners);
     tags.addListener(notifyListeners);
+    onlyFavourites.addListener(notifyListeners);
   }
 
   void _unsubscribeToAll() {
@@ -83,6 +89,7 @@ class ScoreFilter() extends ChangeNotifier {
     languages.removeListener(notifyListeners);
     genres.removeListener(notifyListeners);
     tags.removeListener(notifyListeners);
+    onlyFavourites.removeListener(notifyListeners);
   }
 
   void holdChangesWhile(void Function() func) {
@@ -105,6 +112,7 @@ class ScoreFilter() extends ChangeNotifier {
     languages.dispose();
     genres.dispose();
     tags.dispose();
+    onlyFavourites.dispose();
     super.dispose();
   }
 }

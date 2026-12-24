@@ -9,8 +9,16 @@ type DeleteCollectionEntryRes interface {
 	deleteCollectionEntryRes()
 }
 
+type DeleteCollectionFavouriteRes interface {
+	deleteCollectionFavouriteRes()
+}
+
 type DeleteCollectionRes interface {
 	deleteCollectionRes()
+}
+
+type DeleteScoreFavouriteRes interface {
+	deleteScoreFavouriteRes()
 }
 
 type DeleteScoreRes interface {
@@ -19,6 +27,10 @@ type DeleteScoreRes interface {
 
 type DeleteSetEntryRes interface {
 	deleteSetEntryRes()
+}
+
+type DeleteSetFavouriteRes interface {
+	deleteSetFavouriteRes()
 }
 
 type DeleteSetPosterRes interface {
@@ -85,8 +97,16 @@ type PutCollectionEntryViewRes interface {
 	putCollectionEntryViewRes()
 }
 
+type PutCollectionFavouriteRes interface {
+	putCollectionFavouriteRes()
+}
+
 type PutCollectionRes interface {
 	putCollectionRes()
+}
+
+type PutScoreFavouriteRes interface {
+	putScoreFavouriteRes()
 }
 
 type PutScoreMetadataRes interface {
@@ -107,6 +127,10 @@ type PutSetEntryRes interface {
 
 type PutSetEntryViewRes interface {
 	putSetEntryViewRes()
+}
+
+type PutSetFavouriteRes interface {
+	putSetFavouriteRes()
 }
 
 type PutSetPosterReq interface {

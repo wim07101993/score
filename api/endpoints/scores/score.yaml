@@ -14,6 +14,7 @@ required:
   - tags
   - copyright
   - genre
+  - is_favourite
 properties:
   id:
     type: string
@@ -97,3 +98,8 @@ properties:
       empty string when it says nothing.
     examples:
       - Lied
+  is_favourite:
+    type: boolean
+    description: |
+      Whether the score is one of the caller's favourites. It is the caller's
+      alone: somebody else reading the same score is told about their own.

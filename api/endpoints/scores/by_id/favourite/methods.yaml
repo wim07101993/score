@@ -1,0 +1,64 @@
+parameters:
+  - $ref: '../../../../parameters/score_id.yaml'
+  - $ref: '../../../../parameters/correlation_id.yaml'
+
+put:
+  operationId: putScoreFavourite
+  summary: Make a score one of your favourites.
+  description: |
+    Marks the score as a favourite of the caller's. A favourite is the caller's
+    alone: it changes nothing for anybody else, and nobody else is told.
+    Every viewer can read every score, so every viewer can mark any of them.
+
+    The score is listed in the caller's change window from the moment this is
+    written, on every device they have, and in nobody else's. Its
+    `last_changed_at` stays what it was: that is about the score and its
+    document, and neither has changed.
+
+    One that is a favourite already is answered the same way.
+
+    Requires the `score_viewer` role.
+  tags: [scores]
+  security:
+    - oauth2: [score_viewer]
+  responses:
+    '204':
+      description: The score is a favourite of the caller's.
+    '400':
+      $ref: '../../../../responses/400_bad_request.yaml'
+    '401':
+      $ref: '../../../../responses/401_unauthorized.yaml'
+    '403':
+      $ref: '../../../../responses/403_forbidden.yaml'
+    '404':
+      $ref: '../../../../responses/404_not_found.yaml'
+    default:
+      $ref: '../../../../responses/xxx_unknown_error.yaml'
+
+delete:
+  operationId: deleteScoreFavourite
+  summary: Make a score no longer one of your favourites.
+  description: |
+    The score is not a favourite of the caller's any more. The score itself stays
+    as it is, and so do the favourites of everybody else. It reaches the
+    caller's other devices the way marking it does.
+
+    One that was not a favourite is answered the same way.
+
+    Requires the `score_viewer` role.
+  tags: [scores]
+  security:
+    - oauth2: [score_viewer]
+  responses:
+    '204':
+      description: The score is not a favourite of the caller's.
+    '400':
+      $ref: '../../../../responses/400_bad_request.yaml'
+    '401':
+      $ref: '../../../../responses/401_unauthorized.yaml'
+    '403':
+      $ref: '../../../../responses/403_forbidden.yaml'
+    '404':
+      $ref: '../../../../responses/404_not_found.yaml'
+    default:
+      $ref: '../../../../responses/xxx_unknown_error.yaml'

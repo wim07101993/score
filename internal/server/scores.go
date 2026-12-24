@@ -65,6 +65,11 @@ func (h *Handler) PutScoreMetadata(
 	req *api.WriteScoreMetadata,
 	params api.PutScoreMetadataParams,
 ) (api.PutScoreMetadataRes, error) {
+	user, err := scoreCallerOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	dbConn, err := h.db.Provide(ctx)
 	if err != nil {
 		return nil, ErrSaveScoreMetadata.WithParent(err)
@@ -86,7 +91,7 @@ func (h *Handler) PutScoreMetadata(
 		}
 	}
 
-	updated, err := score.UpdateMetadata(ctx, dbConn, params.ScoreId.String(), before, score.Metadata{
+	updated, err := score.UpdateMetadata(ctx, dbConn, params.ScoreId.String(), user, before, score.Metadata{
 		Work: score.Work{
 			Title:  req.Work.Title,
 			Number: req.Work.Number,
@@ -215,6 +220,11 @@ func mapRecalculationToApi(recalculation *score.Recalculation) (*api.Recalculati
 }
 
 func (h *Handler) GetScore(ctx context.Context, params api.GetScoreParams) (api.GetScoreRes, error) {
+	user, err := scoreCallerOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	dbConn, err := h.db.Provide(ctx)
 	if err != nil {
 		return nil, ErrGetScore.WithParent(err)
@@ -246,7 +256,7 @@ func (h *Handler) GetScore(ctx context.Context, params api.GetScoreParams) (api.
 		return &api.GetScoreOKApplicationVndRecordareMusicxmlXML{Data: strings.NewReader(mxml)}, nil
 
 	default:
-		stored, err := score.Get(ctx, dbConn, scoreId)
+		stored, err := score.Get(ctx, dbConn, scoreId, user)
 		if err != nil {
 			return nil, scoreLookupFailed(err)
 		}
@@ -255,6 +265,11 @@ func (h *Handler) GetScore(ctx context.Context, params api.GetScoreParams) (api.
 }
 
 func (h *Handler) ListScores(ctx context.Context, params api.ListScoresParams) (api.ListScoresRes, error) {
+	user, err := scoreCallerOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	dbConn, err := h.db.Provide(ctx)
 	if err != nil {
 		return nil, ErrListScores.WithParent(err)
@@ -264,7 +279,7 @@ func (h *Handler) ListScores(ctx context.Context, params api.ListScoresParams) (
 	// Only for a client that asks: one built before scores could be deleted
 	// reads every item as a whole score, and fails on the first one that is
 	// not. Without the parameter the listing is what it was before then.
-	scores, err := score.List(ctx, dbConn, params.ChangesSince, params.ChangesUntil,
+	scores, err := score.List(ctx, dbConn, user, params.ChangesSince, params.ChangesUntil,
 		params.IncludeDeleted.Or(false))
 	if err != nil {
 		return nil, ErrListScores.WithParent(err)
@@ -387,5 +402,6 @@ func mapScoreToApi(stored *score.Score) (*api.Score, error) {
 		Tags:          stored.Tags,
 		Copyright:     stored.Copyright,
 		Genre:         stored.Genre,
+		IsFavourite:   stored.IsFavourite,
 	}, nil
 }

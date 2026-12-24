@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:score/features/collections/widgets/add_score_to_collection_button.dart';
 import 'package:score/features/scores/filters.dart';
 import 'package:score/features/scores/models/score.dart';
+import 'package:score/features/scores/widgets/favourite_score_button.dart';
 import 'package:score/features/scores/widgets/score_list/score_card.dart';
 import 'package:score/features/sets/widgets/add_score_to_set_button.dart';
 
@@ -78,6 +79,7 @@ class _ScoreListState() extends State<ScoreList> {
           note: widget.noteOf?.call(score),
           onTap: () => widget.onScoreTapped(score),
           trailing: [
+            FavouriteScoreButton(score: score),
             AddScoreToCollectionButton(scoreId: score.id),
             AddScoreToSetButton(scoreId: score.id),
           ],

@@ -64,6 +64,7 @@ void main() {
             'tags': <String>[],
             'copyright': '',
             'genre': '',
+            'is_favourite': true,
           },
           {
             'id': 'b0b0b0b0-0000-4000-8000-000000000002',
@@ -177,6 +178,7 @@ void main() {
       'tags': <String>[],
       'copyright': copyright,
       'genre': 'Mélodie',
+      'is_favourite': false,
     };
 
     test('is read from the server', () async {

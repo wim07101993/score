@@ -353,6 +353,52 @@ class const SetsApi({
     }
   }
 
+  Future<void> putFavourite(String setId) async {
+    final result = await _api.putSetFavourite(setId: setId);
+    switch (result) {
+      case TonikSuccess(:final value):
+        switch (value) {
+          case api.PutSetFavouriteResponse204():
+            return;
+          case api.PutSetFavouriteResponse400(:final body):
+            throw body.toApiException();
+          case api.PutSetFavouriteResponse401(:final body):
+            throw body.toApiException();
+          case api.PutSetFavouriteResponse403(:final body):
+            throw body.toApiException();
+          case api.PutSetFavouriteResponse404(:final body):
+            throw body.toApiException();
+          case api.PutSetFavouriteResponseDefault(:final body):
+            throw body.toApiException();
+        }
+      case TonikError():
+        throw result.toApiException();
+    }
+  }
+
+  Future<void> deleteFavourite(String setId) async {
+    final result = await _api.deleteSetFavourite(setId: setId);
+    switch (result) {
+      case TonikSuccess(:final value):
+        switch (value) {
+          case api.DeleteSetFavouriteResponse204():
+            return;
+          case api.DeleteSetFavouriteResponse400(:final body):
+            throw body.toApiException();
+          case api.DeleteSetFavouriteResponse401(:final body):
+            throw body.toApiException();
+          case api.DeleteSetFavouriteResponse403(:final body):
+            throw body.toApiException();
+          case api.DeleteSetFavouriteResponse404(:final body):
+            throw body.toApiException();
+          case api.DeleteSetFavouriteResponseDefault(:final body):
+            throw body.toApiException();
+        }
+      case TonikError():
+        throw result.toApiException();
+    }
+  }
+
   @override
   Future<bool> canBeReached() => clientFactory.canBeReached();
 }
@@ -366,6 +412,7 @@ extension on api.Set {
     sharedWith: sharedWith,
     isOwner: isOwner,
     hasPoster: hasPoster,
+    isFavourite: isFavourite,
     lastChangedAt: lastChangedAt,
   );
 }

@@ -215,6 +215,11 @@ var (
 		api.ProblemDetailsErrorCodeInternalError,
 		"failed to get scores page",
 	)
+	ErrSaveScoreFavourite = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to save whether a score is a favourite",
+	)
 	ErrGetSet = api.NewProblemDetailsError(
 		http.StatusInternalServerError,
 		api.ProblemDetailsErrorCodeInternalError,
@@ -265,6 +270,11 @@ var (
 		api.ProblemDetailsErrorCodeInternalError,
 		"failed to delete the poster of a set",
 	)
+	ErrSaveSetFavourite = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to save whether a set is a favourite",
+	)
 	ErrGetCollection = api.NewProblemDetailsError(
 		http.StatusInternalServerError,
 		api.ProblemDetailsErrorCodeInternalError,
@@ -314,6 +324,11 @@ var (
 		http.StatusInternalServerError,
 		api.ProblemDetailsErrorCodeInternalError,
 		"failed to delete the cover of a collection",
+	)
+	ErrSaveCollectionFavourite = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to save whether a collection is a favourite",
 	)
 	// ErrNoUserInfo is a request that got past the security handler without a
 	// caller on it. Nothing should be able to arrange that, so it is a fault

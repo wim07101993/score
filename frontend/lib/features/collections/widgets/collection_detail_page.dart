@@ -23,6 +23,7 @@ import 'package:score/features/collections/widgets/collection_entry_description_
 import 'package:score/features/collections/widgets/collection_title_field.dart';
 import 'package:score/features/collections/widgets/delete_collection_button.dart';
 import 'package:score/features/collections/widgets/delete_collection_dialog.dart';
+import 'package:score/features/collections/widgets/favourite_collection_button.dart';
 import 'package:score/features/collections/widgets/open_collection_entry_button.dart';
 import 'package:score/features/collections/widgets/remove_collection_entry_button.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
@@ -556,6 +557,8 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Center(child: Text(_stateOf(collection))),
                 ),
+                if (collection != null)
+                  FavouriteCollectionButton(collection: collection),
                 if (editing) SaveButton(onPressed: _dirty ? _save : null),
                 if (editing && _isStored)
                   IconButton(

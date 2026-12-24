@@ -7,10 +7,12 @@ import 'package:score/features/collections/behaviours/sync_collections.dart';
 import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/notifiers/collections_notifier.dart';
 import 'package:score/features/collections/widgets/collection_cover_image.dart';
+import 'package:score/features/collections/widgets/favourite_collection_button.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
 import 'package:score/features/sync/behaviours/syncer.dart';
 import 'package:score/router.dart';
 import 'package:score/widgets/offline_notice.dart';
+import 'package:score/widgets/only_favourites_button.dart';
 import 'package:score/widgets/sync_button.dart';
 
 @RoutePage()
@@ -25,6 +27,7 @@ class _CollectionsPageState() extends State<CollectionsPage> {
   final _auth = GetIt.I<AuthNotifier>();
   final _collections = GetIt.I<CollectionsNotifier>();
   final _query = TextEditingController();
+  final _onlyFavourites = ValueNotifier(false);
 
   bool _offline = false;
 
@@ -37,6 +40,7 @@ class _CollectionsPageState() extends State<CollectionsPage> {
   @override
   void dispose() {
     _query.dispose();
+    _onlyFavourites.dispose();
     super.dispose();
   }
 
@@ -53,6 +57,14 @@ class _CollectionsPageState() extends State<CollectionsPage> {
             synced.reason is NoConnectionSyncerException,
       );
     }
+  }
+
+  String get _nothingMatches {
+    final searched = _query.text.trim();
+    if (!_onlyFavourites.value) return 'No collection matches “$searched”.';
+    return searched.isEmpty
+        ? 'No favourites yet. The star on a collection makes it one.'
+        : 'No favourite collection matches “$searched”.';
   }
 
   @override
@@ -100,11 +112,19 @@ class _CollectionsPageState() extends State<CollectionsPage> {
       body: !mayView
           ? const Center(child: Text('Collections are for score viewers.'))
           : ListenableBuilder(
-              listenable: Listenable.merge([_collections, _query]),
+              listenable: Listenable.merge([
+                _collections,
+                _query,
+                _onlyFavourites,
+              ]),
               builder: (context, _) {
                 final collections = _collections.collections;
                 final matching = collections
-                    .where((collection) => collection.matches(_query.text))
+                    .where(
+                      (collection) =>
+                          (!_onlyFavourites.value || collection.isFavourite) &&
+                          collection.matches(_query.text),
+                    )
                     .toList(growable: false);
 
                 final list = RefreshIndicator(
@@ -134,8 +154,7 @@ class _CollectionsPageState() extends State<CollectionsPage> {
                             Padding(
                               padding: const EdgeInsets.all(32),
                               child: Text(
-                                'No collection matches'
-                                ' “${_query.text.trim()}”.',
+                                _nothingMatches,
                                 textAlign: TextAlign.center,
                               ),
                             ),
@@ -161,14 +180,22 @@ class _CollectionsPageState() extends State<CollectionsPage> {
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                      child: TextField(
-                        controller: _query,
-                        decoration: const InputDecoration(
-                          prefixIcon: Icon(Icons.search),
-                          hintText: 'title or description',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
+                      child: Row(
+                        spacing: 8,
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _query,
+                              decoration: const InputDecoration(
+                                prefixIcon: Icon(Icons.search),
+                                hintText: 'title or description',
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                            ),
+                          ),
+                          OnlyFavouritesButton(onlyFavourites: _onlyFavourites),
+                        ],
                       ),
                     ),
                     Expanded(child: list),
@@ -251,6 +278,7 @@ class const _CollectionCard({
                   ],
                 ),
               ),
+              FavouriteCollectionButton(collection: collection),
             ],
           ),
         ),

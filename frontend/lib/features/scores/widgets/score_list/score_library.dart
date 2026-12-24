@@ -4,6 +4,7 @@ import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/widgets/score_list/filter/score_filters_panel.dart';
 import 'package:score/features/scores/widgets/score_list/filter/score_search_field.dart';
 import 'package:score/features/scores/widgets/score_list/score_list.dart';
+import 'package:score/widgets/only_favourites_button.dart';
 
 class const ScoreLibrary({
   super.key,
@@ -110,7 +111,13 @@ class _ScoreLibraryState() extends State<ScoreLibrary> {
   Widget _searchField() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: ScoreSearchField(controller: filter.query),
+      child: Row(
+        spacing: 8,
+        children: [
+          Expanded(child: ScoreSearchField(controller: filter.query)),
+          OnlyFavouritesButton(onlyFavourites: filter.onlyFavourites),
+        ],
+      ),
     );
   }
 

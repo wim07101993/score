@@ -29,6 +29,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     required this.tags,
     required this.copyright,
     required this.genre,
+    required this.isFavourite,
   });
 
   factory Score.fromSimple(
@@ -62,6 +63,9 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
         context: r'Score.copyright',
       ),
       genre: _$map[r'genre'].decodeJsonString(context: r'Score.genre'),
+      isFavourite: _$map[r'is_favourite'].decodeJsonBool(
+        context: r'Score.is_favourite',
+      ),
     );
   }
 
@@ -134,6 +138,11 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
   /// ```
   final _i3.String genre;
 
+  /// Whether the score is one of the caller's favourites. It is the caller's
+  /// alone: somebody else reading the same score is told about their own.
+  ///
+  final _i3.bool isFavourite;
+
   @_i3.override
   _i3.Object? toJson() => {
     r'id': this.id,
@@ -146,6 +155,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     r'tags': this.tags,
     r'copyright': this.copyright,
     r'genre': this.genre,
+    r'is_favourite': this.isFavourite,
   };
 
   Score Function({
@@ -159,6 +169,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     _i3.List<_i3.String>? tags,
     _i3.String? copyright,
     _i3.String? genre,
+    _i3.bool? isFavourite,
   })
   get copyWith {
     return ({
@@ -172,6 +183,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
       _i3.List<_i3.String>? tags,
       _i3.String? copyright,
       _i3.String? genre,
+      _i3.bool? isFavourite,
     }) => Score(
       id: id ?? this.id,
       work: work ?? this.work,
@@ -183,6 +195,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
       tags: tags ?? this.tags,
       copyright: copyright ?? this.copyright,
       genre: genre ?? this.genre,
+      isFavourite: isFavourite ?? this.isFavourite,
     );
   }
 
@@ -200,7 +213,8 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
         other.lastChangedAt == this.lastChangedAt &&
         _$deepEquals.equals(other.tags, this.tags) &&
         other.copyright == this.copyright &&
-        other.genre == this.genre;
+        other.genre == this.genre &&
+        other.isFavourite == this.isFavourite;
   }
 
   @_i3.override
@@ -217,6 +231,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
       deepEquals.hash(this.tags),
       this.copyright,
       this.genre,
+      this.isFavourite,
     ]);
   }
 

@@ -7,10 +7,12 @@ import 'package:score/features/scores/behaviours/sync_scores.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sets/notifiers/sets_notifier.dart';
+import 'package:score/features/sets/widgets/favourite_set_button.dart';
 import 'package:score/features/sets/widgets/set_poster_image.dart';
 import 'package:score/features/sync/behaviours/syncer.dart';
 import 'package:score/router.dart';
 import 'package:score/widgets/offline_notice.dart';
+import 'package:score/widgets/only_favourites_button.dart';
 import 'package:score/widgets/sync_button.dart';
 
 @RoutePage()
@@ -25,6 +27,7 @@ class _SetsPageState() extends State<SetsPage> {
   final _auth = GetIt.I<AuthNotifier>();
   final _sets = GetIt.I<SetsNotifier>();
   final _query = TextEditingController();
+  final _onlyFavourites = ValueNotifier(false);
 
   bool _offline = false;
 
@@ -37,6 +40,7 @@ class _SetsPageState() extends State<SetsPage> {
   @override
   void dispose() {
     _query.dispose();
+    _onlyFavourites.dispose();
     super.dispose();
   }
 
@@ -53,6 +57,14 @@ class _SetsPageState() extends State<SetsPage> {
             synced.reason is NoConnectionSyncerException,
       );
     }
+  }
+
+  String get _nothingMatches {
+    final searched = _query.text.trim();
+    if (!_onlyFavourites.value) return 'No set matches “$searched”.';
+    return searched.isEmpty
+        ? 'No favourites yet. The star on a set makes it one.'
+        : 'No favourite set matches “$searched”.';
   }
 
   @override
@@ -82,11 +94,19 @@ class _SetsPageState() extends State<SetsPage> {
       body: !mayView
           ? const Center(child: Text('Sets are for score viewers.'))
           : ListenableBuilder(
-              listenable: Listenable.merge([_sets, _query]),
+              listenable: Listenable.merge([
+                _sets,
+                _query,
+                _onlyFavourites,
+              ]),
               builder: (context, _) {
                 final sets = _sets.sets;
                 final matching = sets
-                    .where((set) => set.matches(_query.text))
+                    .where(
+                      (set) =>
+                          (!_onlyFavourites.value || set.isFavourite) &&
+                          set.matches(_query.text),
+                    )
                     .toList(growable: false);
 
                 final list = RefreshIndicator(
@@ -114,7 +134,7 @@ class _SetsPageState() extends State<SetsPage> {
                             Padding(
                               padding: const EdgeInsets.all(32),
                               child: Text(
-                                'No set matches “${_query.text.trim()}”.',
+                                _nothingMatches,
                                 textAlign: TextAlign.center,
                               ),
                             ),
@@ -139,14 +159,22 @@ class _SetsPageState() extends State<SetsPage> {
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                      child: TextField(
-                        controller: _query,
-                        decoration: const InputDecoration(
-                          prefixIcon: Icon(Icons.search),
-                          hintText: 'title or description',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
+                      child: Row(
+                        spacing: 8,
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _query,
+                              decoration: const InputDecoration(
+                                prefixIcon: Icon(Icons.search),
+                                hintText: 'title or description',
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                            ),
+                          ),
+                          OnlyFavouritesButton(onlyFavourites: _onlyFavourites),
+                        ],
                       ),
                     ),
                     Expanded(child: list),
@@ -176,7 +204,15 @@ class const _SetCard({
     final about = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(set.displayTitle, style: theme.textTheme.titleMedium),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(set.displayTitle, style: theme.textTheme.titleMedium),
+            ),
+            FavouriteSetButton(set: set),
+          ],
+        ),
         if (set.description.trim().isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(set.description, style: theme.textTheme.bodySmall),

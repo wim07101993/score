@@ -16,6 +16,7 @@ final _faure = Score(
   languages: ['fr'],
   tags: ['choir', 'solo'],
   genre: 'Mélodie',
+  isFavourite: true,
   lastChangedAt: Score.defaultLastChangedAt,
 );
 final _handel = Score(
@@ -67,6 +68,16 @@ void main() {
     filter.genres.clear();
     filter.lyricists.add('Nobody');
     expect(_scores.where(filter.call), isEmpty);
+  });
+
+  test('only the favourites are let through when that is asked', () {
+    filter.onlyFavourites.value = true;
+    expect(_ids(_scores.where(filter.call)), ['faure']);
+    expect(filter.count, 1);
+    expect(notified, 1);
+
+    filter.clear();
+    expect(_scores.where(filter.call), hasLength(3));
   });
 
   test('what is typed narrows as well', () {

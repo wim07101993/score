@@ -50,12 +50,16 @@ paths:
     $ref: './endpoints/scores/metadata/recalculations/by_id/methods.yaml'
   /scores/{scoreId}:
     $ref: './endpoints/scores/by_id/methods.yaml'
+  /scores/{scoreId}/favourite:
+    $ref: './endpoints/scores/by_id/favourite/methods.yaml'
   /scores/{scoreId}/metadata:
     $ref: './endpoints/scores/by_id/metadata/methods.yaml'
   /sets:
     $ref: './endpoints/sets/methods.yaml'
   /sets/{setId}:
     $ref: './endpoints/sets/by_id/methods.yaml'
+  /sets/{setId}/favourite:
+    $ref: './endpoints/sets/by_id/favourite/methods.yaml'
   /sets/{setId}/poster:
     $ref: './endpoints/sets/by_id/poster/methods.yaml'
   /sets/{setId}/entries/{entryId}:
@@ -66,6 +70,8 @@ paths:
     $ref: './endpoints/collections/methods.yaml'
   /collections/{collectionId}:
     $ref: './endpoints/collections/by_id/methods.yaml'
+  /collections/{collectionId}/favourite:
+    $ref: './endpoints/collections/by_id/favourite/methods.yaml'
   /collections/{collectionId}/cover:
     $ref: './endpoints/collections/by_id/cover/methods.yaml'
   /collections/{collectionId}/entries/{entryId}:

@@ -12,6 +12,7 @@ import 'package:score/features/sets/behaviours/refresh_set_poster.dart';
 import 'package:score/features/sets/behaviours/save_set.dart';
 import 'package:score/features/sets/behaviours/save_set_entry.dart';
 import 'package:score/features/sets/behaviours/save_set_entry_view.dart';
+import 'package:score/features/sets/behaviours/save_set_favourite.dart';
 import 'package:score/features/sets/behaviours/save_set_poster.dart';
 import 'package:score/features/sets/behaviours/sync_set_posters.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
@@ -142,6 +143,9 @@ extension SetsGetItExtensions on GetIt {
         posters: get(),
         fetch: get(),
       ),
+    );
+    registerFactory(
+      () => SaveSetFavourite(monitor: get(), api: get(), db: get()),
     );
     registerFactory(() => PickPosterImage(monitor: get()));
   }

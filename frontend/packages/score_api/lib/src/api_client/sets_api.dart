@@ -2,43 +2,49 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
-import 'dart:core' as _i12;
+import 'dart:core' as _i14;
 
-import 'package:http/http.dart' as _i15;
-import 'package:score_api/src/model/write_entry_view.dart' as _i28;
-import 'package:score_api/src/model/write_set.dart' as _i18;
-import 'package:score_api/src/model/write_set_entry.dart' as _i25;
+import 'package:http/http.dart' as _i17;
+import 'package:score_api/src/model/write_entry_view.dart' as _i32;
+import 'package:score_api/src/model/write_set.dart' as _i20;
+import 'package:score_api/src/model/write_set_entry.dart' as _i29;
 import 'package:score_api/src/operation/delete_set.dart' as _i5;
-import 'package:score_api/src/operation/delete_set_entry.dart' as _i10;
-import 'package:score_api/src/operation/delete_set_poster.dart' as _i8;
+import 'package:score_api/src/operation/delete_set_entry.dart' as _i12;
+import 'package:score_api/src/operation/delete_set_favourite.dart' as _i7;
+import 'package:score_api/src/operation/delete_set_poster.dart' as _i10;
 import 'package:score_api/src/operation/get_set.dart' as _i3;
-import 'package:score_api/src/operation/get_set_poster.dart' as _i6;
+import 'package:score_api/src/operation/get_set_poster.dart' as _i8;
 import 'package:score_api/src/operation/list_sets.dart' as _i2;
 import 'package:score_api/src/operation/put_set.dart' as _i4;
-import 'package:score_api/src/operation/put_set_entry.dart' as _i9;
-import 'package:score_api/src/operation/put_set_entry_view.dart' as _i11;
-import 'package:score_api/src/operation/put_set_poster.dart' as _i7;
+import 'package:score_api/src/operation/put_set_entry.dart' as _i11;
+import 'package:score_api/src/operation/put_set_entry_view.dart' as _i13;
+import 'package:score_api/src/operation/put_set_favourite.dart' as _i6;
+import 'package:score_api/src/operation/put_set_poster.dart' as _i9;
 import 'package:score_api/src/request_body/sets_set_id_poster_put_body_request_body.dart'
-    as _i22;
-import 'package:score_api/src/response_wrapper/delete_set_entry_response.dart'
     as _i26;
-import 'package:score_api/src/response_wrapper/delete_set_poster_response.dart'
+import 'package:score_api/src/response_wrapper/delete_set_entry_response.dart'
+    as _i30;
+import 'package:score_api/src/response_wrapper/delete_set_favourite_response.dart'
     as _i23;
-import 'package:score_api/src/response_wrapper/delete_set_response.dart'
-    as _i19;
-import 'package:score_api/src/response_wrapper/get_set_poster_response.dart'
-    as _i20;
-import 'package:score_api/src/response_wrapper/get_set_response.dart' as _i16;
-import 'package:score_api/src/response_wrapper/list_sets_response.dart' as _i14;
-import 'package:score_api/src/response_wrapper/put_set_entry_response.dart'
-    as _i24;
-import 'package:score_api/src/response_wrapper/put_set_entry_view_response.dart'
+import 'package:score_api/src/response_wrapper/delete_set_poster_response.dart'
     as _i27;
-import 'package:score_api/src/response_wrapper/put_set_poster_response.dart'
+import 'package:score_api/src/response_wrapper/delete_set_response.dart'
     as _i21;
-import 'package:score_api/src/response_wrapper/put_set_response.dart' as _i17;
+import 'package:score_api/src/response_wrapper/get_set_poster_response.dart'
+    as _i24;
+import 'package:score_api/src/response_wrapper/get_set_response.dart' as _i18;
+import 'package:score_api/src/response_wrapper/list_sets_response.dart' as _i16;
+import 'package:score_api/src/response_wrapper/put_set_entry_response.dart'
+    as _i28;
+import 'package:score_api/src/response_wrapper/put_set_entry_view_response.dart'
+    as _i31;
+import 'package:score_api/src/response_wrapper/put_set_favourite_response.dart'
+    as _i22;
+import 'package:score_api/src/response_wrapper/put_set_poster_response.dart'
+    as _i25;
+import 'package:score_api/src/response_wrapper/put_set_response.dart' as _i19;
 import 'package:score_api/src/server/server.dart' as _i1;
-import 'package:tonik_util/tonik_util.dart' as _i13;
+import 'package:tonik_util/tonik_util.dart' as _i15;
 
 /// The ordered lists of scores a gig is played from.
 class SetsApi {
@@ -47,18 +53,26 @@ class SetsApi {
       _getSet = _i3.GetSet(server.baseUrl, () => server.client),
       _putSet = _i4.PutSet(server.baseUrl, () => server.client),
       _deleteSet = _i5.DeleteSet(server.baseUrl, () => server.client),
-      _getSetPoster = _i6.GetSetPoster(server.baseUrl, () => server.client),
-      _putSetPoster = _i7.PutSetPoster(server.baseUrl, () => server.client),
-      _deleteSetPoster = _i8.DeleteSetPoster(
+      _putSetFavourite = _i6.PutSetFavourite(
         server.baseUrl,
         () => server.client,
       ),
-      _putSetEntry = _i9.PutSetEntry(server.baseUrl, () => server.client),
-      _deleteSetEntry = _i10.DeleteSetEntry(
+      _deleteSetFavourite = _i7.DeleteSetFavourite(
         server.baseUrl,
         () => server.client,
       ),
-      _putSetEntryView = _i11.PutSetEntryView(
+      _getSetPoster = _i8.GetSetPoster(server.baseUrl, () => server.client),
+      _putSetPoster = _i9.PutSetPoster(server.baseUrl, () => server.client),
+      _deleteSetPoster = _i10.DeleteSetPoster(
+        server.baseUrl,
+        () => server.client,
+      ),
+      _putSetEntry = _i11.PutSetEntry(server.baseUrl, () => server.client),
+      _deleteSetEntry = _i12.DeleteSetEntry(
+        server.baseUrl,
+        () => server.client,
+      ),
+      _putSetEntryView = _i13.PutSetEntryView(
         server.baseUrl,
         () => server.client,
       );
@@ -71,17 +85,21 @@ class SetsApi {
 
   final _i5.DeleteSet _deleteSet;
 
-  final _i6.GetSetPoster _getSetPoster;
+  final _i6.PutSetFavourite _putSetFavourite;
 
-  final _i7.PutSetPoster _putSetPoster;
+  final _i7.DeleteSetFavourite _deleteSetFavourite;
 
-  final _i8.DeleteSetPoster _deleteSetPoster;
+  final _i8.GetSetPoster _getSetPoster;
 
-  final _i9.PutSetEntry _putSetEntry;
+  final _i9.PutSetPoster _putSetPoster;
 
-  final _i10.DeleteSetEntry _deleteSetEntry;
+  final _i10.DeleteSetPoster _deleteSetPoster;
 
-  final _i11.PutSetEntryView _putSetEntryView;
+  final _i11.PutSetEntry _putSetEntry;
+
+  final _i12.DeleteSetEntry _deleteSetEntry;
+
+  final _i13.PutSetEntryView _putSetEntryView;
 
   /// List the sets that changed within a window.
   /// Returns every set the caller owns or that is shared with them whose last
@@ -123,11 +141,11 @@ class SetsApi {
   /// ```
   /// 2024-01-01T00:00:00Z
   /// ```
-  _i12.Future<_i13.TonikResult<_i14.ListSetsResponse, _i15.Response>> listSets({
-    required _i12.DateTime changesSince,
-    required _i12.DateTime changesUntil,
-    _i12.String? correlationId,
-    _i13.TonikCancellation? cancellation,
+  _i14.Future<_i15.TonikResult<_i16.ListSetsResponse, _i17.Response>> listSets({
+    required _i14.DateTime changesSince,
+    required _i14.DateTime changesUntil,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
   }) async => this._listSets(
     changesSince: changesSince,
     changesUntil: changesUntil,
@@ -154,10 +172,10 @@ class SetsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i12.Future<_i13.TonikResult<_i16.GetSetResponse, _i15.Response>> getSet({
-    required _i12.String setId,
-    _i12.String? correlationId,
-    _i13.TonikCancellation? cancellation,
+  _i14.Future<_i15.TonikResult<_i18.GetSetResponse, _i17.Response>> getSet({
+    required _i14.String setId,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
   }) async => this._getSet(
     setId: setId,
     correlationId: correlationId,
@@ -188,11 +206,11 @@ class SetsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i12.Future<_i13.TonikResult<_i17.PutSetResponse, _i15.Response>> putSet({
-    required _i18.WriteSet body,
-    required _i12.String setId,
-    _i12.String? correlationId,
-    _i13.TonikCancellation? cancellation,
+  _i14.Future<_i15.TonikResult<_i19.PutSetResponse, _i17.Response>> putSet({
+    required _i20.WriteSet body,
+    required _i14.String setId,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
   }) async => this._putSet(
     body: body,
     setId: setId,
@@ -246,15 +264,82 @@ class SetsApi {
   /// ```json
   /// true
   /// ```
-  _i12.Future<_i13.TonikResult<_i19.DeleteSetResponse, _i15.Response>>
+  _i14.Future<_i15.TonikResult<_i21.DeleteSetResponse, _i17.Response>>
   deleteSet({
-    required _i12.String setId,
-    _i12.bool withScores = _i5.DeleteSet.withScoresDefault,
-    _i12.String? correlationId,
-    _i13.TonikCancellation? cancellation,
+    required _i14.String setId,
+    _i14.bool withScores = _i5.DeleteSet.withScoresDefault,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
   }) async => this._deleteSet(
     setId: setId,
     withScores: withScores,
+    correlationId: correlationId,
+    cancellation: cancellation,
+  );
+
+  /// Make a set one of your favourites.
+  /// Marks the set as a favourite of the caller's. A favourite is the caller's
+  /// alone: it changes nothing for anybody else, and nobody else is told.
+  /// A set the caller cannot read is answered as one that is not there.
+  ///
+  /// The set is last changed for the caller at the moment this is written, so
+  /// that it reaches their other devices, and for nobody else.
+  ///
+  /// One that is a favourite already is answered the same way.
+  ///
+  /// Requires the `score_viewer` role.
+  ///
+  ///
+  /// Security:
+  /// - OAuth2: An access token of the OIDC provider the server is configured against, sent as
+  /// `Authorization: Bearer {token}`.
+  ///
+  ///   Required scopes: score_viewer, score_editor
+  /// [setId] The id the set is stored under.
+  /// [correlationId] An id a caller ties its own requests together with. The server logs the
+  /// request under it and answers a failure with it as the `instance` of the
+  /// problem, so that reporting a failure is enough to find it. A caller that
+  /// sends nothing, or sends something that is not a uuid, is given one.
+  ///
+  _i14.Future<_i15.TonikResult<_i22.PutSetFavouriteResponse, _i17.Response>>
+  putSetFavourite({
+    required _i14.String setId,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
+  }) async => this._putSetFavourite(
+    setId: setId,
+    correlationId: correlationId,
+    cancellation: cancellation,
+  );
+
+  /// Make a set no longer one of your favourites.
+  /// The set is not a favourite of the caller's any more. The set itself stays
+  /// as it is, and so do the favourites of everybody else. It reaches the
+  /// caller's other devices the way marking it does.
+  ///
+  /// One that was not a favourite is answered the same way.
+  ///
+  /// Requires the `score_viewer` role.
+  ///
+  ///
+  /// Security:
+  /// - OAuth2: An access token of the OIDC provider the server is configured against, sent as
+  /// `Authorization: Bearer {token}`.
+  ///
+  ///   Required scopes: score_viewer, score_editor
+  /// [setId] The id the set is stored under.
+  /// [correlationId] An id a caller ties its own requests together with. The server logs the
+  /// request under it and answers a failure with it as the `instance` of the
+  /// problem, so that reporting a failure is enough to find it. A caller that
+  /// sends nothing, or sends something that is not a uuid, is given one.
+  ///
+  _i14.Future<_i15.TonikResult<_i23.DeleteSetFavouriteResponse, _i17.Response>>
+  deleteSetFavourite({
+    required _i14.String setId,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
+  }) async => this._deleteSetFavourite(
+    setId: setId,
     correlationId: correlationId,
     cancellation: cancellation,
   );
@@ -296,12 +381,12 @@ class SetsApi {
   /// send has one of these tags, so a client that kept a picture asks whether it
   /// is still the right one without fetching it again.
   ///
-  _i12.Future<_i13.TonikResult<_i20.GetSetPosterResponse, _i15.Response>>
+  _i14.Future<_i15.TonikResult<_i24.GetSetPosterResponse, _i17.Response>>
   getSetPoster({
-    required _i12.String setId,
-    _i12.String? correlationId,
-    _i12.String? ifNoneMatch,
-    _i13.TonikCancellation? cancellation,
+    required _i14.String setId,
+    _i14.String? correlationId,
+    _i14.String? ifNoneMatch,
+    _i15.TonikCancellation? cancellation,
   }) async => this._getSetPoster(
     setId: setId,
     correlationId: correlationId,
@@ -347,12 +432,12 @@ class SetsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i12.Future<_i13.TonikResult<_i21.PutSetPosterResponse, _i15.Response>>
+  _i14.Future<_i15.TonikResult<_i25.PutSetPosterResponse, _i17.Response>>
   putSetPoster({
-    required _i22.SetsSetIdPosterPutBodyRequestBody body,
-    required _i12.String setId,
-    _i12.String? correlationId,
-    _i13.TonikCancellation? cancellation,
+    required _i26.SetsSetIdPosterPutBodyRequestBody body,
+    required _i14.String setId,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
   }) async => this._putSetPoster(
     body: body,
     setId: setId,
@@ -383,11 +468,11 @@ class SetsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i12.Future<_i13.TonikResult<_i23.DeleteSetPosterResponse, _i15.Response>>
+  _i14.Future<_i15.TonikResult<_i27.DeleteSetPosterResponse, _i17.Response>>
   deleteSetPoster({
-    required _i12.String setId,
-    _i12.String? correlationId,
-    _i13.TonikCancellation? cancellation,
+    required _i14.String setId,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
   }) async => this._deleteSetPoster(
     setId: setId,
     correlationId: correlationId,
@@ -430,13 +515,13 @@ class SetsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i12.Future<_i13.TonikResult<_i24.PutSetEntryResponse, _i15.Response>>
+  _i14.Future<_i15.TonikResult<_i28.PutSetEntryResponse, _i17.Response>>
   putSetEntry({
-    required _i25.WriteSetEntry body,
-    required _i12.String setId,
-    required _i12.String entryId,
-    _i12.String? correlationId,
-    _i13.TonikCancellation? cancellation,
+    required _i29.WriteSetEntry body,
+    required _i14.String setId,
+    required _i14.String entryId,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
   }) async => this._putSetEntry(
     body: body,
     setId: setId,
@@ -473,12 +558,12 @@ class SetsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i12.Future<_i13.TonikResult<_i26.DeleteSetEntryResponse, _i15.Response>>
+  _i14.Future<_i15.TonikResult<_i30.DeleteSetEntryResponse, _i17.Response>>
   deleteSetEntry({
-    required _i12.String setId,
-    required _i12.String entryId,
-    _i12.String? correlationId,
-    _i13.TonikCancellation? cancellation,
+    required _i14.String setId,
+    required _i14.String entryId,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
   }) async => this._deleteSetEntry(
     setId: setId,
     entryId: entryId,
@@ -514,13 +599,13 @@ class SetsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i12.Future<_i13.TonikResult<_i27.PutSetEntryViewResponse, _i15.Response>>
+  _i14.Future<_i15.TonikResult<_i31.PutSetEntryViewResponse, _i17.Response>>
   putSetEntryView({
-    required _i28.WriteEntryView body,
-    required _i12.String setId,
-    required _i12.String entryId,
-    _i12.String? correlationId,
-    _i13.TonikCancellation? cancellation,
+    required _i32.WriteEntryView body,
+    required _i14.String setId,
+    required _i14.String entryId,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
   }) async => this._putSetEntryView(
     body: body,
     setId: setId,
