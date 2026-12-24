@@ -98,6 +98,34 @@ void main() {
     expect(find.text('No set matches “wedding”.'), findsOneWidget);
   });
 
+  testWidgets('shows only the favourites when that is asked', (tester) async {
+    await _show(tester);
+
+    await tester.tap(find.byTooltip('Show only your favourites'));
+    await tester.pump();
+    expect(_listed(tester), isEmpty);
+    expect(
+      find.text('No favourites yet. The star on a set makes it one.'),
+      findsOneWidget,
+    );
+
+    await tester.runAsync(() async {
+      await GetIt.I<SetsDatabase>().updateExisting(
+        '2',
+        (set) => set.copyWith(isFavourite: true),
+      );
+      while (!GetIt.I<SetsNotifier>().getSet('2')!.isFavourite) {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+    });
+    await tester.pump();
+    expect(_listed(tester), ['Friday at the Lamb']);
+
+    await tester.enterText(find.byType(TextField), 'mass');
+    await tester.pump();
+    expect(find.text('No favourite set matches “mass”.'), findsOneWidget);
+  });
+
   testWidgets('puts the set that was opened last on top', (tester) async {
     await _show(tester);
     final router = AppRouter();

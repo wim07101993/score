@@ -405,6 +405,7 @@ func mapCollectionToApi(stored *collection.Collection) (*api.Collection, error) 
 		SharedWith:    stored.SharedWith,
 		IsOwner:       stored.IsOwner,
 		CanEdit:       stored.CanEdit,
+		IsFavourite:   stored.IsFavourite,
 		LastChangedAt: stored.LastChangedAt,
 		HasCover:      stored.HasCover,
 	}, nil

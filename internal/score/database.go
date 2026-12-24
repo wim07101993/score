@@ -39,6 +39,7 @@ func scanScore(row pgx.Row) (*Score, error) {
 		instrumentsArr       pgtype.Array[string]
 		tagsArr              pgtype.Array[string]
 		copyright            pgtype.Text
+		isFavourite          bool
 	)
 
 	err := row.Scan(
@@ -53,7 +54,8 @@ func scanScore(row pgx.Row) (*Score, error) {
 		&languagesArr,
 		&instrumentsArr,
 		&tagsArr,
-		&copyright)
+		&copyright,
+		&isFavourite)
 
 	if err != nil {
 		return nil, fmt.Errorf("failed to scan row: %w", err)
@@ -106,5 +108,6 @@ func scanScore(row pgx.Row) (*Score, error) {
 		LastChangedAt: lastChangedAt,
 		Tags:          tags,
 		Copyright:     copyright.String,
+		IsFavourite:   isFavourite,
 	}, nil
 }

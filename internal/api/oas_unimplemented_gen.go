@@ -73,6 +73,21 @@ func (UnimplementedHandler) DeleteCollectionEntry(ctx context.Context, params De
 	return r, ht.ErrNotImplemented
 }
 
+// DeleteCollectionFavourite implements deleteCollectionFavourite operation.
+//
+// The collection is not a favourite of the caller's any more. The collection itself stays as it is,
+// and so do the favourites of everybody else. It reaches the caller's other devices the way marking it
+// does.
+//
+// One that was not a favourite is answered the same way.
+//
+// Requires the `score_viewer` role.
+//
+// DELETE /collections/{collectionId}/favourite
+func (UnimplementedHandler) DeleteCollectionFavourite(ctx context.Context, params DeleteCollectionFavouriteParams) (r DeleteCollectionFavouriteRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // DeleteScore implements deleteScore operation.
 //
 // Deletes the score: its document and its metadata are removed. Its id is kept, with when it was
@@ -93,6 +108,20 @@ func (UnimplementedHandler) DeleteCollectionEntry(ctx context.Context, params De
 //
 // DELETE /scores/{scoreId}
 func (UnimplementedHandler) DeleteScore(ctx context.Context, params DeleteScoreParams) (r DeleteScoreRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// DeleteScoreFavourite implements deleteScoreFavourite operation.
+//
+// The score is not a favourite of the caller's any more. The score itself stays as it is, and so do
+// the favourites of everybody else. It reaches the caller's other devices the way marking it does.
+//
+// One that was not a favourite is answered the same way.
+//
+// Requires the `score_viewer` role.
+//
+// DELETE /scores/{scoreId}/favourite
+func (UnimplementedHandler) DeleteScoreFavourite(ctx context.Context, params DeleteScoreFavouriteParams) (r DeleteScoreFavouriteRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -137,6 +166,20 @@ func (UnimplementedHandler) DeleteSet(ctx context.Context, params DeleteSetParam
 //
 // DELETE /sets/{setId}/entries/{entryId}
 func (UnimplementedHandler) DeleteSetEntry(ctx context.Context, params DeleteSetEntryParams) (r DeleteSetEntryRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// DeleteSetFavourite implements deleteSetFavourite operation.
+//
+// The set is not a favourite of the caller's any more. The set itself stays as it is, and so do the
+// favourites of everybody else. It reaches the caller's other devices the way marking it does.
+//
+// One that was not a favourite is answered the same way.
+//
+// Requires the `score_viewer` role.
+//
+// DELETE /sets/{setId}/favourite
+func (UnimplementedHandler) DeleteSetFavourite(ctx context.Context, params DeleteSetFavouriteParams) (r DeleteSetFavouriteRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -281,6 +324,9 @@ func (UnimplementedHandler) ListCollections(ctx context.Context, params ListColl
 // changed first. Both ends of the window are inclusive and both are required: a client synchronises by
 // asking for everything since the moment it last asked.
 //
+// A score the caller made a favourite within the window, or no longer one, is listed too, whenever it
+// last changed itself.
+//
 // With `Include-Deleted=true`, a score that was deleted within the window is listed as well, as
 // nothing but its id and `deleted_at`, in the order of when it was deleted, so that a client holding a
 // copy knows to drop it. Without it every item is a whole score. Sets and collections list their
@@ -405,6 +451,24 @@ func (UnimplementedHandler) PutCollectionEntryView(ctx context.Context, req *Wri
 	return r, ht.ErrNotImplemented
 }
 
+// PutCollectionFavourite implements putCollectionFavourite operation.
+//
+// Marks the collection as a favourite of the caller's. A favourite is the caller's alone: it changes
+// nothing for anybody else, and nobody else is told. Everybody can read a collection, so everybody can
+// mark any of them.
+//
+// The collection is last changed for the caller at the moment this is written, so that it reaches
+// their other devices, and for nobody else.
+//
+// One that is a favourite already is answered the same way.
+//
+// Requires the `score_viewer` role.
+//
+// PUT /collections/{collectionId}/favourite
+func (UnimplementedHandler) PutCollectionFavourite(ctx context.Context, params PutCollectionFavouriteParams) (r PutCollectionFavouriteRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // PutScore implements putScore operation.
 //
 // Stores the MusicXML document under the given id, replacing whatever was stored under it before, and
@@ -416,6 +480,25 @@ func (UnimplementedHandler) PutCollectionEntryView(ctx context.Context, req *Wri
 //
 // PUT /scores/{scoreId}
 func (UnimplementedHandler) PutScore(ctx context.Context, req PutScoreReq, params PutScoreParams) (r PutScoreRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// PutScoreFavourite implements putScoreFavourite operation.
+//
+// Marks the score as a favourite of the caller's. A favourite is the caller's alone: it changes
+// nothing for anybody else, and nobody else is told. Every viewer can read every score, so every
+// viewer can mark any of them.
+//
+// The score is listed in the caller's change window from the moment this is written, on every device
+// they have, and in nobody else's. Its `last_changed_at` stays what it was: that is about the score
+// and its document, and neither has changed.
+//
+// One that is a favourite already is answered the same way.
+//
+// Requires the `score_viewer` role.
+//
+// PUT /scores/{scoreId}/favourite
+func (UnimplementedHandler) PutScoreFavourite(ctx context.Context, params PutScoreFavouriteParams) (r PutScoreFavouriteRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -527,6 +610,24 @@ func (UnimplementedHandler) PutSetEntry(ctx context.Context, req *WriteSetEntry,
 //
 // PUT /sets/{setId}/entries/{entryId}/view
 func (UnimplementedHandler) PutSetEntryView(ctx context.Context, req *WriteEntryView, params PutSetEntryViewParams) (r PutSetEntryViewRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// PutSetFavourite implements putSetFavourite operation.
+//
+// Marks the set as a favourite of the caller's. A favourite is the caller's alone: it changes nothing
+// for anybody else, and nobody else is told. A set the caller cannot read is answered as one that is
+// not there.
+//
+// The set is last changed for the caller at the moment this is written, so that it reaches their other
+// devices, and for nobody else.
+//
+// One that is a favourite already is answered the same way.
+//
+// Requires the `score_viewer` role.
+//
+// PUT /sets/{setId}/favourite
+func (UnimplementedHandler) PutSetFavourite(ctx context.Context, params PutSetFavouriteParams) (r PutSetFavouriteRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

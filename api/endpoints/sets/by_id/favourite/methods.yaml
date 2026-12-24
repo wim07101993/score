@@ -1,0 +1,62 @@
+parameters:
+  - $ref: '../../../../parameters/set_id.yaml'
+  - $ref: '../../../../parameters/correlation_id.yaml'
+
+put:
+  operationId: putSetFavourite
+  summary: Make a set one of your favourites.
+  description: |
+    Marks the set as a favourite of the caller's. A favourite is the caller's
+    alone: it changes nothing for anybody else, and nobody else is told.
+    A set the caller cannot read is answered as one that is not there.
+
+    The set is last changed for the caller at the moment this is written, so
+    that it reaches their other devices, and for nobody else.
+
+    One that is a favourite already is answered the same way.
+
+    Requires the `score_viewer` role.
+  tags: [sets]
+  security:
+    - oauth2: [score_viewer]
+  responses:
+    '204':
+      description: The set is a favourite of the caller's.
+    '400':
+      $ref: '../../../../responses/400_bad_request.yaml'
+    '401':
+      $ref: '../../../../responses/401_unauthorized.yaml'
+    '403':
+      $ref: '../../../../responses/403_forbidden.yaml'
+    '404':
+      $ref: '../../../../responses/404_not_found.yaml'
+    default:
+      $ref: '../../../../responses/xxx_unknown_error.yaml'
+
+delete:
+  operationId: deleteSetFavourite
+  summary: Make a set no longer one of your favourites.
+  description: |
+    The set is not a favourite of the caller's any more. The set itself stays
+    as it is, and so do the favourites of everybody else. It reaches the
+    caller's other devices the way marking it does.
+
+    One that was not a favourite is answered the same way.
+
+    Requires the `score_viewer` role.
+  tags: [sets]
+  security:
+    - oauth2: [score_viewer]
+  responses:
+    '204':
+      description: The set is not a favourite of the caller's.
+    '400':
+      $ref: '../../../../responses/400_bad_request.yaml'
+    '401':
+      $ref: '../../../../responses/401_unauthorized.yaml'
+    '403':
+      $ref: '../../../../responses/403_forbidden.yaml'
+    '404':
+      $ref: '../../../../responses/404_not_found.yaml'
+    default:
+      $ref: '../../../../responses/xxx_unknown_error.yaml'

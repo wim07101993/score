@@ -51,6 +51,9 @@ type Collection struct {
 	// Whether the caller may change this collection: it is theirs, or it is shared with them. Everybody
 	// else can read it.
 	CanEdit bool `json:"can_edit"`
+	// Whether the collection is one of the caller's favourites. It is the caller's alone: somebody else
+	// reading the same collection is told about their own.
+	IsFavourite bool `json:"is_favourite"`
 	// When the collection was last written.
 	LastChangedAt time.Time `json:"last_changed_at"`
 	// Whether the collection has cover art. That is all a collection says about it: the image, what kind
@@ -91,6 +94,11 @@ func (s *Collection) GetIsOwner() bool {
 // GetCanEdit returns the value of CanEdit.
 func (s *Collection) GetCanEdit() bool {
 	return s.CanEdit
+}
+
+// GetIsFavourite returns the value of IsFavourite.
+func (s *Collection) GetIsFavourite() bool {
+	return s.IsFavourite
 }
 
 // GetLastChangedAt returns the value of LastChangedAt.
@@ -136,6 +144,11 @@ func (s *Collection) SetIsOwner(val bool) {
 // SetCanEdit sets the value of CanEdit.
 func (s *Collection) SetCanEdit(val bool) {
 	s.CanEdit = val
+}
+
+// SetIsFavourite sets the value of IsFavourite.
+func (s *Collection) SetIsFavourite(val bool) {
+	s.IsFavourite = val
 }
 
 // SetLastChangedAt sets the value of LastChangedAt.
@@ -285,6 +298,27 @@ type DeleteCollectionEntryUnauthorized ProblemDetails
 
 func (*DeleteCollectionEntryUnauthorized) deleteCollectionEntryRes() {}
 
+type DeleteCollectionFavouriteBadRequest ProblemDetails
+
+func (*DeleteCollectionFavouriteBadRequest) deleteCollectionFavouriteRes() {}
+
+type DeleteCollectionFavouriteForbidden ProblemDetails
+
+func (*DeleteCollectionFavouriteForbidden) deleteCollectionFavouriteRes() {}
+
+// DeleteCollectionFavouriteNoContent is response for DeleteCollectionFavourite operation.
+type DeleteCollectionFavouriteNoContent struct{}
+
+func (*DeleteCollectionFavouriteNoContent) deleteCollectionFavouriteRes() {}
+
+type DeleteCollectionFavouriteNotFound ProblemDetails
+
+func (*DeleteCollectionFavouriteNotFound) deleteCollectionFavouriteRes() {}
+
+type DeleteCollectionFavouriteUnauthorized ProblemDetails
+
+func (*DeleteCollectionFavouriteUnauthorized) deleteCollectionFavouriteRes() {}
+
 type DeleteCollectionForbidden ProblemDetails
 
 func (*DeleteCollectionForbidden) deleteCollectionRes() {}
@@ -309,6 +343,27 @@ func (*DeleteScoreBadRequest) deleteScoreRes() {}
 type DeleteScoreConflict ProblemDetails
 
 func (*DeleteScoreConflict) deleteScoreRes() {}
+
+type DeleteScoreFavouriteBadRequest ProblemDetails
+
+func (*DeleteScoreFavouriteBadRequest) deleteScoreFavouriteRes() {}
+
+type DeleteScoreFavouriteForbidden ProblemDetails
+
+func (*DeleteScoreFavouriteForbidden) deleteScoreFavouriteRes() {}
+
+// DeleteScoreFavouriteNoContent is response for DeleteScoreFavourite operation.
+type DeleteScoreFavouriteNoContent struct{}
+
+func (*DeleteScoreFavouriteNoContent) deleteScoreFavouriteRes() {}
+
+type DeleteScoreFavouriteNotFound ProblemDetails
+
+func (*DeleteScoreFavouriteNotFound) deleteScoreFavouriteRes() {}
+
+type DeleteScoreFavouriteUnauthorized ProblemDetails
+
+func (*DeleteScoreFavouriteUnauthorized) deleteScoreFavouriteRes() {}
 
 type DeleteScoreForbidden ProblemDetails
 
@@ -351,6 +406,27 @@ func (*DeleteSetEntryNotFound) deleteSetEntryRes() {}
 type DeleteSetEntryUnauthorized ProblemDetails
 
 func (*DeleteSetEntryUnauthorized) deleteSetEntryRes() {}
+
+type DeleteSetFavouriteBadRequest ProblemDetails
+
+func (*DeleteSetFavouriteBadRequest) deleteSetFavouriteRes() {}
+
+type DeleteSetFavouriteForbidden ProblemDetails
+
+func (*DeleteSetFavouriteForbidden) deleteSetFavouriteRes() {}
+
+// DeleteSetFavouriteNoContent is response for DeleteSetFavourite operation.
+type DeleteSetFavouriteNoContent struct{}
+
+func (*DeleteSetFavouriteNoContent) deleteSetFavouriteRes() {}
+
+type DeleteSetFavouriteNotFound ProblemDetails
+
+func (*DeleteSetFavouriteNotFound) deleteSetFavouriteRes() {}
+
+type DeleteSetFavouriteUnauthorized ProblemDetails
+
+func (*DeleteSetFavouriteUnauthorized) deleteSetFavouriteRes() {}
 
 type DeleteSetForbidden ProblemDetails
 
@@ -2153,6 +2229,27 @@ type PutCollectionEntryViewUnsupportedMediaType ProblemDetails
 
 func (*PutCollectionEntryViewUnsupportedMediaType) putCollectionEntryViewRes() {}
 
+type PutCollectionFavouriteBadRequest ProblemDetails
+
+func (*PutCollectionFavouriteBadRequest) putCollectionFavouriteRes() {}
+
+type PutCollectionFavouriteForbidden ProblemDetails
+
+func (*PutCollectionFavouriteForbidden) putCollectionFavouriteRes() {}
+
+// PutCollectionFavouriteNoContent is response for PutCollectionFavourite operation.
+type PutCollectionFavouriteNoContent struct{}
+
+func (*PutCollectionFavouriteNoContent) putCollectionFavouriteRes() {}
+
+type PutCollectionFavouriteNotFound ProblemDetails
+
+func (*PutCollectionFavouriteNotFound) putCollectionFavouriteRes() {}
+
+type PutCollectionFavouriteUnauthorized ProblemDetails
+
+func (*PutCollectionFavouriteUnauthorized) putCollectionFavouriteRes() {}
+
 type PutCollectionForbidden ProblemDetails
 
 func (*PutCollectionForbidden) putCollectionRes() {}
@@ -2172,6 +2269,27 @@ func (*PutCollectionUnsupportedMediaType) putCollectionRes() {}
 type PutScoreBadRequest ProblemDetails
 
 func (*PutScoreBadRequest) putScoreRes() {}
+
+type PutScoreFavouriteBadRequest ProblemDetails
+
+func (*PutScoreFavouriteBadRequest) putScoreFavouriteRes() {}
+
+type PutScoreFavouriteForbidden ProblemDetails
+
+func (*PutScoreFavouriteForbidden) putScoreFavouriteRes() {}
+
+// PutScoreFavouriteNoContent is response for PutScoreFavourite operation.
+type PutScoreFavouriteNoContent struct{}
+
+func (*PutScoreFavouriteNoContent) putScoreFavouriteRes() {}
+
+type PutScoreFavouriteNotFound ProblemDetails
+
+func (*PutScoreFavouriteNotFound) putScoreFavouriteRes() {}
+
+type PutScoreFavouriteUnauthorized ProblemDetails
+
+func (*PutScoreFavouriteUnauthorized) putScoreFavouriteRes() {}
 
 type PutScoreForbidden ProblemDetails
 
@@ -2305,6 +2423,27 @@ func (*PutSetEntryViewUnauthorized) putSetEntryViewRes() {}
 type PutSetEntryViewUnsupportedMediaType ProblemDetails
 
 func (*PutSetEntryViewUnsupportedMediaType) putSetEntryViewRes() {}
+
+type PutSetFavouriteBadRequest ProblemDetails
+
+func (*PutSetFavouriteBadRequest) putSetFavouriteRes() {}
+
+type PutSetFavouriteForbidden ProblemDetails
+
+func (*PutSetFavouriteForbidden) putSetFavouriteRes() {}
+
+// PutSetFavouriteNoContent is response for PutSetFavourite operation.
+type PutSetFavouriteNoContent struct{}
+
+func (*PutSetFavouriteNoContent) putSetFavouriteRes() {}
+
+type PutSetFavouriteNotFound ProblemDetails
+
+func (*PutSetFavouriteNotFound) putSetFavouriteRes() {}
+
+type PutSetFavouriteUnauthorized ProblemDetails
+
+func (*PutSetFavouriteUnauthorized) putSetFavouriteRes() {}
 
 type PutSetForbidden ProblemDetails
 
@@ -2682,6 +2821,9 @@ type Score struct {
 	// Whose rights the score is under: what the `rights` elements of its document say, a line for each,
 	// without the space around them and without the blank ones. An empty string when it says nothing.
 	Copyright string `json:"copyright"`
+	// Whether the score is one of the caller's favourites. It is the caller's alone: somebody else reading
+	// the same score is told about their own.
+	IsFavourite bool `json:"is_favourite"`
 }
 
 // GetID returns the value of ID.
@@ -2729,6 +2871,11 @@ func (s *Score) GetCopyright() string {
 	return s.Copyright
 }
 
+// GetIsFavourite returns the value of IsFavourite.
+func (s *Score) GetIsFavourite() bool {
+	return s.IsFavourite
+}
+
 // SetID sets the value of ID.
 func (s *Score) SetID(val uuid.UUID) {
 	s.ID = val
@@ -2772,6 +2919,11 @@ func (s *Score) SetTags(val []string) {
 // SetCopyright sets the value of Copyright.
 func (s *Score) SetCopyright(val string) {
 	s.Copyright = val
+}
+
+// SetIsFavourite sets the value of IsFavourite.
+func (s *Score) SetIsFavourite(val bool) {
+	s.IsFavourite = val
 }
 
 func (*Score) getScoreRes()         {}
@@ -2877,6 +3029,9 @@ type Set struct {
 	// Whether this set is the caller's to change. A set that is only shared with the caller can be read
 	// but not written or deleted.
 	IsOwner bool `json:"is_owner"`
+	// Whether the set is one of the caller's favourites. It is the caller's alone: somebody else reading
+	// the same set is told about their own.
+	IsFavourite bool `json:"is_favourite"`
 	// Whether the gig has a poster, and nothing else about it.
 	//
 	// The poster is a resource of its own, at `/sets/{setId}/poster`, and a set never carries any of it: a
@@ -2919,6 +3074,11 @@ func (s *Set) GetIsOwner() bool {
 	return s.IsOwner
 }
 
+// GetIsFavourite returns the value of IsFavourite.
+func (s *Set) GetIsFavourite() bool {
+	return s.IsFavourite
+}
+
 // GetHasPoster returns the value of HasPoster.
 func (s *Set) GetHasPoster() bool {
 	return s.HasPoster
@@ -2957,6 +3117,11 @@ func (s *Set) SetSharedWith(val []string) {
 // SetIsOwner sets the value of IsOwner.
 func (s *Set) SetIsOwner(val bool) {
 	s.IsOwner = val
+}
+
+// SetIsFavourite sets the value of IsFavourite.
+func (s *Set) SetIsFavourite(val bool) {
+	s.IsFavourite = val
 }
 
 // SetHasPoster sets the value of HasPoster.

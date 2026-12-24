@@ -21,6 +21,9 @@ class const Score({
   /// line for each (see [copyrightLines]), and empty when they say nothing.
   final String copyright = '',
 
+  /// Whether it is a favourite of whoever is signed in. It is theirs alone.
+  final bool isFavourite = false,
+
   /// When the document this device holds was last changed, by the server's
   /// clock: the [lastChangedAt] the score had when the document was fetched.
   ///
@@ -46,6 +49,7 @@ class const Score({
           Score.defaultLastChangedAt,
       tags: json.getList('tags'),
       copyright: json.get('copyright') ?? '',
+      isFavourite: json.get<bool>('is_favourite') ?? false,
       fileLastChangedAt: json.get(
         'file_last_changed_at',
         parser: DateTime.tryParse,
@@ -105,6 +109,7 @@ class const Score({
   );
 
   Score copyWith({
+    bool? isFavourite,
     DateTime? fileLastChangedAt,
     DateTime? lastViewedAt,
   }) => Score(
@@ -117,6 +122,7 @@ class const Score({
     lastChangedAt: lastChangedAt,
     tags: tags,
     copyright: copyright,
+    isFavourite: isFavourite ?? this.isFavourite,
     fileLastChangedAt: fileLastChangedAt ?? this.fileLastChangedAt,
     lastViewedAt: lastViewedAt ?? this.lastViewedAt,
   );
@@ -131,6 +137,7 @@ class const Score({
     Score.lastChangedAtFieldKey: lastChangedAt.toUtc().toIso8601String(),
     'tags': tags,
     'copyright': copyright,
+    'is_favourite': isFavourite,
     'file_last_changed_at': fileLastChangedAt?.toUtc().toIso8601String(),
     'last_viewed_at': lastViewedAt?.toUtc().toIso8601String(),
   };

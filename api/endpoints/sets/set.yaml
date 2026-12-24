@@ -13,6 +13,7 @@ required:
   - entries
   - shared_with
   - is_owner
+  - is_favourite
   - has_poster
   - last_changed_at
 properties:
@@ -48,6 +49,11 @@ properties:
     description: |
       Whether this set is the caller's to change. A set that is only shared
       with the caller can be read but not written or deleted.
+  is_favourite:
+    type: boolean
+    description: |
+      Whether the set is one of the caller's favourites. It is the caller's
+      alone: somebody else reading the same set is told about their own.
   has_poster:
     type: boolean
     description: |

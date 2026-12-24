@@ -21,15 +21,20 @@ type Score struct {
 	// stored as NULL.
 	Copyright string `json:"copyright"`
 
+	// IsFavourite is whether the score is one of the caller's favourites, which
+	// is theirs alone.
+	IsFavourite bool `json:"is_favourite"`
+
 	// DeletedAt is only set on a score a listing says is gone, and such a
 	// score is nothing but its id and this: the same moment as LastChangedAt,
 	// so that it is sorted in with the scores that changed.
 	DeletedAt *time.Time `json:"deleted_at"`
 }
 
-// User is who is asking, as far as the scores need to know: whose sets and
-// collections are whose, when a score that is in some of them is not deleted
-// and the answer has to say which. Scores themselves belong to nobody.
+// User is who is asking, as far as the scores need to know: whose favourites
+// are whose, and whose sets are whose, when a score that is in some of them is
+// not deleted and the answer has to say which. Scores themselves belong to
+// nobody.
 type User struct {
 	Subject string
 	Email   string

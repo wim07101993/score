@@ -38,25 +38,29 @@ func NormalizeEmail(email string) string {
 // The join on shares is what makes one the caller's to change: it finds a row
 // when their address is on it, which comes along as `shared`.
 //
-// A collection is last changed at the later of two moments, and which two
+// A collection is last changed at the latest of three moments, and which three
 // depends on who is asking. One is when the collection itself was written,
-// which is the same for everybody. The other is when the caller last said
-// something about how they look at one of its entries, which is theirs alone. A
-// sync asks for everything that changed for the caller since it last asked, and
-// a view they wrote on another device is exactly that — while somebody else
-// writing theirs is not, and does not turn up here.
+// which is the same for everybody. The others are when the caller last said
+// something about how they look at one of its entries, and when they last made
+// the collection a favourite or no longer one, which are theirs alone. A sync
+// asks for everything that changed for the caller since it last asked, and what
+// they said on another device is exactly that — while somebody else saying
+// theirs is not, and does not turn up here. GREATEST passes over the ones the
+// caller never said.
 //
 // Of the cover, only whether there is one comes along. Everything else about
 // it — the image, what kind it is, which one it is — is read at its own path.
 const selectCollections = `
-	SELECT id, owner_subject, shared, title, description, last_changed_at, has_cover
+	SELECT id, owner_subject, shared, title, description, is_favourite, last_changed_at, has_cover
 	FROM (
 		SELECT c.id, c.owner_subject, c.title, c.description,
 		       (sh.email IS NOT NULL) AS shared,
-		       GREATEST(c.lastChangedAt, COALESCE(v.last_changed_at, c.lastChangedAt)) AS last_changed_at,
+		       COALESCE(f.is_favourite, FALSE) AS is_favourite,
+		       GREATEST(c.lastChangedAt, v.last_changed_at, f.last_changed_at) AS last_changed_at,
 		       EXISTS (SELECT 1 FROM collection_covers AS cv WHERE cv.collection_id = c.id) AS has_cover
 		FROM collections AS c
 		LEFT JOIN collection_shares AS sh ON sh.collection_id = c.id AND sh.email = @email
+		LEFT JOIN collection_favourites AS f ON f.collection_id = c.id AND f.user_subject = @subject
 		LEFT JOIN LATERAL (
 			SELECT max(ev.last_changed_at) AS last_changed_at
 			FROM collection_entry_views AS ev
@@ -76,10 +80,11 @@ func scanCollections(rows pgx.Rows, user User) ([]*Collection, error) {
 			shared        bool
 			title         string
 			description   string
+			isFavourite   bool
 			lastChangedAt time.Time
 			hasCover      bool
 		)
-		if err := rows.Scan(&id, &ownerSubject, &shared, &title, &description, &lastChangedAt,
+		if err := rows.Scan(&id, &ownerSubject, &shared, &title, &description, &isFavourite, &lastChangedAt,
 			&hasCover); err != nil {
 			return nil, err
 		}
@@ -99,6 +104,7 @@ func scanCollections(rows pgx.Rows, user User) ([]*Collection, error) {
 			SharedWith:    make([]string, 0),
 			IsOwner:       ownerSubject == user.Subject,
 			CanEdit:       ownerSubject == user.Subject || shared,
+			IsFavourite:   isFavourite,
 			LastChangedAt: lastChangedAt,
 			HasCover:      hasCover,
 		})

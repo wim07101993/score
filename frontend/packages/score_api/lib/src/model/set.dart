@@ -26,6 +26,7 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     required this.entries,
     required this.sharedWith,
     required this.isOwner,
+    required this.isFavourite,
     required this.hasPoster,
     required this.lastChangedAt,
   });
@@ -56,6 +57,9 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
         context: r'Set.shared_with',
       ),
       isOwner: _$map[r'is_owner'].decodeJsonBool(context: r'Set.is_owner'),
+      isFavourite: _$map[r'is_favourite'].decodeJsonBool(
+        context: r'Set.is_favourite',
+      ),
       hasPoster: _$map[r'has_poster'].decodeJsonBool(
         context: r'Set.has_poster',
       ),
@@ -105,6 +109,11 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
   ///
   final _i3.bool isOwner;
 
+  /// Whether the set is one of the caller's favourites. It is the caller's
+  /// alone: somebody else reading the same set is told about their own.
+  ///
+  final _i3.bool isFavourite;
+
   /// Whether the gig has a poster, and nothing else about it.
   ///
   /// The poster is a resource of its own, at `/sets/{setId}/poster`, and a
@@ -128,6 +137,7 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     r'entries': this.entries.map((e) => e.toJson()).toList(),
     r'shared_with': this.sharedWith,
     r'is_owner': this.isOwner,
+    r'is_favourite': this.isFavourite,
     r'has_poster': this.hasPoster,
     r'last_changed_at': this.lastChangedAt.toTimeZonedIso8601String(),
   };
@@ -139,6 +149,7 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     _i3.List<_i4.SetEntry>? entries,
     _i3.List<_i3.String>? sharedWith,
     _i3.bool? isOwner,
+    _i3.bool? isFavourite,
     _i3.bool? hasPoster,
     _i3.DateTime? lastChangedAt,
   })
@@ -150,6 +161,7 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
       _i3.List<_i4.SetEntry>? entries,
       _i3.List<_i3.String>? sharedWith,
       _i3.bool? isOwner,
+      _i3.bool? isFavourite,
       _i3.bool? hasPoster,
       _i3.DateTime? lastChangedAt,
     }) => Set(
@@ -159,6 +171,7 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
       entries: entries ?? this.entries,
       sharedWith: sharedWith ?? this.sharedWith,
       isOwner: isOwner ?? this.isOwner,
+      isFavourite: isFavourite ?? this.isFavourite,
       hasPoster: hasPoster ?? this.hasPoster,
       lastChangedAt: lastChangedAt ?? this.lastChangedAt,
     );
@@ -175,6 +188,7 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
         _$deepEquals.equals(other.entries, this.entries) &&
         _$deepEquals.equals(other.sharedWith, this.sharedWith) &&
         other.isOwner == this.isOwner &&
+        other.isFavourite == this.isFavourite &&
         other.hasPoster == this.hasPoster &&
         other.lastChangedAt == this.lastChangedAt;
   }
@@ -189,6 +203,7 @@ class Set extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
       deepEquals.hash(this.entries),
       deepEquals.hash(this.sharedWith),
       this.isOwner,
+      this.isFavourite,
       this.hasPoster,
       this.lastChangedAt,
     ]);

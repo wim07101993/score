@@ -37,6 +37,7 @@ class Collection extends _i1.ObjectParameterEncodable
     required this.sharedWith,
     required this.isOwner,
     required this.canEdit,
+    required this.isFavourite,
     required this.lastChangedAt,
     required this.hasCover,
   });
@@ -71,6 +72,9 @@ class Collection extends _i1.ObjectParameterEncodable
       ),
       canEdit: _$map[r'can_edit'].decodeJsonBool(
         context: r'Collection.can_edit',
+      ),
+      isFavourite: _$map[r'is_favourite'].decodeJsonBool(
+        context: r'Collection.is_favourite',
       ),
       lastChangedAt: _$map[r'last_changed_at'].decodeJsonDateTime(
         context: r'Collection.last_changed_at',
@@ -137,6 +141,11 @@ class Collection extends _i1.ObjectParameterEncodable
   ///
   final _i3.bool canEdit;
 
+  /// Whether the collection is one of the caller's favourites. It is the caller's
+  /// alone: somebody else reading the same collection is told about their own.
+  ///
+  final _i3.bool isFavourite;
+
   /// When the collection was last written.
   final _i3.DateTime lastChangedAt;
 
@@ -155,6 +164,7 @@ class Collection extends _i1.ObjectParameterEncodable
     r'shared_with': this.sharedWith,
     r'is_owner': this.isOwner,
     r'can_edit': this.canEdit,
+    r'is_favourite': this.isFavourite,
     r'last_changed_at': this.lastChangedAt.toTimeZonedIso8601String(),
     r'has_cover': this.hasCover,
   };
@@ -167,6 +177,7 @@ class Collection extends _i1.ObjectParameterEncodable
     _i3.List<_i3.String>? sharedWith,
     _i3.bool? isOwner,
     _i3.bool? canEdit,
+    _i3.bool? isFavourite,
     _i3.DateTime? lastChangedAt,
     _i3.bool? hasCover,
   })
@@ -179,6 +190,7 @@ class Collection extends _i1.ObjectParameterEncodable
       _i3.List<_i3.String>? sharedWith,
       _i3.bool? isOwner,
       _i3.bool? canEdit,
+      _i3.bool? isFavourite,
       _i3.DateTime? lastChangedAt,
       _i3.bool? hasCover,
     }) => Collection(
@@ -189,6 +201,7 @@ class Collection extends _i1.ObjectParameterEncodable
       sharedWith: sharedWith ?? this.sharedWith,
       isOwner: isOwner ?? this.isOwner,
       canEdit: canEdit ?? this.canEdit,
+      isFavourite: isFavourite ?? this.isFavourite,
       lastChangedAt: lastChangedAt ?? this.lastChangedAt,
       hasCover: hasCover ?? this.hasCover,
     );
@@ -206,6 +219,7 @@ class Collection extends _i1.ObjectParameterEncodable
         _$deepEquals.equals(other.sharedWith, this.sharedWith) &&
         other.isOwner == this.isOwner &&
         other.canEdit == this.canEdit &&
+        other.isFavourite == this.isFavourite &&
         other.lastChangedAt == this.lastChangedAt &&
         other.hasCover == this.hasCover;
   }
@@ -221,6 +235,7 @@ class Collection extends _i1.ObjectParameterEncodable
       deepEquals.hash(this.sharedWith),
       this.isOwner,
       this.canEdit,
+      this.isFavourite,
       this.lastChangedAt,
       this.hasCover,
     ]);

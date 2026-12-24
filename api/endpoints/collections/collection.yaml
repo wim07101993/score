@@ -23,6 +23,7 @@ required:
   - shared_with
   - is_owner
   - can_edit
+  - is_favourite
   - last_changed_at
   - has_cover
 properties:
@@ -69,6 +70,11 @@ properties:
     description: |
       Whether the caller may change this collection: it is theirs, or it is shared
       with them. Everybody else can read it.
+  is_favourite:
+    type: boolean
+    description: |
+      Whether the collection is one of the caller's favourites. It is the caller's
+      alone: somebody else reading the same collection is told about their own.
   last_changed_at:
     type: string
     format: date-time

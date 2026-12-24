@@ -4,9 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:score/features/auth/storage/data_owner_store.dart';
 import 'package:score/features/collections/models/collection_cover.dart';
 import 'package:score/features/collections/storage/viewed_collections_store.dart';
+import 'package:score/features/scores/behaviours/sync_scores.dart';
+import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sets/storage/viewed_sets_store.dart';
+import 'package:score/features/sync/behaviours/forget_favourite_scores.dart';
 import 'package:score/features/sync/behaviours/forget_sets_and_collections.dart';
 import 'package:score/features/sync/behaviours/switch_data_owner.dart';
 
@@ -35,7 +38,20 @@ void main() {
         covers: stores.covers,
         syncDates: stores.syncDates,
       ),
+      forgetFavouriteScores: ForgetFavouriteScores(
+        scores: stores.scores,
+        syncDates: stores.syncDates,
+      ),
     );
+    await stores.scores.put(
+      Score(
+        id: 'score',
+        lastChangedAt: DateTime.utc(2026),
+        lastViewedAt: DateTime.utc(2026),
+        isFavourite: true,
+      ),
+    );
+    await stores.syncDates.keepLastSyncedAt(SyncScores.key, DateTime.utc(2026));
     await stores.sets.put(
       ScoreSet(
         id: 'set',
@@ -83,6 +99,7 @@ void main() {
     await switchDataOwner.action('alice', null);
 
     expect(await stores.sets.getAll(), hasLength(1));
+    expect((await stores.scores.get('score'))!.isFavourite, isTrue);
     expect(
       await stores.syncDates.lastSyncedAt(SyncSets.key),
       DateTime.utc(2026),
@@ -108,6 +125,17 @@ void main() {
       reason: 'what they opened says what they had',
     );
     expect(await viewedCollections.getAll(), isEmpty);
+    final score = await stores.scores.get('score');
+    expect(score, isNotNull, reason: 'the scores are for everybody');
+    expect(score!.isFavourite, isFalse);
+    expect(score.lastViewedAt, DateTime.utc(2026));
+    expect(
+      (await stores.syncDates.lastSyncedAt(SyncScores.key)).isBefore(
+        DateTime.utc(2026),
+      ),
+      isTrue,
+      reason: 'the next sync has to bring in their own favourites',
+    );
     expect(
       (await stores.syncDates.lastSyncedAt(SyncSets.key)).isBefore(
         DateTime.utc(2026),
