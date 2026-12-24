@@ -28,6 +28,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     required this.lastChangedAt,
     required this.tags,
     required this.copyright,
+    required this.genres,
     required this.isFavourite,
   });
 
@@ -60,6 +61,9 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
       tags: _$map[r'tags'].decodeJsonList<_i3.String>(context: r'Score.tags'),
       copyright: _$map[r'copyright'].decodeJsonString(
         context: r'Score.copyright',
+      ),
+      genres: _$map[r'genres'].decodeJsonList<_i3.String>(
+        context: r'Score.genres',
       ),
       isFavourite: _$map[r'is_favourite'].decodeJsonBool(
         context: r'Score.is_favourite',
@@ -125,6 +129,20 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
   /// ```
   final _i3.String copyright;
 
+  /// The genres of the score: what the `miscellaneous-field`s named `genre` in
+  /// the `identification` of its document say, each once and without the space
+  /// around it.
+  ///
+  ///
+  /// **Example**:
+  /// ```json
+  /// [
+  ///   "Lied",
+  ///   "Romantic"
+  /// ]
+  /// ```
+  final _i3.List<_i3.String> genres;
+
   /// Whether the score is one of the caller's favourites. It is the caller's
   /// alone: somebody else reading the same score is told about their own.
   ///
@@ -141,6 +159,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     r'last_changed_at': this.lastChangedAt.toTimeZonedIso8601String(),
     r'tags': this.tags,
     r'copyright': this.copyright,
+    r'genres': this.genres,
     r'is_favourite': this.isFavourite,
   };
 
@@ -154,6 +173,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     _i3.DateTime? lastChangedAt,
     _i3.List<_i3.String>? tags,
     _i3.String? copyright,
+    _i3.List<_i3.String>? genres,
     _i3.bool? isFavourite,
   })
   get copyWith {
@@ -167,6 +187,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
       _i3.DateTime? lastChangedAt,
       _i3.List<_i3.String>? tags,
       _i3.String? copyright,
+      _i3.List<_i3.String>? genres,
       _i3.bool? isFavourite,
     }) => Score(
       id: id ?? this.id,
@@ -178,6 +199,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
       lastChangedAt: lastChangedAt ?? this.lastChangedAt,
       tags: tags ?? this.tags,
       copyright: copyright ?? this.copyright,
+      genres: genres ?? this.genres,
       isFavourite: isFavourite ?? this.isFavourite,
     );
   }
@@ -196,6 +218,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
         other.lastChangedAt == this.lastChangedAt &&
         _$deepEquals.equals(other.tags, this.tags) &&
         other.copyright == this.copyright &&
+        _$deepEquals.equals(other.genres, this.genres) &&
         other.isFavourite == this.isFavourite;
   }
 
@@ -212,6 +235,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
       this.lastChangedAt,
       deepEquals.hash(this.tags),
       this.copyright,
+      deepEquals.hash(this.genres),
       this.isFavourite,
     ]);
   }

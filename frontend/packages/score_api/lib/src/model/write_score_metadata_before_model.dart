@@ -33,6 +33,7 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
     required this.creators,
     required this.languages,
     required this.copyright,
+    required this.genres,
   });
 
   factory WriteScoreMetadataBeforeModel.fromSimple(
@@ -61,6 +62,9 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
       copyright: _$map[r'copyright'].decodeJsonString(
         context: r'WriteScoreMetadataBeforeModel.copyright',
       ),
+      genres: _$map[r'genres'].decodeJsonList<_i3.String>(
+        context: r'WriteScoreMetadataBeforeModel.genres',
+      ),
     );
   }
 
@@ -83,6 +87,8 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
 
   final _i3.String copyright;
 
+  final _i3.List<_i3.String> genres;
+
   @_i3.override
   _i3.Object? toJson() => {
     r'work': this.work.toJson(),
@@ -90,6 +96,7 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
     r'creators': this.creators.toJson(),
     r'languages': this.languages,
     r'copyright': this.copyright,
+    r'genres': this.genres,
   };
 
   WriteScoreMetadataBeforeModel Function({
@@ -98,6 +105,7 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
     _i6.WriteScoreMetadataBeforeCreatorsModel? creators,
     _i3.List<_i3.String>? languages,
     _i3.String? copyright,
+    _i3.List<_i3.String>? genres,
   })
   get copyWith {
     return ({
@@ -106,12 +114,14 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
       _i6.WriteScoreMetadataBeforeCreatorsModel? creators,
       _i3.List<_i3.String>? languages,
       _i3.String? copyright,
+      _i3.List<_i3.String>? genres,
     }) => WriteScoreMetadataBeforeModel(
       work: work ?? this.work,
       movement: movement ?? this.movement,
       creators: creators ?? this.creators,
       languages: languages ?? this.languages,
       copyright: copyright ?? this.copyright,
+      genres: genres ?? this.genres,
     );
   }
 
@@ -124,7 +134,8 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
         other.movement == this.movement &&
         other.creators == this.creators &&
         _$deepEquals.equals(other.languages, this.languages) &&
-        other.copyright == this.copyright;
+        other.copyright == this.copyright &&
+        _$deepEquals.equals(other.genres, this.genres);
   }
 
   @_i3.override
@@ -136,6 +147,7 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
       this.creators,
       deepEquals.hash(this.languages),
       this.copyright,
+      deepEquals.hash(this.genres),
     ]);
   }
 

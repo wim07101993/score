@@ -15,6 +15,7 @@ final _faure = Score(
   creators: const Creators(composers: ['Fauré']),
   languages: ['fr'],
   tags: ['choir', 'solo'],
+  genres: ['Romantic', 'Mélodie'],
   isFavourite: true,
   lastChangedAt: Score.defaultLastChangedAt,
 );
@@ -60,6 +61,11 @@ void main() {
     expect(_ids(_scores.where(filter.call)), ['faure']);
 
     filter.tags.clear();
+    filter.genres.add('Mélodie');
+    expect(_ids(_scores.where(filter.call)), ['faure']);
+    expect(filter.count, 1);
+
+    filter.genres.clear();
     filter.lyricists.add('Nobody');
     expect(_scores.where(filter.call), isEmpty);
   });
@@ -88,6 +94,7 @@ void main() {
   test('clearing it tells its listeners once', () {
     filter.composers.add('Bach');
     filter.tags.add('choir');
+    filter.genres.add('Mélodie');
     notified = 0;
 
     filter.clear();

@@ -110,6 +110,7 @@ func listDeleted(
 			Languages:     make([]string, 0),
 			Instruments:   make([]string, 0),
 			Tags:          make([]string, 0),
+			Genres:        make([]string, 0),
 			LastChangedAt: deletedAt,
 			DeletedAt:     &deletedAt,
 		})
@@ -140,6 +141,7 @@ const getScoresQuery = `
 		score.instruments,
 		score.tags,
 		score.copyright,
+		score.genres,
 		COALESCE(favourite.is_favourite, FALSE) AS is_favourite
 	FROM scores AS score
 	LEFT JOIN score_favourites AS favourite

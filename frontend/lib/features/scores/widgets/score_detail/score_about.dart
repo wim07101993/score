@@ -104,6 +104,8 @@ class _ScoreAboutState() extends State<ScoreAbout> {
               'Instruments',
               metadata.instruments.map(instrumentName).toList(growable: false),
             ),
+          if (metadata.genres.isNotEmpty)
+            _chipListProperty(theme, 'Genres', metadata.genres),
           if (metadata.tags.isNotEmpty)
             _chipListProperty(theme, 'Tags', metadata.tags),
         ],

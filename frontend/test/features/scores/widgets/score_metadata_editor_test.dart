@@ -72,6 +72,7 @@ ScoreMetadata _schumann({
   List<String> languages = const ['de'],
   List<String> tags = const ['lied', 'romantic'],
   String copyright = '',
+  List<String> genres = const [],
 }) => ScoreMetadata(
   workTitle: workTitle,
   workNumber: 'Op. 39',
@@ -81,6 +82,7 @@ ScoreMetadata _schumann({
   languages: languages,
   tags: tags,
   copyright: copyright,
+  genres: genres,
 );
 
 /// [_score], with a copyright.
@@ -93,6 +95,18 @@ Score _withCopyright(String copyright) => Score(
   instruments: _score.instruments,
   tags: _score.tags,
   copyright: copyright,
+);
+
+/// [_score], with genres.
+Score _withGenres(List<String> genres) => Score(
+  id: _score.id,
+  lastChangedAt: _score.lastChangedAt,
+  work: _score.work,
+  creators: _score.creators,
+  languages: _score.languages,
+  instruments: _score.instruments,
+  tags: _score.tags,
+  genres: genres,
 );
 
 const _wait = Duration(seconds: 1);
@@ -381,6 +395,34 @@ void main() {
 
     expect(save.written, isEmpty);
     expect(done, 1);
+  });
+
+  group('genres', () {
+    testWidgets('are added and taken out', (tester) async {
+      await pumpEditor(tester, _withGenres(['Lied', 'Romantic']));
+
+      await tester.enterText(_field('Add a genre'), ' Art song ');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      await tester.tap(find.byTooltip('Take Lied out'));
+      await tester.pump(_wait);
+
+      expect(save.written, [
+        _schumann(genres: ['Romantic', 'Art song']),
+      ]);
+      expect(save.writtenFrom, [
+        _schumann(genres: ['Lied', 'Romantic']),
+      ]);
+    });
+
+    testWidgets('a sync brings in are shown', (tester) async {
+      await pumpEditor(tester, _score);
+
+      await pumpEditor(tester, _withGenres(['Lied', 'Romantic']));
+
+      expect(find.text('Lied'), findsOneWidget);
+      expect(find.text('Romantic'), findsOneWidget);
+    });
   });
 
   group('languages', () {

@@ -60,6 +60,7 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
   late List<String> _composers = _stored.composers;
   late List<String> _lyricists = _stored.lyricists;
   late List<String> _languages = _stored.languages;
+  late List<String> _genres = _stored.genres;
   late List<String> _tags = _stored.tags;
 
   Object? _failure;
@@ -87,6 +88,7 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
     languages: _languages,
     tags: _tags,
     copyright: copyrightLines(_copyright.text).join('\n'),
+    genres: _genres,
   );
 
   bool get _isUnsent => _failure != null && _onScreen != _stored;
@@ -166,6 +168,9 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
     }
     if (listEquals(onScreen.languages, before.languages)) {
       _languages = incoming.languages;
+    }
+    if (listEquals(onScreen.genres, before.genres)) {
+      _genres = incoming.genres;
     }
     if (listEquals(onScreen.tags, before.tags)) {
       _tags = incoming.tags;
@@ -353,6 +358,12 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
               labelText: 'Copyright',
               helperText: 'A line for each rights statement.',
             ),
+          ),
+          NameListField(
+            label: 'Genres',
+            hintText: 'Add a genre',
+            names: _genres,
+            onChanged: (genres) => _changeNames(() => _genres = genres),
           ),
           NameListField(
             label: 'Tags',

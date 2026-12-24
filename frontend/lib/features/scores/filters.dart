@@ -10,6 +10,7 @@ class ScoreFilter() extends ChangeNotifier {
       lyricists = SetNotifier({}),
       instruments = SetNotifier({}),
       languages = SetNotifier({}),
+      genres = SetNotifier({}),
       tags = SetNotifier({}),
       onlyFavourites = ValueNotifier(false) {
     _subscribeToAll();
@@ -20,6 +21,7 @@ class ScoreFilter() extends ChangeNotifier {
   final SetNotifier<String> lyricists;
   final SetNotifier<String> instruments;
   final SetNotifier<String> languages;
+  final SetNotifier<String> genres;
   final SetNotifier<String> tags;
   final ValueNotifier<bool> onlyFavourites;
 
@@ -28,6 +30,7 @@ class ScoreFilter() extends ChangeNotifier {
       lyricists.length +
       instruments.length +
       languages.length +
+      genres.length +
       tags.length +
       (onlyFavourites.value ? 1 : 0);
 
@@ -40,6 +43,7 @@ class ScoreFilter() extends ChangeNotifier {
           instruments,
         ) &&
         _fieldContainsAny(score.languages, languages) &&
+        _fieldContainsAny(score.genres, genres) &&
         _fieldContainsAny(score.tags, tags) &&
         score.matches(query.text);
   }
@@ -60,6 +64,7 @@ class ScoreFilter() extends ChangeNotifier {
       lyricists.clear();
       instruments.clear();
       languages.clear();
+      genres.clear();
       tags.clear();
       onlyFavourites.value = false;
     });
@@ -71,6 +76,7 @@ class ScoreFilter() extends ChangeNotifier {
     lyricists.addListener(notifyListeners);
     instruments.addListener(notifyListeners);
     languages.addListener(notifyListeners);
+    genres.addListener(notifyListeners);
     tags.addListener(notifyListeners);
     onlyFavourites.addListener(notifyListeners);
   }
@@ -81,6 +87,7 @@ class ScoreFilter() extends ChangeNotifier {
     lyricists.removeListener(notifyListeners);
     instruments.removeListener(notifyListeners);
     languages.removeListener(notifyListeners);
+    genres.removeListener(notifyListeners);
     tags.removeListener(notifyListeners);
     onlyFavourites.removeListener(notifyListeners);
   }
@@ -103,6 +110,7 @@ class ScoreFilter() extends ChangeNotifier {
     lyricists.dispose();
     instruments.dispose();
     languages.dispose();
+    genres.dispose();
     tags.dispose();
     onlyFavourites.dispose();
     super.dispose();

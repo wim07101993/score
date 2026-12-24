@@ -22,6 +22,13 @@ void main() {
     <rights type="words">Words © 1878
        Romain Bussine</rights>
     <rights> </rights>
+    <miscellaneous>
+      <miscellaneous-field name="mood">Dreamy</miscellaneous-field>
+      <miscellaneous-field name="genre"> </miscellaneous-field>
+      <miscellaneous-field name="genre"> Mélodie </miscellaneous-field>
+      <miscellaneous-field name="genre">Romantic</miscellaneous-field>
+      <miscellaneous-field name="genre">Mélodie</miscellaneous-field>
+    </miscellaneous>
   </identification>
   <defaults>
     <lyric-language xml:lang="it"/>
@@ -60,6 +67,7 @@ void main() {
     expect(score.creators.composers, ['Gabriel Fauré']);
     expect(score.creators.lyricists, ['Romain Bussine']);
     expect(score.copyright, '© 1878 Hamelle\nWords © 1878\nRomain Bussine');
+    expect(score.genres, ['Mélodie', 'Romantic']);
     expect(score.languages, ['it', 'fr']);
     expect(score.instruments, ['voice.vocals', 'keyboard.piano']);
   });

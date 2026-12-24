@@ -4060,6 +4060,19 @@ func (s *ListedScore) Decode(d *jx.Decoder) error {
 				}
 				found = true
 				s.Type = match
+			case "genres":
+				// Type-based discrimination: check if field has expected JSON type
+				if typ := d.Next(); typ != jx.Array {
+					// Field exists but has wrong type, not a match for this variant
+					return d.Skip()
+				}
+				match := ScoreListedScore
+				if found && s.Type != match {
+					s.Type = ""
+					return errors.Errorf("multiple oneOf matches: (%v, %v)", s.Type, match)
+				}
+				found = true
+				s.Type = match
 			case "instruments":
 				// Type-based discrimination: check if field has expected JSON type
 				if typ := d.Next(); typ != jx.Array {
@@ -8266,22 +8279,31 @@ func (s *Score) encodeFields(e *jx.Encoder) {
 		e.Str(s.Copyright)
 	}
 	{
+		e.FieldStart("genres")
+		e.ArrStart()
+		for _, elem := range s.Genres {
+			e.Str(elem)
+		}
+		e.ArrEnd()
+	}
+	{
 		e.FieldStart("is_favourite")
 		e.Bool(s.IsFavourite)
 	}
 }
 
-var jsonFieldsNameOfScore = [10]string{
-	0: "id",
-	1: "work",
-	2: "movement",
-	3: "creators",
-	4: "languages",
-	5: "instruments",
-	6: "last_changed_at",
-	7: "tags",
-	8: "copyright",
-	9: "is_favourite",
+var jsonFieldsNameOfScore = [11]string{
+	0:  "id",
+	1:  "work",
+	2:  "movement",
+	3:  "creators",
+	4:  "languages",
+	5:  "instruments",
+	6:  "last_changed_at",
+	7:  "tags",
+	8:  "copyright",
+	9:  "genres",
+	10: "is_favourite",
 }
 
 // Decode decodes Score from json.
@@ -8419,8 +8441,28 @@ func (s *Score) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"copyright\"")
 			}
-		case "is_favourite":
+		case "genres":
 			requiredBitSet[1] |= 1 << 1
+			if err := func() error {
+				s.Genres = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Genres = append(s.Genres, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"genres\"")
+			}
+		case "is_favourite":
+			requiredBitSet[1] |= 1 << 2
 			if err := func() error {
 				v, err := d.Bool()
 				s.IsFavourite = bool(v)
@@ -8442,7 +8484,7 @@ func (s *Score) Decode(d *jx.Decoder) error {
 	var failures []validate.FieldError
 	for i, mask := range [2]uint8{
 		0b11111111,
-		0b00000011,
+		0b00000111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -9853,6 +9895,14 @@ func (s *WriteScoreMetadata) encodeFields(e *jx.Encoder) {
 		e.Str(s.Copyright)
 	}
 	{
+		e.FieldStart("genres")
+		e.ArrStart()
+		for _, elem := range s.Genres {
+			e.Str(elem)
+		}
+		e.ArrEnd()
+	}
+	{
 		if s.Before.Set {
 			e.FieldStart("before")
 			s.Before.Encode(e)
@@ -9860,14 +9910,15 @@ func (s *WriteScoreMetadata) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfWriteScoreMetadata = [7]string{
+var jsonFieldsNameOfWriteScoreMetadata = [8]string{
 	0: "work",
 	1: "movement",
 	2: "creators",
 	3: "languages",
 	4: "tags",
 	5: "copyright",
-	6: "before",
+	6: "genres",
+	7: "before",
 }
 
 // Decode decodes WriteScoreMetadata from json.
@@ -9961,6 +10012,26 @@ func (s *WriteScoreMetadata) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"copyright\"")
 			}
+		case "genres":
+			requiredBitSet[0] |= 1 << 6
+			if err := func() error {
+				s.Genres = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Genres = append(s.Genres, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"genres\"")
+			}
 		case "before":
 			if err := func() error {
 				s.Before.Reset()
@@ -9981,7 +10052,7 @@ func (s *WriteScoreMetadata) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00111111,
+		0b01111111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -10060,14 +10131,23 @@ func (s *WriteScoreMetadataBefore) encodeFields(e *jx.Encoder) {
 		e.FieldStart("copyright")
 		e.Str(s.Copyright)
 	}
+	{
+		e.FieldStart("genres")
+		e.ArrStart()
+		for _, elem := range s.Genres {
+			e.Str(elem)
+		}
+		e.ArrEnd()
+	}
 }
 
-var jsonFieldsNameOfWriteScoreMetadataBefore = [5]string{
+var jsonFieldsNameOfWriteScoreMetadataBefore = [6]string{
 	0: "work",
 	1: "movement",
 	2: "creators",
 	3: "languages",
 	4: "copyright",
+	5: "genres",
 }
 
 // Decode decodes WriteScoreMetadataBefore from json.
@@ -10141,6 +10221,26 @@ func (s *WriteScoreMetadataBefore) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"copyright\"")
 			}
+		case "genres":
+			requiredBitSet[0] |= 1 << 5
+			if err := func() error {
+				s.Genres = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Genres = append(s.Genres, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"genres\"")
+			}
 		default:
 			return d.Skip()
 		}
@@ -10151,7 +10251,7 @@ func (s *WriteScoreMetadataBefore) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00011111,
+		0b00111111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

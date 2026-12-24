@@ -63,6 +63,7 @@ void main() {
             'last_changed_at': '2026-02-01T00:00:00Z',
             'tags': <String>[],
             'copyright': '',
+            'genres': <String>[],
             'is_favourite': true,
           },
           {
@@ -176,6 +177,7 @@ void main() {
       'last_changed_at': '2026-02-01T00:00:00Z',
       'tags': <String>[],
       'copyright': copyright,
+      'genres': ['Mélodie'],
       'is_favourite': false,
     };
 
@@ -187,6 +189,7 @@ void main() {
       final changes = await api.listChanges(since: DateTime.utc(2026));
 
       expect(changes.changed.single.copyright, '© 1878 Hamelle');
+      expect(changes.changed.single.genres, ['Mélodie']);
     });
 
     for (final (name, copyright) in [
@@ -202,17 +205,24 @@ void main() {
 
         await api.putScoreMetadata(
           'b0b0b0b0-0000-4000-8000-000000000001',
-          ScoreMetadata(copyright: copyright, languages: const ['nl', 'de']),
+          ScoreMetadata(
+            copyright: copyright,
+            languages: const ['nl', 'de'],
+            genres: const ['Mélodie', 'Romantic'],
+          ),
           before: const ScoreMetadata(
             lyricists: ['Aloys Jeitteles'],
             languages: ['de'],
+            genres: ['Lied'],
           ),
         );
 
         expect(sent['copyright'], copyright);
         expect(sent['languages'], ['nl', 'de']);
+        expect(sent['genres'], ['Mélodie', 'Romantic']);
         final before = sent['before']! as Map<String, Object?>;
         expect(before['languages'], ['de']);
+        expect(before['genres'], ['Lied']);
         expect(
           (before['creators']! as Map<String, Object?>)['lyricists'],
           ['Aloys Jeitteles'],

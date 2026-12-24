@@ -38,6 +38,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
     required this.languages,
     required this.tags,
     required this.copyright,
+    required this.genres,
     this.before,
   });
 
@@ -69,6 +70,9 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
       ),
       copyright: _$map[r'copyright'].decodeJsonString(
         context: r'WriteScoreMetadata.copyright',
+      ),
+      genres: _$map[r'genres'].decodeJsonList<_i3.String>(
+        context: r'WriteScoreMetadata.genres',
       ),
       before: _$map[r'before'] == null
           ? null
@@ -134,6 +138,19 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
   /// ```
   final _i3.String copyright;
 
+  /// The genres of the score, each written as a `miscellaneous-field` named
+  /// `genre`.
+  ///
+  ///
+  /// **Example**:
+  /// ```json
+  /// [
+  ///   "Lied",
+  ///   "Romantic"
+  /// ]
+  /// ```
+  final _i3.List<_i3.String> genres;
+
   /// What the editor started from: the metadata as this client last knew the
   /// score to read, before the changes it is sending now. What is the same
   /// here and above is left in the document as it is, whatever the document
@@ -153,6 +170,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
     r'languages': this.languages,
     r'tags': this.tags,
     r'copyright': this.copyright,
+    r'genres': this.genres,
     if (this.before != null) r'before': this.before?.toJson(),
   };
 
@@ -163,6 +181,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
     _i3.List<_i3.String>? languages,
     _i3.List<_i3.String>? tags,
     _i3.String? copyright,
+    _i3.List<_i3.String>? genres,
     _i7.WriteScoreMetadataBeforeModel? before,
   })
   get copyWith {
@@ -174,6 +193,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
       _i3.List<_i3.String>? languages,
       _i3.List<_i3.String>? tags,
       _i3.String? copyright,
+      _i3.List<_i3.String>? genres,
       _i3.Object? before = _sentinel,
     }) => WriteScoreMetadata(
       work: work ?? this.work,
@@ -182,6 +202,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
       languages: languages ?? this.languages,
       tags: tags ?? this.tags,
       copyright: copyright ?? this.copyright,
+      genres: genres ?? this.genres,
       before: _i3.identical(before, _sentinel)
           ? this.before
           : (before as _i7.WriteScoreMetadataBeforeModel?),
@@ -199,6 +220,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
         _$deepEquals.equals(other.languages, this.languages) &&
         _$deepEquals.equals(other.tags, this.tags) &&
         other.copyright == this.copyright &&
+        _$deepEquals.equals(other.genres, this.genres) &&
         other.before == this.before;
   }
 
@@ -212,6 +234,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
       deepEquals.hash(this.languages),
       deepEquals.hash(this.tags),
       this.copyright,
+      deepEquals.hash(this.genres),
       this.before,
     ]);
   }

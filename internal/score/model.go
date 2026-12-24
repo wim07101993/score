@@ -20,6 +20,10 @@ type Score struct {
 	// musicxml.Identification.Copyright. Empty when it says nothing, which is
 	// stored as NULL.
 	Copyright string `json:"copyright"`
+	// Genres is what the document says it is; see
+	// musicxml.Identification.Genres. Empty when it says nothing, which is
+	// stored as NULL.
+	Genres []string `json:"genres"`
 
 	// IsFavourite is whether the score is one of the caller's favourites, which
 	// is theirs alone.
@@ -72,9 +76,9 @@ type Creators struct {
 
 // Metadata is what an editor may say about a score after it has been
 // uploaded: what it is called and numbered, who wrote it, what its lyrics are
-// in, whose rights it is under, and what it is filed under. What it is played
-// on is not here; it is read out of the music, and is changed by uploading
-// another document.
+// in, its genres, whose rights it is under, and what it is filed under. What it
+// is played on is not here; it is read out of the music, and is changed by
+// uploading another document.
 type Metadata struct {
 	Work     Work
 	Movement Movement
@@ -86,4 +90,7 @@ type Metadata struct {
 	// Copyright is what the rights of the document should say, a line for
 	// each; see musicxml.Identification.Copyright.
 	Copyright string
+	// Genres is what the document should say it is; see
+	// musicxml.Identification.Genres.
+	Genres []string
 }

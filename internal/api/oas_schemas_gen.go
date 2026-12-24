@@ -2821,6 +2821,9 @@ type Score struct {
 	// Whose rights the score is under: what the `rights` elements of its document say, a line for each,
 	// without the space around them and without the blank ones. An empty string when it says nothing.
 	Copyright string `json:"copyright"`
+	// The genres of the score: what the `miscellaneous-field`s named `genre` in the `identification` of
+	// its document say, each once and without the space around it.
+	Genres []string `json:"genres"`
 	// Whether the score is one of the caller's favourites. It is the caller's alone: somebody else reading
 	// the same score is told about their own.
 	IsFavourite bool `json:"is_favourite"`
@@ -2871,6 +2874,11 @@ func (s *Score) GetCopyright() string {
 	return s.Copyright
 }
 
+// GetGenres returns the value of Genres.
+func (s *Score) GetGenres() []string {
+	return s.Genres
+}
+
 // GetIsFavourite returns the value of IsFavourite.
 func (s *Score) GetIsFavourite() bool {
 	return s.IsFavourite
@@ -2919,6 +2927,11 @@ func (s *Score) SetTags(val []string) {
 // SetCopyright sets the value of Copyright.
 func (s *Score) SetCopyright(val string) {
 	s.Copyright = val
+}
+
+// SetGenres sets the value of Genres.
+func (s *Score) SetGenres(val []string) {
+	s.Genres = val
 }
 
 // SetIsFavourite sets the value of IsFavourite.
@@ -3447,6 +3460,8 @@ type WriteScoreMetadata struct {
 	// Whose rights the score is under, a line for each `rights` element it is written as. Lines are
 	// trimmed, a blank one is dropped, and an empty string says there is none.
 	Copyright string `json:"copyright"`
+	// The genres of the score, each written as a `miscellaneous-field` named `genre`.
+	Genres []string `json:"genres"`
 	// What the editor started from: the metadata as this client last knew the score to read, before the
 	// changes it is sending now. What is the same here and above is left in the document as it is,
 	// whatever the document or the listing says there, so a client whose copy is behind — or whose last
@@ -3487,6 +3502,11 @@ func (s *WriteScoreMetadata) GetCopyright() string {
 	return s.Copyright
 }
 
+// GetGenres returns the value of Genres.
+func (s *WriteScoreMetadata) GetGenres() []string {
+	return s.Genres
+}
+
 // GetBefore returns the value of Before.
 func (s *WriteScoreMetadata) GetBefore() OptWriteScoreMetadataBefore {
 	return s.Before
@@ -3522,6 +3542,11 @@ func (s *WriteScoreMetadata) SetCopyright(val string) {
 	s.Copyright = val
 }
 
+// SetGenres sets the value of Genres.
+func (s *WriteScoreMetadata) SetGenres(val []string) {
+	s.Genres = val
+}
+
 // SetBefore sets the value of Before.
 func (s *WriteScoreMetadata) SetBefore(val OptWriteScoreMetadataBefore) {
 	s.Before = val
@@ -3540,6 +3565,7 @@ type WriteScoreMetadataBefore struct {
 	Creators  WriteScoreMetadataBeforeCreators `json:"creators"`
 	Languages []string                         `json:"languages"`
 	Copyright string                           `json:"copyright"`
+	Genres    []string                         `json:"genres"`
 }
 
 // GetWork returns the value of Work.
@@ -3567,6 +3593,11 @@ func (s *WriteScoreMetadataBefore) GetCopyright() string {
 	return s.Copyright
 }
 
+// GetGenres returns the value of Genres.
+func (s *WriteScoreMetadataBefore) GetGenres() []string {
+	return s.Genres
+}
+
 // SetWork sets the value of Work.
 func (s *WriteScoreMetadataBefore) SetWork(val WriteScoreMetadataBeforeWork) {
 	s.Work = val
@@ -3590,6 +3621,11 @@ func (s *WriteScoreMetadataBefore) SetLanguages(val []string) {
 // SetCopyright sets the value of Copyright.
 func (s *WriteScoreMetadataBefore) SetCopyright(val string) {
 	s.Copyright = val
+}
+
+// SetGenres sets the value of Genres.
+func (s *WriteScoreMetadataBefore) SetGenres(val []string) {
+	s.Genres = val
 }
 
 type WriteScoreMetadataBeforeCreators struct {

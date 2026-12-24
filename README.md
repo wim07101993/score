@@ -373,12 +373,13 @@ listing is read out of the document again afterwards, and shows them. The rest
 of the document, down to the byte, is what was uploaded, and an element that
 was not there yet is put where the MusicXML schema has it. Before
 it is stored the result is read back the way an upload is read, and a write
-whose document would not say exactly what was asked is refused. Tags are the
-exception: MusicXML has no place for them, so they are the library's and live
-in the listing alone, and replacing a score keeps them. The instruments are not
-editable at all: they are read from the music — the parts — and changing what
-the listing says without changing the music would make it say something the
-score does not.
+whose document would not say exactly what was asked is refused. MusicXML has no
+element for a genre, so each is written as a `miscellaneous-field` named
+`genre` in the `identification`. Tags are the exception: they are not in the
+document at all, so they are the library's and live in the listing alone, and
+replacing a score keeps them. The instruments are not editable at all: they are
+read from the music — the parts — and changing what the listing says without
+changing the music would make it say something the score does not.
 
 Because the document is the source, the listing can always be read out of it
 again. A recalculation does that for every score, the way an upload reads a

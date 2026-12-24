@@ -48,6 +48,11 @@ class const ScoreFiltersPanel({
           selectedValues: filter.languages,
         ),
         FieldFilter(
+          title: 'Genres',
+          possibleValues: scores.expand((score) => score.genres.toSet()),
+          selectedValues: filter.genres,
+        ),
+        FieldFilter(
           title: 'Tags',
           possibleValues: scores.expand((score) => score.tags.toSet()),
           selectedValues: filter.tags,

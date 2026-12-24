@@ -29,6 +29,14 @@ Score? readScoreDetails({
       .expand((rights) => copyrightLines(rights.value))
       .join('\n');
 
+  final genres =
+      (score.identification?.miscellaneous?.miscellaneousField ?? const [])
+          .where((field) => field.name == 'genre')
+          .map((field) => field.value.trim())
+          .where((genre) => genre.isNotEmpty)
+          .toSet()
+          .toList(growable: false);
+
   final languages = (score.defaults?.lyricLanguage ?? const [])
       .map((language) => language.xmlLang ?? '')
       .where((language) => language.isNotEmpty)
@@ -48,6 +56,7 @@ Score? readScoreDetails({
       lyricists: namesOf('lyricist'),
     ),
     copyright: copyright,
+    genres: genres,
     languages: languages,
     instruments: score.partList.scorePartElements
         .expand((part) => part.scoreInstrumentElements)

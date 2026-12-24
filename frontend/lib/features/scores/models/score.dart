@@ -21,6 +21,9 @@ class const Score({
   /// line for each (see [copyrightLines]), and empty when they say nothing.
   final String copyright = '',
 
+  /// The genres its document says it is.
+  final List<String> genres = const [],
+
   /// Whether it is a favourite of whoever is signed in. It is theirs alone.
   final bool isFavourite = false,
 
@@ -49,6 +52,7 @@ class const Score({
           Score.defaultLastChangedAt,
       tags: json.getList('tags'),
       copyright: json.get('copyright') ?? '',
+      genres: json.getList('genres'),
       isFavourite: json.get<bool>('is_favourite') ?? false,
       fileLastChangedAt: json.get(
         'file_last_changed_at',
@@ -89,6 +93,7 @@ class const Score({
   String get searchText => _searchTexts[this] ??= [
     title,
     ...creatorNames,
+    ...genres,
     ...tags,
     ...instruments,
     ...instruments.map(instrumentName),
@@ -122,6 +127,7 @@ class const Score({
     lastChangedAt: lastChangedAt,
     tags: tags,
     copyright: copyright,
+    genres: genres,
     isFavourite: isFavourite ?? this.isFavourite,
     fileLastChangedAt: fileLastChangedAt ?? this.fileLastChangedAt,
     lastViewedAt: lastViewedAt ?? this.lastViewedAt,
@@ -137,6 +143,7 @@ class const Score({
     Score.lastChangedAtFieldKey: lastChangedAt.toUtc().toIso8601String(),
     'tags': tags,
     'copyright': copyright,
+    'genres': genres,
     'is_favourite': isFavourite,
     'file_last_changed_at': fileLastChangedAt?.toUtc().toIso8601String(),
     'last_viewed_at': lastViewedAt?.toUtc().toIso8601String(),

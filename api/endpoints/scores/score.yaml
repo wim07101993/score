@@ -13,6 +13,7 @@ required:
   - last_changed_at
   - tags
   - copyright
+  - genres
   - is_favourite
 properties:
   id:
@@ -89,6 +90,16 @@ properties:
       the blank ones. An empty string when it says nothing.
     examples:
       - "© 1958 Peer International"
+  genres:
+    type: array
+    description: |
+      The genres of the score: what the `miscellaneous-field`s named `genre` in
+      the `identification` of its document say, each once and without the space
+      around it.
+    items:
+      type: string
+    examples:
+      - [Lied, Romantic]
   is_favourite:
     type: boolean
     description: |

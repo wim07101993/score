@@ -27,7 +27,8 @@ const nullColumnsQuery = `
 		languages IS NULL,
 		instruments IS NULL,
 		tags IS NULL,
-		copyright IS NULL
+		copyright IS NULL,
+		genres IS NULL
 	FROM scores
 	WHERE id = $1
 `
@@ -35,7 +36,7 @@ const nullColumnsQuery = `
 var nullableColumns = []string{
 	"work_number", "movement_number", "movement_title",
 	"creators_composers", "creators_lyricists", "languages", "instruments", "tags",
-	"copyright",
+	"copyright", "genres",
 }
 
 // nullColumnsOf is, for every column of nullableColumns, whether it is NULL for
@@ -84,6 +85,7 @@ func TestWhatAnUploadDoesNotHaveIsStoredAsNull(t *testing.T) {
 	assert.Equal(t, []string{}, score.Instruments)
 	assert.Equal(t, []string{}, score.Tags)
 	assert.Equal(t, "", score.Copyright)
+	assert.Equal(t, []string{}, score.Genres)
 }
 
 func TestWhatACorrectionLeavesEmptyIsStoredAsNull(t *testing.T) {
@@ -102,6 +104,7 @@ func TestWhatACorrectionLeavesEmptyIsStoredAsNull(t *testing.T) {
 		Work:      api.WriteScoreMetadataWork{Title: "Work title", Number: " "},
 		Creators:  api.WriteScoreMetadataCreators{Composers: []string{}, Lyricists: []string{""}},
 		Languages: []string{},
+		Genres:    []string{},
 		Tags:      []string{},
 	})
 
@@ -116,6 +119,7 @@ func TestWhatACorrectionLeavesEmptyIsStoredAsNull(t *testing.T) {
 		"instruments": false,
 		"tags":        true,
 		"copyright":   true,
+		"genres":      true,
 	}, nullColumnsOf(t, pool, scoreId))
 	assert.Equal(t, corrected, mustGetScore(t, client, scoreId))
 }
@@ -161,6 +165,10 @@ func TestWhatScoresStoredBeforeDoNotHaveIsMadeNull(t *testing.T) {
 		assert.Truef(t, isNull, "%s should be NULL", column)
 	}
 	for column, isNull := range nullColumnsOf(t, pool, full) {
+		if column == "genres" {
+			// There were no genres yet to be kept.
+			continue
+		}
 		assert.Falsef(t, isNull, "%s should have been kept", column)
 	}
 }

@@ -205,6 +205,7 @@ class const ScoresApi({
         languages: metadata.languages,
         tags: metadata.tags,
         copyright: metadata.copyright,
+        genres: metadata.genres,
         before: api.WriteScoreMetadataBeforeModel(
           work: api.WriteScoreMetadataBeforeWorkModel(
             title: before.workTitle,
@@ -220,6 +221,7 @@ class const ScoresApi({
           ),
           languages: before.languages,
           copyright: before.copyright,
+          genres: before.genres,
         ),
       ),
     );
@@ -309,6 +311,7 @@ extension on api.Score {
     lastChangedAt: lastChangedAt,
     tags: tags,
     copyright: copyright,
+    genres: genres,
     isFavourite: isFavourite,
   );
 }

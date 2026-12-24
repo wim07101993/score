@@ -39,6 +39,7 @@ func scanScore(row pgx.Row) (*Score, error) {
 		instrumentsArr       pgtype.Array[string]
 		tagsArr              pgtype.Array[string]
 		copyright            pgtype.Text
+		genresArr            pgtype.Array[string]
 		isFavourite          bool
 	)
 
@@ -55,6 +56,7 @@ func scanScore(row pgx.Row) (*Score, error) {
 		&instrumentsArr,
 		&tagsArr,
 		&copyright,
+		&genresArr,
 		&isFavourite)
 
 	if err != nil {
@@ -66,6 +68,7 @@ func scanScore(row pgx.Row) (*Score, error) {
 	languages := languagesArr.Elements
 	instruments := instrumentsArr.Elements
 	tags := tagsArr.Elements
+	genres := genresArr.Elements
 
 	if creatorsComposers == nil {
 		creatorsComposers = make([]string, 0)
@@ -81,6 +84,9 @@ func scanScore(row pgx.Row) (*Score, error) {
 	}
 	if tags == nil {
 		tags = make([]string, 0)
+	}
+	if genres == nil {
+		genres = make([]string, 0)
 	}
 
 	// The store hands a moment back in whatever zone the process runs in. Which
@@ -108,6 +114,7 @@ func scanScore(row pgx.Row) (*Score, error) {
 		LastChangedAt: lastChangedAt,
 		Tags:          tags,
 		Copyright:     copyright.String,
+		Genres:        genres,
 		IsFavourite:   isFavourite,
 	}, nil
 }

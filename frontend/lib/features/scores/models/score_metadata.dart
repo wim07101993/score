@@ -2,9 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:score/features/scores/models/score.dart';
 
 /// What an editor may say about a score after it was uploaded: what it is
-/// called and numbered, who wrote it, what its lyrics are in, whose rights it is
-/// under, and what it is filed under. Everything but the tags is written into
-/// the score's document too, by the server.
+/// called and numbered, who wrote it, what its lyrics are in, its genres, whose
+/// rights it is under, and what it is filed under. Everything but the tags is
+/// written into the score's document too, by the server.
 ///
 /// What the score is played on is not here. It is read out of the music, and a
 /// listing that said otherwise would only disagree with it; it changes with a
@@ -22,6 +22,7 @@ class const ScoreMetadata({
   final List<String> languages = const [],
   final List<String> tags = const [],
   final String copyright = '',
+  final List<String> genres = const [],
 }) {
   factory ofScore(Score score) => ScoreMetadata(
     workTitle: score.work?.title ?? '',
@@ -33,6 +34,7 @@ class const ScoreMetadata({
     languages: score.languages,
     tags: score.tags,
     copyright: score.copyright,
+    genres: score.genres,
   );
 
   @override
@@ -46,7 +48,8 @@ class const ScoreMetadata({
       listEquals(other.lyricists, lyricists) &&
       listEquals(other.languages, languages) &&
       listEquals(other.tags, tags) &&
-      other.copyright == copyright;
+      other.copyright == copyright &&
+      listEquals(other.genres, genres);
 
   @override
   int get hashCode => Object.hash(
@@ -59,6 +62,7 @@ class const ScoreMetadata({
     Object.hashAll(languages),
     Object.hashAll(tags),
     copyright,
+    Object.hashAll(genres),
   );
 
   @override
@@ -66,7 +70,7 @@ class const ScoreMetadata({
       'ScoreMetadata(work: $workNumber $workTitle, '
       'movement: $movementNumber $movementTitle, composers: $composers, '
       'lyricists: $lyricists, languages: $languages, '
-      'copyright: $copyright, tags: $tags)';
+      'copyright: $copyright, genres: $genres, tags: $tags)';
 }
 
 final _languageCode = RegExp(r'^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{1,8})*$');
