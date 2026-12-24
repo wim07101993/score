@@ -179,6 +179,7 @@ void main() {
         composers: ['Robert Schumann'],
         lyricists: ['Joseph von Eichendorff'],
       ),
+      languages: ['de'],
       instruments: ['voice.vocals'],
       tags: ['lied'],
     );
@@ -193,6 +194,7 @@ void main() {
           movementNumber: '1',
           composers: ['Robert Schumann'],
           lyricists: ['Joseph von Eichendorff'],
+          languages: ['de'],
           tags: ['lied'],
         ),
       );
@@ -211,10 +213,28 @@ void main() {
               movementNumber: '1',
               composers: ['Robert Schumann'],
               lyricists: ['Joseph von Eichendorff'],
+              languages: ['de'],
               tags: ['lied', 'romantic'],
             ),
         isFalse,
       );
+    });
+
+    test('differs when the languages do', () {
+      expect(
+        const ScoreMetadata(languages: ['de']) ==
+            const ScoreMetadata(languages: ['nl']),
+        isFalse,
+      );
+    });
+
+    test('names a language by its code', () {
+      for (final code in ['nl', 'grc', 'pt-BR', 'zh-Hant-TW']) {
+        expect(isLanguageCode(code), isTrue, reason: code);
+      }
+      for (final text in ['', 'n', 'Dutch', 'nl_BE', 'nl-', 'Old Norse']) {
+        expect(isLanguageCode(text), isFalse, reason: text);
+      }
     });
 
     test('of a score that names nothing is empty', () {

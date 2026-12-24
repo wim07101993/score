@@ -350,25 +350,27 @@ type Handler interface {
 	PutScore(ctx context.Context, req PutScoreReq, params PutScoreParams) (PutScoreRes, error)
 	// PutScoreMetadata implements putScoreMetadata operation.
 	//
-	// Corrects the title, number, creators and copyright of the score, and the tags it is filed under, and
-	// returns the score as it now reads.
+	// Corrects the title, number, creators, languages and copyright of the score, and the tags it is filed
+	// under, and returns the score as it now reads.
 	//
 	// The body is the metadata as the editor wants it to read, and it is compared with the score as it is
 	// listed — what the editor was shown — to tell what they changed. Only that is written into the
 	// MusicXML document: a field that is the same as in the listing leaves its element alone, whatever the
-	// document says there, and of the composers and lyricists only the ones that were added or taken out
-	// are. A listing can say less than its document, when it was read by an older server, and correcting
-	// the title of such a score does not take out of the document the lyricist the editor was never shown.
+	// document says there, and of the composers, lyricists and languages only the ones that were added or
+	// taken out are. A listing can say less than its document, when it was read by an older server, and
+	// correcting the title of such a score does not take out of the document the lyricist the editor was
+	// never shown.
 	//
 	// What changed is written into the `work`, `movement-number` and `movement-title`, the `creator`s of
-	// the `identification`, and its `rights`. A composer or lyricist that is added gets a `creator` of
-	// their own after the last one of their kind, and one that is taken out takes out only the `creator`
-	// that names them; the others stay as they were written. A changed copyright is written as one
-	// `rights` for each of its lines, in place of the ones there were. Every other byte of the document
-	// — the notes, the layout, the other creators, the comments an editor left in it — is the byte it
-	// was, and an element the document did not have yet is put where the MusicXML schema says it goes. A
-	// value emptied takes the element out, and a `work` or `identification` with nothing left in it goes
-	// with it.
+	// the `identification` and its `rights`, and the `lyric-language`s of the `defaults`. A composer or
+	// lyricist that is added gets a `creator` of their own after the last one of their kind, and one that
+	// is taken out takes out only the `creator` that names them; the others stay as they were written. A
+	// language is added and taken out the same way, as a `lyric-language`. A changed copyright is written
+	// as one `rights` for each of its lines, in place of the ones there were. Every other byte of the
+	// document — the notes, the layout, the other creators, the comments an editor left in it — is the
+	// byte it was, and an element the document did not have yet is put where the MusicXML schema says it
+	// goes. A value emptied takes the element out, and a `work`, `identification` or `defaults` with
+	// nothing left in it goes with it.
 	//
 	// The listing is then read out of the document again, the way an upload reads it, so the score that
 	// comes back is what the document says — including what it kept that the editor was not shown.
@@ -377,13 +379,13 @@ type Handler interface {
 	// they are the one thing about a score that is written here rather than read out of what was uploaded;
 	// uploading a better document keeps them.
 	//
-	// The languages and the instruments are not written here at all. They are read out of the music —
-	// what the lyrics are in, what the parts are played on — and saying otherwise in a listing would
-	// only make it disagree with the music; a different document is uploaded with `PUT /scores/{scoreId}`.
+	// The instruments are not written here at all. They are read out of the music — what the parts are
+	// played on — and saying otherwise in a listing would only make it disagree with the music; a
+	// different document is uploaded with `PUT /scores/{scoreId}`.
 	//
 	// Names are trimmed, and a blank one or one that is already in the list is dropped rather than
-	// refused. A value holding a character an XML document cannot hold is refused with
-	// `invalid_score_metadata`, and nothing is stored.
+	// refused. A value holding a character an XML document cannot hold, or an added language that is not a
+	// language code, is refused with `invalid_score_metadata`, and nothing is stored.
 	//
 	// The score counts as changed, so it turns up in the next window a client asks `GET /scores` for —
 	// and a client holding the document should fetch it again.

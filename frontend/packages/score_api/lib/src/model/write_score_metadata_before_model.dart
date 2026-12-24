@@ -2,9 +2,10 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
-import 'dart:convert' as _i7;
+import 'dart:convert' as _i8;
 import 'dart:core' as _i3;
 
+import 'package:collection/collection.dart' as _i7;
 import 'package:meta/meta.dart' as _i2;
 import 'package:score_api/src/model/write_score_metadata_before_creators_model.dart'
     as _i6;
@@ -30,6 +31,7 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
     required this.work,
     required this.movement,
     required this.creators,
+    required this.languages,
     required this.copyright,
   });
 
@@ -53,6 +55,9 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
       creators: _i6.WriteScoreMetadataBeforeCreatorsModel.fromJson(
         _$map[r'creators'],
       ),
+      languages: _$map[r'languages'].decodeJsonList<_i3.String>(
+        context: r'WriteScoreMetadataBeforeModel.languages',
+      ),
       copyright: _$map[r'copyright'].decodeJsonString(
         context: r'WriteScoreMetadataBeforeModel.copyright',
       ),
@@ -74,6 +79,8 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
 
   final _i6.WriteScoreMetadataBeforeCreatorsModel creators;
 
+  final _i3.List<_i3.String> languages;
+
   final _i3.String copyright;
 
   @_i3.override
@@ -81,6 +88,7 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
     r'work': this.work.toJson(),
     r'movement': this.movement.toJson(),
     r'creators': this.creators.toJson(),
+    r'languages': this.languages,
     r'copyright': this.copyright,
   };
 
@@ -88,6 +96,7 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
     _i4.WriteScoreMetadataBeforeWorkModel? work,
     _i5.WriteScoreMetadataBeforeMovementModel? movement,
     _i6.WriteScoreMetadataBeforeCreatorsModel? creators,
+    _i3.List<_i3.String>? languages,
     _i3.String? copyright,
   })
   get copyWith {
@@ -95,11 +104,13 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
       _i4.WriteScoreMetadataBeforeWorkModel? work,
       _i5.WriteScoreMetadataBeforeMovementModel? movement,
       _i6.WriteScoreMetadataBeforeCreatorsModel? creators,
+      _i3.List<_i3.String>? languages,
       _i3.String? copyright,
     }) => WriteScoreMetadataBeforeModel(
       work: work ?? this.work,
       movement: movement ?? this.movement,
       creators: creators ?? this.creators,
+      languages: languages ?? this.languages,
       copyright: copyright ?? this.copyright,
     );
   }
@@ -107,19 +118,23 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
   @_i3.override
   _i3.bool operator ==(_i3.Object other) {
     if (_i3.identical(this, other)) return true;
+    const _$deepEquals = _i7.DeepCollectionEquality();
     return other is WriteScoreMetadataBeforeModel &&
         other.work == this.work &&
         other.movement == this.movement &&
         other.creators == this.creators &&
+        _$deepEquals.equals(other.languages, this.languages) &&
         other.copyright == this.copyright;
   }
 
   @_i3.override
   _i3.int get hashCode {
+    const deepEquals = _i7.DeepCollectionEquality();
     return _i3.Object.hashAll([
       this.work,
       this.movement,
       this.creators,
+      deepEquals.hash(this.languages),
       this.copyright,
     ]);
   }
@@ -136,7 +151,7 @@ class WriteScoreMetadataBeforeModel extends _i1.ObjectParameterEncodable
   @_i3.override
   _i3.String uriEncode({
     required _i3.bool allowEmpty,
-    required _i7.Encoding textEncoding,
+    required _i8.Encoding textEncoding,
     _i3.bool useQueryComponent = false,
     _i3.bool allowReserved = false,
   }) {

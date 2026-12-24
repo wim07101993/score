@@ -28,9 +28,8 @@ import 'package:score/widgets/unsaved_changes_guard.dart';
 /// so, keeps what was typed on screen, and is tried again with the next change
 /// or with Try again; leaving the page then asks first.
 ///
-/// What the score is played on and what its lyrics are in are shown and not
-/// changed. They are read out of the parts and the lyrics, and are changed by
-/// replacing the score.
+/// What the score is played on is shown and not changed. It is read out of the
+/// parts, and is changed by replacing the score.
 class const ScoreMetadataEditor({
   super.key,
   required final Score score,
@@ -60,6 +59,7 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
   late final List<FocusNode> _fieldFocus = List.generate(5, (_) => FocusNode());
   late List<String> _composers = _stored.composers;
   late List<String> _lyricists = _stored.lyricists;
+  late List<String> _languages = _stored.languages;
   late List<String> _tags = _stored.tags;
 
   Object? _failure;
@@ -84,6 +84,7 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
     movementNumber: _movementNumber.text.trim(),
     composers: _composers,
     lyricists: _lyricists,
+    languages: _languages,
     tags: _tags,
     copyright: copyrightLines(_copyright.text).join('\n'),
   );
@@ -162,6 +163,9 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
     }
     if (listEquals(onScreen.lyricists, before.lyricists)) {
       _lyricists = incoming.lyricists;
+    }
+    if (listEquals(onScreen.languages, before.languages)) {
+      _languages = incoming.languages;
     }
     if (listEquals(onScreen.tags, before.tags)) {
       _tags = incoming.tags;
@@ -277,10 +281,6 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
       color: theme.colorScheme.outline,
     );
     final instruments = score.instruments.map(instrumentName).join(', ');
-    final languages = score.languages.join(', ');
-    const readFromTheMusic =
-        'Both are read from the music itself; replace the score to change '
-        'them.';
 
     return UnsavedChangesGuard(
       unsaved: _isUnsent,
@@ -332,6 +332,16 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
             names: _lyricists,
             onChanged: (names) => _changeNames(() => _lyricists = names),
           ),
+          NameListField(
+            label: 'Lyrics in',
+            hintText: 'Add a language code, such as nl',
+            names: _languages,
+            validator: (language) => isLanguageCode(language ?? '')
+                ? null
+                : 'Use the code of the language, such as nl or pt-BR.',
+            onChanged: (languages) =>
+                _changeNames(() => _languages = languages),
+          ),
           TextField(
             controller: _copyright,
             focusNode: _fieldFocus[4],
@@ -350,13 +360,10 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
             names: _tags,
             onChanged: (names) => _changeNames(() => _tags = names),
           ),
-          if (score.instruments.isNotEmpty || score.languages.isNotEmpty)
+          if (score.instruments.isNotEmpty)
             Text(
-              [
-                if (score.instruments.isNotEmpty) 'Written for $instruments.',
-                if (score.languages.isNotEmpty) 'Lyrics in $languages.',
-                readFromTheMusic,
-              ].join(' '),
+              'Written for $instruments. This is read from the music itself; '
+              'replace the score to change it.',
               style: quiet,
             ),
           Row(
