@@ -6,6 +6,7 @@ import 'package:score/notifiers/store_notifier.dart';
 class const DeviceSettings({
   required final ThemeMode themeMode,
   required final Map<Brightness, PageLook> looks,
+  required final bool hideEmptyParts,
 }) {
   PageLook pageLook(Brightness brightness) {
     return looks[brightness] ?? defaultPageLook(brightness);
@@ -26,6 +27,7 @@ class SettingsNotifier({
             for (final brightness in Brightness.values)
               brightness: defaultPageLook(brightness),
           },
+          hideEmptyParts: false,
         ),
       ) {
     follow(
@@ -35,6 +37,18 @@ class SettingsNotifier({
             (stored) => DeviceSettings(
               themeMode: readThemeMode(stored),
               looks: value.looks,
+              hideEmptyParts: value.hideEmptyParts,
+            ),
+          ),
+    );
+    follow(
+      store
+          .watch(hideEmptyPartsKey)
+          .map(
+            (stored) => DeviceSettings(
+              themeMode: value.themeMode,
+              looks: value.looks,
+              hideEmptyParts: readHideEmptyParts(stored),
             ),
           ),
     );
@@ -49,6 +63,7 @@ class SettingsNotifier({
                   ...value.looks,
                   brightness: readPageLook(brightness, stored),
                 },
+                hideEmptyParts: value.hideEmptyParts,
               ),
             ),
       );

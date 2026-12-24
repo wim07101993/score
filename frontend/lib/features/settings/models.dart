@@ -5,6 +5,8 @@ typedef PageLook = ({double brightness, double warmth});
 
 const themeModeKey = 'theme_mode';
 
+const hideEmptyPartsKey = 'hide_empty_parts';
+
 String pageLookKey(Brightness brightness) => 'page_look_${brightness.name}';
 
 String? themeModeToStore(ThemeMode mode) =>
@@ -18,6 +20,10 @@ ThemeMode readThemeMode(String? stored) {
   }
   return ThemeMode.system;
 }
+
+String? hideEmptyPartsToStore(bool hide) => hide ? 'true' : null;
+
+bool readHideEmptyParts(String? stored) => stored == 'true';
 
 String? pageLookToStore(Brightness brightness, PageLook look) =>
     look == defaultPageLook(brightness)

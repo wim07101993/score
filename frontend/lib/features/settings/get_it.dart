@@ -1,4 +1,5 @@
 import 'package:get_it/get_it.dart';
+import 'package:score/features/settings/behaviours/set_hide_empty_parts.dart';
 import 'package:score/features/settings/behaviours/set_page_look.dart';
 import 'package:score/features/settings/behaviours/set_theme_mode.dart';
 import 'package:score/features/settings/notifiers/settings_notifier.dart';
@@ -17,5 +18,6 @@ extension SettingsGetItExtensions on GetIt {
 
     registerFactory(() => SetThemeMode(monitor: get(), store: get()));
     registerFactory(() => SetPageLook(monitor: get(), store: get()));
+    registerFactory(() => SetHideEmptyParts(monitor: get(), store: get()));
   }
 }

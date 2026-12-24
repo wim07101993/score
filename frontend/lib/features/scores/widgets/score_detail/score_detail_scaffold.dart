@@ -311,6 +311,7 @@ final class const ScoreDetailBody({
             brightness: look.brightness,
             warmth: look.warmth,
           ),
+          hideEmptyParts: settings.hideEmptyParts,
         );
       },
     );

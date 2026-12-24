@@ -3,11 +3,13 @@ import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
 import 'package:score/features/observability/widgets/logs_button.dart';
+import 'package:score/features/settings/behaviours/set_hide_empty_parts.dart';
 import 'package:score/features/settings/behaviours/set_page_look.dart';
 import 'package:score/features/settings/behaviours/set_theme_mode.dart';
 import 'package:score/features/settings/models.dart';
 import 'package:score/features/settings/notifiers/settings_notifier.dart';
 import 'package:score/features/settings/widgets/about_card.dart';
+import 'package:score/features/settings/widgets/hide_empty_parts_card.dart';
 import 'package:score/features/settings/widgets/look_slider.dart';
 import 'package:score/features/settings/widgets/reset_look_button.dart';
 import 'package:score/router.dart';
@@ -63,6 +65,14 @@ class _SettingsPageState() extends State<SettingsPage> {
                     : () => _keep(brightness, null),
               );
             },
+          ),
+          const SizedBox(height: 16),
+          ValueListenableBuilder(
+            valueListenable: _settings,
+            builder: (context, settings, _) => HideEmptyPartsCard(
+              hide: settings.hideEmptyParts,
+              onChanged: (hide) => GetIt.I<SetHideEmptyParts>()(hide),
+            ),
           ),
           const SizedBox(height: 16),
           const AboutCard(),
