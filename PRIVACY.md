@@ -12,6 +12,7 @@ for Android, Linux, Windows and the web.
 - the scores you upload (MusicXML files) and what you write about them: titles,
   creators, tags, notes
 - your sets and collections, and who you share them with
+- which scores, sets and collections are your favourites
 - technical logs of requests, kept to run and repair the server
 
 **Only on your device:**

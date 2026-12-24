@@ -2,34 +2,40 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
-import 'dart:core' as _i9;
+import 'dart:core' as _i11;
 
-import 'package:http/http.dart' as _i12;
-import 'package:score_api/src/model/write_score_metadata.dart' as _i20;
+import 'package:http/http.dart' as _i14;
+import 'package:score_api/src/model/write_score_metadata.dart' as _i24;
 import 'package:score_api/src/operation/delete_score.dart' as _i7;
+import 'package:score_api/src/operation/delete_score_favourite.dart' as _i9;
 import 'package:score_api/src/operation/get_metadata_recalculation.dart' as _i4;
 import 'package:score_api/src/operation/get_score.dart' as _i5;
 import 'package:score_api/src/operation/list_scores.dart' as _i2;
 import 'package:score_api/src/operation/put_score.dart' as _i6;
-import 'package:score_api/src/operation/put_score_metadata.dart' as _i8;
+import 'package:score_api/src/operation/put_score_favourite.dart' as _i8;
+import 'package:score_api/src/operation/put_score_metadata.dart' as _i10;
 import 'package:score_api/src/operation/request_metadata_recalculation.dart'
     as _i3;
 import 'package:score_api/src/request_body/scores_score_id_put_body_request_body.dart'
-    as _i17;
-import 'package:score_api/src/response_wrapper/delete_score_response.dart'
-    as _i18;
-import 'package:score_api/src/response_wrapper/get_metadata_recalculation_response.dart'
-    as _i14;
-import 'package:score_api/src/response_wrapper/get_score_response.dart' as _i15;
-import 'package:score_api/src/response_wrapper/list_scores_response.dart'
-    as _i11;
-import 'package:score_api/src/response_wrapper/put_score_metadata_response.dart'
     as _i19;
-import 'package:score_api/src/response_wrapper/put_score_response.dart' as _i16;
-import 'package:score_api/src/response_wrapper/request_metadata_recalculation_response.dart'
+import 'package:score_api/src/response_wrapper/delete_score_favourite_response.dart'
+    as _i22;
+import 'package:score_api/src/response_wrapper/delete_score_response.dart'
+    as _i20;
+import 'package:score_api/src/response_wrapper/get_metadata_recalculation_response.dart'
+    as _i16;
+import 'package:score_api/src/response_wrapper/get_score_response.dart' as _i17;
+import 'package:score_api/src/response_wrapper/list_scores_response.dart'
     as _i13;
+import 'package:score_api/src/response_wrapper/put_score_favourite_response.dart'
+    as _i21;
+import 'package:score_api/src/response_wrapper/put_score_metadata_response.dart'
+    as _i23;
+import 'package:score_api/src/response_wrapper/put_score_response.dart' as _i18;
+import 'package:score_api/src/response_wrapper/request_metadata_recalculation_response.dart'
+    as _i15;
 import 'package:score_api/src/server/server.dart' as _i1;
-import 'package:tonik_util/tonik_util.dart' as _i10;
+import 'package:tonik_util/tonik_util.dart' as _i12;
 
 /// Sheet music and the metadata extracted from it.
 class ScoresApi {
@@ -46,7 +52,15 @@ class ScoresApi {
       _getScore = _i5.GetScore(server.baseUrl, () => server.client),
       _putScore = _i6.PutScore(server.baseUrl, () => server.client),
       _deleteScore = _i7.DeleteScore(server.baseUrl, () => server.client),
-      _putScoreMetadata = _i8.PutScoreMetadata(
+      _putScoreFavourite = _i8.PutScoreFavourite(
+        server.baseUrl,
+        () => server.client,
+      ),
+      _deleteScoreFavourite = _i9.DeleteScoreFavourite(
+        server.baseUrl,
+        () => server.client,
+      ),
+      _putScoreMetadata = _i10.PutScoreMetadata(
         server.baseUrl,
         () => server.client,
       );
@@ -63,13 +77,20 @@ class ScoresApi {
 
   final _i7.DeleteScore _deleteScore;
 
-  final _i8.PutScoreMetadata _putScoreMetadata;
+  final _i8.PutScoreFavourite _putScoreFavourite;
+
+  final _i9.DeleteScoreFavourite _deleteScoreFavourite;
+
+  final _i10.PutScoreMetadata _putScoreMetadata;
 
   /// List the scores that changed within a window.
   /// Returns the metadata of every score whose last change falls within the
   /// given window, most recently changed first. Both ends of the window are
   /// inclusive and both are required: a client synchronises by asking for
   /// everything since the moment it last asked.
+  ///
+  /// A score the caller made a favourite within the window, or no longer one,
+  /// is listed too, whenever it last changed itself.
   ///
   /// With `Include-Deleted=true`, a score that was deleted within the window is
   /// listed as well, as nothing but its id and `deleted_at`, in the order of when
@@ -118,13 +139,13 @@ class ScoresApi {
   /// ```json
   /// true
   /// ```
-  _i9.Future<_i10.TonikResult<_i11.ListScoresResponse, _i12.Response>>
+  _i11.Future<_i12.TonikResult<_i13.ListScoresResponse, _i14.Response>>
   listScores({
-    required _i9.DateTime changesSince,
-    required _i9.DateTime changesUntil,
-    _i9.bool includeDeleted = _i2.ListScores.includeDeletedDefault,
-    _i9.String? correlationId,
-    _i10.TonikCancellation? cancellation,
+    required _i11.DateTime changesSince,
+    required _i11.DateTime changesUntil,
+    _i11.bool includeDeleted = _i2.ListScores.includeDeletedDefault,
+    _i11.String? correlationId,
+    _i12.TonikCancellation? cancellation,
   }) async => this._listScores(
     changesSince: changesSince,
     changesUntil: changesUntil,
@@ -184,12 +205,12 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i9.Future<
-    _i10.TonikResult<_i13.RequestMetadataRecalculationResponse, _i12.Response>
+  _i11.Future<
+    _i12.TonikResult<_i15.RequestMetadataRecalculationResponse, _i14.Response>
   >
   requestMetadataRecalculation({
-    _i9.String? correlationId,
-    _i10.TonikCancellation? cancellation,
+    _i11.String? correlationId,
+    _i12.TonikCancellation? cancellation,
   }) async => this._requestMetadataRecalculation(
     correlationId: correlationId,
     cancellation: cancellation,
@@ -214,13 +235,13 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i9.Future<
-    _i10.TonikResult<_i14.GetMetadataRecalculationResponse, _i12.Response>
+  _i11.Future<
+    _i12.TonikResult<_i16.GetMetadataRecalculationResponse, _i14.Response>
   >
   getMetadataRecalculation({
-    required _i9.String recalculationId,
-    _i9.String? correlationId,
-    _i10.TonikCancellation? cancellation,
+    required _i11.String recalculationId,
+    _i11.String? correlationId,
+    _i12.TonikCancellation? cancellation,
   }) async => this._getMetadataRecalculation(
     recalculationId: recalculationId,
     correlationId: correlationId,
@@ -247,10 +268,10 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i9.Future<_i10.TonikResult<_i15.GetScoreResponse, _i12.Response>> getScore({
-    required _i9.String scoreId,
-    _i9.String? correlationId,
-    _i10.TonikCancellation? cancellation,
+  _i11.Future<_i12.TonikResult<_i17.GetScoreResponse, _i14.Response>> getScore({
+    required _i11.String scoreId,
+    _i11.String? correlationId,
+    _i12.TonikCancellation? cancellation,
   }) async => this._getScore(
     scoreId: scoreId,
     correlationId: correlationId,
@@ -278,11 +299,11 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i9.Future<_i10.TonikResult<_i16.PutScoreResponse, _i12.Response>> putScore({
-    required _i17.ScoresScoreIdPutBodyRequestBody body,
-    required _i9.String scoreId,
-    _i9.String? correlationId,
-    _i10.TonikCancellation? cancellation,
+  _i11.Future<_i12.TonikResult<_i18.PutScoreResponse, _i14.Response>> putScore({
+    required _i19.ScoresScoreIdPutBodyRequestBody body,
+    required _i11.String scoreId,
+    _i11.String? correlationId,
+    _i12.TonikCancellation? cancellation,
   }) async => this._putScore(
     body: body,
     scoreId: scoreId,
@@ -322,12 +343,83 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i9.Future<_i10.TonikResult<_i18.DeleteScoreResponse, _i12.Response>>
+  _i11.Future<_i12.TonikResult<_i20.DeleteScoreResponse, _i14.Response>>
   deleteScore({
-    required _i9.String scoreId,
-    _i9.String? correlationId,
-    _i10.TonikCancellation? cancellation,
+    required _i11.String scoreId,
+    _i11.String? correlationId,
+    _i12.TonikCancellation? cancellation,
   }) async => this._deleteScore(
+    scoreId: scoreId,
+    correlationId: correlationId,
+    cancellation: cancellation,
+  );
+
+  /// Make a score one of your favourites.
+  /// Marks the score as a favourite of the caller's. A favourite is the caller's
+  /// alone: it changes nothing for anybody else, and nobody else is told.
+  /// Every viewer can read every score, so every viewer can mark any of them.
+  ///
+  /// The score is listed in the caller's change window from the moment this is
+  /// written, on every device they have, and in nobody else's. Its
+  /// `last_changed_at` stays what it was: that is about the score and its
+  /// document, and neither has changed.
+  ///
+  /// One that is a favourite already is answered the same way.
+  ///
+  /// Requires the `score_viewer` role.
+  ///
+  ///
+  /// Security:
+  /// - OAuth2: An access token of the OIDC provider the server is configured against, sent as
+  /// `Authorization: Bearer {token}`.
+  ///
+  ///   Required scopes: score_viewer, score_editor
+  /// [scoreId] The id the score is stored under.
+  /// [correlationId] An id a caller ties its own requests together with. The server logs the
+  /// request under it and answers a failure with it as the `instance` of the
+  /// problem, so that reporting a failure is enough to find it. A caller that
+  /// sends nothing, or sends something that is not a uuid, is given one.
+  ///
+  _i11.Future<_i12.TonikResult<_i21.PutScoreFavouriteResponse, _i14.Response>>
+  putScoreFavourite({
+    required _i11.String scoreId,
+    _i11.String? correlationId,
+    _i12.TonikCancellation? cancellation,
+  }) async => this._putScoreFavourite(
+    scoreId: scoreId,
+    correlationId: correlationId,
+    cancellation: cancellation,
+  );
+
+  /// Make a score no longer one of your favourites.
+  /// The score is not a favourite of the caller's any more. The score itself stays
+  /// as it is, and so do the favourites of everybody else. It reaches the
+  /// caller's other devices the way marking it does.
+  ///
+  /// One that was not a favourite is answered the same way.
+  ///
+  /// Requires the `score_viewer` role.
+  ///
+  ///
+  /// Security:
+  /// - OAuth2: An access token of the OIDC provider the server is configured against, sent as
+  /// `Authorization: Bearer {token}`.
+  ///
+  ///   Required scopes: score_viewer, score_editor
+  /// [scoreId] The id the score is stored under.
+  /// [correlationId] An id a caller ties its own requests together with. The server logs the
+  /// request under it and answers a failure with it as the `instance` of the
+  /// problem, so that reporting a failure is enough to find it. A caller that
+  /// sends nothing, or sends something that is not a uuid, is given one.
+  ///
+  _i11.Future<
+    _i12.TonikResult<_i22.DeleteScoreFavouriteResponse, _i14.Response>
+  >
+  deleteScoreFavourite({
+    required _i11.String scoreId,
+    _i11.String? correlationId,
+    _i12.TonikCancellation? cancellation,
+  }) async => this._deleteScoreFavourite(
     scoreId: scoreId,
     correlationId: correlationId,
     cancellation: cancellation,
@@ -396,12 +488,12 @@ class ScoresApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i9.Future<_i10.TonikResult<_i19.PutScoreMetadataResponse, _i12.Response>>
+  _i11.Future<_i12.TonikResult<_i23.PutScoreMetadataResponse, _i14.Response>>
   putScoreMetadata({
-    required _i20.WriteScoreMetadata body,
-    required _i9.String scoreId,
-    _i9.String? correlationId,
-    _i10.TonikCancellation? cancellation,
+    required _i24.WriteScoreMetadata body,
+    required _i11.String scoreId,
+    _i11.String? correlationId,
+    _i12.TonikCancellation? cancellation,
   }) async => this._putScoreMetadata(
     body: body,
     scoreId: scoreId,

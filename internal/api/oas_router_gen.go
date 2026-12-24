@@ -11,7 +11,7 @@ import (
 )
 
 var (
-	rn20AllowedHeaders = map[string]string{
+	rn23AllowedHeaders = map[string]string{
 		"GET": "Authorization,X-Correlation-Id",
 	}
 	rn2AllowedHeaders = map[string]string{
@@ -28,45 +28,57 @@ var (
 		"DELETE": "Authorization,X-Correlation-Id",
 		"PUT":    "Authorization,Content-Type,X-Correlation-Id",
 	}
-	rn23AllowedHeaders = map[string]string{
+	rn26AllowedHeaders = map[string]string{
 		"PUT": "Authorization,Content-Type,X-Correlation-Id",
 	}
-	rn19AllowedHeaders = map[string]string{
+	rn7AllowedHeaders = map[string]string{
+		"DELETE": "Authorization,X-Correlation-Id",
+		"PUT":    "Authorization,X-Correlation-Id",
+	}
+	rn22AllowedHeaders = map[string]string{
 		"GET": "X-Correlation-Id",
+	}
+	rn24AllowedHeaders = map[string]string{
+		"GET": "Authorization,X-Correlation-Id",
+	}
+	rn30AllowedHeaders = map[string]string{
+		"POST": "Authorization,X-Correlation-Id",
 	}
 	rn21AllowedHeaders = map[string]string{
 		"GET": "Authorization,X-Correlation-Id",
 	}
-	rn26AllowedHeaders = map[string]string{
-		"POST": "Authorization,X-Correlation-Id",
-	}
-	rn18AllowedHeaders = map[string]string{
-		"GET": "Authorization,X-Correlation-Id",
-	}
-	rn9AllowedHeaders = map[string]string{
+	rn10AllowedHeaders = map[string]string{
 		"DELETE": "Authorization,X-Correlation-Id",
 		"GET":    "Accept,Authorization,X-Correlation-Id",
 		"PUT":    "Authorization,Content-Type,X-Correlation-Id",
 	}
-	rn24AllowedHeaders = map[string]string{
+	rn11AllowedHeaders = map[string]string{
+		"DELETE": "Authorization,X-Correlation-Id",
+		"PUT":    "Authorization,X-Correlation-Id",
+	}
+	rn28AllowedHeaders = map[string]string{
 		"PUT": "Authorization,Content-Type,X-Correlation-Id",
 	}
-	rn22AllowedHeaders = map[string]string{
+	rn25AllowedHeaders = map[string]string{
 		"GET": "Authorization,X-Correlation-Id",
 	}
-	rn12AllowedHeaders = map[string]string{
+	rn14AllowedHeaders = map[string]string{
 		"DELETE": "Authorization,X-Correlation-Id",
 		"GET":    "Authorization,X-Correlation-Id",
 		"PUT":    "Authorization,Content-Type,X-Correlation-Id",
 	}
-	rn14AllowedHeaders = map[string]string{
+	rn16AllowedHeaders = map[string]string{
 		"DELETE": "Authorization,X-Correlation-Id",
 		"PUT":    "Authorization,Content-Type,X-Correlation-Id",
 	}
-	rn25AllowedHeaders = map[string]string{
+	rn29AllowedHeaders = map[string]string{
 		"PUT": "Authorization,Content-Type,X-Correlation-Id",
 	}
-	rn16AllowedHeaders = map[string]string{
+	rn18AllowedHeaders = map[string]string{
+		"DELETE": "Authorization,X-Correlation-Id",
+		"PUT":    "Authorization,X-Correlation-Id",
+	}
+	rn19AllowedHeaders = map[string]string{
 		"DELETE": "Authorization,X-Correlation-Id",
 		"GET":    "Accept,Authorization,If-None-Match,X-Correlation-Id",
 		"PUT":    "Authorization,Content-Type,X-Correlation-Id",
@@ -139,7 +151,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					default:
 						s.notAllowed(w, r, notAllowedParams{
 							allowedMethods: "GET",
-							allowedHeaders: rn20AllowedHeaders,
+							allowedHeaders: rn23AllowedHeaders,
 							acceptPost:     "",
 							acceptPatch:    "",
 						})
@@ -298,7 +310,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									default:
 										s.notAllowed(w, r, notAllowedParams{
 											allowedMethods: "PUT",
-											allowedHeaders: rn23AllowedHeaders,
+											allowedHeaders: rn26AllowedHeaders,
 											acceptPost:     "",
 											acceptPatch:    "",
 										})
@@ -307,6 +319,37 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									return
 								}
 
+							}
+
+						case 'f': // Prefix: "favourite"
+
+							if l := len("favourite"); len(elem) >= l && elem[0:l] == "favourite" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch r.Method {
+								case "DELETE":
+									s.handleDeleteCollectionFavouriteRequest([1]string{
+										args[0],
+									}, elemIsEscaped, w, r)
+								case "PUT":
+									s.handlePutCollectionFavouriteRequest([1]string{
+										args[0],
+									}, elemIsEscaped, w, r)
+								default:
+									s.notAllowed(w, r, notAllowedParams{
+										allowedMethods: "DELETE,PUT",
+										allowedHeaders: rn7AllowedHeaders,
+										acceptPost:     "",
+										acceptPatch:    "",
+									})
+								}
+
+								return
 							}
 
 						}
@@ -331,7 +374,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					default:
 						s.notAllowed(w, r, notAllowedParams{
 							allowedMethods: "GET",
-							allowedHeaders: rn19AllowedHeaders,
+							allowedHeaders: rn22AllowedHeaders,
 							acceptPost:     "",
 							acceptPatch:    "",
 						})
@@ -367,7 +410,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 						default:
 							s.notAllowed(w, r, notAllowedParams{
 								allowedMethods: "GET",
-								allowedHeaders: rn21AllowedHeaders,
+								allowedHeaders: rn24AllowedHeaders,
 								acceptPost:     "",
 								acceptPatch:    "",
 							})
@@ -403,7 +446,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 								default:
 									s.notAllowed(w, r, notAllowedParams{
 										allowedMethods: "POST",
-										allowedHeaders: rn26AllowedHeaders,
+										allowedHeaders: rn30AllowedHeaders,
 										acceptPost:     "",
 										acceptPatch:    "",
 									})
@@ -439,7 +482,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									default:
 										s.notAllowed(w, r, notAllowedParams{
 											allowedMethods: "GET",
-											allowedHeaders: rn18AllowedHeaders,
+											allowedHeaders: rn21AllowedHeaders,
 											acceptPost:     "",
 											acceptPatch:    "",
 										})
@@ -478,7 +521,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							default:
 								s.notAllowed(w, r, notAllowedParams{
 									allowedMethods: "DELETE,GET,PUT",
-									allowedHeaders: rn9AllowedHeaders,
+									allowedHeaders: rn10AllowedHeaders,
 									acceptPost:     "",
 									acceptPatch:    "",
 								})
@@ -487,31 +530,76 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							return
 						}
 						switch elem[0] {
-						case '/': // Prefix: "/metadata"
+						case '/': // Prefix: "/"
 
-							if l := len("/metadata"); len(elem) >= l && elem[0:l] == "/metadata" {
+							if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 								elem = elem[l:]
 							} else {
 								break
 							}
 
 							if len(elem) == 0 {
-								// Leaf node.
-								switch r.Method {
-								case "PUT":
-									s.handlePutScoreMetadataRequest([1]string{
-										args[0],
-									}, elemIsEscaped, w, r)
-								default:
-									s.notAllowed(w, r, notAllowedParams{
-										allowedMethods: "PUT",
-										allowedHeaders: rn24AllowedHeaders,
-										acceptPost:     "",
-										acceptPatch:    "",
-									})
+								break
+							}
+							switch elem[0] {
+							case 'f': // Prefix: "favourite"
+
+								if l := len("favourite"); len(elem) >= l && elem[0:l] == "favourite" {
+									elem = elem[l:]
+								} else {
+									break
 								}
 
-								return
+								if len(elem) == 0 {
+									// Leaf node.
+									switch r.Method {
+									case "DELETE":
+										s.handleDeleteScoreFavouriteRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
+									case "PUT":
+										s.handlePutScoreFavouriteRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, notAllowedParams{
+											allowedMethods: "DELETE,PUT",
+											allowedHeaders: rn11AllowedHeaders,
+											acceptPost:     "",
+											acceptPatch:    "",
+										})
+									}
+
+									return
+								}
+
+							case 'm': // Prefix: "metadata"
+
+								if l := len("metadata"); len(elem) >= l && elem[0:l] == "metadata" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch r.Method {
+									case "PUT":
+										s.handlePutScoreMetadataRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, notAllowedParams{
+											allowedMethods: "PUT",
+											allowedHeaders: rn28AllowedHeaders,
+											acceptPost:     "",
+											acceptPatch:    "",
+										})
+									}
+
+									return
+								}
+
 							}
 
 						}
@@ -533,7 +621,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 						default:
 							s.notAllowed(w, r, notAllowedParams{
 								allowedMethods: "GET",
-								allowedHeaders: rn22AllowedHeaders,
+								allowedHeaders: rn25AllowedHeaders,
 								acceptPost:     "",
 								acceptPatch:    "",
 							})
@@ -576,7 +664,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							default:
 								s.notAllowed(w, r, notAllowedParams{
 									allowedMethods: "DELETE,GET,PUT",
-									allowedHeaders: rn12AllowedHeaders,
+									allowedHeaders: rn14AllowedHeaders,
 									acceptPost:     "",
 									acceptPatch:    "",
 								})
@@ -629,7 +717,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									default:
 										s.notAllowed(w, r, notAllowedParams{
 											allowedMethods: "DELETE,PUT",
-											allowedHeaders: rn14AllowedHeaders,
+											allowedHeaders: rn16AllowedHeaders,
 											acceptPost:     "",
 											acceptPatch:    "",
 										})
@@ -657,7 +745,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 										default:
 											s.notAllowed(w, r, notAllowedParams{
 												allowedMethods: "PUT",
-												allowedHeaders: rn25AllowedHeaders,
+												allowedHeaders: rn29AllowedHeaders,
 												acceptPost:     "",
 												acceptPatch:    "",
 											})
@@ -666,6 +754,37 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 										return
 									}
 
+								}
+
+							case 'f': // Prefix: "favourite"
+
+								if l := len("favourite"); len(elem) >= l && elem[0:l] == "favourite" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch r.Method {
+									case "DELETE":
+										s.handleDeleteSetFavouriteRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
+									case "PUT":
+										s.handlePutSetFavouriteRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, notAllowedParams{
+											allowedMethods: "DELETE,PUT",
+											allowedHeaders: rn18AllowedHeaders,
+											acceptPost:     "",
+											acceptPatch:    "",
+										})
+									}
+
+									return
 								}
 
 							case 'p': // Prefix: "poster"
@@ -694,7 +813,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									default:
 										s.notAllowed(w, r, notAllowedParams{
 											allowedMethods: "DELETE,GET,PUT",
-											allowedHeaders: rn16AllowedHeaders,
+											allowedHeaders: rn19AllowedHeaders,
 											acceptPost:     "",
 											acceptPatch:    "",
 										})
@@ -1010,6 +1129,40 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 
 							}
 
+						case 'f': // Prefix: "favourite"
+
+							if l := len("favourite"); len(elem) >= l && elem[0:l] == "favourite" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch method {
+								case "DELETE":
+									r.name = DeleteCollectionFavouriteOperation
+									r.summary = "Make a collection no longer one of your favourites."
+									r.operationID = "deleteCollectionFavourite"
+									r.operationGroup = ""
+									r.pathPattern = "/collections/{collectionId}/favourite"
+									r.args = args
+									r.count = 1
+									return r, true
+								case "PUT":
+									r.name = PutCollectionFavouriteOperation
+									r.summary = "Make a collection one of your favourites."
+									r.operationID = "putCollectionFavourite"
+									r.operationGroup = ""
+									r.pathPattern = "/collections/{collectionId}/favourite"
+									r.args = args
+									r.count = 1
+									return r, true
+								default:
+									return
+								}
+							}
+
 						}
 
 					}
@@ -1194,29 +1347,77 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 							}
 						}
 						switch elem[0] {
-						case '/': // Prefix: "/metadata"
+						case '/': // Prefix: "/"
 
-							if l := len("/metadata"); len(elem) >= l && elem[0:l] == "/metadata" {
+							if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 								elem = elem[l:]
 							} else {
 								break
 							}
 
 							if len(elem) == 0 {
-								// Leaf node.
-								switch method {
-								case "PUT":
-									r.name = PutScoreMetadataOperation
-									r.summary = "Correct what a score says about itself."
-									r.operationID = "putScoreMetadata"
-									r.operationGroup = ""
-									r.pathPattern = "/scores/{scoreId}/metadata"
-									r.args = args
-									r.count = 1
-									return r, true
-								default:
-									return
+								break
+							}
+							switch elem[0] {
+							case 'f': // Prefix: "favourite"
+
+								if l := len("favourite"); len(elem) >= l && elem[0:l] == "favourite" {
+									elem = elem[l:]
+								} else {
+									break
 								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch method {
+									case "DELETE":
+										r.name = DeleteScoreFavouriteOperation
+										r.summary = "Make a score no longer one of your favourites."
+										r.operationID = "deleteScoreFavourite"
+										r.operationGroup = ""
+										r.pathPattern = "/scores/{scoreId}/favourite"
+										r.args = args
+										r.count = 1
+										return r, true
+									case "PUT":
+										r.name = PutScoreFavouriteOperation
+										r.summary = "Make a score one of your favourites."
+										r.operationID = "putScoreFavourite"
+										r.operationGroup = ""
+										r.pathPattern = "/scores/{scoreId}/favourite"
+										r.args = args
+										r.count = 1
+										return r, true
+									default:
+										return
+									}
+								}
+
+							case 'm': // Prefix: "metadata"
+
+								if l := len("metadata"); len(elem) >= l && elem[0:l] == "metadata" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch method {
+									case "PUT":
+										r.name = PutScoreMetadataOperation
+										r.summary = "Correct what a score says about itself."
+										r.operationID = "putScoreMetadata"
+										r.operationGroup = ""
+										r.pathPattern = "/scores/{scoreId}/metadata"
+										r.args = args
+										r.count = 1
+										return r, true
+									default:
+										return
+									}
+								}
+
 							}
 
 						}
@@ -1377,6 +1578,40 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 										}
 									}
 
+								}
+
+							case 'f': // Prefix: "favourite"
+
+								if l := len("favourite"); len(elem) >= l && elem[0:l] == "favourite" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch method {
+									case "DELETE":
+										r.name = DeleteSetFavouriteOperation
+										r.summary = "Make a set no longer one of your favourites."
+										r.operationID = "deleteSetFavourite"
+										r.operationGroup = ""
+										r.pathPattern = "/sets/{setId}/favourite"
+										r.args = args
+										r.count = 1
+										return r, true
+									case "PUT":
+										r.name = PutSetFavouriteOperation
+										r.summary = "Make a set one of your favourites."
+										r.operationID = "putSetFavourite"
+										r.operationGroup = ""
+										r.pathPattern = "/sets/{setId}/favourite"
+										r.args = args
+										r.count = 1
+										return r, true
+									default:
+										return
+									}
 								}
 
 							case 'p': // Prefix: "poster"

@@ -672,6 +672,7 @@ func TestADeletedScoreIsOnlyListedToAClientThatAsks(t *testing.T) {
 				}
 				assert.ElementsMatchf(t, []string{
 					"id", "work", "movement", "creators", "languages", "instruments", "last_changed_at", "tags", "copyright",
+					"is_favourite",
 				}, keys, "every item should be written as a whole score and nothing else: %v", item)
 
 				raw, err := json.Marshal(item)

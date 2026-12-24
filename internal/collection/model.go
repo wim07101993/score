@@ -49,6 +49,10 @@ type Collection struct {
 	// it is shared with them.
 	CanEdit bool `json:"can_edit"`
 
+	// IsFavourite is whether the collection is one of the caller's favourites, which is
+	// theirs alone.
+	IsFavourite bool `json:"is_favourite"`
+
 	LastChangedAt time.Time  `json:"last_changed_at"`
 	DeletedAt     *time.Time `json:"deleted_at"`
 

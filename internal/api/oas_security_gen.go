@@ -45,13 +45,22 @@ var oauth2ScopesOAuth2 = map[string][]string{
 	DeleteCollectionEntryOperation: []string{
 		"score_viewer",
 	},
+	DeleteCollectionFavouriteOperation: []string{
+		"score_viewer",
+	},
 	DeleteScoreOperation: []string{
 		"score_editor",
+	},
+	DeleteScoreFavouriteOperation: []string{
+		"score_viewer",
 	},
 	DeleteSetOperation: []string{
 		"score_viewer",
 	},
 	DeleteSetEntryOperation: []string{
+		"score_viewer",
+	},
+	DeleteSetFavouriteOperation: []string{
 		"score_viewer",
 	},
 	DeleteSetPosterOperation: []string{
@@ -96,8 +105,14 @@ var oauth2ScopesOAuth2 = map[string][]string{
 	PutCollectionEntryViewOperation: []string{
 		"score_viewer",
 	},
+	PutCollectionFavouriteOperation: []string{
+		"score_viewer",
+	},
 	PutScoreOperation: []string{
 		"score_editor",
+	},
+	PutScoreFavouriteOperation: []string{
+		"score_viewer",
 	},
 	PutScoreMetadataOperation: []string{
 		"score_editor",
@@ -109,6 +124,9 @@ var oauth2ScopesOAuth2 = map[string][]string{
 		"score_viewer",
 	},
 	PutSetEntryViewOperation: []string{
+		"score_viewer",
+	},
+	PutSetFavouriteOperation: []string{
 		"score_viewer",
 	},
 	PutSetPosterOperation: []string{

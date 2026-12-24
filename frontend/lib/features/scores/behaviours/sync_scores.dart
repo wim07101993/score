@@ -19,11 +19,13 @@ class SyncScores({
     : super(
         db: db,
         api: api,
-        syncDateKey: 'scores',
+        syncDateKey: key,
         copyUpdate: (existing, updated) =>
             updated.copyLocalOnlyFields(existing),
         isSyncing: isSyncing,
       );
+
+  static const key = 'scores';
 
   /// The scores, and then the documents of the ones that are gone. A score the
   /// server says was deleted is taken off this device by the sync itself; the

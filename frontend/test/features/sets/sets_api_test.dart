@@ -339,6 +339,7 @@ final _set = {
   'is_owner': true,
   'shared_with': <String>[],
   'has_poster': false,
+  'is_favourite': false,
   'last_changed_at': '2026-02-01T00:00:00Z',
 };
 

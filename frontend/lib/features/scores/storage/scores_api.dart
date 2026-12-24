@@ -243,6 +243,52 @@ class const ScoresApi({
     };
   }
 
+  Future<void> putFavourite(String scoreId) async {
+    final result = await _api.putScoreFavourite(scoreId: scoreId);
+    switch (result) {
+      case TonikSuccess(:final value):
+        switch (value) {
+          case api.PutScoreFavouriteResponse204():
+            return;
+          case api.PutScoreFavouriteResponse400(:final body):
+            throw body.toApiException();
+          case api.PutScoreFavouriteResponse401(:final body):
+            throw body.toApiException();
+          case api.PutScoreFavouriteResponse403(:final body):
+            throw body.toApiException();
+          case api.PutScoreFavouriteResponse404(:final body):
+            throw body.toApiException();
+          case api.PutScoreFavouriteResponseDefault(:final body):
+            throw body.toApiException();
+        }
+      case TonikError():
+        throw result.toApiException();
+    }
+  }
+
+  Future<void> deleteFavourite(String scoreId) async {
+    final result = await _api.deleteScoreFavourite(scoreId: scoreId);
+    switch (result) {
+      case TonikSuccess(:final value):
+        switch (value) {
+          case api.DeleteScoreFavouriteResponse204():
+            return;
+          case api.DeleteScoreFavouriteResponse400(:final body):
+            throw body.toApiException();
+          case api.DeleteScoreFavouriteResponse401(:final body):
+            throw body.toApiException();
+          case api.DeleteScoreFavouriteResponse403(:final body):
+            throw body.toApiException();
+          case api.DeleteScoreFavouriteResponse404(:final body):
+            throw body.toApiException();
+          case api.DeleteScoreFavouriteResponseDefault(:final body):
+            throw body.toApiException();
+        }
+      case TonikError():
+        throw result.toApiException();
+    }
+  }
+
   @override
   Future<bool> canBeReached() => clientFactory.canBeReached();
 }
@@ -261,5 +307,6 @@ extension on api.Score {
     lastChangedAt: lastChangedAt,
     tags: tags,
     copyright: copyright,
+    isFavourite: isFavourite,
   );
 }

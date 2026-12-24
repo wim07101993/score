@@ -11,6 +11,7 @@ import 'package:score/features/collections/behaviours/save_collection.dart';
 import 'package:score/features/collections/behaviours/save_collection_cover.dart';
 import 'package:score/features/collections/behaviours/save_collection_entry.dart';
 import 'package:score/features/collections/behaviours/save_collection_entry_view.dart';
+import 'package:score/features/collections/behaviours/save_collection_favourite.dart';
 import 'package:score/features/collections/behaviours/sync_collection_covers.dart';
 import 'package:score/features/collections/behaviours/sync_collections.dart';
 import 'package:score/features/collections/notifiers/collections_notifier.dart';
@@ -102,6 +103,9 @@ extension CollectionsGetItExtensions on GetIt {
         db: get(),
         fetch: get(),
       ),
+    );
+    registerFactory(
+      () => SaveCollectionFavourite(monitor: get(), api: get(), db: get()),
     );
     registerFactory(
       () => SaveCollectionEntryView(

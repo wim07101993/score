@@ -2,46 +2,53 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
-import 'dart:core' as _i12;
+import 'dart:core' as _i14;
 
-import 'package:http/http.dart' as _i15;
-import 'package:score_api/src/model/write_collection.dart' as _i18;
-import 'package:score_api/src/model/write_collection_entry.dart' as _i25;
-import 'package:score_api/src/model/write_entry_view.dart' as _i28;
+import 'package:http/http.dart' as _i17;
+import 'package:score_api/src/model/write_collection.dart' as _i20;
+import 'package:score_api/src/model/write_collection_entry.dart' as _i29;
+import 'package:score_api/src/model/write_entry_view.dart' as _i32;
 import 'package:score_api/src/operation/delete_collection.dart' as _i5;
-import 'package:score_api/src/operation/delete_collection_cover.dart' as _i8;
-import 'package:score_api/src/operation/delete_collection_entry.dart' as _i10;
+import 'package:score_api/src/operation/delete_collection_cover.dart' as _i10;
+import 'package:score_api/src/operation/delete_collection_entry.dart' as _i12;
+import 'package:score_api/src/operation/delete_collection_favourite.dart'
+    as _i7;
 import 'package:score_api/src/operation/get_collection.dart' as _i3;
-import 'package:score_api/src/operation/get_collection_cover.dart' as _i6;
+import 'package:score_api/src/operation/get_collection_cover.dart' as _i8;
 import 'package:score_api/src/operation/list_collections.dart' as _i2;
 import 'package:score_api/src/operation/put_collection.dart' as _i4;
-import 'package:score_api/src/operation/put_collection_cover.dart' as _i7;
-import 'package:score_api/src/operation/put_collection_entry.dart' as _i9;
-import 'package:score_api/src/operation/put_collection_entry_view.dart' as _i11;
+import 'package:score_api/src/operation/put_collection_cover.dart' as _i9;
+import 'package:score_api/src/operation/put_collection_entry.dart' as _i11;
+import 'package:score_api/src/operation/put_collection_entry_view.dart' as _i13;
+import 'package:score_api/src/operation/put_collection_favourite.dart' as _i6;
 import 'package:score_api/src/request_body/collections_collection_id_cover_put_body_request_body.dart'
-    as _i22;
-import 'package:score_api/src/response_wrapper/delete_collection_cover_response.dart'
-    as _i23;
-import 'package:score_api/src/response_wrapper/delete_collection_entry_response.dart'
     as _i26;
-import 'package:score_api/src/response_wrapper/delete_collection_response.dart'
-    as _i19;
-import 'package:score_api/src/response_wrapper/get_collection_cover_response.dart'
-    as _i20;
-import 'package:score_api/src/response_wrapper/get_collection_response.dart'
-    as _i16;
-import 'package:score_api/src/response_wrapper/list_collections_response.dart'
-    as _i14;
-import 'package:score_api/src/response_wrapper/put_collection_cover_response.dart'
-    as _i21;
-import 'package:score_api/src/response_wrapper/put_collection_entry_response.dart'
-    as _i24;
-import 'package:score_api/src/response_wrapper/put_collection_entry_view_response.dart'
+import 'package:score_api/src/response_wrapper/delete_collection_cover_response.dart'
     as _i27;
+import 'package:score_api/src/response_wrapper/delete_collection_entry_response.dart'
+    as _i30;
+import 'package:score_api/src/response_wrapper/delete_collection_favourite_response.dart'
+    as _i23;
+import 'package:score_api/src/response_wrapper/delete_collection_response.dart'
+    as _i21;
+import 'package:score_api/src/response_wrapper/get_collection_cover_response.dart'
+    as _i24;
+import 'package:score_api/src/response_wrapper/get_collection_response.dart'
+    as _i18;
+import 'package:score_api/src/response_wrapper/list_collections_response.dart'
+    as _i16;
+import 'package:score_api/src/response_wrapper/put_collection_cover_response.dart'
+    as _i25;
+import 'package:score_api/src/response_wrapper/put_collection_entry_response.dart'
+    as _i28;
+import 'package:score_api/src/response_wrapper/put_collection_entry_view_response.dart'
+    as _i31;
+import 'package:score_api/src/response_wrapper/put_collection_favourite_response.dart'
+    as _i22;
 import 'package:score_api/src/response_wrapper/put_collection_response.dart'
-    as _i17;
+    as _i19;
 import 'package:score_api/src/server/server.dart' as _i1;
-import 'package:tonik_util/tonik_util.dart' as _i13;
+import 'package:tonik_util/tonik_util.dart' as _i15;
 
 /// The unordered groups of scores that belong together: a book, a band's
 /// repertoire.
@@ -58,27 +65,35 @@ class CollectionsApi {
         server.baseUrl,
         () => server.client,
       ),
-      _getCollectionCover = _i6.GetCollectionCover(
+      _putCollectionFavourite = _i6.PutCollectionFavourite(
         server.baseUrl,
         () => server.client,
       ),
-      _putCollectionCover = _i7.PutCollectionCover(
+      _deleteCollectionFavourite = _i7.DeleteCollectionFavourite(
         server.baseUrl,
         () => server.client,
       ),
-      _deleteCollectionCover = _i8.DeleteCollectionCover(
+      _getCollectionCover = _i8.GetCollectionCover(
         server.baseUrl,
         () => server.client,
       ),
-      _putCollectionEntry = _i9.PutCollectionEntry(
+      _putCollectionCover = _i9.PutCollectionCover(
         server.baseUrl,
         () => server.client,
       ),
-      _deleteCollectionEntry = _i10.DeleteCollectionEntry(
+      _deleteCollectionCover = _i10.DeleteCollectionCover(
         server.baseUrl,
         () => server.client,
       ),
-      _putCollectionEntryView = _i11.PutCollectionEntryView(
+      _putCollectionEntry = _i11.PutCollectionEntry(
+        server.baseUrl,
+        () => server.client,
+      ),
+      _deleteCollectionEntry = _i12.DeleteCollectionEntry(
+        server.baseUrl,
+        () => server.client,
+      ),
+      _putCollectionEntryView = _i13.PutCollectionEntryView(
         server.baseUrl,
         () => server.client,
       );
@@ -91,17 +106,21 @@ class CollectionsApi {
 
   final _i5.DeleteCollection _deleteCollection;
 
-  final _i6.GetCollectionCover _getCollectionCover;
+  final _i6.PutCollectionFavourite _putCollectionFavourite;
 
-  final _i7.PutCollectionCover _putCollectionCover;
+  final _i7.DeleteCollectionFavourite _deleteCollectionFavourite;
 
-  final _i8.DeleteCollectionCover _deleteCollectionCover;
+  final _i8.GetCollectionCover _getCollectionCover;
 
-  final _i9.PutCollectionEntry _putCollectionEntry;
+  final _i9.PutCollectionCover _putCollectionCover;
 
-  final _i10.DeleteCollectionEntry _deleteCollectionEntry;
+  final _i10.DeleteCollectionCover _deleteCollectionCover;
 
-  final _i11.PutCollectionEntryView _putCollectionEntryView;
+  final _i11.PutCollectionEntry _putCollectionEntry;
+
+  final _i12.DeleteCollectionEntry _deleteCollectionEntry;
+
+  final _i13.PutCollectionEntryView _putCollectionEntryView;
 
   /// List the collections that changed within a window.
   /// Returns every collection, whoever's it is, whose last change falls within
@@ -143,12 +162,12 @@ class CollectionsApi {
   /// ```
   /// 2024-01-01T00:00:00Z
   /// ```
-  _i12.Future<_i13.TonikResult<_i14.ListCollectionsResponse, _i15.Response>>
+  _i14.Future<_i15.TonikResult<_i16.ListCollectionsResponse, _i17.Response>>
   listCollections({
-    required _i12.DateTime changesSince,
-    required _i12.DateTime changesUntil,
-    _i12.String? correlationId,
-    _i13.TonikCancellation? cancellation,
+    required _i14.DateTime changesSince,
+    required _i14.DateTime changesUntil,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
   }) async => this._listCollections(
     changesSince: changesSince,
     changesUntil: changesUntil,
@@ -178,11 +197,11 @@ class CollectionsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i12.Future<_i13.TonikResult<_i16.GetCollectionResponse, _i15.Response>>
+  _i14.Future<_i15.TonikResult<_i18.GetCollectionResponse, _i17.Response>>
   getCollection({
-    required _i12.String collectionId,
-    _i12.String? correlationId,
-    _i13.TonikCancellation? cancellation,
+    required _i14.String collectionId,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
   }) async => this._getCollection(
     collectionId: collectionId,
     correlationId: correlationId,
@@ -219,12 +238,12 @@ class CollectionsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i12.Future<_i13.TonikResult<_i17.PutCollectionResponse, _i15.Response>>
+  _i14.Future<_i15.TonikResult<_i19.PutCollectionResponse, _i17.Response>>
   putCollection({
-    required _i18.WriteCollection body,
-    required _i12.String collectionId,
-    _i12.String? correlationId,
-    _i13.TonikCancellation? cancellation,
+    required _i20.WriteCollection body,
+    required _i14.String collectionId,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
   }) async => this._putCollection(
     body: body,
     collectionId: collectionId,
@@ -278,15 +297,86 @@ class CollectionsApi {
   /// ```json
   /// true
   /// ```
-  _i12.Future<_i13.TonikResult<_i19.DeleteCollectionResponse, _i15.Response>>
+  _i14.Future<_i15.TonikResult<_i21.DeleteCollectionResponse, _i17.Response>>
   deleteCollection({
-    required _i12.String collectionId,
-    _i12.bool withScores = _i5.DeleteCollection.withScoresDefault,
-    _i12.String? correlationId,
-    _i13.TonikCancellation? cancellation,
+    required _i14.String collectionId,
+    _i14.bool withScores = _i5.DeleteCollection.withScoresDefault,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
   }) async => this._deleteCollection(
     collectionId: collectionId,
     withScores: withScores,
+    correlationId: correlationId,
+    cancellation: cancellation,
+  );
+
+  /// Make a collection one of your favourites.
+  /// Marks the collection as a favourite of the caller's. A favourite is the caller's
+  /// alone: it changes nothing for anybody else, and nobody else is told.
+  /// Everybody can read a collection, so everybody can mark any of them.
+  ///
+  /// The collection is last changed for the caller at the moment this is
+  /// written, so that it reaches their other devices, and for nobody else.
+  ///
+  /// One that is a favourite already is answered the same way.
+  ///
+  /// Requires the `score_viewer` role.
+  ///
+  ///
+  /// Security:
+  /// - OAuth2: An access token of the OIDC provider the server is configured against, sent as
+  /// `Authorization: Bearer {token}`.
+  ///
+  ///   Required scopes: score_viewer, score_editor
+  /// [collectionId] The id the collection is stored under.
+  /// [correlationId] An id a caller ties its own requests together with. The server logs the
+  /// request under it and answers a failure with it as the `instance` of the
+  /// problem, so that reporting a failure is enough to find it. A caller that
+  /// sends nothing, or sends something that is not a uuid, is given one.
+  ///
+  _i14.Future<
+    _i15.TonikResult<_i22.PutCollectionFavouriteResponse, _i17.Response>
+  >
+  putCollectionFavourite({
+    required _i14.String collectionId,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
+  }) async => this._putCollectionFavourite(
+    collectionId: collectionId,
+    correlationId: correlationId,
+    cancellation: cancellation,
+  );
+
+  /// Make a collection no longer one of your favourites.
+  /// The collection is not a favourite of the caller's any more. The collection itself stays
+  /// as it is, and so do the favourites of everybody else. It reaches the
+  /// caller's other devices the way marking it does.
+  ///
+  /// One that was not a favourite is answered the same way.
+  ///
+  /// Requires the `score_viewer` role.
+  ///
+  ///
+  /// Security:
+  /// - OAuth2: An access token of the OIDC provider the server is configured against, sent as
+  /// `Authorization: Bearer {token}`.
+  ///
+  ///   Required scopes: score_viewer, score_editor
+  /// [collectionId] The id the collection is stored under.
+  /// [correlationId] An id a caller ties its own requests together with. The server logs the
+  /// request under it and answers a failure with it as the `instance` of the
+  /// problem, so that reporting a failure is enough to find it. A caller that
+  /// sends nothing, or sends something that is not a uuid, is given one.
+  ///
+  _i14.Future<
+    _i15.TonikResult<_i23.DeleteCollectionFavouriteResponse, _i17.Response>
+  >
+  deleteCollectionFavourite({
+    required _i14.String collectionId,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
+  }) async => this._deleteCollectionFavourite(
+    collectionId: collectionId,
     correlationId: correlationId,
     cancellation: cancellation,
   );
@@ -322,12 +412,12 @@ class CollectionsApi {
   /// send has one of these tags, so a client that kept a picture asks whether it
   /// is still the right one without fetching it again.
   ///
-  _i12.Future<_i13.TonikResult<_i20.GetCollectionCoverResponse, _i15.Response>>
+  _i14.Future<_i15.TonikResult<_i24.GetCollectionCoverResponse, _i17.Response>>
   getCollectionCover({
-    required _i12.String collectionId,
-    _i12.String? correlationId,
-    _i12.String? ifNoneMatch,
-    _i13.TonikCancellation? cancellation,
+    required _i14.String collectionId,
+    _i14.String? correlationId,
+    _i14.String? ifNoneMatch,
+    _i15.TonikCancellation? cancellation,
   }) async => this._getCollectionCover(
     collectionId: collectionId,
     correlationId: correlationId,
@@ -365,12 +455,12 @@ class CollectionsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i12.Future<_i13.TonikResult<_i21.PutCollectionCoverResponse, _i15.Response>>
+  _i14.Future<_i15.TonikResult<_i25.PutCollectionCoverResponse, _i17.Response>>
   putCollectionCover({
-    required _i22.CollectionsCollectionIdCoverPutBodyRequestBody body,
-    required _i12.String collectionId,
-    _i12.String? correlationId,
-    _i13.TonikCancellation? cancellation,
+    required _i26.CollectionsCollectionIdCoverPutBodyRequestBody body,
+    required _i14.String collectionId,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
   }) async => this._putCollectionCover(
     body: body,
     collectionId: collectionId,
@@ -402,13 +492,13 @@ class CollectionsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i12.Future<
-    _i13.TonikResult<_i23.DeleteCollectionCoverResponse, _i15.Response>
+  _i14.Future<
+    _i15.TonikResult<_i27.DeleteCollectionCoverResponse, _i17.Response>
   >
   deleteCollectionCover({
-    required _i12.String collectionId,
-    _i12.String? correlationId,
-    _i13.TonikCancellation? cancellation,
+    required _i14.String collectionId,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
   }) async => this._deleteCollectionCover(
     collectionId: collectionId,
     correlationId: correlationId,
@@ -457,13 +547,13 @@ class CollectionsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i12.Future<_i13.TonikResult<_i24.PutCollectionEntryResponse, _i15.Response>>
+  _i14.Future<_i15.TonikResult<_i28.PutCollectionEntryResponse, _i17.Response>>
   putCollectionEntry({
-    required _i25.WriteCollectionEntry body,
-    required _i12.String collectionId,
-    required _i12.String entryId,
-    _i12.String? correlationId,
-    _i13.TonikCancellation? cancellation,
+    required _i29.WriteCollectionEntry body,
+    required _i14.String collectionId,
+    required _i14.String entryId,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
   }) async => this._putCollectionEntry(
     body: body,
     collectionId: collectionId,
@@ -499,14 +589,14 @@ class CollectionsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i12.Future<
-    _i13.TonikResult<_i26.DeleteCollectionEntryResponse, _i15.Response>
+  _i14.Future<
+    _i15.TonikResult<_i30.DeleteCollectionEntryResponse, _i17.Response>
   >
   deleteCollectionEntry({
-    required _i12.String collectionId,
-    required _i12.String entryId,
-    _i12.String? correlationId,
-    _i13.TonikCancellation? cancellation,
+    required _i14.String collectionId,
+    required _i14.String entryId,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
   }) async => this._deleteCollectionEntry(
     collectionId: collectionId,
     entryId: entryId,
@@ -542,15 +632,15 @@ class CollectionsApi {
   /// problem, so that reporting a failure is enough to find it. A caller that
   /// sends nothing, or sends something that is not a uuid, is given one.
   ///
-  _i12.Future<
-    _i13.TonikResult<_i27.PutCollectionEntryViewResponse, _i15.Response>
+  _i14.Future<
+    _i15.TonikResult<_i31.PutCollectionEntryViewResponse, _i17.Response>
   >
   putCollectionEntryView({
-    required _i28.WriteEntryView body,
-    required _i12.String collectionId,
-    required _i12.String entryId,
-    _i12.String? correlationId,
-    _i13.TonikCancellation? cancellation,
+    required _i32.WriteEntryView body,
+    required _i14.String collectionId,
+    required _i14.String entryId,
+    _i14.String? correlationId,
+    _i15.TonikCancellation? cancellation,
   }) async => this._putCollectionEntryView(
     body: body,
     collectionId: collectionId,

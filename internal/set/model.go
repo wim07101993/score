@@ -34,6 +34,10 @@ type Set struct {
 	// which are synced every time a song moves, never carry any of it.
 	HasPoster bool `json:"has_poster"`
 
+	// IsFavourite is whether the set is one of the caller's favourites, which is
+	// theirs alone.
+	IsFavourite bool `json:"is_favourite"`
+
 	LastChangedAt time.Time  `json:"last_changed_at"`
 	DeletedAt     *time.Time `json:"deleted_at"`
 }

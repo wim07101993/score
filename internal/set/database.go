@@ -42,22 +42,25 @@ func NormalizeEmail(email string) string {
 // the digest a client tells it apart by, stay in set_posters until somebody
 // asks for the poster by itself.
 //
-// A set is last changed at the later of two moments, and which two depends on
-// who is asking. One is when the set itself was written, which is the same for
-// everybody. The other is when the caller last said something about how they
-// look at one of its entries, which is theirs alone. A sync asks for
-// everything that changed for the caller since it last asked, and a view they
-// wrote on another device is exactly that — while somebody else writing theirs
-// is not, and does not turn up here.
+// A set is last changed at the latest of three moments, and which three depends
+// on who is asking. One is when the set itself was written, which is the same
+// for everybody. The others are when the caller last said something about how
+// they look at one of its entries, and when they last made the set a favourite
+// or no longer one, which are theirs alone. A sync asks for everything that
+// changed for the caller since it last asked, and what they said on another
+// device is exactly that — while somebody else saying theirs is not, and does
+// not turn up here. GREATEST passes over the ones the caller never said.
 const selectSets = `
-	SELECT id, owner_subject, title, description, has_poster, last_changed_at
+	SELECT id, owner_subject, title, description, has_poster, is_favourite, last_changed_at
 	FROM (
 		SELECT s.id, s.owner_subject, s.title, s.description,
 		       EXISTS (SELECT 1 FROM set_posters AS p WHERE p.set_id = s.id) AS has_poster,
 		       (sh.email IS NOT NULL) AS shared,
-		       GREATEST(s.lastChangedAt, COALESCE(v.last_changed_at, s.lastChangedAt)) AS last_changed_at
+		       COALESCE(f.is_favourite, FALSE) AS is_favourite,
+		       GREATEST(s.lastChangedAt, v.last_changed_at, f.last_changed_at) AS last_changed_at
 		FROM sets AS s
 		LEFT JOIN set_shares AS sh ON sh.set_id = s.id AND sh.email = @email
+		LEFT JOIN set_favourites AS f ON f.set_id = s.id AND f.user_subject = @subject
 		LEFT JOIN LATERAL (
 			SELECT max(ev.last_changed_at) AS last_changed_at
 			FROM set_entry_views AS ev
@@ -77,9 +80,10 @@ func scanSets(rows pgx.Rows, user User) ([]*Set, error) {
 			title         string
 			description   string
 			hasPoster     bool
+			isFavourite   bool
 			lastChangedAt time.Time
 		)
-		if err := rows.Scan(&id, &ownerSubject, &title, &description, &hasPoster, &lastChangedAt); err != nil {
+		if err := rows.Scan(&id, &ownerSubject, &title, &description, &hasPoster, &isFavourite, &lastChangedAt); err != nil {
 			return nil, err
 		}
 
@@ -97,6 +101,7 @@ func scanSets(rows pgx.Rows, user User) ([]*Set, error) {
 			SharedWith:    make([]string, 0),
 			IsOwner:       ownerSubject == user.Subject,
 			HasPoster:     hasPoster,
+			IsFavourite:   isFavourite,
 			LastChangedAt: lastChangedAt,
 		})
 	}

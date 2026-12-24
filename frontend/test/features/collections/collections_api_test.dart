@@ -249,6 +249,7 @@ final _collection = {
   'can_edit': false,
   'last_changed_at': '2026-09-01T00:00:00Z',
   'has_cover': false,
+  'is_favourite': false,
 };
 
 Map<String, Object?> _entry({

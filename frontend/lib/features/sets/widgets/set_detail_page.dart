@@ -29,6 +29,7 @@ import 'package:score/features/sets/widgets/choose_poster_button.dart';
 import 'package:score/features/sets/widgets/delete_set_button.dart';
 import 'package:score/features/sets/widgets/delete_set_dialog.dart';
 import 'package:score/features/sets/widgets/entry_description_field.dart';
+import 'package:score/features/sets/widgets/favourite_set_button.dart';
 import 'package:score/features/sets/widgets/move_entry_down_button.dart';
 import 'package:score/features/sets/widgets/move_entry_up_button.dart';
 import 'package:score/features/sets/widgets/open_score_button.dart';
@@ -658,6 +659,7 @@ class _SetDetailPageState() extends State<SetDetailPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Center(child: Text(_stateOf(set))),
                 ),
+                if (set != null) FavouriteSetButton(set: set),
                 if (editing) SaveButton(onPressed: _dirty ? _save : null),
                 if (editing && _isStored)
                   IconButton(

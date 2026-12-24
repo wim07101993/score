@@ -63,6 +63,7 @@ void main() {
             'last_changed_at': '2026-02-01T00:00:00Z',
             'tags': <String>[],
             'copyright': '',
+            'is_favourite': true,
           },
           {
             'id': 'b0b0b0b0-0000-4000-8000-000000000002',
@@ -175,6 +176,7 @@ void main() {
       'last_changed_at': '2026-02-01T00:00:00Z',
       'tags': <String>[],
       'copyright': copyright,
+      'is_favourite': false,
     };
 
     test('is read from the server', () async {

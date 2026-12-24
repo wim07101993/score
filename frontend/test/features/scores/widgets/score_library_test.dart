@@ -89,6 +89,31 @@ void main() {
     expect(find.text('Nothing here matches that.'), findsOneWidget);
   });
 
+  testWidgets('the star next to the search leaves only the favourites', (
+    tester,
+  ) async {
+    await _show(
+      tester,
+      const Size(360, 800),
+      scores: [
+        ..._scores,
+        Score(
+          id: 'favourite',
+          work: const Work(title: 'The favourite'),
+          lastChangedAt: Score.defaultLastChangedAt,
+          isFavourite: true,
+        ),
+      ],
+    );
+
+    await tester.tap(find.byTooltip('Show only your favourites'));
+    await tester.pump();
+
+    expect(find.text('The favourite'), findsOneWidget);
+    expect(find.text('Piece 1'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('says so when there is nothing to list at all', (tester) async {
     await _show(tester, const Size(1200, 900), scores: []);
 

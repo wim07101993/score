@@ -13,6 +13,7 @@ required:
   - last_changed_at
   - tags
   - copyright
+  - is_favourite
 properties:
   id:
     type: string
@@ -86,3 +87,8 @@ properties:
       the blank ones. An empty string when it says nothing.
     examples:
       - "© 1958 Peer International"
+  is_favourite:
+    type: boolean
+    description: |
+      Whether the score is one of the caller's favourites. It is the caller's
+      alone: somebody else reading the same score is told about their own.

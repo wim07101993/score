@@ -10,7 +10,8 @@ class ScoreFilter() extends ChangeNotifier {
       lyricists = SetNotifier({}),
       instruments = SetNotifier({}),
       languages = SetNotifier({}),
-      tags = SetNotifier({}) {
+      tags = SetNotifier({}),
+      onlyFavourites = ValueNotifier(false) {
     _subscribeToAll();
   }
 
@@ -20,16 +21,19 @@ class ScoreFilter() extends ChangeNotifier {
   final SetNotifier<String> instruments;
   final SetNotifier<String> languages;
   final SetNotifier<String> tags;
+  final ValueNotifier<bool> onlyFavourites;
 
   int get count =>
       composers.length +
       lyricists.length +
       instruments.length +
       languages.length +
-      tags.length;
+      tags.length +
+      (onlyFavourites.value ? 1 : 0);
 
   bool call(Score score) {
-    return _fieldContainsAny(score.creators.composers, composers) &&
+    return (!onlyFavourites.value || score.isFavourite) &&
+        _fieldContainsAny(score.creators.composers, composers) &&
         _fieldContainsAny(score.creators.lyricists, lyricists) &&
         _fieldContainsAny(
           score.instruments.map(instrumentName).toList(growable: false),
@@ -57,6 +61,7 @@ class ScoreFilter() extends ChangeNotifier {
       instruments.clear();
       languages.clear();
       tags.clear();
+      onlyFavourites.value = false;
     });
   }
 
@@ -67,6 +72,7 @@ class ScoreFilter() extends ChangeNotifier {
     instruments.addListener(notifyListeners);
     languages.addListener(notifyListeners);
     tags.addListener(notifyListeners);
+    onlyFavourites.addListener(notifyListeners);
   }
 
   void _unsubscribeToAll() {
@@ -76,6 +82,7 @@ class ScoreFilter() extends ChangeNotifier {
     instruments.removeListener(notifyListeners);
     languages.removeListener(notifyListeners);
     tags.removeListener(notifyListeners);
+    onlyFavourites.removeListener(notifyListeners);
   }
 
   void holdChangesWhile(void Function() func) {
@@ -97,6 +104,7 @@ class ScoreFilter() extends ChangeNotifier {
     instruments.dispose();
     languages.dispose();
     tags.dispose();
+    onlyFavourites.dispose();
     super.dispose();
   }
 }

@@ -11,7 +11,8 @@ import (
 )
 
 // List reads the metadata of every score that changed within the given
-// window, newest first. With includeDeleted, every score that was deleted
+// window, newest first, and of every score the caller made a favourite or no
+// longer one within it. With includeDeleted, every score that was deleted
 // within it is in there too, as nothing but its id and when.
 //
 // The deleted ones are asked for rather than always there, unlike the deleted
@@ -20,13 +21,14 @@ import (
 func List(
 	ctx context.Context,
 	db *pgxpool.Conn,
+	user User,
 	changesSince time.Time,
 	changesUntil time.Time,
 	includeDeleted bool,
 ) ([]*Score, error) {
 	slogctx.Info(ctx, "getting scores")
 
-	rows, err := db.Query(ctx, getScoresQuery, changesSince, changesUntil)
+	rows, err := db.Query(ctx, getScoresQuery, changesSince, changesUntil, user.Subject)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query database: %w", err)
 	}
@@ -120,6 +122,10 @@ func listDeleted(
 	return deleted, nil
 }
 
+// A score the caller marked as a favourite, or unmarked, within the window is in
+// it as well, and stays last changed when it was. That moment is what a device
+// tells by whether the document it kept is still the score's, and it would fetch
+// every favourite again if marking one moved it.
 const getScoresQuery = `
 	SELECT
 		score.id,
@@ -133,8 +139,12 @@ const getScoresQuery = `
 		score.languages,
 		score.instruments,
 		score.tags,
-		score.copyright
+		score.copyright,
+		COALESCE(favourite.is_favourite, FALSE) AS is_favourite
 	FROM scores AS score
-	WHERE score.lastchangedat >= $1 AND score.lastchangedat <= $2
+	LEFT JOIN score_favourites AS favourite
+		ON favourite.score_id = score.id AND favourite.user_subject = $3
+	WHERE (score.lastchangedat >= $1 AND score.lastchangedat <= $2)
+		OR (favourite.last_changed_at >= $1 AND favourite.last_changed_at <= $2)
 	ORDER BY score.lastchangedat DESC
 `

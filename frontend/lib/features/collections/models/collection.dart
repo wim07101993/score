@@ -18,6 +18,9 @@ class const Collection({
   /// with them. Everybody can read it.
   required final bool canEdit,
   final bool hasCover = false,
+
+  /// Whether it is a favourite of whoever is signed in. It is theirs alone.
+  final bool isFavourite = false,
 }) implements SyncableModel {
   factory fromJson(Map json) {
     return Collection(
@@ -36,6 +39,7 @@ class const Collection({
       // One kept from before it could be shared to change says only this.
       canEdit: json.get<bool>('can_edit') ?? json.get<bool>('is_owner') ?? true,
       hasCover: json.get<bool>('has_cover') ?? false,
+      isFavourite: json.get<bool>('is_favourite') ?? false,
       lastChangedAt:
           json.get(lastChangedAtFieldKey, parser: DateTime.tryParse) ??
           beginningOfTime,
@@ -64,6 +68,7 @@ class const Collection({
     bool? canEdit,
     DateTime? lastChangedAt,
     bool? hasCover,
+    bool? isFavourite,
   }) => Collection(
     id: id,
     title: title ?? this.title,
@@ -74,6 +79,7 @@ class const Collection({
     canEdit: canEdit ?? this.canEdit,
     lastChangedAt: lastChangedAt ?? this.lastChangedAt,
     hasCover: hasCover ?? this.hasCover,
+    isFavourite: isFavourite ?? this.isFavourite,
   );
 
   Map<String, Object?> toJson() => {
@@ -85,6 +91,7 @@ class const Collection({
     'is_owner': isOwner,
     'can_edit': canEdit,
     'has_cover': hasCover,
+    'is_favourite': isFavourite,
     lastChangedAtFieldKey: lastChangedAt.toUtc().toIso8601String(),
   };
 }

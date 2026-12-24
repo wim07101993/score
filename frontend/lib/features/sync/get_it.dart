@@ -6,10 +6,12 @@ import 'package:score/features/collections/storage/collections_api.dart';
 import 'package:score/features/collections/storage/collections_database.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
 import 'package:score/features/scores/storage/score_documents.dart';
+import 'package:score/features/scores/storage/scores_database.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
 import 'package:score/features/sets/storage/set_posters.dart';
 import 'package:score/features/sets/storage/sets_api.dart';
 import 'package:score/features/sets/storage/sets_database.dart';
+import 'package:score/features/sync/behaviours/forget_favourite_scores.dart';
 import 'package:score/features/sync/behaviours/forget_sets_and_collections.dart';
 import 'package:score/features/sync/behaviours/switch_data_owner.dart';
 import 'package:score/features/sync/notifiers/is_syncing_notifier.dart';
@@ -28,6 +30,13 @@ extension SyncGetItExtensions on GetIt {
       dispose: (notifier) => notifier.dispose(),
     );
     registerFactory(
+      () => ForgetFavouriteScores(
+        monitor: get(),
+        scores: get(),
+        syncDates: get(),
+      ),
+    );
+    registerFactory(
       () => ForgetSetsAndCollections(
         monitor: get(),
         sets: get(),
@@ -40,7 +49,12 @@ extension SyncGetItExtensions on GetIt {
       ),
     );
     registerFactory(
-      () => SwitchDataOwner(monitor: get(), owners: get(), forget: get()),
+      () => SwitchDataOwner(
+        monitor: get(),
+        owners: get(),
+        forget: get(),
+        forgetFavouriteScores: get(),
+      ),
     );
     registerLazySingletonAsync(
       () async {
@@ -52,6 +66,7 @@ extension SyncGetItExtensions on GetIt {
           getAsync<SetsDatabase>(),
           getAsync<SetPosters>(),
           getAsync<ScoreDocuments>(),
+          getAsync<ScoresDatabase>(),
           getAsync<CollectionsDatabase>(),
           getAsync<SyncDatesStore>(),
         ]);

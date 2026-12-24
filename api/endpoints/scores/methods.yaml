@@ -15,6 +15,9 @@ get:
     inclusive and both are required: a client synchronises by asking for
     everything since the moment it last asked.
 
+    A score the caller made a favourite within the window, or no longer one,
+    is listed too, whenever it last changed itself.
+
     With `Include-Deleted=true`, a score that was deleted within the window is
     listed as well, as nothing but its id and `deleted_at`, in the order of when
     it was deleted, so that a client holding a copy knows to drop it. Without it
