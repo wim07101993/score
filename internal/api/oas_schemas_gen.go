@@ -2670,7 +2670,8 @@ type Score struct {
 	Movement ScoreMovement `json:"movement"`
 	// Who wrote the score.
 	Creators ScoreCreators `json:"creators"`
-	// The languages of the lyrics.
+	// The languages of the lyrics: each one a `lyric-language` in the `defaults` of the document names,
+	// once.
 	Languages []string `json:"languages"`
 	// The instruments the score is written for.
 	Instruments []string `json:"instruments"`
@@ -3272,8 +3273,8 @@ func (s *WriteEntryView) SetZoom(val OptFloat64) {
 // What a score says about itself, as an editor states it: the whole of it, every time. A field that is
 // left as it was is sent as it was, and an empty string or an empty list says there is none.
 //
-// The languages and the instruments are not here. They are read out of the music itself, and are
-// changed by uploading a different document.
+// The instruments are not here. They are read out of the music itself, and are changed by uploading a
+// different document.
 //
 // Only what the editor changed is written into the document: this is compared with `before`, what the
 // editor started from, or with the score as it is listed when `before` is left out.
@@ -3286,6 +3287,9 @@ type WriteScoreMetadata struct {
 	// Who wrote the score, in the order they should be named. Only the composers and lyricists are
 	// written; anybody else the document credits, an arranger or a translator, is left as they are.
 	Creators WriteScoreMetadataCreators `json:"creators"`
+	// What the lyrics are in, as language codes: the two or three letters of ISO 639, and whatever narrows
+	// it down after a dash. One that is added and is not written like that is refused.
+	Languages []string `json:"languages"`
 	// The tags the score is filed under.
 	Tags []string `json:"tags"`
 	// Whose rights the score is under, a line for each `rights` element it is written as. Lines are
@@ -3317,6 +3321,11 @@ func (s *WriteScoreMetadata) GetMovement() WriteScoreMetadataMovement {
 // GetCreators returns the value of Creators.
 func (s *WriteScoreMetadata) GetCreators() WriteScoreMetadataCreators {
 	return s.Creators
+}
+
+// GetLanguages returns the value of Languages.
+func (s *WriteScoreMetadata) GetLanguages() []string {
+	return s.Languages
 }
 
 // GetTags returns the value of Tags.
@@ -3354,6 +3363,11 @@ func (s *WriteScoreMetadata) SetCreators(val WriteScoreMetadataCreators) {
 	s.Creators = val
 }
 
+// SetLanguages sets the value of Languages.
+func (s *WriteScoreMetadata) SetLanguages(val []string) {
+	s.Languages = val
+}
+
 // SetTags sets the value of Tags.
 func (s *WriteScoreMetadata) SetTags(val []string) {
 	s.Tags = val
@@ -3385,6 +3399,7 @@ type WriteScoreMetadataBefore struct {
 	Work      WriteScoreMetadataBeforeWork     `json:"work"`
 	Movement  WriteScoreMetadataBeforeMovement `json:"movement"`
 	Creators  WriteScoreMetadataBeforeCreators `json:"creators"`
+	Languages []string                         `json:"languages"`
 	Copyright string                           `json:"copyright"`
 	Genre     string                           `json:"genre"`
 }
@@ -3402,6 +3417,11 @@ func (s *WriteScoreMetadataBefore) GetMovement() WriteScoreMetadataBeforeMovemen
 // GetCreators returns the value of Creators.
 func (s *WriteScoreMetadataBefore) GetCreators() WriteScoreMetadataBeforeCreators {
 	return s.Creators
+}
+
+// GetLanguages returns the value of Languages.
+func (s *WriteScoreMetadataBefore) GetLanguages() []string {
+	return s.Languages
 }
 
 // GetCopyright returns the value of Copyright.
@@ -3427,6 +3447,11 @@ func (s *WriteScoreMetadataBefore) SetMovement(val WriteScoreMetadataBeforeMovem
 // SetCreators sets the value of Creators.
 func (s *WriteScoreMetadataBefore) SetCreators(val WriteScoreMetadataBeforeCreators) {
 	s.Creators = val
+}
+
+// SetLanguages sets the value of Languages.
+func (s *WriteScoreMetadataBefore) SetLanguages(val []string) {
+	s.Languages = val
 }
 
 // SetCopyright sets the value of Copyright.

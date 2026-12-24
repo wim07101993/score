@@ -5,13 +5,16 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// What is typed is added when it is submitted, and also when the field is
 /// left: a name typed and then walked away from was meant to be in the list.
-/// A name that is blank or already in it adds nothing.
+/// A name that is blank or already in it adds nothing. One that [validator] has
+/// something against is not added either: it stays where it was typed, with what
+/// is wrong with it underneath.
 class const NameListField({
   super.key,
   required final String label,
   required final String hintText,
   required final List<String> names,
   required final ValueChanged<List<String>> onChanged,
+  final FormFieldValidator<String>? validator,
 }) extends StatefulWidget {
   @override
   State<NameListField> createState() => _NameListFieldState();
@@ -20,6 +23,7 @@ class const NameListField({
 class _NameListFieldState() extends State<NameListField> {
   final _typed = TextEditingController();
   late final _focus = FocusNode()..addListener(_addWhenLeft);
+  String? _error;
 
   void _addWhenLeft() {
     if (!_focus.hasFocus) {
@@ -29,7 +33,11 @@ class _NameListFieldState() extends State<NameListField> {
 
   void _add() {
     final name = _typed.text.trim();
-    if (name.isEmpty) {
+    final error = name.isEmpty ? null : widget.validator?.call(name);
+    if (error != _error) {
+      setState(() => _error = error);
+    }
+    if (name.isEmpty || error != null) {
       return;
     }
     _typed.clear();
@@ -84,6 +92,7 @@ class _NameListFieldState() extends State<NameListField> {
           decoration: InputDecoration(
             isDense: true,
             hintText: widget.hintText,
+            errorText: _error,
             suffixIcon: IconButton(
               tooltip: 'Add',
               icon: const Icon(Icons.add),

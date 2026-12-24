@@ -203,16 +203,23 @@ void main() {
 
         await api.putScoreMetadata(
           'b0b0b0b0-0000-4000-8000-000000000001',
-          ScoreMetadata(copyright: copyright, genre: 'Mélodie'),
+          ScoreMetadata(
+            copyright: copyright,
+            languages: const ['nl', 'de'],
+            genre: 'Mélodie',
+          ),
           before: const ScoreMetadata(
             lyricists: ['Aloys Jeitteles'],
+            languages: ['de'],
             genre: 'Lied',
           ),
         );
 
         expect(sent['copyright'], copyright);
+        expect(sent['languages'], ['nl', 'de']);
         expect(sent['genre'], 'Mélodie');
         final before = sent['before']! as Map<String, Object?>;
+        expect(before['languages'], ['de']);
         expect(before['genre'], 'Lied');
         expect(
           (before['creators']! as Map<String, Object?>)['lyricists'],

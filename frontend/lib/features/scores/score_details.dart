@@ -37,7 +37,11 @@ Score? readScoreDetails({
           .firstOrNull ??
       '';
 
-  final language = score.defaults?.lyricLanguage.lastOrNull?.xmlLang ?? '';
+  final languages = (score.defaults?.lyricLanguage ?? const [])
+      .map((language) => language.xmlLang ?? '')
+      .where((language) => language.isNotEmpty)
+      .toSet()
+      .toList(growable: false);
 
   return Score(
     id: scoreId,
@@ -53,7 +57,7 @@ Score? readScoreDetails({
     ),
     copyright: copyright,
     genre: genre,
-    languages: language.isEmpty ? const [] : [language],
+    languages: languages,
     instruments: score.partList.scorePartElements
         .expand((part) => part.scoreInstrumentElements)
         .map((instrument) => instrument.instrumentSound ?? '')

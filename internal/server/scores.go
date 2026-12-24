@@ -80,6 +80,7 @@ func (h *Handler) PutScoreMetadata(
 				Composers: b.Creators.Composers,
 				Lyricists: b.Creators.Lyricists,
 			},
+			Languages: b.Languages,
 			Copyright: b.Copyright,
 			Genre:     b.Genre,
 		}
@@ -98,6 +99,7 @@ func (h *Handler) PutScoreMetadata(
 			Composers: req.Creators.Composers,
 			Lyricists: req.Creators.Lyricists,
 		},
+		Languages: req.Languages,
 		Tags:      req.Tags,
 		Copyright: req.Copyright,
 		Genre:     req.Genre,

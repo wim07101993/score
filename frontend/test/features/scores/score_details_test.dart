@@ -31,6 +31,7 @@ void main() {
   <defaults>
     <lyric-language xml:lang="it"/>
     <lyric-language xml:lang="fr"/>
+    <lyric-language number="3" xml:lang="it"/>
   </defaults>
   <part-list>
     <score-part id="P1">
@@ -65,7 +66,7 @@ void main() {
     expect(score.creators.lyricists, ['Romain Bussine']);
     expect(score.copyright, '© 1878 Hamelle\nWords © 1878\nRomain Bussine');
     expect(score.genre, 'Mélodie');
-    expect(score.languages, ['fr']);
+    expect(score.languages, ['it', 'fr']);
     expect(score.instruments, ['voice.vocals', 'keyboard.piano']);
   });
 

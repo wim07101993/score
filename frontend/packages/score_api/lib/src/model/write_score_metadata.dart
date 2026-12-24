@@ -21,8 +21,8 @@ import 'package:tonik_util/tonik_util.dart' as _i1;
 /// time. A field that is left as it was is sent as it was, and an empty string or
 /// an empty list says there is none.
 ///
-/// The languages and the instruments are not here. They are read out of the
-/// music itself, and are changed by uploading a different document.
+/// The instruments are not here. They are read out of the music itself, and are
+/// changed by uploading a different document.
 ///
 /// Only what the editor changed is written into the document: this is compared
 /// with `before`, what the editor started from, or with the score as it is
@@ -35,6 +35,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
     required this.work,
     required this.movement,
     required this.creators,
+    required this.languages,
     required this.tags,
     required this.copyright,
     required this.genre,
@@ -60,6 +61,9 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
       ),
       creators: _i6.WriteScoreMetadataCreatorsModel.fromJson(
         _$map[r'creators'],
+      ),
+      languages: _$map[r'languages'].decodeJsonList<_i3.String>(
+        context: r'WriteScoreMetadata.languages',
       ),
       tags: _$map[r'tags'].decodeJsonList<_i3.String>(
         context: r'WriteScoreMetadata.tags',
@@ -96,6 +100,20 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
   /// an arranger or a translator, is left as they are.
   ///
   final _i6.WriteScoreMetadataCreatorsModel creators;
+
+  /// What the lyrics are in, as language codes: the two or three letters of
+  /// ISO 639, and whatever narrows it down after a dash. One that is added
+  /// and is not written like that is refused.
+  ///
+  ///
+  /// **Example**:
+  /// ```json
+  /// [
+  ///   "nl",
+  ///   "pt-BR"
+  /// ]
+  /// ```
+  final _i3.List<_i3.String> languages;
 
   /// The tags the score is filed under.
   ///
@@ -146,6 +164,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
     r'work': this.work.toJson(),
     r'movement': this.movement.toJson(),
     r'creators': this.creators.toJson(),
+    r'languages': this.languages,
     r'tags': this.tags,
     r'copyright': this.copyright,
     r'genre': this.genre,
@@ -156,6 +175,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
     _i4.WriteScoreMetadataWorkModel? work,
     _i5.WriteScoreMetadataMovementModel? movement,
     _i6.WriteScoreMetadataCreatorsModel? creators,
+    _i3.List<_i3.String>? languages,
     _i3.List<_i3.String>? tags,
     _i3.String? copyright,
     _i3.String? genre,
@@ -167,6 +187,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
       _i4.WriteScoreMetadataWorkModel? work,
       _i5.WriteScoreMetadataMovementModel? movement,
       _i6.WriteScoreMetadataCreatorsModel? creators,
+      _i3.List<_i3.String>? languages,
       _i3.List<_i3.String>? tags,
       _i3.String? copyright,
       _i3.String? genre,
@@ -175,6 +196,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
       work: work ?? this.work,
       movement: movement ?? this.movement,
       creators: creators ?? this.creators,
+      languages: languages ?? this.languages,
       tags: tags ?? this.tags,
       copyright: copyright ?? this.copyright,
       genre: genre ?? this.genre,
@@ -192,6 +214,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
         other.work == this.work &&
         other.movement == this.movement &&
         other.creators == this.creators &&
+        _$deepEquals.equals(other.languages, this.languages) &&
         _$deepEquals.equals(other.tags, this.tags) &&
         other.copyright == this.copyright &&
         other.genre == this.genre &&
@@ -205,6 +228,7 @@ class WriteScoreMetadata extends _i1.ObjectParameterEncodable
       this.work,
       this.movement,
       this.creators,
+      deepEquals.hash(this.languages),
       deepEquals.hash(this.tags),
       this.copyright,
       this.genre,

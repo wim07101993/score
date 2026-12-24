@@ -4,8 +4,8 @@ description: |
   time. A field that is left as it was is sent as it was, and an empty string or
   an empty list says there is none.
 
-  The languages and the instruments are not here. They are read out of the
-  music itself, and are changed by uploading a different document.
+  The instruments are not here. They are read out of the music itself, and are
+  changed by uploading a different document.
 
   Only what the editor changed is written into the document: this is compared
   with `before`, what the editor started from, or with the score as it is
@@ -14,6 +14,7 @@ required:
   - work
   - movement
   - creators
+  - languages
   - tags
   - copyright
   - genre
@@ -58,6 +59,16 @@ properties:
           type: string
         examples:
           - [Aloys Jeitteles]
+  languages:
+    type: array
+    description: |
+      What the lyrics are in, as language codes: the two or three letters of
+      ISO 639, and whatever narrows it down after a dash. One that is added
+      and is not written like that is refused.
+    items:
+      type: string
+    examples:
+      - [nl, pt-BR]
   tags:
     type: array
     description: The tags the score is filed under.
@@ -91,7 +102,7 @@ properties:
 
       Left out, the score as it is listed is what is compared with, which is
       what an editor was shown only as long as nobody else wrote in between.
-    required: [work, movement, creators, copyright, genre]
+    required: [work, movement, creators, languages, copyright, genre]
     properties:
       work:
         type: object
@@ -121,6 +132,10 @@ properties:
             type: array
             items:
               type: string
+      languages:
+        type: array
+        items:
+          type: string
       copyright:
         type: string
       genre:

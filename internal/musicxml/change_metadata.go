@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -13,18 +14,20 @@ import (
 
 // Metadata is what a score says about itself that an editor of the library
 // may want it to say differently: what the piece is called and numbered, who
-// wrote it, its genre, and whose rights it is under. It is the part of the score header
-// ChangeMetadata writes.
+// wrote it, what its lyrics are in, its genre, and whose rights it is under. It
+// is the part of the score header ChangeMetadata writes.
 //
-// What the score is played on and what its lyrics are in are not here. They
-// are read out of the parts and the lyrics, and a document that said otherwise
-// in its header would only be a document that disagrees with itself.
+// What the score is played on is not here. It is read out of the parts, and a
+// document that said otherwise in its header would only be a document that
+// disagrees with itself.
 type Metadata struct {
 	Work           Work
 	MovementNumber string
 	MovementTitle  string
 	Composers      []string
 	Lyricists      []string
+	// Languages are what the lyrics are in; see Defaults.LyricLanguages.
+	Languages []string
 	// Copyright is written as a rights element for each of its lines; see
 	// Identification.Copyright.
 	Copyright string
@@ -49,6 +52,8 @@ type MetadataChanges struct {
 	RemovedComposers []string
 	AddedLyricists   []string
 	RemovedLyricists []string
+	AddedLanguages   []string
+	RemovedLanguages []string
 	// Copyright is written as a rights element for each of its lines, in place
 	// of the ones there were; see Identification.Copyright.
 	Copyright *string
@@ -76,6 +81,7 @@ func MetadataChangesBetween(before, after Metadata) MetadataChanges {
 	}
 	changes.AddedComposers, changes.RemovedComposers = addedAndRemoved(before.Composers, after.Composers)
 	changes.AddedLyricists, changes.RemovedLyricists = addedAndRemoved(before.Lyricists, after.Lyricists)
+	changes.AddedLanguages, changes.RemovedLanguages = addedAndRemoved(before.Languages, after.Languages)
 	if !slices.Equal(CopyrightLines(after.Copyright), CopyrightLines(before.Copyright)) {
 		changes.Copyright = &after.Copyright
 	}
@@ -119,6 +125,16 @@ func addedAndRemoved(before, after []string) (added, removed []string) {
 // only honest answer is to refuse it.
 var ErrNotWritableText = errors.New("text holds a character an XML document cannot hold")
 
+// ErrNotALanguage is a lyric language that is not written as the code
+// MusicXML has for it.
+var ErrNotALanguage = errors.New("not a language code, such as nl or pt-BR")
+
+// languageCode is what the xml:lang of a lyric-language may hold: a language
+// tag, starting with the two or three letters of an ISO 639 code. The schema
+// also lets a longer first part through, but no language has one, and what is
+// typed there is the name of the language rather than its code.
+var languageCode = regexp.MustCompile(`^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{1,8})*$`)
+
 // byteOrderMark is what some programs start a UTF-8 file with. The decoder does
 // not know it, so it is set aside before the document is read and put back in
 // front of what is written: it is not this package's to take away.
@@ -135,11 +151,12 @@ var (
 	workOrder           = []string{"work-number", "work-title", "opus"}
 	identificationOrder = []string{"creator", "rights", "encoding", "source", "relation", "miscellaneous"}
 	miscellaneousOrder  = []string{"miscellaneous-field"}
+	defaultsOrder       = []string{"scaling", "concert-score", "page-layout", "system-layout", "staff-layout", "appearance", "music-font", "word-font", "lyric-font", "lyric-language"}
 )
 
 // ChangeMetadata is the document with changes made to what it says about the
-// work, the movement, the composers, the lyricists, the copyright and the
-// genre, and with nothing else about it changed.
+// work, the movement, the composers, the lyricists, the languages of the
+// lyrics, the copyright and the genre, and with nothing else about it changed.
 //
 // It is an edit of the text rather than a document written back out of a
 // model, and it is deliberately that. This package reads the handful of things
@@ -154,8 +171,8 @@ var (
 // Only what changes is touched. A field the changes leave alone leaves its
 // element alone, whatever it says, and so does one that already says what it
 // is changed to, even where it was written with a CDATA section or a comment
-// in it. An empty value takes its element out, and a `work` or an
-// `identification` left with nothing in it goes with it; a value the document
+// in it. An empty value takes its element out, and a `work`, an
+// `identification` or a `defaults` left with nothing in it goes with it; a value the document
 // has no element for gets one, put where the schema says it goes and indented
 // like the elements around it.
 //
@@ -173,6 +190,12 @@ var (
 // The genre is written as the `miscellaneous-field` named genre, among the
 // other fields of the `miscellaneous`, which are left as they were.
 //
+// A language is added and taken out the way a composer is, as a
+// `lyric-language` in the `defaults`. One that is added is about all of the
+// lyrics; the ones that are left keep the verse they say they are about. Only
+// an added language has to be a language code: one the document already had is
+// not this change's to refuse.
+//
 // What comes out is read back the way an upload is read before it is handed
 // over, and has to say what the document said with the changes made to it. A
 // document that does not is this function's bug rather than the caller's, and
@@ -181,6 +204,11 @@ func ChangeMetadata(document string, changes MetadataChanges) (string, error) {
 	for _, value := range changes.values() {
 		if !isWritableText(value) {
 			return "", fmt.Errorf("%w: %q", ErrNotWritableText, value)
+		}
+	}
+	for _, language := range changes.AddedLanguages {
+		if !languageCode.MatchString(language) {
+			return "", fmt.Errorf("%q is %w", language, ErrNotALanguage)
 		}
 	}
 
@@ -211,6 +239,7 @@ func ChangeMetadata(document string, changes MetadataChanges) (string, error) {
 		r.leaf(root, scoreHeaderOrder, "movement-title", *changes.MovementTitle)
 	}
 	r.identification(root, changes)
+	r.lyricLanguages(root, changes.AddedLanguages, changes.RemovedLanguages)
 
 	written, err := apply(body, r.edits)
 	if err != nil {
@@ -231,7 +260,8 @@ func ChangeMetadata(document string, changes MetadataChanges) (string, error) {
 	return written, nil
 }
 
-// values are every text the changes would write into a document.
+// values are every text the changes would write into a document. The languages
+// are not among them: a language code is a stricter thing than text.
 func (changes MetadataChanges) values() []string {
 	var values []string
 	for _, value := range []*string{
@@ -273,6 +303,7 @@ func (changes MetadataChanges) appliedTo(metadata Metadata) Metadata {
 	}
 	metadata.Composers = withNamesChanged(metadata.Composers, changes.AddedComposers, changes.RemovedComposers)
 	metadata.Lyricists = withNamesChanged(metadata.Lyricists, changes.AddedLyricists, changes.RemovedLyricists)
+	metadata.Languages = withNamesChanged(metadata.Languages, changes.AddedLanguages, changes.RemovedLanguages)
 	return metadata
 }
 
@@ -324,6 +355,8 @@ type node struct {
 	// nameAttr is the name attribute, which is what tells one
 	// miscellaneous-field from another.
 	nameAttr string
+	// lang is the xml:lang attribute, which is all a lyric-language says.
+	lang string
 	// lead is where the whitespace in front of the element starts, or start
 	// when there is none. Cutting from here takes the line the element was on
 	// with it rather than leaving a blank one behind.
@@ -355,9 +388,9 @@ func (n *node) child(name string) *node {
 }
 
 // outline walks the document as XML, recording the root, what is directly in
-// it, what is in its work and its identification, and the fields of the
-// miscellaneous in there. Anything deeper — the notes, the encoding — is read
-// past.
+// it, what is in its work, its identification and its defaults, and the fields
+// of the miscellaneous. Anything deeper — the notes, the encoding, the margins
+// of a page — is read past.
 //
 // It walks it as XML rather than searching the text: `<work>` inside a comment,
 // or a creator whose name reads like markup, is not something a string search
@@ -396,6 +429,8 @@ func outline(body string) (*node, error) {
 					n.typ = attr.Value
 				case "name":
 					n.nameAttr = attr.Value
+				case "lang":
+					n.lang = attr.Value
 				}
 			}
 
@@ -451,13 +486,15 @@ func outline(body string) (*node, error) {
 // is in: the root, the elements of the score header ChangeMetadata writes, the
 // elements of the work and the identification, and the fields of the
 // miscellaneous. The text of those is all that is read, so nothing in them is
-// looked into any further.
+// looked into any further. What is in the defaults is recorded as being there
+// and not looked into at all: a lyric-language says what it says in its
+// attributes.
 func isOutlined(stack []*node, n *node) bool {
 	switch len(stack) {
 	case 0:
 		return true
 	case 1:
-		return slices.Contains([]string{"work", "movement-number", "movement-title", "identification"}, n.name)
+		return slices.Contains([]string{"work", "movement-number", "movement-title", "identification", "defaults"}, n.name)
 	case 2:
 		return stack[1].name == "work" || stack[1].name == "identification"
 	case 3:
@@ -854,10 +891,72 @@ func (r *rewrite) miscellaneousWithGenre(genre string) func(indent string, laidO
 	}
 }
 
-// container writes a work or an identification the document did not have, or
-// had only as an empty `<name/>`, holding the given children, and after them
-// the nested ones: elements that hold others, and are written given what
-// insert gives. Nothing to put in one is no reason to make it.
+// lyricLanguages takes the lyric-languages that name a removed language out of
+// the defaults, and puts one in for each added language they do not name yet,
+// making the defaults when the document has none. The ones it does not take out
+// are left as they were written.
+func (r *rewrite) lyricLanguages(root *node, added, removed []string) {
+	existing := root.child("defaults")
+	if existing == nil || existing.isSelfClosing() {
+		var children []string
+		for _, language := range added {
+			children = append(children, lyricLanguage(language))
+		}
+		r.container(root, existing, "defaults", children)
+		return
+	}
+
+	var last *node
+	var named []string
+	var cut []*node
+	for _, child := range existing.children {
+		if child.name != "lyric-language" {
+			continue
+		}
+		last = child
+		language := strings.TrimSpace(child.lang)
+		if slices.Contains(removed, language) {
+			cut = append(cut, child)
+		} else {
+			named = append(named, language)
+		}
+	}
+
+	var elements []string
+	for _, language := range added {
+		if !slices.Contains(named, language) {
+			elements = append(elements, lyricLanguage(language))
+		}
+	}
+
+	if len(cut) > 0 && len(cut) == len(existing.children) && len(elements) == 0 {
+		// Nothing left in it but what is taken out; see work.
+		r.cut(existing)
+		return
+	}
+	for _, child := range cut {
+		r.cut(child)
+	}
+	if len(elements) == 0 {
+		return
+	}
+
+	run := func(indent string, laidOut bool) string {
+		return strings.Join(elements, separator(indent, laidOut))
+	}
+	if last == nil {
+		r.insert(existing, defaultsOrder, "lyric-language", run)
+		return
+	}
+	// Right after the last one, whether or not that is cut; see creators.
+	indent, laidOut := indentation(r.body, last)
+	r.add(last.end, last.end, separator(indent, laidOut)+run(indent, laidOut))
+}
+
+// container writes a work, an identification or defaults the document did not
+// have, or had only as an empty `<name/>`, holding the given children, and
+// after them the nested ones: elements that hold others, and are written given
+// what insert gives. Nothing to put in one is no reason to make it.
 func (r *rewrite) container(root *node, empty *node, name string, children []string, nested ...func(indent string, laidOut bool) string) {
 	if len(children) == 0 && len(nested) == 0 {
 		return
@@ -955,6 +1054,11 @@ func element(name string, typ string, text string) string {
 	return open + escape(text) + "</" + name + ">"
 }
 
+// lyricLanguage is a whole lyric-language element naming language.
+func lyricLanguage(language string) string {
+	return `<lyric-language xml:lang="` + escape(language) + `"/>`
+}
+
 // openTag is the start tag of an element written as `<a/>`, as the start tag
 // of one that is about to be given something to hold: its attributes as they
 // were written, without the slash.
@@ -1028,13 +1132,16 @@ func readMetadata(document string) (Metadata, error) {
 			}
 		}
 	}
+	if score.Defaults != nil {
+		read.Languages = score.Defaults.LyricLanguages
+	}
 	read.Copyright = score.Identification.Copyright()
 	read.Genre = score.Identification.Genre()
 	return read, nil
 }
 
-// sameMetadata says whether a and b say the same. The composers and the
-// lyricists are compared as who they are rather than in which order: a name
+// sameMetadata says whether a and b say the same. The composers, the
+// lyricists and the languages are compared as who they are rather than in which order: a name
 // that fills in an empty creator is read where that creator was.
 func sameMetadata(a, b Metadata) bool {
 	sameNames := func(a, b []string) bool {
@@ -1046,5 +1153,6 @@ func sameMetadata(a, b Metadata) bool {
 		a.Genre == b.Genre &&
 		sameNames(a.Composers, b.Composers) &&
 		sameNames(a.Lyricists, b.Lyricists) &&
+		sameNames(a.Languages, b.Languages) &&
 		slices.Equal(CopyrightLines(a.Copyright), CopyrightLines(b.Copyright))
 }

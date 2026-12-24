@@ -216,9 +216,10 @@ func TestCorrectingMetadataRequiresTheEditorRole(t *testing.T) {
 
 			client.Security.Token = idp.IssueToken(t, tc.roles...)
 			res, err := client.PutScoreMetadata(t.Context(), &api.WriteScoreMetadata{
-				Work:     api.WriteScoreMetadataWork{Title: "Not allowed"},
-				Creators: api.WriteScoreMetadataCreators{Composers: []string{}, Lyricists: []string{}},
-				Tags:     []string{},
+				Work:      api.WriteScoreMetadataWork{Title: "Not allowed"},
+				Creators:  api.WriteScoreMetadataCreators{Composers: []string{}, Lyricists: []string{}},
+				Languages: []string{},
+				Tags:      []string{},
 			}, api.PutScoreMetadataParams{ScoreId: scoreId})
 			require.NoError(t, err)
 
@@ -246,9 +247,10 @@ func TestTheEditorRoleAllowsCorrectingMetadata(t *testing.T) {
 	// The editor role alone: a correction asks for that one and nothing else.
 	client.Security.Token = idp.IssueToken(t, auth.RoleScoreEditor)
 	res, err := client.PutScoreMetadata(t.Context(), &api.WriteScoreMetadata{
-		Work:     api.WriteScoreMetadataWork{Title: "Allowed"},
-		Creators: api.WriteScoreMetadataCreators{Composers: []string{}, Lyricists: []string{}},
-		Tags:     []string{},
+		Work:      api.WriteScoreMetadataWork{Title: "Allowed"},
+		Creators:  api.WriteScoreMetadataCreators{Composers: []string{}, Lyricists: []string{}},
+		Languages: []string{},
+		Tags:      []string{},
 	}, api.PutScoreMetadataParams{ScoreId: scoreId})
 	require.NoError(t, err)
 

@@ -58,7 +58,9 @@ properties:
           - [Aloys Jeitteles]
   languages:
     type: array
-    description: The languages of the lyrics.
+    description: |
+      The languages of the lyrics: each one a `lyric-language` in the
+      `defaults` of the document names, once.
     items:
       type: string
     examples:

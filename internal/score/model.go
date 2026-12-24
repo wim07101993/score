@@ -69,15 +69,18 @@ type Creators struct {
 }
 
 // Metadata is what an editor may say about a score after it has been
-// uploaded: what it is called and numbered, who wrote it, its genre, whose
-// rights it is under, and what it is filed under. What it is played on and what its lyrics
-// are in are not here; they are read out of the music, and are changed by
+// uploaded: what it is called and numbered, who wrote it, what its lyrics are
+// in, its genre, whose rights it is under, and what it is filed under. What it
+// is played on is not here; it is read out of the music, and is changed by
 // uploading another document.
 type Metadata struct {
 	Work     Work
 	Movement Movement
 	Creators Creators
-	Tags     []string
+	// Languages are the language codes of the lyrics, such as nl; see
+	// musicxml.Defaults.LyricLanguages.
+	Languages []string
+	Tags      []string
 	// Copyright is what the rights of the document should say, a line for
 	// each; see musicxml.Identification.Copyright.
 	Copyright string

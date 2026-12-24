@@ -72,6 +72,7 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, befor
 			Composers: distinctNames(metadata.Creators.Composers),
 			Lyricists: distinctNames(metadata.Creators.Lyricists),
 		},
+		Languages: distinctNames(metadata.Languages),
 		Tags:      distinctNames(metadata.Tags),
 		Copyright: strings.Join(musicxml.CopyrightLines(metadata.Copyright), "\n"),
 		Genre:     strings.TrimSpace(metadata.Genre),
@@ -108,6 +109,7 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, befor
 		Work:      shown.Work,
 		Movement:  shown.Movement,
 		Creators:  shown.Creators,
+		Languages: shown.Languages,
 		Copyright: shown.Copyright,
 		Genre:     shown.Genre,
 	}
@@ -121,6 +123,7 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, befor
 			MovementTitle:  from.Movement.Title,
 			Composers:      from.Creators.Composers,
 			Lyricists:      from.Creators.Lyricists,
+			Languages:      from.Languages,
 			Copyright:      from.Copyright,
 			Genre:          from.Genre,
 		},
@@ -130,6 +133,7 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, befor
 			MovementTitle:  metadata.Movement.Title,
 			Composers:      metadata.Creators.Composers,
 			Lyricists:      metadata.Creators.Lyricists,
+			Languages:      metadata.Languages,
 			Copyright:      metadata.Copyright,
 			Genre:          metadata.Genre,
 		},
@@ -137,7 +141,7 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, befor
 
 	written, err := musicxml.ChangeMetadata(document, changes)
 	if err != nil {
-		if errors.Is(err, musicxml.ErrNotWritableText) {
+		if errors.Is(err, musicxml.ErrNotWritableText) || errors.Is(err, musicxml.ErrNotALanguage) {
 			return nil, fmt.Errorf("%w: %w", ErrInvalidMetadata, err)
 		}
 		return nil, fmt.Errorf("failed to write the metadata into the document: %w", err)
@@ -221,10 +225,10 @@ const lockScoreQuery = `
 // The columns come back in the order scanScore reads them, which is the order
 // every other query in this package selects them in. The fields an editor
 // can correct are written the way upsertScoreQuery writes them, out of the
-// document, and the tags as they were sent. The languages and the instruments
-// are not written: they are read out of the music, which a correction does not
-// touch, and writing them again would only refuse a correction over a column
-// it did not change.
+// document, and the tags as they were sent. The instruments are not written:
+// they are read out of the music, which a correction does not touch, and
+// writing them again would only refuse a correction over a column it did not
+// change.
 //
 // NOW() rather than a moment worked out here: it is the moment the transaction
 // began, on the clock of the database every other change is compared on, and
@@ -237,6 +241,7 @@ const updateScoreMetadataQuery = `
 		movement_number = NULLIF(@movement_number, ''),
 		creators_composers = NULLIF(@creators_composers::text[], '{}'),
 		creators_lyricists = NULLIF(@creators_lyricists::text[], '{}'),
+		languages = NULLIF(@languages::text[], '{}'),
 		tags = NULLIF(@tags::text[], '{}'),
 		copyright = NULLIF(@copyright, ''),
 		genre = NULLIF(@genre, ''),

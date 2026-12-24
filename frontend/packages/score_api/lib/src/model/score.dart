@@ -83,7 +83,9 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
   /// Who wrote the score.
   final _i6.ScoreCreatorsModel creators;
 
-  /// The languages of the lyrics.
+  /// The languages of the lyrics: each one a `lyric-language` in the
+  /// `defaults` of the document names, once.
+  ///
   ///
   /// **Example**:
   /// ```json
