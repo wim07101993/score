@@ -4,6 +4,7 @@ import (
 	"encoding/xml"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -106,9 +107,7 @@ func TestDeserializeWorkScopedExample(t *testing.T) {
 	if score.Defaults == nil {
 		t.Fatal("Defaults is nil, want the <defaults> element to be parsed")
 	}
-	if got, want := score.Defaults.LyricLanguage, "de"; got != want {
-		t.Errorf("Defaults.LyricLanguage = %q, want %q", got, want)
-	}
+	assertStrings(t, "lyric languages", score.Defaults.LyricLanguages, []string{"de"})
 
 	assertStrings(t, "instrument sounds", instrumentSounds(score), []string{"voice.vocals", "keyboard.piano"})
 }
@@ -302,7 +301,7 @@ func TestDeserializeSkipsWhatItDoesNotKnow(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to parse: %v", err)
 		}
-		if score.Defaults == nil || score.Defaults.LyricLanguage != "de" {
+		if score.Defaults == nil || !slices.Equal(score.Defaults.LyricLanguages, []string{"de"}) {
 			t.Errorf("Defaults = %+v, want the lyric language de", score.Defaults)
 		}
 		if len(score.PartList) != 2 || score.PartList[0].PartGroup == nil {
@@ -424,4 +423,21 @@ func TestDeserializeSkipsMusicalContent(t *testing.T) {
 		t.Errorf("MovementTitle = %q, want %q", got, want)
 	}
 	assertStrings(t, "instrument sounds", instrumentSounds(score), []string{"voice.vocals"})
+}
+
+func TestAScoreNamesTheLanguageOfEveryVerse(t *testing.T) {
+	score, err := parseString(t, exportedScore{
+		defaults: `<defaults>` +
+			`<lyric-language number="1" xml:lang="nl"/>` +
+			`<lyric-language number="2" xml:lang="fr"/>` +
+			`<lyric-language number="3" xml:lang="nl"/>` +
+			`</defaults>`,
+	}.String())
+	if err != nil {
+		t.Fatalf("failed to parse: %v", err)
+	}
+	if score.Defaults == nil {
+		t.Fatal("Defaults is nil, want the <defaults> element to be parsed")
+	}
+	assertStrings(t, "lyric languages", score.Defaults.LyricLanguages, []string{"nl", "fr"})
 }
