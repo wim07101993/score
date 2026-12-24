@@ -82,6 +82,21 @@ void main() {
     expect(saved.map((settings) => settings.transposition), [2]);
   });
 
+  testWidgets('says where a capo goes once it is transposed', (tester) async {
+    await opened(tester);
+    expect(find.textContaining('capo'), findsNothing);
+
+    await tester.tap(find.byTooltip('A semitone higher'));
+    await tester.pump();
+    expect(find.text('capo 1'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('A semitone lower'));
+    await tester.pump();
+    expect(find.textContaining('capo'), findsNothing);
+
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('does not keep what it was opened with', (tester) async {
     final saved = await opened(
       tester,

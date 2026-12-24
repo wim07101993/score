@@ -26,6 +26,7 @@ import 'package:score/features/collections/widgets/delete_collection_dialog.dart
 import 'package:score/features/collections/widgets/open_collection_entry_button.dart';
 import 'package:score/features/collections/widgets/remove_collection_entry_button.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
+import 'package:score/features/scores/capo.dart';
 import 'package:score/features/scores/debouncer.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
@@ -703,6 +704,7 @@ String _noteOf(CollectionEntry entry) {
   return [
     if (entry.description.trim().isNotEmpty) entry.description.trim(),
     if (group != 0) 'group ${group > 0 ? '+' : ''}$group',
+    if (capoFretForTransposition(group) case final fret?) 'capo $fret',
   ].join(' · ');
 }
 
@@ -731,6 +733,7 @@ class const _OverviewRow({
     final details = [
       if (note.isNotEmpty) note,
       if (group != 0) 'group ${group > 0 ? '+' : ''}$group',
+      if (capoFretForTransposition(group) case final fret?) 'capo $fret',
     ].join(' · ');
 
     return Card(
@@ -935,6 +938,7 @@ class _EntryCardState() extends State<_EntryCard> {
       ScoreViewSettings.minTransposition,
       ScoreViewSettings.maxTransposition,
     );
+    final capoFret = capoFretForTransposition(read);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -1005,7 +1009,8 @@ class _EntryCardState() extends State<_EntryCard> {
                     read == 0
                         ? '= as written'
                         : '= ${read > 0 ? '+' : ''}$read semitones'
-                              '${read != sum ? ' (as far as it goes)' : ''}',
+                              '${read != sum ? ' (as far as it goes)' : ''}'
+                              '${capoFret != null ? ' · capo $capoFret' : ''}',
                     style: theme.textTheme.labelMedium,
                   ),
                 ),
