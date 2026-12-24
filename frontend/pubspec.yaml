@@ -64,14 +64,7 @@ dependencies:
   # The score engine. Reading a MusicXML file, engraving what it says, and
   # writing it back out — the model, the layout and the painter all come from
   # here, so nothing in this app knows what a beam or a ledger line is.
-  #
-  # From git until hideEmptyParts is in a release on pub.dev:
-  # https://github.com/wim07101993/songbird_music_notation/pull/20
-  songbird_music_notation:
-    git:
-      url: https://github.com/wim07101993/songbird_music_notation.git
-      ref: 773dbdcb616a683211f46945a07c7a95ea9e3d23
-      path: packages/songbird_music_notation
+  songbird_music_notation: ^0.2.1
   songbird_musicxml: ^0.2.0
   songbird_score: ^0.2.0
   tonik_util: ^0.11.1

@@ -1076,12 +1076,11 @@ packages:
   songbird_music_notation:
     dependency: "direct main"
     description:
-      path: "packages/songbird_music_notation"
-      ref: "773dbdcb616a683211f46945a07c7a95ea9e3d23"
-      resolved-ref: "773dbdcb616a683211f46945a07c7a95ea9e3d23"
-      url: "https://github.com/wim07101993/songbird_music_notation.git"
-    source: git
-    version: "0.2.0"
+      name: songbird_music_notation
+      sha256: c99fd25fff4b687d4afbba323e7d5c23d59eb37005e80f8f26b63a614f78384c
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.2.1"
   songbird_musicxml:
     dependency: "direct main"
     description:
@@ -1094,18 +1093,18 @@ packages:
     dependency: "direct main"
     description:
       name: songbird_score
-      sha256: "5450975ca214a8e31c91cd505932886bc3a6a738d7cf54e33d4d047842ff0e51"
+      sha256: "02abe655bb343a28d642278656816124e3fd49ea56517987d0579bfea64f5175"
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0"
+    version: "0.2.1"
   songbird_smufl:
     dependency: transitive
     description:
       name: songbird_smufl
-      sha256: "336913d42a6e27d2a5b81d57d8ec62f88d013ca4eff385faa01914a7b0dd2a1f"
+      sha256: fe29e9842b91630785d34cae0ca458f75a5e82aeadfa2479c2df3ebd52b7d9dc
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0"
+    version: "0.2.1"
   source_gen:
     dependency: transitive
     description:
