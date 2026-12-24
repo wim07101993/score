@@ -202,6 +202,7 @@ class const ScoresApi({
           composers: metadata.composers,
           lyricists: metadata.lyricists,
         ),
+        languages: metadata.languages,
         tags: metadata.tags,
         copyright: metadata.copyright,
         before: api.WriteScoreMetadataBeforeModel(
@@ -217,6 +218,7 @@ class const ScoresApi({
             composers: before.composers,
             lyricists: before.lyricists,
           ),
+          languages: before.languages,
           copyright: before.copyright,
         ),
       ),

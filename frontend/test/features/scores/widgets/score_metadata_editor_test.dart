@@ -69,6 +69,7 @@ ScoreMetadata _schumann({
   String workTitle = 'Liederkreis',
   String movementTitle = '',
   List<String> composers = const ['Robert Schumann'],
+  List<String> languages = const ['de'],
   List<String> tags = const ['lied', 'romantic'],
   String copyright = '',
 }) => ScoreMetadata(
@@ -77,6 +78,7 @@ ScoreMetadata _schumann({
   movementTitle: movementTitle,
   composers: composers,
   lyricists: const ['Joseph von Eichendorff'],
+  languages: languages,
   tags: tags,
   copyright: copyright,
 );
@@ -150,8 +152,9 @@ void main() {
     expect(find.text('Robert Schumann'), findsOneWidget);
     expect(find.text('Joseph von Eichendorff'), findsOneWidget);
     expect(find.text('lied'), findsOneWidget);
+    expect(find.text('de'), findsOneWidget);
     expect(
-      find.textContaining('Written for vocals, piano. Lyrics in de.'),
+      find.textContaining('Written for vocals, piano.'),
       findsOneWidget,
     );
   });
@@ -378,6 +381,67 @@ void main() {
 
     expect(save.written, isEmpty);
     expect(done, 1);
+  });
+
+  group('languages', () {
+    testWidgets('are added and taken out', (tester) async {
+      await pumpEditor(tester, _score);
+
+      await tester.enterText(_field('Add a language code, such as nl'), ' nl ');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      await tester.tap(find.byTooltip('Take de out'));
+      await tester.pump(_wait);
+
+      expect(save.written, [
+        _schumann(languages: ['nl']),
+      ]);
+      expect(save.writtenFrom, [_schumann()]);
+    });
+
+    testWidgets('that are not a code are not added, and say why', (
+      tester,
+    ) async {
+      await pumpEditor(tester, _score);
+      final field = _field('Add a language code, such as nl');
+      final error = find.textContaining('Use the code of the language');
+
+      await tester.enterText(field, 'Dutch');
+      await leaveTheField(tester);
+      await tester.pump(_wait);
+
+      expect(error, findsOneWidget);
+      expect(find.text('Dutch'), findsOneWidget, reason: 'it can be corrected');
+      expect(save.written, isEmpty);
+
+      await tester.enterText(field, 'nl');
+      await leaveTheField(tester);
+      await tester.pump(_wait);
+
+      expect(error, findsNothing);
+      expect(save.written, [
+        _schumann(languages: ['de', 'nl']),
+      ]);
+    });
+
+    testWidgets('a sync brings in are shown', (tester) async {
+      await pumpEditor(tester, _score);
+
+      await pumpEditor(
+        tester,
+        Score(
+          id: _score.id,
+          lastChangedAt: DateTime.utc(2026, 2),
+          work: _score.work,
+          creators: _score.creators,
+          languages: ['fr'],
+          tags: _score.tags,
+        ),
+      );
+
+      expect(find.text('fr'), findsOneWidget);
+      expect(find.text('de'), findsNothing);
+    });
   });
 
   group('copyright', () {

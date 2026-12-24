@@ -336,7 +336,9 @@ The document is edited, not written again, and only with what the editor
 changed. What they send is compared with what they started from — the app sends
 that along as `before`: what it last wrote, or the score as it was opened — and
 a field they left alone leaves its element alone, an added name is one `creator` more
-after the others of its kind, and a name taken out takes out only its own. A
+after the others of its kind, and a name taken out takes out only its own. The
+languages of the lyrics go the same way, as `lyric-language` elements holding a
+language code such as `nl` or `pt-BR`. A
 listing read by an older server can say less than its document, and correcting
 the title of such a score does not take out the lyricist nobody was shown; the
 listing is read out of the document again afterwards, and shows them. The rest
@@ -345,10 +347,10 @@ was not there yet is put where the MusicXML schema has it. Before
 it is stored the result is read back the way an upload is read, and a write
 whose document would not say exactly what was asked is refused. Tags are the
 exception: MusicXML has no place for them, so they are the library's and live
-in the listing alone, and replacing a score keeps them. The instruments and
-languages are not editable at all: they are read from the music — the parts
-and the lyrics — and changing what the listing says without changing the music
-would make it say something the score does not.
+in the listing alone, and replacing a score keeps them. The instruments are not
+editable at all: they are read from the music — the parts — and changing what
+the listing says without changing the music would make it say something the
+score does not.
 
 Because the document is the source, the listing can always be read out of it
 again. A recalculation does that for every score, the way an upload reads a

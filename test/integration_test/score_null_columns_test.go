@@ -99,9 +99,10 @@ func TestWhatACorrectionLeavesEmptyIsStoredAsNull(t *testing.T) {
 	helpers.MustPutScore(t, client, scoreId, helpers.MusicXmlWithWorkAndMovement)
 
 	corrected := mustPutScoreMetadata(t, client, scoreId, &api.WriteScoreMetadata{
-		Work:     api.WriteScoreMetadataWork{Title: "Work title", Number: " "},
-		Creators: api.WriteScoreMetadataCreators{Composers: []string{}, Lyricists: []string{""}},
-		Tags:     []string{},
+		Work:      api.WriteScoreMetadataWork{Title: "Work title", Number: " "},
+		Creators:  api.WriteScoreMetadataCreators{Composers: []string{}, Lyricists: []string{""}},
+		Languages: []string{},
+		Tags:      []string{},
 	})
 
 	assert.Equal(t, map[string]bool{
@@ -110,8 +111,8 @@ func TestWhatACorrectionLeavesEmptyIsStoredAsNull(t *testing.T) {
 		"movement_title":     true,
 		"creators_composers": true,
 		"creators_lyricists": true,
+		"languages":          true,
 		// Read out of the music, and not corrected.
-		"languages":   false,
 		"instruments": false,
 		"tags":        true,
 		"copyright":   true,

@@ -40,6 +40,7 @@ func theMetadataOf(score *api.Score) *api.WriteScoreMetadata {
 			Composers: score.Creators.Composers,
 			Lyricists: score.Creators.Lyricists,
 		},
+		Languages: score.Languages,
 		Tags:      score.Tags,
 		Copyright: score.Copyright,
 	}
@@ -68,6 +69,7 @@ func TestCorrectingMetadataWritesTheDocumentAndTheListing(t *testing.T) {
 			Composers: []string{"Ludwig van Beethoven"},
 			Lyricists: []string{"Alois Isidor Jeitteles"},
 		},
+		Languages: []string{"de", "en"},
 		Tags:      []string{"liederkreis", "voice and piano"},
 		Copyright: "Copyright © 2002 MakeMusic, Inc.",
 	})
@@ -83,8 +85,8 @@ func TestCorrectingMetadataWritesTheDocumentAndTheListing(t *testing.T) {
 	assert.Equal(t, []string{"Alois Isidor Jeitteles"}, listed.Creators.Lyricists, "lyricists")
 	assert.Equal(t, []string{"liederkreis", "voice and piano"}, listed.Tags, "tags")
 	assert.Equal(t, "Copyright © 2002 MakeMusic, Inc.", listed.Copyright, "copyright")
+	assert.Equal(t, []string{"de", "en"}, listed.Languages, "languages")
 	// Read out of the music, and not written here.
-	assert.Equal(t, []string{"de"}, listed.Languages, "languages")
 	assert.Equal(t, []string{"voice.vocals", "keyboard.piano"}, listed.Instruments, "instruments")
 
 	want := strings.Replace(document, `    <work-title>An die ferne Geliebte (Page 1)</work-title>
@@ -99,6 +101,12 @@ func TestCorrectingMetadataWritesTheDocumentAndTheListing(t *testing.T) {
     <creator type="composer">Ludwig van Beethoven</creator>
     <creator type="lyricist">Alois Isidor Jeitteles</creator>`, 1)
 	require.NotEqual(t, document, want, "the case is wrong: the replacement is not in the document")
+	withoutEnglish := want
+	want = strings.Replace(want, `    <lyric-language xml:lang="de"/>
+`, `    <lyric-language xml:lang="de"/>
+    <lyric-language xml:lang="en"/>
+`, 1)
+	require.NotEqual(t, withoutEnglish, want, "the case is wrong: the language is not in the document")
 	assert.Equal(t, want, mustGetScoreDocument(t, client, scoreId, helpers.MusicXmlContentType),
 		"the document should carry the correction, and nothing else about it should have changed")
 }
@@ -181,7 +189,8 @@ func TestCorrectingMetadataTidiesWhatWasTyped(t *testing.T) {
 			Composers: []string{" Clara Composer", "", "Clara Composer ", "Second Composer"},
 			Lyricists: []string{"   "},
 		},
-		Tags: []string{"kerst", " kerst", "", "pop"},
+		Languages: []string{" nl", "", "nl "},
+		Tags:      []string{"kerst", " kerst", "", "pop"},
 	})
 
 	assert.Equal(t, "Work title", corrected.Work.Title)
@@ -190,6 +199,7 @@ func TestCorrectingMetadataTidiesWhatWasTyped(t *testing.T) {
 	assert.Equal(t, "", corrected.Movement.Number)
 	assert.Equal(t, []string{"Clara Composer", "Second Composer"}, corrected.Creators.Composers)
 	assert.Equal(t, []string{}, corrected.Creators.Lyricists)
+	assert.Equal(t, []string{"nl"}, corrected.Languages)
 	assert.Equal(t, []string{"kerst", "pop"}, corrected.Tags)
 
 	document := mustGetScoreDocument(t, client, scoreId, helpers.MusicXmlContentType)
@@ -263,6 +273,30 @@ func TestCorrectingMetadataRefusesTextNoDocumentCanHold(t *testing.T) {
 		"a refused correction should leave the document alone")
 }
 
+func TestCorrectingMetadataRefusesALanguageThatIsNotALanguageCode(t *testing.T) {
+	t.Parallel()
+
+	h := harness.NewScope()
+	idp := helpers.Ensure(t, h.IdentityProvider, "idp")
+	client := helpers.Ensure(t, h.ApiClient, "ApiClient")
+
+	client.Security.Token = idp.IssueToken(t, auth.RoleScoreViewer, auth.RoleScoreEditor)
+
+	scoreId := uuid.New()
+	helpers.MustPutScore(t, client, scoreId, helpers.MusicXmlWithWorkAndMovement)
+	before := mustGetScore(t, client, scoreId)
+
+	metadata := theMetadataOf(before)
+	metadata.Languages = []string{"Dutch"}
+	res, err := client.PutScoreMetadata(t.Context(), metadata, api.PutScoreMetadataParams{ScoreId: scoreId})
+	require.NoError(t, err)
+
+	refused, ok := res.(*api.PutScoreMetadataBadRequest)
+	require.Truef(t, ok, "expected a bad request, got %#v", res)
+	assert.Equal(t, api.ProblemDetailsErrorCodeInvalidScoreMetadata, refused.ErrorCode)
+	assert.Equal(t, before, mustGetScore(t, client, scoreId), "a refused correction should change nothing")
+}
+
 func TestCorrectingMetadataRefusesABodyThatIsNotMetadata(t *testing.T) {
 	t.Parallel()
 
@@ -283,7 +317,7 @@ func TestCorrectingMetadataRefusesABodyThatIsNotMetadata(t *testing.T) {
 		Token:       token,
 		ContentType: "application/json",
 		// Everything but the tags: a correction states all of it.
-		Body: `{"work":{"title":"","number":""},"movement":{"title":"","number":""},"creators":{"composers":[],"lyricists":[]}}`,
+		Body: `{"work":{"title":"","number":""},"movement":{"title":"","number":""},"creators":{"composers":[],"lyricists":[]},"languages":[],"copyright":""}`,
 	})
 
 	assert.Equal(t, http.StatusBadRequest, res.StatusCode, res.Text())
@@ -302,8 +336,9 @@ func TestCorrectingTheMetadataOfAnUnknownScoreReturnsNotFound(t *testing.T) {
 	client.Security.Token = idp.IssueToken(t, auth.RoleScoreViewer, auth.RoleScoreEditor)
 
 	res, err := client.PutScoreMetadata(t.Context(), &api.WriteScoreMetadata{
-		Creators: api.WriteScoreMetadataCreators{Composers: []string{}, Lyricists: []string{}},
-		Tags:     []string{},
+		Creators:  api.WriteScoreMetadataCreators{Composers: []string{}, Lyricists: []string{}},
+		Languages: []string{},
+		Tags:      []string{},
 	}, api.PutScoreMetadataParams{ScoreId: uuid.New()})
 	require.NoError(t, err)
 
@@ -431,6 +466,7 @@ func beforeOf(metadata *api.WriteScoreMetadata) api.WriteScoreMetadataBefore {
 			Composers: metadata.Creators.Composers,
 			Lyricists: metadata.Creators.Lyricists,
 		},
+		Languages: metadata.Languages,
 		Copyright: metadata.Copyright,
 	}
 }

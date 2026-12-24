@@ -41,6 +41,9 @@ func metadataOf(t *testing.T, document string) Metadata {
 			metadata.Lyricists = append(metadata.Lyricists, lyricist)
 		}
 	}
+	if score.Defaults != nil {
+		metadata.Languages = score.Defaults.LyricLanguages
+	}
 	metadata.Copyright = score.Identification.Copyright()
 	return metadata
 }
@@ -74,6 +77,7 @@ func equalMetadata(a, b Metadata) bool {
 		a.MovementTitle == b.MovementTitle &&
 		strings.Join(a.Composers, "\x00") == strings.Join(b.Composers, "\x00") &&
 		strings.Join(a.Lyricists, "\x00") == strings.Join(b.Lyricists, "\x00") &&
+		strings.Join(a.Languages, "\x00") == strings.Join(b.Languages, "\x00") &&
 		strings.Join(CopyrightLines(a.Copyright), "\n") == strings.Join(CopyrightLines(b.Copyright), "\n")
 }
 
@@ -122,6 +126,7 @@ func TestReplacingEveryFieldOfARealScore(t *testing.T) {
 		MovementTitle:  "Auf dem Hügel sitz ich spähend",
 		Composers:      []string{"L. van Beethoven"},
 		Lyricists:      []string{"A. Jeitteles", "Somebody Else"},
+		Languages:      []string{"de"},
 		Copyright:      "Public domain",
 	})
 
@@ -701,4 +706,133 @@ func TestACopyrightAnXmlDocumentCannotHoldIsRefused(t *testing.T) {
 	if !errors.Is(err, ErrNotWritableText) {
 		t.Errorf("got %v, want ErrNotWritableText", err)
 	}
+}
+
+// languagesDocument sings its first verse in Dutch and its second in English.
+const languagesDocument = `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <defaults>
+    <page-layout>
+      <page-height>1545</page-height>
+    </page-layout>
+    <lyric-font font-family="Times New Roman" font-size="10"/>
+    <lyric-language number='1' xml:lang='nl'/>
+    <lyric-language number='2' xml:lang='en'></lyric-language>
+  </defaults>
+  <part-list>
+    <score-part id="P1"><part-name>Voice</part-name></score-part>
+  </part-list>
+</score-partwise>`
+
+func TestAnAddedLanguageGoesAfterTheLastOne(t *testing.T) {
+	metadata := metadataOf(t, languagesDocument)
+	metadata.Languages = append(metadata.Languages, "pt-BR")
+
+	written := mustReplace(t, languagesDocument, metadata)
+
+	assertOnlyReplaced(t, languagesDocument, written,
+		"</lyric-language>\n",
+		"</lyric-language>\n    <lyric-language xml:lang=\"pt-BR\"/>\n")
+}
+
+func TestTakingOneLanguageOutLeavesTheOthers(t *testing.T) {
+	metadata := metadataOf(t, languagesDocument)
+	metadata.Languages = []string{"en"}
+
+	written := mustReplace(t, languagesDocument, metadata)
+
+	assertOnlyReplaced(t, languagesDocument, written,
+		"\n    <lyric-language number='1' xml:lang='nl'/>", "")
+}
+
+func TestReplacingALanguage(t *testing.T) {
+	metadata := metadataOf(t, languagesDocument)
+	metadata.Languages = []string{"nl", "fr"}
+
+	written := mustReplace(t, languagesDocument, metadata)
+
+	assertOnlyReplaced(t, languagesDocument, written,
+		"<lyric-language number='2' xml:lang='en'></lyric-language>",
+		"<lyric-language xml:lang=\"fr\"/>")
+}
+
+func TestTakingALanguageOutTakesItOutOfEveryVerse(t *testing.T) {
+	document := strings.Replace(languagesDocument, "xml:lang='en'", "xml:lang='nl'", 1)
+	metadata := metadataOf(t, document)
+	metadata.Languages = nil
+
+	written := mustReplace(t, document, metadata)
+
+	assertOnlyReplaced(t, document, written, `
+    <lyric-language number='1' xml:lang='nl'/>
+    <lyric-language number='2' xml:lang='nl'></lyric-language>`, "")
+}
+
+func TestTheFirstLanguageIsWrittenAtTheEndOfTheDefaults(t *testing.T) {
+	document := strings.Replace(languagesDocument, `
+    <lyric-language number='1' xml:lang='nl'/>
+    <lyric-language number='2' xml:lang='en'></lyric-language>`, "", 1)
+	metadata := metadataOf(t, document)
+	metadata.Languages = []string{"nl"}
+
+	written := mustReplace(t, document, metadata)
+
+	assertOnlyReplaced(t, document, written,
+		"font-size=\"10\"/>\n",
+		"font-size=\"10\"/>\n    <lyric-language xml:lang=\"nl\"/>\n")
+}
+
+func TestDefaultsAreMadeForALanguageAndGoWithIt(t *testing.T) {
+	without := `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <movement-title>Untitled</movement-title>
+  <part-list>
+    <score-part id="P1"><part-name>Voice</part-name></score-part>
+  </part-list>
+</score-partwise>`
+	metadata := metadataOf(t, without)
+	metadata.Languages = []string{"nl", "en"}
+	metadata.Composers = []string{"Clara Composer"}
+
+	with := mustReplace(t, without, metadata)
+
+	// After the identification that is made along with them.
+	assertOnlyReplaced(t, without, with,
+		"\n  <part-list>",
+		"\n  <identification>"+
+			"\n    <creator type=\"composer\">Clara Composer</creator>"+
+			"\n  </identification>"+
+			"\n  <defaults>"+
+			"\n    <lyric-language xml:lang=\"nl\"/>"+
+			"\n    <lyric-language xml:lang=\"en\"/>"+
+			"\n  </defaults>"+
+			"\n  <part-list>")
+
+	metadata.Languages = nil
+	metadata.Composers = nil
+	if written := mustReplace(t, with, metadata); written != without {
+		t.Errorf("got:\n%s\nwant:\n%s", written, without)
+	}
+
+	metadata.Languages = []string{"nl"}
+	empty := strings.Replace(without, "\n  <part-list>", "\n  <defaults/>\n  <part-list>", 1)
+	assertOnlyReplaced(t, empty, mustReplace(t, empty, metadata),
+		"<defaults/>", "<defaults>\n    <lyric-language xml:lang=\"nl\"/>\n  </defaults>")
+}
+
+func TestOnlyAnAddedLanguageHasToBeALanguageCode(t *testing.T) {
+	for _, language := range []string{"Dutch", "nl_BE", "n", "nl-", `nl"/>`, "nl\x01", "Old Norse"} {
+		_, err := ChangeMetadata(languagesDocument, MetadataChanges{AddedLanguages: []string{language}})
+		if !errors.Is(err, ErrNotALanguage) {
+			t.Errorf("adding %q: got %v, want ErrNotALanguage", language, err)
+		}
+	}
+
+	// What the document said already can stay, and can be taken out.
+	document := strings.Replace(languagesDocument, "xml:lang='nl'", "xml:lang='Dutch'", 1)
+	metadata := metadataOf(t, document)
+	metadata.Languages = append(metadata.Languages, "fr")
+	document = mustReplace(t, document, metadata)
+	metadata.Languages = []string{"en", "fr"}
+	mustReplace(t, document, metadata)
 }
