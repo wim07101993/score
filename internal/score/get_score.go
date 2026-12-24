@@ -65,7 +65,7 @@ const getScoreQuery = `
 		score.instruments,
 		score.tags,
 		score.copyright,
-		score.genre,
+		score.genres,
 		EXISTS (
 			SELECT 1 FROM score_favourites AS f
 			WHERE f.score_id = score.id AND f.user_subject = $2 AND f.is_favourite) AS is_favourite

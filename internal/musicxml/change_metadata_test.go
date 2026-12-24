@@ -45,7 +45,7 @@ func metadataOf(t *testing.T, document string) Metadata {
 		metadata.Languages = score.Defaults.LyricLanguages
 	}
 	metadata.Copyright = score.Identification.Copyright()
-	metadata.Genre = score.Identification.Genre()
+	metadata.Genres = score.Identification.Genres()
 	return metadata
 }
 
@@ -76,7 +76,7 @@ func equalMetadata(a, b Metadata) bool {
 	return a.Work == b.Work &&
 		a.MovementNumber == b.MovementNumber &&
 		a.MovementTitle == b.MovementTitle &&
-		a.Genre == b.Genre &&
+		strings.Join(a.Genres, "\x00") == strings.Join(b.Genres, "\x00") &&
 		strings.Join(a.Composers, "\x00") == strings.Join(b.Composers, "\x00") &&
 		strings.Join(a.Lyricists, "\x00") == strings.Join(b.Lyricists, "\x00") &&
 		strings.Join(a.Languages, "\x00") == strings.Join(b.Languages, "\x00") &&

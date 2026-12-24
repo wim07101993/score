@@ -15,7 +15,7 @@ final _faure = Score(
   creators: const Creators(composers: ['Fauré']),
   languages: ['fr'],
   tags: ['choir', 'solo'],
-  genre: 'Mélodie',
+  genres: ['Romantic', 'Mélodie'],
   isFavourite: true,
   lastChangedAt: Score.defaultLastChangedAt,
 );

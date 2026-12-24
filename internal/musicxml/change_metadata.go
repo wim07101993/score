@@ -14,7 +14,7 @@ import (
 
 // Metadata is what a score says about itself that an editor of the library
 // may want it to say differently: what the piece is called and numbered, who
-// wrote it, what its lyrics are in, its genre, and whose rights it is under. It
+// wrote it, what its lyrics are in, its genres, and whose rights it is under. It
 // is the part of the score header ChangeMetadata writes.
 //
 // What the score is played on is not here. It is read out of the parts, and a
@@ -31,8 +31,9 @@ type Metadata struct {
 	// Copyright is written as a rights element for each of its lines; see
 	// Identification.Copyright.
 	Copyright string
-	// Genre is written as a miscellaneous-field; see Identification.Genre.
-	Genre string
+	// Genres are each written as a miscellaneous-field; see
+	// Identification.Genres.
+	Genres []string
 }
 
 // MetadataChanges is what an editor changed about the metadata of a score. A
@@ -54,11 +55,11 @@ type MetadataChanges struct {
 	RemovedLyricists []string
 	AddedLanguages   []string
 	RemovedLanguages []string
+	AddedGenres      []string
+	RemovedGenres    []string
 	// Copyright is written as a rights element for each of its lines, in place
 	// of the ones there were; see Identification.Copyright.
 	Copyright *string
-	// Genre is written as a miscellaneous-field; see Identification.Genre.
-	Genre *string
 }
 
 // MetadataChangesBetween is what changed from before to after. Every value is
@@ -82,11 +83,9 @@ func MetadataChangesBetween(before, after Metadata) MetadataChanges {
 	changes.AddedComposers, changes.RemovedComposers = addedAndRemoved(before.Composers, after.Composers)
 	changes.AddedLyricists, changes.RemovedLyricists = addedAndRemoved(before.Lyricists, after.Lyricists)
 	changes.AddedLanguages, changes.RemovedLanguages = addedAndRemoved(before.Languages, after.Languages)
+	changes.AddedGenres, changes.RemovedGenres = addedAndRemoved(before.Genres, after.Genres)
 	if !slices.Equal(CopyrightLines(after.Copyright), CopyrightLines(before.Copyright)) {
 		changes.Copyright = &after.Copyright
-	}
-	if strings.TrimSpace(after.Genre) != strings.TrimSpace(before.Genre) {
-		changes.Genre = &after.Genre
 	}
 	return changes
 }
@@ -156,7 +155,7 @@ var (
 
 // ChangeMetadata is the document with changes made to what it says about the
 // work, the movement, the composers, the lyricists, the languages of the
-// lyrics, the copyright and the genre, and with nothing else about it changed.
+// lyrics, the copyright and the genres, and with nothing else about it changed.
 //
 // It is an edit of the text rather than a document written back out of a
 // model, and it is deliberately that. This package reads the handful of things
@@ -187,8 +186,9 @@ var (
 // them had is not kept, because the lines it is written from say nothing about
 // which line was about what.
 //
-// The genre is written as the `miscellaneous-field` named genre, among the
-// other fields of the `miscellaneous`, which are left as they were.
+// A genre is added and taken out the way a composer is too, as a
+// `miscellaneous-field` named genre. The other fields of the `miscellaneous`
+// are left as they were.
 //
 // A language is added and taken out the way a composer is, as a
 // `lyric-language` in the `defaults`. One that is added is about all of the
@@ -270,13 +270,13 @@ func (changes MetadataChanges) values() []string {
 		changes.MovementNumber,
 		changes.MovementTitle,
 		changes.Copyright,
-		changes.Genre,
 	} {
 		if value != nil {
 			values = append(values, *value)
 		}
 	}
 	values = append(values, changes.AddedComposers...)
+	values = append(values, changes.AddedGenres...)
 	return append(values, changes.AddedLyricists...)
 }
 
@@ -298,12 +298,10 @@ func (changes MetadataChanges) appliedTo(metadata Metadata) Metadata {
 	if changes.Copyright != nil {
 		metadata.Copyright = strings.Join(CopyrightLines(*changes.Copyright), "\n")
 	}
-	if changes.Genre != nil {
-		metadata.Genre = strings.TrimSpace(*changes.Genre)
-	}
 	metadata.Composers = withNamesChanged(metadata.Composers, changes.AddedComposers, changes.RemovedComposers)
 	metadata.Lyricists = withNamesChanged(metadata.Lyricists, changes.AddedLyricists, changes.RemovedLyricists)
 	metadata.Languages = withNamesChanged(metadata.Languages, changes.AddedLanguages, changes.RemovedLanguages)
+	metadata.Genres = withNamesChanged(metadata.Genres, changes.AddedGenres, changes.RemovedGenres)
 	return metadata
 }
 
@@ -613,7 +611,7 @@ func (r *rewrite) work(root *node, number, title *string) {
 }
 
 // identification writes the changes to the composers, the lyricists, the
-// copyright and the genre, into the identification the document has or into one
+// copyright and the genres, into the identification the document has or into one
 // made for them.
 func (r *rewrite) identification(root *node, changes MetadataChanges) {
 	var copyrightLines []string
@@ -633,8 +631,8 @@ func (r *rewrite) identification(root *node, changes MetadataChanges) {
 		for _, line := range copyrightLines {
 			children = append(children, element("rights", "", line))
 		}
-		if changes.Genre != nil && strings.TrimSpace(*changes.Genre) != "" {
-			r.container(root, existing, "identification", children, r.miscellaneousWithGenre(*changes.Genre))
+		if len(changes.AddedGenres) > 0 {
+			r.container(root, existing, "identification", children, r.miscellaneousWithGenres(changes.AddedGenres))
 			return
 		}
 		r.container(root, existing, "identification", children)
@@ -647,9 +645,7 @@ func (r *rewrite) identification(root *node, changes MetadataChanges) {
 	if changes.Copyright != nil {
 		cut += r.rights(existing, copyrightLines)
 	}
-	if changes.Genre != nil {
-		cut += r.genre(existing, strings.TrimSpace(*changes.Genre))
-	}
+	cut += r.genres(existing, changes.AddedGenres, changes.RemovedGenres)
 	if cut > 0 && cut == len(existing.children) && len(r.edits)-before == cut {
 		// Everything in it was cut and nothing put in its place: an
 		// identification that is left with nothing in it says nothing, and
@@ -787,15 +783,19 @@ func (r *rewrite) rights(identification *node, lines []string) int {
 	return len(existing) - 1
 }
 
-// genre makes the miscellaneous-field named genre in identification say value,
-// and reports how many of the elements of identification are cut out for it: a
+// genres takes the genre fields that name a removed genre out of
+// identification, and puts one in for each added genre it does not name yet.
+// It reports how many of the elements of identification are cut out for it: a
 // miscellaneous that is left with no field in it goes.
 //
-// It is the field the genre is read from that is written, which is the first
-// one that says anything. Without a value every field named genre is taken
-// out, since the next one would be read as the genre otherwise.
-func (r *rewrite) genre(identification *node, value string) int {
-	var miscellaneous, said, blank *node
+// It is creators for the genres: a field that names no genre is filled in
+// first, and the rest go after the last genre there is. Without any, they go
+// after the other fields of the first miscellaneous, or into one made for them.
+func (r *rewrite) genres(identification *node, added, removed []string) int {
+	var miscellaneous, last *node
+	var blank []*node
+	var named []string
+	cut := map[*node]bool{}
 	for _, child := range identification.children {
 		if child.name != "miscellaneous" {
 			continue
@@ -804,89 +804,96 @@ func (r *rewrite) genre(identification *node, value string) int {
 			miscellaneous = child
 		}
 		for _, field := range child.children {
+			if field.name != "miscellaneous-field" || field.nameAttr != genreFieldName {
+				continue
+			}
+			last = field
+			genre := strings.TrimSpace(field.text)
 			switch {
-			case !isGenreField(field):
-			case strings.TrimSpace(field.text) == "":
-				if blank == nil {
-					blank = field
-				}
-			case said == nil:
-				said = field
+			case genre == "":
+				blank = append(blank, field)
+			case slices.Contains(removed, genre):
+				cut[field] = true
+			default:
+				named = append(named, genre)
 			}
 		}
 	}
 
-	if value == "" {
-		if said == nil {
-			return 0
+	var genres []string
+	for _, genre := range added {
+		if !slices.Contains(named, genre) {
+			genres = append(genres, genre)
 		}
-		return r.cutGenreFields(identification)
+	}
+	for len(genres) > 0 && len(blank) > 0 {
+		empty := blank[0]
+		if empty.isSelfClosing() {
+			r.add(empty.start, empty.end, openTag(r.body, empty)+escape(genres[0])+"</miscellaneous-field>")
+		} else {
+			r.add(empty.openEnd, empty.closeFrom, escape(genres[0]))
+		}
+		genres, blank = genres[1:], blank[1:]
 	}
 
-	existing := said
-	if existing == nil {
-		existing = blank
+	run := func(indent string, laidOut bool) string {
+		return strings.Join(genreFields(genres), separator(indent, laidOut))
 	}
 	switch {
-	case existing != nil && strings.TrimSpace(existing.text) == value:
-		// Already says it, however it was written down.
-	case existing != nil && existing.isSelfClosing():
-		r.add(existing.start, existing.end, openTag(r.body, existing)+escape(value)+"</miscellaneous-field>")
-	case existing != nil:
-		r.add(existing.openEnd, existing.closeFrom, escape(value))
+	case len(genres) == 0:
+	case last != nil:
+		// Right after the last one, whether or not that is cut; see creators.
+		indent, laidOut := indentation(r.body, last)
+		r.add(last.end, last.end, separator(indent, laidOut)+run(indent, laidOut))
 	case miscellaneous == nil:
-		r.insert(identification, identificationOrder, "miscellaneous", r.miscellaneousWithGenre(value))
+		r.insert(identification, identificationOrder, "miscellaneous", r.miscellaneousWithGenres(genres))
 	case miscellaneous.isSelfClosing():
 		indent, laidOut := indentation(r.body, miscellaneous)
-		r.add(miscellaneous.start, miscellaneous.end, r.miscellaneousWithGenre(value)(indent, laidOut))
+		r.add(miscellaneous.start, miscellaneous.end, r.miscellaneousWithGenres(genres)(indent, laidOut))
 	default:
-		r.insert(miscellaneous, miscellaneousOrder, "miscellaneous-field", func(string, bool) string { return genreField(value) })
+		r.insert(miscellaneous, miscellaneousOrder, "miscellaneous-field", run)
 	}
-	return 0
-}
 
-// cutGenreFields takes every miscellaneous-field named genre out of
-// identification, and a miscellaneous that held nothing else with it. It
-// reports how many of the latter there were.
-func (r *rewrite) cutGenreFields(identification *node) int {
-	cut := 0
+	emptied := 0
 	for _, child := range identification.children {
 		if child.name != "miscellaneous" {
 			continue
 		}
 		var fields []*node
 		for _, field := range child.children {
-			if isGenreField(field) {
+			if cut[field] {
 				fields = append(fields, field)
 			}
 		}
-		if len(fields) > 0 && len(fields) == len(child.children) {
+		filled := len(genres) > 0 && slices.Contains(child.children, last)
+		if len(fields) > 0 && len(fields) == len(child.children) && !filled {
 			r.cut(child)
-			cut++
+			emptied++
 			continue
 		}
 		for _, field := range fields {
 			r.cut(field)
 		}
 	}
-	return cut
+	return emptied
 }
 
-func isGenreField(n *node) bool {
-	return n.name == "miscellaneous-field" && n.nameAttr == genreFieldName
+// genreFields are whole miscellaneous-fields, one for each genre.
+func genreFields(genres []string) []string {
+	fields := make([]string, 0, len(genres))
+	for _, genre := range genres {
+		fields = append(fields, `<miscellaneous-field name="`+genreFieldName+`">`+escape(genre)+"</miscellaneous-field>")
+	}
+	return fields
 }
 
-// genreField is a whole miscellaneous-field that says the genre.
-func genreField(genre string) string {
-	return `<miscellaneous-field name="` + genreFieldName + `">` + escape(strings.TrimSpace(genre)) + "</miscellaneous-field>"
-}
-
-// miscellaneousWithGenre writes a miscellaneous with nothing but the genre in
-// it, given what insert gives.
-func (r *rewrite) miscellaneousWithGenre(genre string) func(indent string, laidOut bool) string {
+// miscellaneousWithGenres writes a miscellaneous with nothing but the genres
+// in it, given what insert gives.
+func (r *rewrite) miscellaneousWithGenres(genres []string) func(indent string, laidOut bool) string {
 	return func(indent string, laidOut bool) string {
+		inner := separator(indent+r.unit, laidOut)
 		return "<miscellaneous>" +
-			separator(indent+r.unit, laidOut) + genreField(genre) +
+			inner + strings.Join(genreFields(genres), inner) +
 			separator(indent, laidOut) + "</miscellaneous>"
 	}
 }
@@ -1136,13 +1143,14 @@ func readMetadata(document string) (Metadata, error) {
 		read.Languages = score.Defaults.LyricLanguages
 	}
 	read.Copyright = score.Identification.Copyright()
-	read.Genre = score.Identification.Genre()
+	read.Genres = score.Identification.Genres()
 	return read, nil
 }
 
 // sameMetadata says whether a and b say the same. The composers, the
-// lyricists and the languages are compared as who they are rather than in which order: a name
-// that fills in an empty creator is read where that creator was.
+// lyricists, the languages and the genres are compared as what they are rather
+// than in which order: a name that fills in an empty creator is read where that
+// creator was.
 func sameMetadata(a, b Metadata) bool {
 	sameNames := func(a, b []string) bool {
 		return slices.Equal(slices.Sorted(slices.Values(a)), slices.Sorted(slices.Values(b)))
@@ -1150,9 +1158,9 @@ func sameMetadata(a, b Metadata) bool {
 	return a.Work == b.Work &&
 		a.MovementNumber == b.MovementNumber &&
 		a.MovementTitle == b.MovementTitle &&
-		a.Genre == b.Genre &&
 		sameNames(a.Composers, b.Composers) &&
 		sameNames(a.Lyricists, b.Lyricists) &&
 		sameNames(a.Languages, b.Languages) &&
+		sameNames(a.Genres, b.Genres) &&
 		slices.Equal(CopyrightLines(a.Copyright), CopyrightLines(b.Copyright))
 }

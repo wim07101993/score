@@ -2,6 +2,7 @@ package musicxml
 
 import (
 	"encoding/xml"
+	"slices"
 	"strings"
 )
 
@@ -21,8 +22,8 @@ type MiscellaneousField struct {
 	Value string
 }
 
-// genreFieldName is the name of the miscellaneous-field that says what genre a
-// score is.
+// genreFieldName is the name of the miscellaneous-field that says a genre of a
+// score.
 const genreFieldName = "genre"
 
 func readIdentification(r xml.TokenReader, element xml.StartElement) (id *Identification, err error) {
@@ -99,22 +100,25 @@ func readMiscellaneous(r xml.TokenReader, element xml.StartElement) (fields []*M
 	return fields, err
 }
 
-// Genre is what the first miscellaneous-field called genre that says anything
-// says, without the space around it. MusicXML has no element for a genre, and
-// this is where it says what it has no element for goes.
-func (id *Identification) Genre() string {
+// Genres is what every miscellaneous-field called genre says, once, in the
+// order of the document and without the space around it. MusicXML has no
+// element for a genre, and this is where it says what it has no element for
+// goes. A field that says nothing names no genre.
+func (id *Identification) Genres() []string {
 	if id == nil {
-		return ""
+		return nil
 	}
+	var genres []string
 	for _, field := range id.Miscellaneous {
 		if field.Name != genreFieldName {
 			continue
 		}
-		if genre := strings.TrimSpace(field.Value); genre != "" {
-			return genre
+		genre := strings.TrimSpace(field.Value)
+		if genre != "" && !slices.Contains(genres, genre) {
+			genres = append(genres, genre)
 		}
 	}
-	return ""
+	return genres
 }
 
 // Copyright is what the rights of the document say, as one text: the lines of

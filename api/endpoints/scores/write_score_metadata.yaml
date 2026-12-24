@@ -17,7 +17,7 @@ required:
   - languages
   - tags
   - copyright
-  - genre
+  - genres
 properties:
   work:
     type: object
@@ -84,13 +84,15 @@ properties:
       string says there is none.
     examples:
       - "© 1958 Peer International\nWords © 1960 Someone"
-  genre:
-    type: string
+  genres:
+    type: array
     description: |
-      The genre of the score, written as the `miscellaneous-field` named
-      `genre`. It is trimmed, and an empty string says there is none.
+      The genres of the score, each written as a `miscellaneous-field` named
+      `genre`.
+    items:
+      type: string
     examples:
-      - Lied
+      - [Lied, Romantic]
   before:
     type: object
     description: |
@@ -102,7 +104,7 @@ properties:
 
       Left out, the score as it is listed is what is compared with, which is
       what an editor was shown only as long as nobody else wrote in between.
-    required: [work, movement, creators, languages, copyright, genre]
+    required: [work, movement, creators, languages, copyright, genres]
     properties:
       work:
         type: object
@@ -138,5 +140,7 @@ properties:
           type: string
       copyright:
         type: string
-      genre:
-        type: string
+      genres:
+        type: array
+        items:
+          type: string

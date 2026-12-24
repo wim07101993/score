@@ -43,7 +43,7 @@ class ScoreFilter() extends ChangeNotifier {
           instruments,
         ) &&
         _fieldContainsAny(score.languages, languages) &&
-        _fieldContainsAny([score.genre], genres) &&
+        _fieldContainsAny(score.genres, genres) &&
         _fieldContainsAny(score.tags, tags) &&
         score.matches(query.text);
   }

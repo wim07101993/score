@@ -43,7 +43,7 @@ func theMetadataOf(score *api.Score) *api.WriteScoreMetadata {
 		Languages: score.Languages,
 		Tags:      score.Tags,
 		Copyright: score.Copyright,
-		Genre:     score.Genre,
+		Genres:    score.Genres,
 	}
 }
 
@@ -71,6 +71,7 @@ func TestCorrectingMetadataWritesTheDocumentAndTheListing(t *testing.T) {
 			Lyricists: []string{"Alois Isidor Jeitteles"},
 		},
 		Languages: []string{"de", "en"},
+		Genres:    []string{},
 		Tags:      []string{"liederkreis", "voice and piano"},
 		Copyright: "Copyright © 2002 MakeMusic, Inc.",
 	})
@@ -191,6 +192,7 @@ func TestCorrectingMetadataTidiesWhatWasTyped(t *testing.T) {
 			Lyricists: []string{"   "},
 		},
 		Languages: []string{" nl", "", "nl "},
+		Genres:    []string{" Lied", "", "Lied ", "Pop"},
 		Tags:      []string{"kerst", " kerst", "", "pop"},
 	})
 
@@ -202,6 +204,7 @@ func TestCorrectingMetadataTidiesWhatWasTyped(t *testing.T) {
 	assert.Equal(t, []string{}, corrected.Creators.Lyricists)
 	assert.Equal(t, []string{"nl"}, corrected.Languages)
 	assert.Equal(t, []string{"kerst", "pop"}, corrected.Tags)
+	assert.Equal(t, []string{"Lied", "Pop"}, corrected.Genres)
 
 	document := mustGetScoreDocument(t, client, scoreId, helpers.MusicXmlContentType)
 	assert.Contains(t, document, `
@@ -211,6 +214,10 @@ func TestCorrectingMetadataTidiesWhatWasTyped(t *testing.T) {
   <identification>
     <creator type="composer">Clara Composer</creator>
     <creator type="composer">Second Composer</creator>
+    <miscellaneous>
+      <miscellaneous-field name="genre">Lied</miscellaneous-field>
+      <miscellaneous-field name="genre">Pop</miscellaneous-field>
+    </miscellaneous>
   </identification>
   <defaults>`, "what was cleared should have been taken out of the document")
 }
@@ -318,7 +325,7 @@ func TestCorrectingMetadataRefusesABodyThatIsNotMetadata(t *testing.T) {
 		Token:       token,
 		ContentType: "application/json",
 		// Everything but the tags: a correction states all of it.
-		Body: `{"work":{"title":"","number":""},"movement":{"title":"","number":""},"creators":{"composers":[],"lyricists":[]},"languages":[],"copyright":""}`,
+		Body: `{"work":{"title":"","number":""},"movement":{"title":"","number":""},"creators":{"composers":[],"lyricists":[]},"languages":[],"copyright":"","genres":[]}`,
 	})
 
 	assert.Equal(t, http.StatusBadRequest, res.StatusCode, res.Text())
@@ -339,6 +346,7 @@ func TestCorrectingTheMetadataOfAnUnknownScoreReturnsNotFound(t *testing.T) {
 	res, err := client.PutScoreMetadata(t.Context(), &api.WriteScoreMetadata{
 		Creators:  api.WriteScoreMetadataCreators{Composers: []string{}, Lyricists: []string{}},
 		Languages: []string{},
+		Genres:    []string{},
 		Tags:      []string{},
 	}, api.PutScoreMetadataParams{ScoreId: uuid.New()})
 	require.NoError(t, err)

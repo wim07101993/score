@@ -426,7 +426,7 @@ class ScoresApi {
   );
 
   /// Correct what a score says about itself.
-  /// Corrects the title, number, creators, languages, copyright and genre of the
+  /// Corrects the title, number, creators, languages, copyright and genres of the
   /// score, and the tags it is filed under, and returns the score as it now
   /// reads.
   ///
@@ -441,12 +441,13 @@ class ScoresApi {
   ///
   /// What changed is written into the `work`, `movement-number` and
   /// `movement-title`, the `creator`s of the `identification`, its `rights` and
-  /// the `miscellaneous-field` named `genre` in its `miscellaneous`, and the
+  /// the `miscellaneous-field`s named `genre` in its `miscellaneous`, and the
   /// `lyric-language`s of the `defaults`.
   /// A composer or lyricist that is added gets a `creator` of their own after the
   /// last one of their kind, and one that is taken out takes out only the
   /// `creator` that names them; the others stay as they were written. A language
-  /// is added and taken out the same way, as a `lyric-language`. A changed
+  /// is added and taken out the same way, as a `lyric-language`, and a genre as a
+  /// `miscellaneous-field`. A changed
   /// copyright is written as one `rights` for each of its lines, in place of the
   /// ones there were. Every other byte of the document — the notes, the layout,
   /// the other creators and miscellaneous fields, the comments an editor left in

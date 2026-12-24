@@ -374,7 +374,7 @@ of the document, down to the byte, is what was uploaded, and an element that
 was not there yet is put where the MusicXML schema has it. Before
 it is stored the result is read back the way an upload is read, and a write
 whose document would not say exactly what was asked is refused. MusicXML has no
-element for a genre, so that is written as the `miscellaneous-field` named
+element for a genre, so each is written as a `miscellaneous-field` named
 `genre` in the `identification`. Tags are the exception: they are not in the
 document at all, so they are the library's and live in the listing alone, and
 replacing a score keeps them. The instruments are not editable at all: they are

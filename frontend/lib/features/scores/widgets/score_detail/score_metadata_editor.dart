@@ -56,11 +56,11 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
     text: _stored.movementNumber,
   );
   late final _copyright = TextEditingController(text: _stored.copyright);
-  late final _genre = TextEditingController(text: _stored.genre);
-  late final List<FocusNode> _fieldFocus = List.generate(6, (_) => FocusNode());
+  late final List<FocusNode> _fieldFocus = List.generate(5, (_) => FocusNode());
   late List<String> _composers = _stored.composers;
   late List<String> _lyricists = _stored.lyricists;
   late List<String> _languages = _stored.languages;
+  late List<String> _genres = _stored.genres;
   late List<String> _tags = _stored.tags;
 
   Object? _failure;
@@ -88,7 +88,7 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
     languages: _languages,
     tags: _tags,
     copyright: copyrightLines(_copyright.text).join('\n'),
-    genre: _genre.text.trim(),
+    genres: _genres,
   );
 
   bool get _isUnsent => _failure != null && _onScreen != _stored;
@@ -160,7 +160,6 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
       before.copyright,
       incoming.copyright,
     );
-    takeIfUntouched(_genre, onScreen.genre, before.genre, incoming.genre);
     if (listEquals(onScreen.composers, before.composers)) {
       _composers = incoming.composers;
     }
@@ -169,6 +168,9 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
     }
     if (listEquals(onScreen.languages, before.languages)) {
       _languages = incoming.languages;
+    }
+    if (listEquals(onScreen.genres, before.genres)) {
+      _genres = incoming.genres;
     }
     if (listEquals(onScreen.tags, before.tags)) {
       _tags = incoming.tags;
@@ -194,7 +196,6 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
     _movementTitle.dispose();
     _movementNumber.dispose();
     _copyright.dispose();
-    _genre.dispose();
     super.dispose();
   }
 
@@ -346,7 +347,6 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
             onChanged: (languages) =>
                 _changeNames(() => _languages = languages),
           ),
-          _field(_genre, _fieldFocus[5], 'Genre'),
           TextField(
             controller: _copyright,
             focusNode: _fieldFocus[4],
@@ -358,6 +358,12 @@ class _ScoreMetadataEditorState() extends State<ScoreMetadataEditor> {
               labelText: 'Copyright',
               helperText: 'A line for each rights statement.',
             ),
+          ),
+          NameListField(
+            label: 'Genres',
+            hintText: 'Add a genre',
+            names: _genres,
+            onChanged: (genres) => _changeNames(() => _genres = genres),
           ),
           NameListField(
             label: 'Tags',

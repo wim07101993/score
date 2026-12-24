@@ -4060,9 +4060,9 @@ func (s *ListedScore) Decode(d *jx.Decoder) error {
 				}
 				found = true
 				s.Type = match
-			case "genre":
+			case "genres":
 				// Type-based discrimination: check if field has expected JSON type
-				if typ := d.Next(); typ != jx.String {
+				if typ := d.Next(); typ != jx.Array {
 					// Field exists but has wrong type, not a match for this variant
 					return d.Skip()
 				}
@@ -8279,8 +8279,12 @@ func (s *Score) encodeFields(e *jx.Encoder) {
 		e.Str(s.Copyright)
 	}
 	{
-		e.FieldStart("genre")
-		e.Str(s.Genre)
+		e.FieldStart("genres")
+		e.ArrStart()
+		for _, elem := range s.Genres {
+			e.Str(elem)
+		}
+		e.ArrEnd()
 	}
 	{
 		e.FieldStart("is_favourite")
@@ -8298,7 +8302,7 @@ var jsonFieldsNameOfScore = [11]string{
 	6:  "last_changed_at",
 	7:  "tags",
 	8:  "copyright",
-	9:  "genre",
+	9:  "genres",
 	10: "is_favourite",
 }
 
@@ -8437,17 +8441,25 @@ func (s *Score) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"copyright\"")
 			}
-		case "genre":
+		case "genres":
 			requiredBitSet[1] |= 1 << 1
 			if err := func() error {
-				v, err := d.Str()
-				s.Genre = string(v)
-				if err != nil {
+				s.Genres = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Genres = append(s.Genres, elem)
+					return nil
+				}); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"genre\"")
+				return errors.Wrap(err, "decode field \"genres\"")
 			}
 		case "is_favourite":
 			requiredBitSet[1] |= 1 << 2
@@ -9883,8 +9895,12 @@ func (s *WriteScoreMetadata) encodeFields(e *jx.Encoder) {
 		e.Str(s.Copyright)
 	}
 	{
-		e.FieldStart("genre")
-		e.Str(s.Genre)
+		e.FieldStart("genres")
+		e.ArrStart()
+		for _, elem := range s.Genres {
+			e.Str(elem)
+		}
+		e.ArrEnd()
 	}
 	{
 		if s.Before.Set {
@@ -9901,7 +9917,7 @@ var jsonFieldsNameOfWriteScoreMetadata = [8]string{
 	3: "languages",
 	4: "tags",
 	5: "copyright",
-	6: "genre",
+	6: "genres",
 	7: "before",
 }
 
@@ -9996,17 +10012,25 @@ func (s *WriteScoreMetadata) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"copyright\"")
 			}
-		case "genre":
+		case "genres":
 			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
-				v, err := d.Str()
-				s.Genre = string(v)
-				if err != nil {
+				s.Genres = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Genres = append(s.Genres, elem)
+					return nil
+				}); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"genre\"")
+				return errors.Wrap(err, "decode field \"genres\"")
 			}
 		case "before":
 			if err := func() error {
@@ -10108,8 +10132,12 @@ func (s *WriteScoreMetadataBefore) encodeFields(e *jx.Encoder) {
 		e.Str(s.Copyright)
 	}
 	{
-		e.FieldStart("genre")
-		e.Str(s.Genre)
+		e.FieldStart("genres")
+		e.ArrStart()
+		for _, elem := range s.Genres {
+			e.Str(elem)
+		}
+		e.ArrEnd()
 	}
 }
 
@@ -10119,7 +10147,7 @@ var jsonFieldsNameOfWriteScoreMetadataBefore = [6]string{
 	2: "creators",
 	3: "languages",
 	4: "copyright",
-	5: "genre",
+	5: "genres",
 }
 
 // Decode decodes WriteScoreMetadataBefore from json.
@@ -10193,17 +10221,25 @@ func (s *WriteScoreMetadataBefore) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"copyright\"")
 			}
-		case "genre":
+		case "genres":
 			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
-				v, err := d.Str()
-				s.Genre = string(v)
-				if err != nil {
+				s.Genres = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Genres = append(s.Genres, elem)
+					return nil
+				}); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"genre\"")
+				return errors.Wrap(err, "decode field \"genres\"")
 			}
 		default:
 			return d.Skip()

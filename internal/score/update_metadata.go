@@ -82,7 +82,7 @@ func UpdateMetadata(
 		Languages: distinctNames(metadata.Languages),
 		Tags:      distinctNames(metadata.Tags),
 		Copyright: strings.Join(musicxml.CopyrightLines(metadata.Copyright), "\n"),
-		Genre:     strings.TrimSpace(metadata.Genre),
+		Genres:    distinctNames(metadata.Genres),
 	}
 
 	slogctx.Info(ctx, "updating the metadata of a score",
@@ -118,7 +118,7 @@ func UpdateMetadata(
 		Creators:  shown.Creators,
 		Languages: shown.Languages,
 		Copyright: shown.Copyright,
-		Genre:     shown.Genre,
+		Genres:    shown.Genres,
 	}
 	if before != nil {
 		from = *before
@@ -132,7 +132,7 @@ func UpdateMetadata(
 			Lyricists:      from.Creators.Lyricists,
 			Languages:      from.Languages,
 			Copyright:      from.Copyright,
-			Genre:          from.Genre,
+			Genres:         from.Genres,
 		},
 		musicxml.Metadata{
 			Work:           musicxml.Work{Title: metadata.Work.Title, Number: metadata.Work.Number},
@@ -142,7 +142,7 @@ func UpdateMetadata(
 			Lyricists:      metadata.Creators.Lyricists,
 			Languages:      metadata.Languages,
 			Copyright:      metadata.Copyright,
-			Genre:          metadata.Genre,
+			Genres:         metadata.Genres,
 		},
 	)
 
@@ -224,7 +224,7 @@ const lockScoreQuery = `
 		score.instruments,
 		score.tags,
 		score.copyright,
-		score.genre,
+		score.genres,
 		EXISTS (
 			SELECT 1 FROM score_favourites AS f
 			WHERE f.score_id = score.id AND f.user_subject = $2 AND f.is_favourite) AS is_favourite
@@ -255,7 +255,7 @@ const updateScoreMetadataQuery = `
 		languages = NULLIF(@languages::text[], '{}'),
 		tags = NULLIF(@tags::text[], '{}'),
 		copyright = NULLIF(@copyright, ''),
-		genre = NULLIF(@genre, ''),
+		genres = NULLIF(@genres::text[], '{}'),
 		lastChangedAt = NOW()
 	WHERE id = @id
 	RETURNING
@@ -271,7 +271,7 @@ const updateScoreMetadataQuery = `
 		instruments,
 		tags,
 		copyright,
-		genre,
+		genres,
 		EXISTS (
 			SELECT 1 FROM score_favourites AS f
 			WHERE f.score_id = scores.id AND f.user_subject = @subject AND f.is_favourite) AS is_favourite

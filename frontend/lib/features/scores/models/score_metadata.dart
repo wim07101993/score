@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:score/features/scores/models/score.dart';
 
 /// What an editor may say about a score after it was uploaded: what it is
-/// called and numbered, who wrote it, what its lyrics are in, its genre, whose
+/// called and numbered, who wrote it, what its lyrics are in, its genres, whose
 /// rights it is under, and what it is filed under. Everything but the tags is
 /// written into the score's document too, by the server.
 ///
@@ -22,7 +22,7 @@ class const ScoreMetadata({
   final List<String> languages = const [],
   final List<String> tags = const [],
   final String copyright = '',
-  final String genre = '',
+  final List<String> genres = const [],
 }) {
   factory ofScore(Score score) => ScoreMetadata(
     workTitle: score.work?.title ?? '',
@@ -34,7 +34,7 @@ class const ScoreMetadata({
     languages: score.languages,
     tags: score.tags,
     copyright: score.copyright,
-    genre: score.genre,
+    genres: score.genres,
   );
 
   @override
@@ -49,7 +49,7 @@ class const ScoreMetadata({
       listEquals(other.languages, languages) &&
       listEquals(other.tags, tags) &&
       other.copyright == copyright &&
-      other.genre == genre;
+      listEquals(other.genres, genres);
 
   @override
   int get hashCode => Object.hash(
@@ -62,7 +62,7 @@ class const ScoreMetadata({
     Object.hashAll(languages),
     Object.hashAll(tags),
     copyright,
-    genre,
+    Object.hashAll(genres),
   );
 
   @override
@@ -70,7 +70,7 @@ class const ScoreMetadata({
       'ScoreMetadata(work: $workNumber $workTitle, '
       'movement: $movementNumber $movementTitle, composers: $composers, '
       'lyricists: $lyricists, languages: $languages, '
-      'copyright: $copyright, genre: $genre, tags: $tags)';
+      'copyright: $copyright, genres: $genres, tags: $tags)';
 }
 
 final _languageCode = RegExp(r'^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{1,8})*$');

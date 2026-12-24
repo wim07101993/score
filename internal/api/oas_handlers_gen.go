@@ -6014,7 +6014,7 @@ func (s *Server) handlePutScoreFavouriteRequest(args [1]string, argsEscaped bool
 
 // handlePutScoreMetadataRequest handles putScoreMetadata operation.
 //
-// Corrects the title, number, creators, languages, copyright and genre of the score, and the tags it
+// Corrects the title, number, creators, languages, copyright and genres of the score, and the tags it
 // is filed under, and returns the score as it now reads.
 //
 // The body is the metadata as the editor wants it to read, and it is compared with the score as it is
@@ -6026,16 +6026,16 @@ func (s *Server) handlePutScoreFavouriteRequest(args [1]string, argsEscaped bool
 // never shown.
 //
 // What changed is written into the `work`, `movement-number` and `movement-title`, the `creator`s of
-// the `identification`, its `rights` and the `miscellaneous-field` named `genre` in its
+// the `identification`, its `rights` and the `miscellaneous-field`s named `genre` in its
 // `miscellaneous`, and the `lyric-language`s of the `defaults`. A composer or lyricist that is added
 // gets a `creator` of their own after the last one of their kind, and one that is taken out takes out
 // only the `creator` that names them; the others stay as they were written. A language is added and
-// taken out the same way, as a `lyric-language`. A changed copyright is written as one `rights` for
-// each of its lines, in place of the ones there were. Every other byte of the document — the notes,
-// the layout, the other creators and miscellaneous fields, the comments an editor left in it — is
-// the byte it was, and an element the document did not have yet is put where the MusicXML schema says
-// it goes. A value emptied takes the element out, and a `work`, `identification`, `miscellaneous` or
-// `defaults` with nothing left in it goes with it.
+// taken out the same way, as a `lyric-language`, and a genre as a `miscellaneous-field`. A changed
+// copyright is written as one `rights` for each of its lines, in place of the ones there were. Every
+// other byte of the document — the notes, the layout, the other creators and miscellaneous fields,
+// the comments an editor left in it — is the byte it was, and an element the document did not have
+// yet is put where the MusicXML schema says it goes. A value emptied takes the element out, and a
+// `work`, `identification`, `miscellaneous` or `defaults` with nothing left in it goes with it.
 //
 // The listing is then read out of the document again, the way an upload reads it, so the score that
 // comes back is what the document says — including what it kept that the editor was not shown.

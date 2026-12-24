@@ -72,7 +72,7 @@ ScoreMetadata _schumann({
   List<String> languages = const ['de'],
   List<String> tags = const ['lied', 'romantic'],
   String copyright = '',
-  String genre = '',
+  List<String> genres = const [],
 }) => ScoreMetadata(
   workTitle: workTitle,
   workNumber: 'Op. 39',
@@ -82,7 +82,7 @@ ScoreMetadata _schumann({
   languages: languages,
   tags: tags,
   copyright: copyright,
-  genre: genre,
+  genres: genres,
 );
 
 /// [_score], with a copyright.
@@ -97,8 +97,8 @@ Score _withCopyright(String copyright) => Score(
   copyright: copyright,
 );
 
-/// [_score], with a genre.
-Score _withGenre(String genre) => Score(
+/// [_score], with genres.
+Score _withGenres(List<String> genres) => Score(
   id: _score.id,
   lastChangedAt: _score.lastChangedAt,
   work: _score.work,
@@ -106,7 +106,7 @@ Score _withGenre(String genre) => Score(
   languages: _score.languages,
   instruments: _score.instruments,
   tags: _score.tags,
-  genre: genre,
+  genres: genres,
 );
 
 const _wait = Duration(seconds: 1);
@@ -397,39 +397,31 @@ void main() {
     expect(done, 1);
   });
 
-  group('genre', () {
-    testWidgets('is shown, and written trimmed once the field is left', (
-      tester,
-    ) async {
-      await pumpEditor(tester, _withGenre('Lied'));
-      expect(find.text('Lied'), findsOneWidget);
+  group('genres', () {
+    testWidgets('are added and taken out', (tester) async {
+      await pumpEditor(tester, _withGenres(['Lied', 'Romantic']));
 
-      await tester.enterText(_field('Genre'), ' Art song ');
-      await leaveTheField(tester);
+      await tester.enterText(_field('Add a genre'), ' Art song ');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      await tester.tap(find.byTooltip('Take Lied out'));
       await tester.pump(_wait);
 
-      expect(save.written, [_schumann(genre: 'Art song')]);
-      expect(save.writtenFrom, [_schumann(genre: 'Lied')]);
+      expect(save.written, [
+        _schumann(genres: ['Romantic', 'Art song']),
+      ]);
+      expect(save.writtenFrom, [
+        _schumann(genres: ['Lied', 'Romantic']),
+      ]);
     });
 
-    testWidgets('that is cleared is written as none', (tester) async {
-      await pumpEditor(tester, _withGenre('Lied'));
-
-      await tester.enterText(_field('Genre'), ' ');
-      await leaveTheField(tester);
-      await tester.pump(_wait);
-
-      expect(save.written, [_schumann()]);
-    });
-
-    testWidgets('a sync brings in is shown when the field is untouched', (
-      tester,
-    ) async {
+    testWidgets('a sync brings in are shown', (tester) async {
       await pumpEditor(tester, _score);
 
-      await pumpEditor(tester, _withGenre('Lied'));
+      await pumpEditor(tester, _withGenres(['Lied', 'Romantic']));
 
       expect(find.text('Lied'), findsOneWidget);
+      expect(find.text('Romantic'), findsOneWidget);
     });
   });
 

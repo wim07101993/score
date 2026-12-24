@@ -49,9 +49,7 @@ class const ScoreFiltersPanel({
         ),
         FieldFilter(
           title: 'Genres',
-          possibleValues: scores
-              .map((score) => score.genre)
-              .where((genre) => genre.isNotEmpty),
+          possibleValues: scores.expand((score) => score.genres.toSet()),
           selectedValues: filter.genres,
         ),
         FieldFilter(

@@ -21,7 +21,7 @@ type extractedMetadata struct {
 	languages      []string
 	instruments    []string
 	copyright      string
-	genre          string
+	genres         []string
 }
 
 // extractMetadata reads what a score is listed by out of its document. An
@@ -55,7 +55,7 @@ func extractMetadata(score *musicxml.ScorePartwise) extractedMetadata {
 			}
 		}
 		metadata.copyright = score.Identification.Copyright()
-		metadata.genre = score.Identification.Genre()
+		metadata.genres = score.Identification.Genres()
 	}
 
 	for _, part := range score.PartList {
@@ -91,6 +91,6 @@ func (m extractedMetadata) namedArgs(id string) pgx.NamedArgs {
 		"languages":          m.languages,
 		"instruments":        m.instruments,
 		"copyright":          m.copyright,
-		"genre":              m.genre,
+		"genres":             m.genres,
 	}
 }
