@@ -74,6 +74,7 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, befor
 		},
 		Tags:      distinctNames(metadata.Tags),
 		Copyright: strings.Join(musicxml.CopyrightLines(metadata.Copyright), "\n"),
+		Genre:     strings.TrimSpace(metadata.Genre),
 	}
 
 	slogctx.Info(ctx, "updating the metadata of a score",
@@ -108,6 +109,7 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, befor
 		Movement:  shown.Movement,
 		Creators:  shown.Creators,
 		Copyright: shown.Copyright,
+		Genre:     shown.Genre,
 	}
 	if before != nil {
 		from = *before
@@ -120,6 +122,7 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, befor
 			Composers:      from.Creators.Composers,
 			Lyricists:      from.Creators.Lyricists,
 			Copyright:      from.Copyright,
+			Genre:          from.Genre,
 		},
 		musicxml.Metadata{
 			Work:           musicxml.Work{Title: metadata.Work.Title, Number: metadata.Work.Number},
@@ -128,6 +131,7 @@ func UpdateMetadata(ctx context.Context, db *pgxpool.Conn, scoreId string, befor
 			Composers:      metadata.Creators.Composers,
 			Lyricists:      metadata.Creators.Lyricists,
 			Copyright:      metadata.Copyright,
+			Genre:          metadata.Genre,
 		},
 	)
 
@@ -207,7 +211,8 @@ const lockScoreQuery = `
 		score.languages,
 		score.instruments,
 		score.tags,
-		score.copyright
+		score.copyright,
+		score.genre
 	FROM scores AS score
 	WHERE score.id = $1
 	FOR UPDATE
@@ -234,6 +239,7 @@ const updateScoreMetadataQuery = `
 		creators_lyricists = NULLIF(@creators_lyricists::text[], '{}'),
 		tags = NULLIF(@tags::text[], '{}'),
 		copyright = NULLIF(@copyright, ''),
+		genre = NULLIF(@genre, ''),
 		lastChangedAt = NOW()
 	WHERE id = @id
 	RETURNING
@@ -248,5 +254,6 @@ const updateScoreMetadataQuery = `
 		languages,
 		instruments,
 		tags,
-		copyright
+		copyright,
+		genre
 `

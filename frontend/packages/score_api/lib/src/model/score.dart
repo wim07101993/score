@@ -28,6 +28,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     required this.lastChangedAt,
     required this.tags,
     required this.copyright,
+    required this.genre,
   });
 
   factory Score.fromSimple(
@@ -60,6 +61,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
       copyright: _$map[r'copyright'].decodeJsonString(
         context: r'Score.copyright',
       ),
+      genre: _$map[r'genre'].decodeJsonString(context: r'Score.genre'),
     );
   }
 
@@ -119,6 +121,17 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
   /// ```
   final _i3.String copyright;
 
+  /// The genre of the score: what the `miscellaneous-field` named `genre` in
+  /// the `identification` of its document says, without the space around it. An
+  /// empty string when it says nothing.
+  ///
+  ///
+  /// **Example**:
+  /// ```
+  /// Lied
+  /// ```
+  final _i3.String genre;
+
   @_i3.override
   _i3.Object? toJson() => {
     r'id': this.id,
@@ -130,6 +143,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     r'last_changed_at': this.lastChangedAt.toTimeZonedIso8601String(),
     r'tags': this.tags,
     r'copyright': this.copyright,
+    r'genre': this.genre,
   };
 
   Score Function({
@@ -142,6 +156,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
     _i3.DateTime? lastChangedAt,
     _i3.List<_i3.String>? tags,
     _i3.String? copyright,
+    _i3.String? genre,
   })
   get copyWith {
     return ({
@@ -154,6 +169,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
       _i3.DateTime? lastChangedAt,
       _i3.List<_i3.String>? tags,
       _i3.String? copyright,
+      _i3.String? genre,
     }) => Score(
       id: id ?? this.id,
       work: work ?? this.work,
@@ -164,6 +180,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
       lastChangedAt: lastChangedAt ?? this.lastChangedAt,
       tags: tags ?? this.tags,
       copyright: copyright ?? this.copyright,
+      genre: genre ?? this.genre,
     );
   }
 
@@ -180,7 +197,8 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
         _$deepEquals.equals(other.instruments, this.instruments) &&
         other.lastChangedAt == this.lastChangedAt &&
         _$deepEquals.equals(other.tags, this.tags) &&
-        other.copyright == this.copyright;
+        other.copyright == this.copyright &&
+        other.genre == this.genre;
   }
 
   @_i3.override
@@ -196,6 +214,7 @@ class Score extends _i1.ObjectParameterEncodable implements _i1.UriEncodable {
       this.lastChangedAt,
       deepEquals.hash(this.tags),
       this.copyright,
+      this.genre,
     ]);
   }
 

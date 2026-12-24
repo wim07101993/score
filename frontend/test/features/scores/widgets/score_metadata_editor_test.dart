@@ -71,6 +71,7 @@ ScoreMetadata _schumann({
   List<String> composers = const ['Robert Schumann'],
   List<String> tags = const ['lied', 'romantic'],
   String copyright = '',
+  String genre = '',
 }) => ScoreMetadata(
   workTitle: workTitle,
   workNumber: 'Op. 39',
@@ -79,6 +80,7 @@ ScoreMetadata _schumann({
   lyricists: const ['Joseph von Eichendorff'],
   tags: tags,
   copyright: copyright,
+  genre: genre,
 );
 
 /// [_score], with a copyright.
@@ -91,6 +93,18 @@ Score _withCopyright(String copyright) => Score(
   instruments: _score.instruments,
   tags: _score.tags,
   copyright: copyright,
+);
+
+/// [_score], with a genre.
+Score _withGenre(String genre) => Score(
+  id: _score.id,
+  lastChangedAt: _score.lastChangedAt,
+  work: _score.work,
+  creators: _score.creators,
+  languages: _score.languages,
+  instruments: _score.instruments,
+  tags: _score.tags,
+  genre: genre,
 );
 
 const _wait = Duration(seconds: 1);
@@ -378,6 +392,42 @@ void main() {
 
     expect(save.written, isEmpty);
     expect(done, 1);
+  });
+
+  group('genre', () {
+    testWidgets('is shown, and written trimmed once the field is left', (
+      tester,
+    ) async {
+      await pumpEditor(tester, _withGenre('Lied'));
+      expect(find.text('Lied'), findsOneWidget);
+
+      await tester.enterText(_field('Genre'), ' Art song ');
+      await leaveTheField(tester);
+      await tester.pump(_wait);
+
+      expect(save.written, [_schumann(genre: 'Art song')]);
+      expect(save.writtenFrom, [_schumann(genre: 'Lied')]);
+    });
+
+    testWidgets('that is cleared is written as none', (tester) async {
+      await pumpEditor(tester, _withGenre('Lied'));
+
+      await tester.enterText(_field('Genre'), ' ');
+      await leaveTheField(tester);
+      await tester.pump(_wait);
+
+      expect(save.written, [_schumann()]);
+    });
+
+    testWidgets('a sync brings in is shown when the field is untouched', (
+      tester,
+    ) async {
+      await pumpEditor(tester, _score);
+
+      await pumpEditor(tester, _withGenre('Lied'));
+
+      expect(find.text('Lied'), findsOneWidget);
+    });
   });
 
   group('copyright', () {

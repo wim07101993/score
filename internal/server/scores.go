@@ -81,6 +81,7 @@ func (h *Handler) PutScoreMetadata(
 				Lyricists: b.Creators.Lyricists,
 			},
 			Copyright: b.Copyright,
+			Genre:     b.Genre,
 		}
 	}
 
@@ -99,6 +100,7 @@ func (h *Handler) PutScoreMetadata(
 		},
 		Tags:      req.Tags,
 		Copyright: req.Copyright,
+		Genre:     req.Genre,
 	})
 	if err != nil {
 		switch {
@@ -382,5 +384,6 @@ func mapScoreToApi(stored *score.Score) (*api.Score, error) {
 		LastChangedAt: stored.LastChangedAt,
 		Tags:          stored.Tags,
 		Copyright:     stored.Copyright,
+		Genre:         stored.Genre,
 	}, nil
 }

@@ -69,6 +69,7 @@ const recalculateScoreMetadataQuery = `
 		languages = NULLIF(@languages::text[], '{}'),
 		instruments = NULLIF(@instruments::instrument[], '{}'),
 		copyright = NULLIF(@copyright, ''),
+		genre = NULLIF(@genre, ''),
 		lastChangedAt = NOW()
 	WHERE id = @id
 		AND (
@@ -76,13 +77,13 @@ const recalculateScoreMetadataQuery = `
 			movement_title, movement_number,
 			creators_composers, creators_lyricists,
 			languages, instruments,
-			copyright
+			copyright, genre
 		) IS DISTINCT FROM (
 			@work_title, NULLIF(@work_number, ''),
 			NULLIF(@movement_title, ''), NULLIF(@movement_number, ''),
 			NULLIF(@creators_composers::text[], '{}'), NULLIF(@creators_lyricists::text[], '{}'),
 			NULLIF(@languages::text[], '{}'), NULLIF(@instruments::instrument[], '{}'),
-			NULLIF(@copyright, '')
+			NULLIF(@copyright, ''), NULLIF(@genre, '')
 		)
 	RETURNING true
 `

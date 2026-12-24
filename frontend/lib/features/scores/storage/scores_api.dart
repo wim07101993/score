@@ -204,6 +204,7 @@ class const ScoresApi({
         ),
         tags: metadata.tags,
         copyright: metadata.copyright,
+        genre: metadata.genre,
         before: api.WriteScoreMetadataBeforeModel(
           work: api.WriteScoreMetadataBeforeWorkModel(
             title: before.workTitle,
@@ -218,6 +219,7 @@ class const ScoresApi({
             lyricists: before.lyricists,
           ),
           copyright: before.copyright,
+          genre: before.genre,
         ),
       ),
     );
@@ -261,5 +263,6 @@ extension on api.Score {
     lastChangedAt: lastChangedAt,
     tags: tags,
     copyright: copyright,
+    genre: genre,
   );
 }

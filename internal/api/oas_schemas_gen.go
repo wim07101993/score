@@ -2681,6 +2681,9 @@ type Score struct {
 	// Whose rights the score is under: what the `rights` elements of its document say, a line for each,
 	// without the space around them and without the blank ones. An empty string when it says nothing.
 	Copyright string `json:"copyright"`
+	// The genre of the score: what the `miscellaneous-field` named `genre` in the `identification` of its
+	// document says, without the space around it. An empty string when it says nothing.
+	Genre string `json:"genre"`
 }
 
 // GetID returns the value of ID.
@@ -2728,6 +2731,11 @@ func (s *Score) GetCopyright() string {
 	return s.Copyright
 }
 
+// GetGenre returns the value of Genre.
+func (s *Score) GetGenre() string {
+	return s.Genre
+}
+
 // SetID sets the value of ID.
 func (s *Score) SetID(val uuid.UUID) {
 	s.ID = val
@@ -2771,6 +2779,11 @@ func (s *Score) SetTags(val []string) {
 // SetCopyright sets the value of Copyright.
 func (s *Score) SetCopyright(val string) {
 	s.Copyright = val
+}
+
+// SetGenre sets the value of Genre.
+func (s *Score) SetGenre(val string) {
+	s.Genre = val
 }
 
 func (*Score) getScoreRes()         {}
@@ -3278,6 +3291,9 @@ type WriteScoreMetadata struct {
 	// Whose rights the score is under, a line for each `rights` element it is written as. Lines are
 	// trimmed, a blank one is dropped, and an empty string says there is none.
 	Copyright string `json:"copyright"`
+	// The genre of the score, written as the `miscellaneous-field` named `genre`. It is trimmed, and an
+	// empty string says there is none.
+	Genre string `json:"genre"`
 	// What the editor started from: the metadata as this client last knew the score to read, before the
 	// changes it is sending now. What is the same here and above is left in the document as it is,
 	// whatever the document or the listing says there, so a client whose copy is behind — or whose last
@@ -3313,6 +3329,11 @@ func (s *WriteScoreMetadata) GetCopyright() string {
 	return s.Copyright
 }
 
+// GetGenre returns the value of Genre.
+func (s *WriteScoreMetadata) GetGenre() string {
+	return s.Genre
+}
+
 // GetBefore returns the value of Before.
 func (s *WriteScoreMetadata) GetBefore() OptWriteScoreMetadataBefore {
 	return s.Before
@@ -3343,6 +3364,11 @@ func (s *WriteScoreMetadata) SetCopyright(val string) {
 	s.Copyright = val
 }
 
+// SetGenre sets the value of Genre.
+func (s *WriteScoreMetadata) SetGenre(val string) {
+	s.Genre = val
+}
+
 // SetBefore sets the value of Before.
 func (s *WriteScoreMetadata) SetBefore(val OptWriteScoreMetadataBefore) {
 	s.Before = val
@@ -3360,6 +3386,7 @@ type WriteScoreMetadataBefore struct {
 	Movement  WriteScoreMetadataBeforeMovement `json:"movement"`
 	Creators  WriteScoreMetadataBeforeCreators `json:"creators"`
 	Copyright string                           `json:"copyright"`
+	Genre     string                           `json:"genre"`
 }
 
 // GetWork returns the value of Work.
@@ -3382,6 +3409,11 @@ func (s *WriteScoreMetadataBefore) GetCopyright() string {
 	return s.Copyright
 }
 
+// GetGenre returns the value of Genre.
+func (s *WriteScoreMetadataBefore) GetGenre() string {
+	return s.Genre
+}
+
 // SetWork sets the value of Work.
 func (s *WriteScoreMetadataBefore) SetWork(val WriteScoreMetadataBeforeWork) {
 	s.Work = val
@@ -3400,6 +3432,11 @@ func (s *WriteScoreMetadataBefore) SetCreators(val WriteScoreMetadataBeforeCreat
 // SetCopyright sets the value of Copyright.
 func (s *WriteScoreMetadataBefore) SetCopyright(val string) {
 	s.Copyright = val
+}
+
+// SetGenre sets the value of Genre.
+func (s *WriteScoreMetadataBefore) SetGenre(val string) {
+	s.Genre = val
 }
 
 type WriteScoreMetadataBeforeCreators struct {

@@ -10,7 +10,7 @@ class const ScoreSearchField({
       controller: controller,
       decoration: const InputDecoration(
         prefixIcon: Icon(Icons.search),
-        hintText: 'title, creator or tag',
+        hintText: 'title, creator, genre or tag',
         border: OutlineInputBorder(),
         isDense: true,
       ),

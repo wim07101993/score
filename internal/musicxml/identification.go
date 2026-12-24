@@ -10,7 +10,20 @@ type Identification struct {
 	Encoding *Encoding
 	Rights   []*TypedText
 	Relation []*TypedText
+	// Miscellaneous is every miscellaneous-field, in the order of the document.
+	Miscellaneous []*MiscellaneousField
 }
+
+// MiscellaneousField is something a document says about itself that MusicXML
+// has no element for, under the name of what it is.
+type MiscellaneousField struct {
+	Name  string
+	Value string
+}
+
+// genreFieldName is the name of the miscellaneous-field that says what genre a
+// score is.
+const genreFieldName = "genre"
 
 func readIdentification(r xml.TokenReader, element xml.StartElement) (id *Identification, err error) {
 	id = &Identification{}
@@ -43,7 +56,11 @@ func readIdentification(r xml.TokenReader, element xml.StartElement) (id *Identi
 				}
 				id.Relation = append(id.Relation, relation)
 			case "miscellaneous":
-				err = ReadUntilClose(r, el) // IGNORE
+				fields, err := readMiscellaneous(r, el)
+				if err != nil {
+					return err
+				}
+				id.Miscellaneous = append(id.Miscellaneous, fields...)
 			case "source":
 				err = ReadUntilClose(r, el)
 			default:
@@ -53,10 +70,51 @@ func readIdentification(r xml.TokenReader, element xml.StartElement) (id *Identi
 			return err
 		})
 
-	if id.Encoding == nil && len(id.Creators) == 0 && len(id.Rights) == 0 && len(id.Relation) == 0 {
+	if id.Encoding == nil && len(id.Creators) == 0 && len(id.Rights) == 0 && len(id.Relation) == 0 && len(id.Miscellaneous) == 0 {
 		return nil, err
 	}
 	return id, err
+}
+
+func readMiscellaneous(r xml.TokenReader, element xml.StartElement) (fields []*MiscellaneousField, err error) {
+	err = ReadObject(r, element, nil, func(el xml.StartElement) error {
+		if el.Name.Local != "miscellaneous-field" {
+			// Not needed here; see ReadObject.
+			return ReadUntilClose(r, el)
+		}
+		field := &MiscellaneousField{}
+		for _, attr := range el.Attr {
+			if attr.Name.Local == "name" {
+				field.Name = attr.Value
+			}
+		}
+		value, err := ReadString(r, el)
+		if err != nil {
+			return err
+		}
+		field.Value = value
+		fields = append(fields, field)
+		return nil
+	})
+	return fields, err
+}
+
+// Genre is what the first miscellaneous-field called genre that says anything
+// says, without the space around it. MusicXML has no element for a genre, and
+// this is where it says what it has no element for goes.
+func (id *Identification) Genre() string {
+	if id == nil {
+		return ""
+	}
+	for _, field := range id.Miscellaneous {
+		if field.Name != genreFieldName {
+			continue
+		}
+		if genre := strings.TrimSpace(field.Value); genre != "" {
+			return genre
+		}
+	}
+	return ""
 }
 
 // Copyright is what the rights of the document say, as one text: the lines of

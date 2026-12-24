@@ -13,7 +13,7 @@ import (
 
 // Metadata is what a score says about itself that an editor of the library
 // may want it to say differently: what the piece is called and numbered, who
-// wrote it, and whose rights it is under. It is the part of the score header
+// wrote it, its genre, and whose rights it is under. It is the part of the score header
 // ChangeMetadata writes.
 //
 // What the score is played on and what its lyrics are in are not here. They
@@ -28,6 +28,8 @@ type Metadata struct {
 	// Copyright is written as a rights element for each of its lines; see
 	// Identification.Copyright.
 	Copyright string
+	// Genre is written as a miscellaneous-field; see Identification.Genre.
+	Genre string
 }
 
 // MetadataChanges is what an editor changed about the metadata of a score. A
@@ -50,6 +52,8 @@ type MetadataChanges struct {
 	// Copyright is written as a rights element for each of its lines, in place
 	// of the ones there were; see Identification.Copyright.
 	Copyright *string
+	// Genre is written as a miscellaneous-field; see Identification.Genre.
+	Genre *string
 }
 
 // MetadataChangesBetween is what changed from before to after. Every value is
@@ -74,6 +78,9 @@ func MetadataChangesBetween(before, after Metadata) MetadataChanges {
 	changes.AddedLyricists, changes.RemovedLyricists = addedAndRemoved(before.Lyricists, after.Lyricists)
 	if !slices.Equal(CopyrightLines(after.Copyright), CopyrightLines(before.Copyright)) {
 		changes.Copyright = &after.Copyright
+	}
+	if strings.TrimSpace(after.Genre) != strings.TrimSpace(before.Genre) {
+		changes.Genre = &after.Genre
 	}
 	return changes
 }
@@ -127,11 +134,12 @@ var (
 	scoreHeaderOrder    = []string{"work", "movement-number", "movement-title", "identification", "defaults", "credit", "part-list", "part"}
 	workOrder           = []string{"work-number", "work-title", "opus"}
 	identificationOrder = []string{"creator", "rights", "encoding", "source", "relation", "miscellaneous"}
+	miscellaneousOrder  = []string{"miscellaneous-field"}
 )
 
 // ChangeMetadata is the document with changes made to what it says about the
-// work, the movement, the composers, the lyricists and the copyright, and with
-// nothing else about it changed.
+// work, the movement, the composers, the lyricists, the copyright and the
+// genre, and with nothing else about it changed.
 //
 // It is an edit of the text rather than a document written back out of a
 // model, and it is deliberately that. This package reads the handful of things
@@ -161,6 +169,9 @@ var (
 // elements where the first one was, in place of all of them; a type one of
 // them had is not kept, because the lines it is written from say nothing about
 // which line was about what.
+//
+// The genre is written as the `miscellaneous-field` named genre, among the
+// other fields of the `miscellaneous`, which are left as they were.
 //
 // What comes out is read back the way an upload is read before it is handed
 // over, and has to say what the document said with the changes made to it. A
@@ -229,6 +240,7 @@ func (changes MetadataChanges) values() []string {
 		changes.MovementNumber,
 		changes.MovementTitle,
 		changes.Copyright,
+		changes.Genre,
 	} {
 		if value != nil {
 			values = append(values, *value)
@@ -255,6 +267,9 @@ func (changes MetadataChanges) appliedTo(metadata Metadata) Metadata {
 	}
 	if changes.Copyright != nil {
 		metadata.Copyright = strings.Join(CopyrightLines(*changes.Copyright), "\n")
+	}
+	if changes.Genre != nil {
+		metadata.Genre = strings.TrimSpace(*changes.Genre)
 	}
 	metadata.Composers = withNamesChanged(metadata.Composers, changes.AddedComposers, changes.RemovedComposers)
 	metadata.Lyricists = withNamesChanged(metadata.Lyricists, changes.AddedLyricists, changes.RemovedLyricists)
@@ -306,6 +321,9 @@ type node struct {
 	name string
 	// typ is the type attribute, which is what tells one creator from another.
 	typ string
+	// nameAttr is the name attribute, which is what tells one
+	// miscellaneous-field from another.
+	nameAttr string
 	// lead is where the whitespace in front of the element starts, or start
 	// when there is none. Cutting from here takes the line the element was on
 	// with it rather than leaving a blank one behind.
@@ -337,8 +355,9 @@ func (n *node) child(name string) *node {
 }
 
 // outline walks the document as XML, recording the root, what is directly in
-// it, and what is in its work and its identification. Anything deeper — the
-// notes, the encoding — is read past.
+// it, what is in its work and its identification, and the fields of the
+// miscellaneous in there. Anything deeper — the notes, the encoding — is read
+// past.
 //
 // It walks it as XML rather than searching the text: `<work>` inside a comment,
 // or a creator whose name reads like markup, is not something a string search
@@ -372,8 +391,11 @@ func outline(body string) (*node, error) {
 				n.lead = blankFrom
 			}
 			for _, attr := range t.Attr {
-				if attr.Name.Local == "type" {
+				switch attr.Name.Local {
+				case "type":
 					n.typ = attr.Value
+				case "name":
+					n.nameAttr = attr.Value
 				}
 			}
 
@@ -426,9 +448,10 @@ func outline(body string) (*node, error) {
 }
 
 // isOutlined says whether outline records what is in n, given the elements it
-// is in: the root, the elements of the score header ChangeMetadata writes, and
-// the elements of the work and the identification. The text of those is all
-// that is read, so nothing in them is looked into any further.
+// is in: the root, the elements of the score header ChangeMetadata writes, the
+// elements of the work and the identification, and the fields of the
+// miscellaneous. The text of those is all that is read, so nothing in them is
+// looked into any further.
 func isOutlined(stack []*node, n *node) bool {
 	switch len(stack) {
 	case 0:
@@ -437,6 +460,8 @@ func isOutlined(stack []*node, n *node) bool {
 		return slices.Contains([]string{"work", "movement-number", "movement-title", "identification"}, n.name)
 	case 2:
 		return stack[1].name == "work" || stack[1].name == "identification"
+	case 3:
+		return stack[2].name == "miscellaneous"
 	default:
 		return false
 	}
@@ -550,9 +575,9 @@ func (r *rewrite) work(root *node, number, title *string) {
 	}
 }
 
-// identification writes the changes to the composers, the lyricists and the
-// copyright, into the identification the document has or into one made for
-// them.
+// identification writes the changes to the composers, the lyricists, the
+// copyright and the genre, into the identification the document has or into one
+// made for them.
 func (r *rewrite) identification(root *node, changes MetadataChanges) {
 	var copyrightLines []string
 	if changes.Copyright != nil {
@@ -571,6 +596,10 @@ func (r *rewrite) identification(root *node, changes MetadataChanges) {
 		for _, line := range copyrightLines {
 			children = append(children, element("rights", "", line))
 		}
+		if changes.Genre != nil && strings.TrimSpace(*changes.Genre) != "" {
+			r.container(root, existing, "identification", children, r.miscellaneousWithGenre(*changes.Genre))
+			return
+		}
 		r.container(root, existing, "identification", children)
 		return
 	}
@@ -580,6 +609,9 @@ func (r *rewrite) identification(root *node, changes MetadataChanges) {
 	cut += r.creators(existing, "lyricist", changes.AddedLyricists, changes.RemovedLyricists)
 	if changes.Copyright != nil {
 		cut += r.rights(existing, copyrightLines)
+	}
+	if changes.Genre != nil {
+		cut += r.genre(existing, strings.TrimSpace(*changes.Genre))
 	}
 	if cut > 0 && cut == len(existing.children) && len(r.edits)-before == cut {
 		// Everything in it was cut and nothing put in its place: an
@@ -718,11 +750,116 @@ func (r *rewrite) rights(identification *node, lines []string) int {
 	return len(existing) - 1
 }
 
+// genre makes the miscellaneous-field named genre in identification say value,
+// and reports how many of the elements of identification are cut out for it: a
+// miscellaneous that is left with no field in it goes.
+//
+// It is the field the genre is read from that is written, which is the first
+// one that says anything. Without a value every field named genre is taken
+// out, since the next one would be read as the genre otherwise.
+func (r *rewrite) genre(identification *node, value string) int {
+	var miscellaneous, said, blank *node
+	for _, child := range identification.children {
+		if child.name != "miscellaneous" {
+			continue
+		}
+		if miscellaneous == nil {
+			miscellaneous = child
+		}
+		for _, field := range child.children {
+			switch {
+			case !isGenreField(field):
+			case strings.TrimSpace(field.text) == "":
+				if blank == nil {
+					blank = field
+				}
+			case said == nil:
+				said = field
+			}
+		}
+	}
+
+	if value == "" {
+		if said == nil {
+			return 0
+		}
+		return r.cutGenreFields(identification)
+	}
+
+	existing := said
+	if existing == nil {
+		existing = blank
+	}
+	switch {
+	case existing != nil && strings.TrimSpace(existing.text) == value:
+		// Already says it, however it was written down.
+	case existing != nil && existing.isSelfClosing():
+		r.add(existing.start, existing.end, openTag(r.body, existing)+escape(value)+"</miscellaneous-field>")
+	case existing != nil:
+		r.add(existing.openEnd, existing.closeFrom, escape(value))
+	case miscellaneous == nil:
+		r.insert(identification, identificationOrder, "miscellaneous", r.miscellaneousWithGenre(value))
+	case miscellaneous.isSelfClosing():
+		indent, laidOut := indentation(r.body, miscellaneous)
+		r.add(miscellaneous.start, miscellaneous.end, r.miscellaneousWithGenre(value)(indent, laidOut))
+	default:
+		r.insert(miscellaneous, miscellaneousOrder, "miscellaneous-field", func(string, bool) string { return genreField(value) })
+	}
+	return 0
+}
+
+// cutGenreFields takes every miscellaneous-field named genre out of
+// identification, and a miscellaneous that held nothing else with it. It
+// reports how many of the latter there were.
+func (r *rewrite) cutGenreFields(identification *node) int {
+	cut := 0
+	for _, child := range identification.children {
+		if child.name != "miscellaneous" {
+			continue
+		}
+		var fields []*node
+		for _, field := range child.children {
+			if isGenreField(field) {
+				fields = append(fields, field)
+			}
+		}
+		if len(fields) > 0 && len(fields) == len(child.children) {
+			r.cut(child)
+			cut++
+			continue
+		}
+		for _, field := range fields {
+			r.cut(field)
+		}
+	}
+	return cut
+}
+
+func isGenreField(n *node) bool {
+	return n.name == "miscellaneous-field" && n.nameAttr == genreFieldName
+}
+
+// genreField is a whole miscellaneous-field that says the genre.
+func genreField(genre string) string {
+	return `<miscellaneous-field name="` + genreFieldName + `">` + escape(strings.TrimSpace(genre)) + "</miscellaneous-field>"
+}
+
+// miscellaneousWithGenre writes a miscellaneous with nothing but the genre in
+// it, given what insert gives.
+func (r *rewrite) miscellaneousWithGenre(genre string) func(indent string, laidOut bool) string {
+	return func(indent string, laidOut bool) string {
+		return "<miscellaneous>" +
+			separator(indent+r.unit, laidOut) + genreField(genre) +
+			separator(indent, laidOut) + "</miscellaneous>"
+	}
+}
+
 // container writes a work or an identification the document did not have, or
-// had only as an empty `<name/>`, holding the given children. Nothing to put in
-// one is no reason to make it.
-func (r *rewrite) container(root *node, empty *node, name string, children []string) {
-	if len(children) == 0 {
+// had only as an empty `<name/>`, holding the given children, and after them
+// the nested ones: elements that hold others, and are written given what
+// insert gives. Nothing to put in one is no reason to make it.
+func (r *rewrite) container(root *node, empty *node, name string, children []string, nested ...func(indent string, laidOut bool) string) {
+	if len(children) == 0 && len(nested) == 0 {
 		return
 	}
 
@@ -733,6 +870,10 @@ func (r *rewrite) container(root *node, empty *node, name string, children []str
 		for _, child := range children {
 			text.WriteString(separator(inner, laidOut))
 			text.WriteString(child)
+		}
+		for _, build := range nested {
+			text.WriteString(separator(inner, laidOut))
+			text.WriteString(build(inner, laidOut))
 		}
 		text.WriteString(separator(indent, laidOut))
 		text.WriteString("</" + name + ">")
@@ -888,6 +1029,7 @@ func readMetadata(document string) (Metadata, error) {
 		}
 	}
 	read.Copyright = score.Identification.Copyright()
+	read.Genre = score.Identification.Genre()
 	return read, nil
 }
 
@@ -901,6 +1043,7 @@ func sameMetadata(a, b Metadata) bool {
 	return a.Work == b.Work &&
 		a.MovementNumber == b.MovementNumber &&
 		a.MovementTitle == b.MovementTitle &&
+		a.Genre == b.Genre &&
 		sameNames(a.Composers, b.Composers) &&
 		sameNames(a.Lyricists, b.Lyricists) &&
 		slices.Equal(CopyrightLines(a.Copyright), CopyrightLines(b.Copyright))

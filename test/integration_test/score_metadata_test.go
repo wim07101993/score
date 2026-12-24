@@ -42,6 +42,7 @@ func theMetadataOf(score *api.Score) *api.WriteScoreMetadata {
 		},
 		Tags:      score.Tags,
 		Copyright: score.Copyright,
+		Genre:     score.Genre,
 	}
 }
 

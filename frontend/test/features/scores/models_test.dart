@@ -38,19 +38,24 @@ void main() {
       expect(score.searchText, contains('metal.bells.agogo'));
     });
 
-    test('the title, the people and the tags are in there as well', () {
-      final score = Score(
-        id: 'abc',
-        work: const Work(title: 'Kind of Blue'),
-        creators: const Creators(composers: ['Miles Davis']),
-        tags: ['jazz'],
-        lastChangedAt: Score.defaultLastChangedAt,
-      );
+    test(
+      'the title, the people, the genre and the tags are in there as well',
+      () {
+        final score = Score(
+          id: 'abc',
+          work: const Work(title: 'Kind of Blue'),
+          creators: const Creators(composers: ['Miles Davis']),
+          tags: ['jazz'],
+          genre: 'Modal',
+          lastChangedAt: Score.defaultLastChangedAt,
+        );
 
-      expect(score.searchText, contains('kind of blue'));
-      expect(score.searchText, contains('miles davis'));
-      expect(score.searchText, contains('jazz'));
-    });
+        expect(score.searchText, contains('kind of blue'));
+        expect(score.searchText, contains('miles davis'));
+        expect(score.searchText, contains('jazz'));
+        expect(score.searchText, contains('modal'));
+      },
+    );
   });
 
   group('looking for a score', () {
@@ -166,6 +171,29 @@ void main() {
         ScoreMetadata.ofScore(score) == const ScoreMetadata(),
         isFalse,
       );
+    });
+  });
+
+  group('the genre of a score', () {
+    final score = Score(
+      id: 'abc',
+      lastChangedAt: DateTime.utc(2026),
+      genre: 'Lied',
+    );
+
+    test('is remembered with the score', () {
+      final stored = Score.fromJson(score.toJson());
+      expect(stored.genre, 'Lied');
+      expect(stored.copyWith().genre, 'Lied');
+    });
+
+    test('of a score stored before there was one is none', () {
+      expect(Score.fromJson(score.toJson()..remove('genre')).genre, '');
+    });
+
+    test('is part of what an editor says about the score', () {
+      expect(ScoreMetadata.ofScore(score), const ScoreMetadata(genre: 'Lied'));
+      expect(ScoreMetadata.ofScore(score) == const ScoreMetadata(), isFalse);
     });
   });
 

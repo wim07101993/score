@@ -64,7 +64,8 @@ const getScoreQuery = `
 		score.languages,
 		score.instruments,
 		score.tags,
-		score.copyright
+		score.copyright,
+		score.genre
 	FROM scores AS score
 	WHERE score.id = $1
 `

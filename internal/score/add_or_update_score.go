@@ -91,7 +91,7 @@ const upsertScoreQuery = `
 		movement_title, movement_number,
 		creators_composers, creators_lyricists,
 		languages, instruments,
-		copyright,
+		copyright, genre,
 		lastChangedAt)
 	VALUES (
 		@id,
@@ -99,7 +99,7 @@ const upsertScoreQuery = `
 		NULLIF(@movement_title, ''), NULLIF(@movement_number, ''),
 		NULLIF(@creators_composers::text[], '{}'), NULLIF(@creators_lyricists::text[], '{}'),
 		NULLIF(@languages::text[], '{}'), NULLIF(@instruments::instrument[], '{}'),
-		NULLIF(@copyright, ''),
+		NULLIF(@copyright, ''), NULLIF(@genre, ''),
 		@lastChangedAt)
 	ON CONFLICT (id) DO UPDATE SET
 		work_title = EXCLUDED.work_title,
@@ -111,5 +111,6 @@ const upsertScoreQuery = `
 		languages = EXCLUDED.languages,
 		instruments = EXCLUDED.instruments,
 		copyright = EXCLUDED.copyright,
+		genre = EXCLUDED.genre,
 		lastChangedAt = EXCLUDED.lastChangedAt
 `

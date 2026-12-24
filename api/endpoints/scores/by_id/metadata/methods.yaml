@@ -15,8 +15,8 @@ put:
   operationId: putScoreMetadata
   summary: Correct what a score says about itself.
   description: |
-    Corrects the title, number, creators and copyright of the score, and the
-    tags it is filed under, and returns the score as it now reads.
+    Corrects the title, number, creators, copyright and genre of the score, and
+    the tags it is filed under, and returns the score as it now reads.
 
     The body is the metadata as the editor wants it to read, and it is compared
     with the score as it is listed — what the editor was shown — to tell what
@@ -28,16 +28,18 @@ put:
     does not take out of the document the lyricist the editor was never shown.
 
     What changed is written into the `work`, `movement-number` and
-    `movement-title`, the `creator`s of the `identification`, and its `rights`.
+    `movement-title`, the `creator`s of the `identification`, its `rights`, and
+    the `miscellaneous-field` named `genre` in its `miscellaneous`.
     A composer or lyricist that is added gets a `creator` of their own after the
     last one of their kind, and one that is taken out takes out only the
     `creator` that names them; the others stay as they were written. A changed
     copyright is written as one `rights` for each of its lines, in place of the
     ones there were. Every other byte of the document — the notes, the layout,
-    the other creators, the comments an editor left in it — is the byte it was,
+    the other creators and miscellaneous fields, the comments an editor left in
+    it — is the byte it was,
     and an element the document did not have yet is put where the MusicXML
-    schema says it goes. A value emptied takes the element out, and a `work` or
-    `identification` with nothing left in it goes with it.
+    schema says it goes. A value emptied takes the element out, and a `work`,
+    `identification` or `miscellaneous` with nothing left in it goes with it.
 
     The listing is then read out of the document again, the way an upload reads
     it, so the score that comes back is what the document says — including what
