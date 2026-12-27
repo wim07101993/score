@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:score/features/scores/models/creators.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/models/work.dart';
+import 'package:score/features/scores/widgets/score_list/filter/score_search_field.dart';
 import 'package:score/features/scores/widgets/score_list/score_card.dart';
 import 'package:score/features/scores/widgets/score_list/score_library.dart';
 
@@ -79,12 +80,12 @@ void main() {
   testWidgets('what is typed narrows the list', (tester) async {
     await _show(tester, const Size(1200, 900));
 
-    await tester.enterText(find.byType(TextField), 'piece 3');
+    await tester.enterText(find.byType(ScoreSearchField), 'piece 3');
     await tester.pump();
     expect(find.text('Piece 3'), findsOneWidget);
     expect(find.text('Piece 4'), findsNothing);
 
-    await tester.enterText(find.byType(TextField), 'nothing like it');
+    await tester.enterText(find.byType(ScoreSearchField), 'nothing like it');
     await tester.pump();
     expect(find.text('Nothing here matches that.'), findsOneWidget);
   });
@@ -112,6 +113,105 @@ void main() {
     expect(find.text('The favourite'), findsOneWidget);
     expect(find.text('Piece 1'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  group('searching the values of a filter', () {
+    final search = find.widgetWithText(TextField, 'search composers');
+
+    List<Score> composedBy(List<String> composers) => [
+      for (final composer in composers)
+        Score(
+          id: composer,
+          work: Work(title: 'By $composer'),
+          creators: Creators(composers: [composer]),
+          lastChangedAt: Score.defaultLastChangedAt,
+        ),
+    ];
+
+    testWidgets('is only there once the values are folded', (tester) async {
+      final composers = [for (var i = 0; i < 9; i++) 'Composer $i'];
+
+      await _show(
+        tester,
+        const Size(1200, 900),
+        scores: composedBy(composers.take(8).toList()),
+      );
+      expect(search, findsNothing);
+
+      await _show(
+        tester,
+        const Size(1200, 900),
+        scores: composedBy(composers),
+      );
+      expect(search, findsOneWidget);
+    });
+
+    testWidgets('finds a folded value and keeps what was selected', (
+      tester,
+    ) async {
+      await _show(
+        tester,
+        const Size(1200, 900),
+        scores: composedBy([
+          for (var i = 0; i < 9; i++) 'Composer $i',
+          'Dvořák',
+        ]),
+      );
+      final dvorak = find.widgetWithText(CheckboxListTile, 'Dvořák');
+      expect(dvorak, findsNothing);
+
+      await tester.enterText(search, 'dvorak');
+      await tester.pump();
+      expect(find.byType(CheckboxListTile), findsOneWidget);
+      expect(find.textContaining('more'), findsNothing);
+      // It searches the values, not the scores.
+      expect(find.text('By Composer 0'), findsOneWidget);
+
+      await tester.tap(dvorak);
+      await tester.pump();
+      expect(find.text('By Composer 0'), findsNothing);
+
+      await tester.enterText(search, 'nobody');
+      await tester.pump();
+      expect(find.text('No matches'), findsOneWidget);
+      expect(find.text('Filters (1)'), findsOneWidget);
+    });
+
+    testWidgets('folds the matches when there are many', (tester) async {
+      await _show(
+        tester,
+        const Size(1200, 900),
+        scores: composedBy([
+          for (var i = 0; i < 10; i++) 'Composer $i',
+          'Dvořák',
+        ]),
+      );
+      expect(find.text('Show 3 more'), findsOneWidget);
+
+      await tester.enterText(search, 'composer');
+      await tester.pump();
+      expect(find.text('Show 2 more'), findsOneWidget);
+    });
+
+    testWidgets('no longer counts once the field is gone', (tester) async {
+      final composers = [for (var i = 0; i < 9; i++) 'Composer $i'];
+      await _show(
+        tester,
+        const Size(1200, 900),
+        scores: composedBy(composers),
+      );
+      await tester.enterText(search, 'composer 1');
+      await tester.pump();
+      expect(find.byType(CheckboxListTile), findsOneWidget);
+
+      await _show(
+        tester,
+        const Size(1200, 900),
+        scores: composedBy(composers.take(8).toList()),
+      );
+      expect(search, findsNothing);
+      expect(find.byType(CheckboxListTile), findsNWidgets(8));
+    });
   });
 
   testWidgets('says so when there is nothing to list at all', (tester) async {
