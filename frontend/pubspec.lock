@@ -9,14 +9,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "111.0.0"
-  adaptive_number:
-    dependency: transitive
-    description:
-      name: adaptive_number
-      sha256: "3a567544e9b5c9c803006f51140ad544aedc79604fd4f3f2c1380003f97c1d77"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.0.0"
   analyzer:
     dependency: transitive
     description:
@@ -45,10 +37,10 @@ packages:
     dependency: "direct main"
     description:
       name: archive
-      sha256: "2fda90592c0afd219c5e285618a98da835cd10df38372666093d25dfe457a2d0"
+      sha256: "391f231752160a87b9952569cbc03a4001a7bd8782fa9429ea6c4bde077af9b9"
       url: "https://pub.dev"
     source: hosted
-    version: "4.7.1"
+    version: "4.8.3"
   args:
     dependency: transitive
     description:
@@ -277,10 +269,10 @@ packages:
     dependency: transitive
     description:
       name: crypto_keys_plus
-      sha256: cfbca6a1e706bc6c964d6e766cfc5ecd5f8c5a77c073b273afbd785be045ebda
+      sha256: a9e3de421cec743ef7188f4c607a1290a13026947da27179c39f42fabdded6ff
       url: "https://pub.dev"
     source: hosted
-    version: "1.0.0"
+    version: "1.0.1"
   cupertino_ui:
     dependency: transitive
     description:
@@ -305,14 +297,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.8.1"
-  ed25519_edwards:
-    dependency: transitive
-    description:
-      name: ed25519_edwards
-      sha256: f3c3b109a0e470ee35f6346a155cab290578660852237fce10df6bbd92758534
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.3.2"
   fake_async:
     dependency: transitive
     description:
@@ -553,10 +537,10 @@ packages:
     dependency: transitive
     description:
       name: idb_shim
-      sha256: "335febce53f319854b7810284a88c269cc5aa53d0049614bf23eb1dd8b935c51"
+      sha256: "9b6f2caa1509d540ae35ab1736a323349eb09fc6c782e15065c6718ed844ef29"
       url: "https://pub.dev"
     source: hosted
-    version: "2.11.6"
+    version: "2.11.7"
   intl:
     dependency: transitive
     description:
@@ -745,10 +729,10 @@ packages:
     dependency: transitive
     description:
       name: oidc_core
-      sha256: ba12f2b23c05f54f3f7fa22498386e96fde9c099c2e91a5bc3d0050b4f335d48
+      sha256: "35de78d2da898590db5b6ac08382fd13616a8bcf98b733ed57ba7e4e85b34122"
       url: "https://pub.dev"
     source: hosted
-    version: "4.0.0"
+    version: "4.0.1"
   oidc_darwin:
     dependency: transitive
     description:
@@ -769,10 +753,10 @@ packages:
     dependency: transitive
     description:
       name: oidc_desktop
-      sha256: c45c1c992b5a952b63d8df0a6ff86da996893278aea5608f3459aa2cc8b07510
+      sha256: "232d7d644cfe8a9e9d682ee7e11fc2baff14098c49cde1eff8b93a754d34c6e4"
       url: "https://pub.dev"
     source: hosted
-    version: "1.1.1"
+    version: "1.1.2"
   oidc_linux:
     dependency: transitive
     description:
@@ -905,10 +889,18 @@ packages:
     dependency: transitive
     description:
       name: petitparser
-      sha256: e26319313eacfffd9bd6050936e8f737348774320a1413df686c5568abfa14f8
+      sha256: c57b021ad4ce3cb6a3bb9b8d7dbd204b4d4326456c06557255dc11d454ed2db5
       url: "https://pub.dev"
     source: hosted
-    version: "7.3.0"
+    version: "7.4.0"
+  pinenacl:
+    dependency: transitive
+    description:
+      name: pinenacl
+      sha256: "75c313c8887b91e993e055740c865a25486db38e701aef9887a752a1ea2a19af"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.7.0"
   platform:
     dependency: transitive
     description:
@@ -1077,34 +1069,34 @@ packages:
     dependency: "direct main"
     description:
       name: songbird_music_notation
-      sha256: c99fd25fff4b687d4afbba323e7d5c23d59eb37005e80f8f26b63a614f78384c
+      sha256: "0b27354371fb8ec9e88c884cc4df0a6475df0737ff59725aa7dff314941e26ca"
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.1"
+    version: "0.3.0"
   songbird_musicxml:
     dependency: "direct main"
     description:
       name: songbird_musicxml
-      sha256: b72088f8abdd692adb8a8e2f4ab82b1028af89683e9f2f83276a7fdfd0903d72
+      sha256: e11ccedb8d0bd1f32296cb1a3cd40c1d1d008cf0999edeadbb6019af28362ce8
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0"
+    version: "0.3.0"
   songbird_score:
     dependency: "direct main"
     description:
       name: songbird_score
-      sha256: "02abe655bb343a28d642278656816124e3fd49ea56517987d0579bfea64f5175"
+      sha256: d50f910fe7ef25e968c8c0a24c164921252a0617b2e04c9e2dadd9651ba2b0dd
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.1"
+    version: "0.3.0"
   songbird_smufl:
     dependency: transitive
     description:
       name: songbird_smufl
-      sha256: fe29e9842b91630785d34cae0ca458f75a5e82aeadfa2479c2df3ebd52b7d9dc
+      sha256: "19997bbf141a4b019f1ff4f0ac0645b417ebe304216f8d4812d9b155a7b5dd01"
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.1"
+    version: "0.3.0"
   source_gen:
     dependency: transitive
     description:
@@ -1389,10 +1381,10 @@ packages:
     dependency: "direct main"
     description:
       name: xml
-      sha256: e50aca797a31e0cc84de6fad87088c28adc6ea9f0cc41528c4218024e2253f59
+      sha256: cf6694fa75b6b9c360a29240471fd6395ce4516fec8fc9666fed7ab9918ee32b
       url: "https://pub.dev"
     source: hosted
-    version: "7.2.0"
+    version: "7.4.0"
   xxh3:
     dependency: transitive
     description:
