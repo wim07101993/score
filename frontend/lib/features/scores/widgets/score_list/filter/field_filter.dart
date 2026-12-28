@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:score/features/scores/search.dart';
 import 'package:score/notifiers/set_notifier.dart';
 
 class const _ValueCount(final String name, final int count);
@@ -15,10 +16,12 @@ class const FieldFilter({
 
 class _FieldFilterState() extends State<FieldFilter> {
   final showAll = ValueNotifier<bool>(false);
+  final query = TextEditingController();
 
   @override
   void dispose() {
     showAll.dispose();
+    query.dispose();
     super.dispose();
   }
 
@@ -30,13 +33,20 @@ class _FieldFilterState() extends State<FieldFilter> {
     final valueCounts = widget.possibleValues.countedUniqueValues().toList(
       growable: false,
     );
+    final isFoldable = valueCounts.length > foldedCount;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([widget.selectedValues, showAll]),
+      listenable: Listenable.merge([widget.selectedValues, showAll, query]),
       builder: (context, _) {
+        // Without the field there is no way to see or change what was typed, so
+        // it only counts while the field is there.
+        final words = isFoldable ? searchWords(query.text) : const <String>[];
+        final matches = valueCounts
+            .where((value) => words.every(forSearch(value.name).contains))
+            .toList(growable: false);
         final shownPossibilities = showAll.value
-            ? valueCounts
-            : valueCounts.take(foldedCount);
+            ? matches
+            : matches.take(foldedCount);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -45,20 +55,41 @@ class _FieldFilterState() extends State<FieldFilter> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
               child: Text(widget.title, style: theme.textTheme.labelLarge),
             ),
+            if (isFoldable) searchField(),
             ...checkBoxes(theme, shownPossibilities),
-            if (valueCounts.length > foldedCount)
+            if (matches.isEmpty && words.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Text('No matches', style: theme.textTheme.bodySmall),
+              ),
+            if (matches.length > foldedCount)
               Padding(
                 padding: const EdgeInsets.only(left: 8),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: showAll.value
                       ? showLessButton()
-                      : showAllButton(valueCounts.length - foldedCount),
+                      : showAllButton(matches.length - foldedCount),
                 ),
               ),
           ],
         );
       },
+    );
+  }
+
+  Widget searchField() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: TextField(
+        controller: query,
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search),
+          hintText: 'search ${widget.title.toLowerCase()}',
+          border: const OutlineInputBorder(),
+          isDense: true,
+        ),
+      ),
     );
   }
 
