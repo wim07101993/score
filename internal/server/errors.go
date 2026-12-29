@@ -256,6 +256,11 @@ var (
 		api.ProblemDetailsErrorCodeInternalError,
 		"failed to save the view of a set entry",
 	)
+	ErrSaveSetEntryAnnotations = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to save what is drawn on a set entry",
+	)
 	ErrGetSetPoster = api.NewProblemDetailsError(
 		http.StatusInternalServerError,
 		api.ProblemDetailsErrorCodeInternalError,

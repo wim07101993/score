@@ -1,0 +1,52 @@
+parameters:
+  - $ref: '../../../../../../parameters/set_id.yaml'
+  - $ref: '../../../../../../parameters/entry_id.yaml'
+  - $ref: '../../../../../../parameters/correlation_id.yaml'
+
+put:
+  operationId: putSetEntryAnnotations
+  summary: Say what you have pencilled on one entry of a set.
+  description: |
+    Stores what the caller has drawn on the music of this entry, replacing
+    whatever they had drawn before, and returns it as it now reads. Without
+    strokes, everything they drew is erased.
+
+    Anyone who can read the set can draw on their own copy of its music: it
+    changes nothing anybody else sees, so it asks no more of a player than
+    reading the set does.
+
+    A set the caller cannot read, and an entry that is not in the set named, are
+    answered the same way as one that is not there at all.
+
+    Requires the `score_viewer` role.
+  tags: [sets]
+  security:
+    - oauth2: [score_viewer]
+  requestBody:
+    required: true
+    description: Everything the player has drawn on the entry.
+    content:
+      application/json:
+        schema:
+          $ref: '../../../../set_entry_annotations.yaml'
+  responses:
+    '200':
+      description: What is drawn on the entry now.
+      content:
+        application/json:
+          schema:
+            $ref: '../../../../set_entry_annotations.yaml'
+    '400':
+      $ref: '../../../../../../responses/400_bad_request.yaml'
+    '401':
+      $ref: '../../../../../../responses/401_unauthorized.yaml'
+    '403':
+      $ref: '../../../../../../responses/403_forbidden.yaml'
+    '404':
+      $ref: '../../../../../../responses/404_not_found.yaml'
+    '413':
+      $ref: '../../../../../../responses/413_content_too_large.yaml'
+    '415':
+      $ref: '../../../../../../responses/415_unsupported_media_type.yaml'
+    default:
+      $ref: '../../../../../../responses/xxx_unknown_error.yaml'

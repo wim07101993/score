@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:score/features/notation/annotations/pencil_color.dart';
 import 'package:score/features/notation/sheet_layout.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
 
@@ -9,6 +10,8 @@ typedef PageLook = ({double brightness, double warmth});
 const themeModeKey = 'theme_mode';
 
 const hideEmptyPartsKey = 'hide_empty_parts';
+
+const pencilColorKey = 'pencil_color';
 
 const sheetLayoutKey = 'sheet_layout';
 
@@ -29,6 +32,12 @@ ThemeMode readThemeMode(String? stored) {
 String? hideEmptyPartsToStore(bool hide) => hide ? 'true' : null;
 
 bool readHideEmptyParts(String? stored) => stored == 'true';
+
+String? pencilColorToStore(PencilColor color) =>
+    color == PencilColor.plain ? null : color.name;
+
+PencilColor readPencilColor(String? stored) =>
+    PencilColor.values.asNameMap()[stored] ?? PencilColor.plain;
 
 String? sheetLayoutToStore(SheetLayout layout) => layout == const SheetLayout()
     ? null

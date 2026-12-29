@@ -123,6 +123,9 @@ var oauth2ScopesOAuth2 = map[string][]string{
 	PutSetEntryOperation: []string{
 		"score_viewer",
 	},
+	PutSetEntryAnnotationsOperation: []string{
+		"score_viewer",
+	},
 	PutSetEntryViewOperation: []string{
 		"score_viewer",
 	},

@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:score/features/notation/annotations/annotations_controller.dart';
 import 'package:score/features/notation/sheet_controller.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
@@ -31,6 +32,7 @@ typedef ScoreDetailBodyBuilder = Widget Function(
   BuildContext context, {
   required ScoreWithMusicxml score,
   required SheetController scoreController,
+  required AnnotationsController? annotations,
   required bool isSidebarOpen,
   required bool keptAsYourReading,
   required VoidCallback startPerforming,
@@ -44,6 +46,9 @@ class const ScoreDetailsScaffold({
   final ScoreViewSettings scoreViewSettings =
       const ScoreViewSettings.defaultView(),
   final Future<void> Function(ScoreViewSettings)? saveViewSettings,
+
+  /// What is pencilled on the score, where it can be drawn on.
+  final AnnotationsController? annotations,
 
   /// What the default app bar calls the score, when that is not its own title.
   final String? title,
@@ -63,6 +68,7 @@ class const ScoreDetailsScaffold({
         BuildContext context, {
         required ScoreWithMusicxml score,
         required SheetController scoreController,
+        required AnnotationsController? annotations,
         required bool isSidebarOpen,
         required bool keptAsYourReading,
         required VoidCallback startPerforming,
@@ -72,6 +78,7 @@ class const ScoreDetailsScaffold({
         return ScoreDetailBody(
           score: score,
           viewController: scoreController,
+          annotations: annotations,
           startPerforming: startPerforming,
           stopPerforming: stopPerforming,
           isSidebarOpen: isSidebarOpen,
@@ -251,6 +258,7 @@ class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
                   context,
                   score: score,
                   scoreController: scoreController,
+                  annotations: widget.annotations,
                   isSidebarOpen: isSidebarOpen,
                   keptAsYourReading: widget.saveViewSettings != null,
                   startPerforming: startPerforming,
@@ -284,6 +292,7 @@ class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
 final class const ScoreDetailBody({
   required final ScoreWithMusicxml score,
   required final SheetController viewController,
+  final AnnotationsController? annotations,
   required final VoidCallback startPerforming,
   required final VoidCallback stopPerforming,
   required final bool isSidebarOpen,
@@ -332,6 +341,7 @@ class _ScoreDetailBodyState() extends State<ScoreDetailBody> {
           ),
           hideEmptyParts: settings.hideEmptyParts,
           layout: settings.sheetLayout,
+          annotations: widget.annotations,
         );
       },
     );

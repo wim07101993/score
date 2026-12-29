@@ -215,6 +215,49 @@ func (h *Handler) PutSetEntryView(
 	return &view, nil
 }
 
+// PutSetEntryAnnotations stores what the caller has pencilled on the music of
+// one entry of a set. Like a view it is theirs alone, and asks no more of them
+// than reading the set does.
+func (h *Handler) PutSetEntryAnnotations(
+	ctx context.Context,
+	req *api.SetEntryAnnotations,
+	params api.PutSetEntryAnnotationsParams,
+) (api.PutSetEntryAnnotationsRes, error) {
+	user, err := callerOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	dbConn, err := h.db.Provide(ctx)
+	if err != nil {
+		return nil, ErrSaveSetEntryAnnotations.WithParent(err)
+	}
+	defer dbConn.Release()
+
+	strokes := make([]set.Stroke, 0, len(req.Strokes))
+	for _, stroke := range req.Strokes {
+		strokes = append(strokes, set.Stroke{
+			PartId:   stroke.PartID,
+			Staff:    stroke.Staff,
+			Measure:  stroke.Measure,
+			Position: stroke.Position,
+			Color:    stroke.Color.Or(""),
+			Points:   stroke.Points,
+		})
+	}
+
+	err = set.SaveEntryAnnotations(
+		ctx, dbConn, params.SetId.String(), params.EntryId.String(), user, strokes)
+	switch {
+	case errors.Is(err, set.ErrSetEntryNotFound):
+		return nil, ErrSetEntryNotFound
+	case err != nil:
+		return nil, ErrSaveSetEntryAnnotations.WithParent(err)
+	}
+
+	return req, nil
+}
+
 // DeleteSet deletes a set its owner asked to delete; see set.Delete.
 // With-Scores takes the scores in it along, in the same transaction, the ones
 // that are also somewhere else excepted; see set.DeleteWithItsScores.
@@ -396,6 +439,7 @@ func mapEntryToApi(entry set.Entry) (*api.SetEntry, error) {
 		Position:      entry.Position,
 		Transposition: entry.Transposition,
 		View:          mapEntryViewToApi(entry.View),
+		Annotations:   mapStrokesToApi(entry.Strokes),
 	}, nil
 }
 
@@ -427,6 +471,21 @@ func mapEntryViewToApi(view set.EntryView) api.EntryView {
 		HiddenParts:   hidden,
 		Zoom:          zoom,
 	}
+}
+
+func mapStrokesToApi(strokes []set.Stroke) api.SetEntryAnnotations {
+	mapped := make([]api.Stroke, 0, len(strokes))
+	for _, stroke := range strokes {
+		mapped = append(mapped, api.Stroke{
+			PartID:   stroke.PartId,
+			Staff:    stroke.Staff,
+			Measure:  stroke.Measure,
+			Position: stroke.Position,
+			Color:    api.OptString{Value: stroke.Color, Set: stroke.Color != ""},
+			Points:   stroke.Points,
+		})
+	}
+	return api.SetEntryAnnotations{Strokes: mapped}
 }
 
 func mapWriteSetFromApi(req *api.WriteSet) set.WriteSet {

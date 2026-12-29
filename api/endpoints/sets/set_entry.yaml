@@ -2,9 +2,9 @@ type: object
 description: |
   One score as it is played at one point in a gig.
 
-  Everything here but `view` is the same for everyone the set is shared with:
-  it is what the band does, and it is the owner's to say. `view` is the
-  caller's own and nobody else's.
+  Everything here but `view` and `annotations` is the same for everyone the set
+  is shared with: it is what the band does, and it is the owner's to say. Those
+  two are the caller's own and nobody else's.
 required:
   - id
   - score_id
@@ -12,6 +12,7 @@ required:
   - transposition
   - position
   - view
+  - annotations
 properties:
   id:
     type: string
@@ -66,3 +67,6 @@ properties:
   view:
     description: How the caller looks at this entry, which is theirs alone.
     $ref: '../../schemas/entry_view.yaml'
+  annotations:
+    description: What the caller has drawn on the music, which is theirs alone.
+    $ref: './set_entry_annotations.yaml'

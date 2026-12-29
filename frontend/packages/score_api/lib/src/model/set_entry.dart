@@ -2,18 +2,19 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
-import 'dart:convert' as _i5;
+import 'dart:convert' as _i6;
 import 'dart:core' as _i3;
 
 import 'package:meta/meta.dart' as _i2;
 import 'package:score_api/src/model/entry_view.dart' as _i4;
+import 'package:score_api/src/model/set_entry_annotations.dart' as _i5;
 import 'package:tonik_util/tonik_util.dart' as _i1;
 
 /// One score as it is played at one point in a gig.
 ///
-/// Everything here but `view` is the same for everyone the set is shared with:
-/// it is what the band does, and it is the owner's to say. `view` is the
-/// caller's own and nobody else's.
+/// Everything here but `view` and `annotations` is the same for everyone the set
+/// is shared with: it is what the band does, and it is the owner's to say. Those
+/// two are the caller's own and nobody else's.
 ///
 @_i2.immutable
 class SetEntry extends _i1.ObjectParameterEncodable
@@ -25,6 +26,7 @@ class SetEntry extends _i1.ObjectParameterEncodable
     required this.description,
     required this.transposition,
     required this.view,
+    required this.annotations,
   });
 
   factory SetEntry.fromSimple(
@@ -52,6 +54,7 @@ class SetEntry extends _i1.ObjectParameterEncodable
         context: r'SetEntry.transposition',
       ),
       view: _i4.EntryView.fromJson(_$map[r'view']),
+      annotations: _i5.SetEntryAnnotations.fromJson(_$map[r'annotations']),
     );
   }
 
@@ -131,6 +134,9 @@ class SetEntry extends _i1.ObjectParameterEncodable
   /// How the caller looks at this entry, which is theirs alone.
   final _i4.EntryView view;
 
+  /// What the caller has drawn on the music, which is theirs alone.
+  final _i5.SetEntryAnnotations annotations;
+
   @_i3.override
   _i3.Object? toJson() => {
     r'id': this.id,
@@ -139,6 +145,7 @@ class SetEntry extends _i1.ObjectParameterEncodable
     r'description': this.description,
     r'transposition': this.transposition,
     r'view': this.view.toJson(),
+    r'annotations': this.annotations.toJson(),
   };
 
   SetEntry Function({
@@ -148,6 +155,7 @@ class SetEntry extends _i1.ObjectParameterEncodable
     _i3.String? description,
     _i3.int? transposition,
     _i4.EntryView? view,
+    _i5.SetEntryAnnotations? annotations,
   })
   get copyWith {
     const _i3.Object _sentinel = _i3.Object();
@@ -158,6 +166,7 @@ class SetEntry extends _i1.ObjectParameterEncodable
       _i3.String? description,
       _i3.int? transposition,
       _i4.EntryView? view,
+      _i5.SetEntryAnnotations? annotations,
     }) => SetEntry(
       id: id ?? this.id,
       position: position ?? this.position,
@@ -167,6 +176,7 @@ class SetEntry extends _i1.ObjectParameterEncodable
       description: description ?? this.description,
       transposition: transposition ?? this.transposition,
       view: view ?? this.view,
+      annotations: annotations ?? this.annotations,
     );
   }
 
@@ -179,7 +189,8 @@ class SetEntry extends _i1.ObjectParameterEncodable
         other.scoreId == this.scoreId &&
         other.description == this.description &&
         other.transposition == this.transposition &&
-        other.view == this.view;
+        other.view == this.view &&
+        other.annotations == this.annotations;
   }
 
   @_i3.override
@@ -191,6 +202,7 @@ class SetEntry extends _i1.ObjectParameterEncodable
       this.description,
       this.transposition,
       this.view,
+      this.annotations,
     ]);
   }
 
@@ -206,7 +218,7 @@ class SetEntry extends _i1.ObjectParameterEncodable
   @_i3.override
   _i3.String uriEncode({
     required _i3.bool allowEmpty,
-    required _i5.Encoding textEncoding,
+    required _i6.Encoding textEncoding,
     _i3.bool useQueryComponent = false,
     _i3.bool allowReserved = false,
   }) {

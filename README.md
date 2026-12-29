@@ -141,6 +141,8 @@ api/
 │   │   ├── set.yaml             what more than one of these is written in
 │   │   ├── listed_set.yaml      a set, or what is left of a deleted one
 │   │   ├── set_entry.yaml
+│   │   ├── set_entry_annotations.yaml
+│   │   ├── stroke.yaml
 │   │   └── by_id/               a resource under a resource is a directory
 │   │       ├── methods.yaml         under a directory: the path is the path
 │   │       ├── poster/
@@ -150,6 +152,8 @@ api/
 │   │       └── entries/
 │   │           └── by_id/
 │   │               ├── methods.yaml
+│   │               ├── annotations/
+│   │               │   └── methods.yaml
 │   │               └── view/
 │   │                   └── methods.yaml
 │   └── collections/             the same shape, less the running order
@@ -254,7 +258,8 @@ A set or a collection is written to the server first and kept on the device
 once the server has taken it. There is no queue of edits waiting to be sent: a
 write that cannot reach the server fails there and then, says so, and leaves
 what was typed where it was, so that it can be tried again once there is a
-network. What the device has is still there to read offline — every set, every
+network. The one exception is
+[what a player draws](#a-player-draws-on-their-own-copy-of-the-music). What the device has is still there to read offline — every set, every
 collection and every score it has synced — so a gig without a network is a gig
 where the running order can be played, not changed.
 
@@ -312,6 +317,36 @@ to be scrolled sideways would be unreadable at a gig. While the fingers are
 still down it is stretched, since redrawing every pixel of a pinch would leave
 the music trailing behind them, and what is stretched is exactly what letting go
 draws.
+
+### A player draws on their own copy of the music
+
+What a player pencils on the music of a set — a breath, a fingering, a circle
+around the sharp they keep missing — is theirs the way their view is: everybody
+who can read the set has their own, and
+`PUT /sets/{setId}/entries/{entryId}/annotations` replaces all of it at once. It
+comes along with the entry, so it is there offline, and it moves the set's
+`last_changed_at` for the player who drew it and nobody else.
+
+The music is laid out anew for every screen, zoom and choice of parts, so a
+stroke is not kept as a place on a page. It is held to the note nearest to it —
+a part, a staff, a measure and a moment in that measure — and its points are
+measured from there in staff spaces. A circle around a note is around that note
+on a phone as well, and goes off screen with its part. What does change is the
+room between notes: a line over several measures keeps the length it was drawn
+with, and does not stretch along when they are laid out wider.
+
+It belongs to the entry and not to the score: the same score in another set is
+clean. An entry that is given another score loses what was drawn on it, for
+everybody, as it was on notes that are no longer there.
+
+Drawing works without a network, unlike everything else about a set: it is done
+at the gig, and as nobody else sees it there is nobody to disagree with. A device
+remembers what was drawn and what was erased since the server last heard of it,
+rather than all there is. To send it, it fetches the set, adds that to what is
+drawn there by then, and writes the result, so that what was drawn on another
+device in the meantime stays. What was drawn on an entry that is gone by then, or
+has another score, is dropped. Somebody else signing in on the device drops what
+was not sent as well.
 
 ### A favourite is the player's own
 

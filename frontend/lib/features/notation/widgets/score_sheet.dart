@@ -2,9 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:score/features/notation/annotations/annotations_controller.dart';
 import 'package:score/features/notation/sheet_controller.dart';
 import 'package:score/features/notation/sheet_layout.dart';
 import 'package:score/features/notation/sheet_palette.dart';
+import 'package:score/features/notation/widgets/annotation_layer.dart';
 import 'package:score/features/notation/widgets/pinch_zoom_score_view.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
 
@@ -23,6 +25,9 @@ class const ScoreSheet({
   /// Whether a part is left out of the systems it only has rests in.
   final bool hideEmptyParts = false,
   final SheetLayout layout = const SheetLayout(),
+
+  /// What is pencilled on the music, for a sheet that can be drawn on.
+  final AnnotationsController? annotations,
 }) extends StatefulWidget {
   @override
   State<ScoreSheet> createState() => _ScoreSheetState();
@@ -185,12 +190,41 @@ class _ScoreSheetState() extends State<ScoreSheet> {
     return LayoutBuilder(
       builder: (context, constraints) {
         _layOut(constraints.biggest, padding, windowWidth);
-        return _view(padding);
+        final annotations = widget.annotations;
+        if (annotations == null) {
+          return _view(padding);
+        }
+        return ListenableBuilder(
+          listenable: annotations,
+          builder: (context, _) => _view(
+            padding,
+            isDrawing: annotations.isDrawing,
+            overlay: AnnotationLayer(
+              annotations: annotations,
+              scoreController: widget.controller,
+              scrollController: _scroll,
+              padding: padding,
+              movesMusic: !_hasOwnPinch,
+              // A pencil is not as black as the print.
+              plainColor: _palette.ink.withValues(alpha: 0.75),
+              paper: _palette.paper,
+            ),
+          ),
+        );
       },
     );
   }
 
-  Widget _view(EdgeInsets padding) {
+  bool get _hasOwnPinch =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  Widget _view(
+    EdgeInsets padding, {
+    bool isDrawing = false,
+    Widget? overlay,
+  }) {
     // On a phone or a tablet the pinch is the sheet's own (see
     // PinchZoomScoreView for why the engraver's is not good enough there).
     //
@@ -198,21 +232,30 @@ class _ScoreSheetState() extends State<ScoreSheet> {
     // a second pinch of the app's own on top of the one that is there would only
     // fight it. A desktop keeps the engraver's view too: ctrl and the wheel, and
     // a trackpad's pinch, are what is used there, and those it does well.
-    if (!kIsWeb &&
-        (defaultTargetPlatform == TargetPlatform.android ||
-            defaultTargetPlatform == TargetPlatform.iOS)) {
+    if (_hasOwnPinch) {
       return PinchZoomScoreView(
         controller: widget.controller,
         padding: padding,
         backgroundColor: _palette.paper,
         scrollController: _scroll,
+        overlay: overlay,
+        scrollsWithTwoFingers: isDrawing,
       );
     }
-    return MusicScoreView(
+    final view = MusicScoreView(
       controller: widget.controller,
       padding: padding,
       backgroundColor: _palette.paper,
       scrollController: _scroll,
     );
+    return overlay == null
+        ? view
+        : Stack(
+            fit: StackFit.passthrough,
+            children: [
+              view,
+              Positioned.fill(child: overlay),
+            ],
+          );
   }
 }

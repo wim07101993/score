@@ -41,7 +41,7 @@ var (
 	rn24AllowedHeaders = map[string]string{
 		"GET": "Authorization,X-Correlation-Id",
 	}
-	rn30AllowedHeaders = map[string]string{
+	rn32AllowedHeaders = map[string]string{
 		"POST": "Authorization,X-Correlation-Id",
 	}
 	rn21AllowedHeaders = map[string]string{
@@ -72,6 +72,9 @@ var (
 		"PUT":    "Authorization,Content-Type,X-Correlation-Id",
 	}
 	rn29AllowedHeaders = map[string]string{
+		"PUT": "Authorization,Content-Type,X-Correlation-Id",
+	}
+	rn31AllowedHeaders = map[string]string{
 		"PUT": "Authorization,Content-Type,X-Correlation-Id",
 	}
 	rn18AllowedHeaders = map[string]string{
@@ -446,7 +449,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 								default:
 									s.notAllowed(w, r, notAllowedParams{
 										allowedMethods: "POST",
-										allowedHeaders: rn30AllowedHeaders,
+										allowedHeaders: rn32AllowedHeaders,
 										acceptPost:     "",
 										acceptPatch:    "",
 									})
@@ -726,32 +729,74 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 									return
 								}
 								switch elem[0] {
-								case '/': // Prefix: "/view"
+								case '/': // Prefix: "/"
 
-									if l := len("/view"); len(elem) >= l && elem[0:l] == "/view" {
+									if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 										elem = elem[l:]
 									} else {
 										break
 									}
 
 									if len(elem) == 0 {
-										// Leaf node.
-										switch r.Method {
-										case "PUT":
-											s.handlePutSetEntryViewRequest([2]string{
-												args[0],
-												args[1],
-											}, elemIsEscaped, w, r)
-										default:
-											s.notAllowed(w, r, notAllowedParams{
-												allowedMethods: "PUT",
-												allowedHeaders: rn29AllowedHeaders,
-												acceptPost:     "",
-												acceptPatch:    "",
-											})
+										break
+									}
+									switch elem[0] {
+									case 'a': // Prefix: "annotations"
+
+										if l := len("annotations"); len(elem) >= l && elem[0:l] == "annotations" {
+											elem = elem[l:]
+										} else {
+											break
 										}
 
-										return
+										if len(elem) == 0 {
+											// Leaf node.
+											switch r.Method {
+											case "PUT":
+												s.handlePutSetEntryAnnotationsRequest([2]string{
+													args[0],
+													args[1],
+												}, elemIsEscaped, w, r)
+											default:
+												s.notAllowed(w, r, notAllowedParams{
+													allowedMethods: "PUT",
+													allowedHeaders: rn29AllowedHeaders,
+													acceptPost:     "",
+													acceptPatch:    "",
+												})
+											}
+
+											return
+										}
+
+									case 'v': // Prefix: "view"
+
+										if l := len("view"); len(elem) >= l && elem[0:l] == "view" {
+											elem = elem[l:]
+										} else {
+											break
+										}
+
+										if len(elem) == 0 {
+											// Leaf node.
+											switch r.Method {
+											case "PUT":
+												s.handlePutSetEntryViewRequest([2]string{
+													args[0],
+													args[1],
+												}, elemIsEscaped, w, r)
+											default:
+												s.notAllowed(w, r, notAllowedParams{
+													allowedMethods: "PUT",
+													allowedHeaders: rn31AllowedHeaders,
+													acceptPost:     "",
+													acceptPatch:    "",
+												})
+											}
+
+											return
+										}
+
 									}
 
 								}
@@ -1553,29 +1598,68 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 									}
 								}
 								switch elem[0] {
-								case '/': // Prefix: "/view"
+								case '/': // Prefix: "/"
 
-									if l := len("/view"); len(elem) >= l && elem[0:l] == "/view" {
+									if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 										elem = elem[l:]
 									} else {
 										break
 									}
 
 									if len(elem) == 0 {
-										// Leaf node.
-										switch method {
-										case "PUT":
-											r.name = PutSetEntryViewOperation
-											r.summary = "Say how you look at one entry of a set."
-											r.operationID = "putSetEntryView"
-											r.operationGroup = ""
-											r.pathPattern = "/sets/{setId}/entries/{entryId}/view"
-											r.args = args
-											r.count = 2
-											return r, true
-										default:
-											return
+										break
+									}
+									switch elem[0] {
+									case 'a': // Prefix: "annotations"
+
+										if l := len("annotations"); len(elem) >= l && elem[0:l] == "annotations" {
+											elem = elem[l:]
+										} else {
+											break
 										}
+
+										if len(elem) == 0 {
+											// Leaf node.
+											switch method {
+											case "PUT":
+												r.name = PutSetEntryAnnotationsOperation
+												r.summary = "Say what you have pencilled on one entry of a set."
+												r.operationID = "putSetEntryAnnotations"
+												r.operationGroup = ""
+												r.pathPattern = "/sets/{setId}/entries/{entryId}/annotations"
+												r.args = args
+												r.count = 2
+												return r, true
+											default:
+												return
+											}
+										}
+
+									case 'v': // Prefix: "view"
+
+										if l := len("view"); len(elem) >= l && elem[0:l] == "view" {
+											elem = elem[l:]
+										} else {
+											break
+										}
+
+										if len(elem) == 0 {
+											// Leaf node.
+											switch method {
+											case "PUT":
+												r.name = PutSetEntryViewOperation
+												r.summary = "Say how you look at one entry of a set."
+												r.operationID = "putSetEntryView"
+												r.operationGroup = ""
+												r.pathPattern = "/sets/{setId}/entries/{entryId}/view"
+												r.args = args
+												r.count = 2
+												return r, true
+											default:
+												return
+											}
+										}
+
 									}
 
 								}

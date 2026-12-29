@@ -42,11 +42,12 @@ func NormalizeEmail(email string) string {
 // the digest a client tells it apart by, stay in set_posters until somebody
 // asks for the poster by itself.
 //
-// A set is last changed at the latest of three moments, and which three depends
+// A set is last changed at the latest of four moments, and which four depends
 // on who is asking. One is when the set itself was written, which is the same
 // for everybody. The others are when the caller last said something about how
-// they look at one of its entries, and when they last made the set a favourite
-// or no longer one, which are theirs alone. A sync asks for everything that
+// they look at one of its entries, when they last drew on the music of one, and
+// when they last made the set a favourite or no longer one, which are theirs
+// alone. A sync asks for everything that
 // changed for the caller since it last asked, and what they said on another
 // device is exactly that — while somebody else saying theirs is not, and does
 // not turn up here. GREATEST passes over the ones the caller never said.
@@ -57,7 +58,7 @@ const selectSets = `
 		       EXISTS (SELECT 1 FROM set_posters AS p WHERE p.set_id = s.id) AS has_poster,
 		       (sh.email IS NOT NULL) AS shared,
 		       COALESCE(f.is_favourite, FALSE) AS is_favourite,
-		       GREATEST(s.lastChangedAt, v.last_changed_at, f.last_changed_at) AS last_changed_at
+		       GREATEST(s.lastChangedAt, v.last_changed_at, a.last_changed_at, f.last_changed_at) AS last_changed_at
 		FROM sets AS s
 		LEFT JOIN set_shares AS sh ON sh.set_id = s.id AND sh.email = @email
 		LEFT JOIN set_favourites AS f ON f.set_id = s.id AND f.user_subject = @subject
@@ -67,6 +68,12 @@ const selectSets = `
 			JOIN set_entries AS e ON e.id = ev.entry_id
 			WHERE e.set_id = s.id AND ev.user_subject = @subject
 		) AS v ON TRUE
+		LEFT JOIN LATERAL (
+			SELECT max(ea.last_changed_at) AS last_changed_at
+			FROM set_entry_annotations AS ea
+			JOIN set_entries AS e ON e.id = ea.entry_id
+			WHERE e.set_id = s.id AND ea.user_subject = @subject
+		) AS a ON TRUE
 	) AS sets_for_caller`
 
 func scanSets(rows pgx.Rows, user User) ([]*Set, error) {
@@ -147,16 +154,18 @@ func fillIn(ctx context.Context, db *pgxpool.Conn, sets []*Set, user User) error
 		ids = append(ids, s.Id)
 	}
 
-	// The join is what makes a view the caller's own: it matches on the subject
-	// of whoever is asking, so a player is handed what they said and nothing
-	// about what anybody else said. An entry nobody has looked at differently
-	// has no row at all, and the coalesced defaults are the view every entry
-	// starts with — as written, every part on screen.
+	// The joins are what make a view and the strokes the caller's own: they match
+	// on the subject of whoever is asking, so a player is handed what they said
+	// and drew and nothing about what anybody else did. An entry nobody has looked
+	// at differently has no row at all, and the coalesced defaults are the view
+	// every entry starts with — as written, every part on screen, nothing drawn.
 	const entriesQuery = `
 		SELECT e.set_id, e.id, e.score_id, e.description, e.position, e.transposition,
-		       COALESCE(v.transposition, 0), COALESCE(v.hidden_parts, '{}'), COALESCE(v.zoom, 1)
+		       COALESCE(v.transposition, 0), COALESCE(v.hidden_parts, '{}'), COALESCE(v.zoom, 1),
+		       COALESCE(a.strokes, '[]')
 		FROM set_entries AS e
 		LEFT JOIN set_entry_views AS v ON v.entry_id = e.id AND v.user_subject = @subject
+		LEFT JOIN set_entry_annotations AS a ON a.entry_id = e.id AND a.user_subject = @subject
 		WHERE e.set_id = ANY(@ids)
 		ORDER BY e.set_id, e.position`
 
@@ -175,7 +184,7 @@ func fillIn(ctx context.Context, db *pgxpool.Conn, sets []*Set, user User) error
 			zoom              float32
 		)
 		if err := rows.Scan(&setId, &entry.Id, &entry.ScoreId, &entry.Description, &position,
-			&transposition, &viewTransposition, &hiddenParts, &zoom); err != nil {
+			&transposition, &viewTransposition, &hiddenParts, &zoom, &entry.Strokes); err != nil {
 			rows.Close()
 			return err
 		}

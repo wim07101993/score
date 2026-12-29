@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:behaviour/behaviour.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/auth/notifiers/auth_notifier.dart';
 import 'package:score/features/auth/widgets/sign_in_gate.dart';
+import 'package:score/features/notation/sheet_controller.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
 import 'package:score/features/scores/behaviours/mark_score_viewed.dart';
 import 'package:score/features/scores/models/score.dart';
@@ -20,10 +22,18 @@ import 'package:score/features/sets/behaviours/get_set.dart';
 import 'package:score/features/sets/behaviours/save_set_entry_view.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sets/notifiers/sets_notifier.dart';
+import 'package:score/features/sets/widgets/set_score_detail/entry_annotations_autosave.dart';
+import 'package:score/features/sets/widgets/set_score_detail/eraser_button.dart';
 import 'package:score/features/sets/widgets/set_score_detail/paper_entry_body.dart';
+import 'package:score/features/sets/widgets/set_score_detail/pencil_color_button.dart';
 import 'package:score/features/sets/widgets/set_score_detail/set_context.dart';
 import 'package:score/features/sets/widgets/set_score_detail/set_way_through.dart';
 import 'package:score/features/sets/widgets/set_score_detail/stand_title.dart';
+import 'package:score/features/sets/widgets/set_score_detail/start_drawing_button.dart';
+import 'package:score/features/sets/widgets/set_score_detail/stop_drawing_button.dart';
+import 'package:score/features/sets/widgets/set_score_detail/undo_stroke_button.dart';
+import 'package:score/features/settings/behaviours/set_pencil_color.dart';
+import 'package:score/features/settings/notifiers/settings_notifier.dart';
 import 'package:score/router.dart';
 import 'package:score/widgets/exceptions.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
@@ -52,11 +62,18 @@ class _SetEntryPageState() extends State<SetEntryPage> {
   bool isLoading = true;
   SetContext? setContext;
   ScoreWithMusicxml? score;
+  EntryAnnotationsAutosave? annotationsAutosave;
+
+  late final AppLifecycleListener lifecycle;
 
   @override
   void initState() {
     super.initState();
     user.addListener(onUserChanged);
+    lifecycle = AppLifecycleListener(
+      onHide: () => annotationsAutosave?.flush(),
+      onPause: () => annotationsAutosave?.flush(),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) => loadEntry());
     WidgetsBinding.instance.addPostFrameCallback((_) => initAsync());
   }
@@ -148,6 +165,7 @@ class _SetEntryPageState() extends State<SetEntryPage> {
         : SetContext(set: set, index: index);
     final hasEntryScore = score?.metadata.id == newSetContext?.entry.scoreId;
 
+    takeAnnotationsOf(newSetContext?.entry);
     setState(() {
       setContext = newSetContext;
       if (!hasEntryScore) {
@@ -158,6 +176,29 @@ class _SetEntryPageState() extends State<SetEntryPage> {
     if (!hasEntryScore) {
       await loadScore();
     }
+  }
+
+  void takeAnnotationsOf(SetEntry? entry) {
+    final autosave = annotationsAutosave;
+    if (entry != null &&
+        autosave != null &&
+        autosave.entryId == entry.id &&
+        autosave.scoreId == entry.scoreId) {
+      autosave.takeStored(entry.strokes);
+      return;
+    }
+    autosave?.dispose();
+    annotationsAutosave = entry?.scoreId == null
+        ? null
+        : EntryAnnotationsAutosave(
+            setId: widget.setId,
+            entry: entry!,
+            onFailed: (reason) {
+              if (mounted) {
+                unawaited(showExceptionSnackbar(context, reason));
+              }
+            },
+          );
   }
 
   Future<void> loadScore() async {
@@ -241,6 +282,8 @@ class _SetEntryPageState() extends State<SetEntryPage> {
     user.removeListener(onUserChanged);
     setsSubscription?.cancel();
     scoresSubscription?.cancel();
+    lifecycle.dispose();
+    annotationsAutosave?.dispose();
     super.dispose();
   }
 
@@ -266,6 +309,7 @@ class _SetEntryPageState() extends State<SetEntryPage> {
               zoom: setContext.entry.view.zoom,
             ),
       saveViewSettings: setContext == null ? null : saveViewSettings,
+      annotations: annotationsAutosave?.annotations,
       appBarBuilder: appBar,
       notFoundBuilder: (context) => switch (setContext?.entry) {
         null => const PaperEntryBody(note: 'This song is no longer in there.'),
@@ -288,6 +332,7 @@ class _SetEntryPageState() extends State<SetEntryPage> {
     required VoidCallback closeSidebar,
   }) {
     final setContext = this.setContext;
+    final annotations = annotationsAutosave?.annotations;
     final paperName = setContext?.entry.description.trim() ?? '';
     final title =
         score?.metadata.title ??
@@ -302,24 +347,97 @@ class _SetEntryPageState() extends State<SetEntryPage> {
       centerTitle: setContext != null,
       title: setContext == null
           ? Text(title, overflow: TextOverflow.ellipsis)
-          : StandTitle(
-              title: title,
-              way: setWayThrough(
-                context: setContext,
-                performing: isPerforming,
-              ),
-              onGo: (route) => context.router.replace(route),
+          : ListenableBuilder(
+              listenable: Listenable.merge([annotations]),
+              // The pencils take the room of the way to the other songs.
+              builder: (context, _) =>
+                  isNarrow(context) && (annotations?.isDrawing ?? false)
+                  ? Text(title, overflow: TextOverflow.ellipsis)
+                  : StandTitle(
+                      title: title,
+                      way: setWayThrough(
+                        context: setContext,
+                        performing: isPerforming,
+                      ),
+                      onGo: (route) => context.router.replace(route),
+                    ),
             ),
       actions: scoreController != null
           ? [
-              ZoomOutButton(onPressed: scoreController.zoomOut),
-              ZoomInButton(onPressed: scoreController.zoomIn),
-              SideBarButton(
-                open: isSidebarOpen,
-                onPressed: isSidebarOpen ? closeSidebar : openSidebar,
+              actions(
+                context,
+                scoreController: scoreController,
+                isSidebarOpen: isSidebarOpen,
+                openSidebar: openSidebar,
+                closeSidebar: closeSidebar,
               ),
             ]
           : const [],
+    );
+  }
+
+  bool isNarrow(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < SheetController.minPageWindowWidth;
+
+  Widget actions(
+    BuildContext context, {
+    required ScoreController scoreController,
+    required bool isSidebarOpen,
+    required VoidCallback openSidebar,
+    required VoidCallback closeSidebar,
+  }) {
+    final annotations = annotationsAutosave?.annotations;
+    // On a phone the bar has no room for a fourth button next to the title, and
+    // there the music is pinched.
+    final isPhone =
+        isNarrow(context) &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS);
+    return ListenableBuilder(
+      listenable: Listenable.merge([annotations]),
+      builder: (context, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: annotations != null && annotations.isDrawing
+            ? [
+                PencilColorButton(
+                  selected: annotations.color,
+                  onSelected: (color) {
+                    annotations.pickColor(color);
+                    unawaited(
+                      Future(() => GetIt.I<SetPencilColor>()(color)),
+                    );
+                  },
+                ),
+                UndoStrokeButton(
+                  onPressed: annotations.canUndo ? annotations.undo : null,
+                ),
+                EraserButton(
+                  isErasing: annotations.isErasing,
+                  onPressed: annotations.toggleEraser,
+                ),
+                StopDrawingButton(onPressed: annotations.stopDrawing),
+              ]
+            : [
+                if (annotations != null)
+                  StartDrawingButton(
+                    onPressed: () {
+                      // On a narrow screen it covers the music.
+                      closeSidebar();
+                      annotations.startDrawing(
+                        color: GetIt.I<SettingsNotifier>().value.pencilColor,
+                      );
+                    },
+                  ),
+                if (!isPhone) ...[
+                  ZoomOutButton(onPressed: scoreController.zoomOut),
+                  ZoomInButton(onPressed: scoreController.zoomIn),
+                ],
+                SideBarButton(
+                  open: isSidebarOpen,
+                  onPressed: isSidebarOpen ? closeSidebar : openSidebar,
+                ),
+              ],
+      ),
     );
   }
 }

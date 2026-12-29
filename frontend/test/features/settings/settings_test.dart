@@ -1,10 +1,12 @@
 import 'package:behaviour/behaviour.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:score/features/notation/annotations/pencil_color.dart';
 import 'package:score/features/notation/sheet_layout.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
 import 'package:score/features/settings/behaviours/set_hide_empty_parts.dart';
 import 'package:score/features/settings/behaviours/set_page_look.dart';
+import 'package:score/features/settings/behaviours/set_pencil_color.dart';
 import 'package:score/features/settings/behaviours/set_sheet_layout.dart';
 import 'package:score/features/settings/behaviours/set_theme_mode.dart';
 import 'package:score/features/settings/notifiers/settings_notifier.dart';
@@ -116,6 +118,17 @@ void main() {
       await settle();
       expect(settings.value.hideEmptyParts, isTrue);
     });
+  });
+
+  test('the pencil is found again in the colour it was left in', () async {
+    final setPencilColor = SetPencilColor(store: store.settings);
+    expect((await start()).value.pencilColor, PencilColor.plain);
+
+    await setPencilColor.action(PencilColor.blue, null);
+    await setHideEmptyParts.action(true, null);
+    final settings = (await start()).value;
+    expect(settings.pencilColor, PencilColor.blue);
+    expect(settings.hideEmptyParts, isTrue);
   });
 
   group('the layout of the sheet', () {

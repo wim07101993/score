@@ -121,6 +121,10 @@ type PutScoreRes interface {
 	putScoreRes()
 }
 
+type PutSetEntryAnnotationsRes interface {
+	putSetEntryAnnotationsRes()
+}
+
 type PutSetEntryRes interface {
 	putSetEntryRes()
 }

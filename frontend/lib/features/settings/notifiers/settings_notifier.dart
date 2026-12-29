@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:score/features/notation/annotations/pencil_color.dart';
 import 'package:score/features/notation/sheet_layout.dart';
 import 'package:score/features/settings/models.dart';
 import 'package:score/features/settings/storage/settings_store.dart';
@@ -9,6 +10,7 @@ class const DeviceSettings({
   required final Map<Brightness, PageLook> looks,
   required final bool hideEmptyParts,
   required final SheetLayout sheetLayout,
+  required final PencilColor pencilColor,
 }) {
   PageLook pageLook(Brightness brightness) {
     return looks[brightness] ?? defaultPageLook(brightness);
@@ -31,6 +33,7 @@ class SettingsNotifier({
           },
           hideEmptyParts: false,
           sheetLayout: const SheetLayout(),
+          pencilColor: PencilColor.plain,
         ),
       ) {
     follow(
@@ -42,6 +45,7 @@ class SettingsNotifier({
               looks: value.looks,
               hideEmptyParts: value.hideEmptyParts,
               sheetLayout: value.sheetLayout,
+              pencilColor: value.pencilColor,
             ),
           ),
     );
@@ -54,6 +58,7 @@ class SettingsNotifier({
               looks: value.looks,
               hideEmptyParts: readHideEmptyParts(stored),
               sheetLayout: value.sheetLayout,
+              pencilColor: value.pencilColor,
             ),
           ),
     );
@@ -66,6 +71,20 @@ class SettingsNotifier({
               looks: value.looks,
               hideEmptyParts: value.hideEmptyParts,
               sheetLayout: readSheetLayout(stored),
+              pencilColor: value.pencilColor,
+            ),
+          ),
+    );
+    follow(
+      store
+          .watch(pencilColorKey)
+          .map(
+            (stored) => DeviceSettings(
+              themeMode: value.themeMode,
+              looks: value.looks,
+              hideEmptyParts: value.hideEmptyParts,
+              sheetLayout: value.sheetLayout,
+              pencilColor: readPencilColor(stored),
             ),
           ),
     );
@@ -82,6 +101,7 @@ class SettingsNotifier({
                 },
                 hideEmptyParts: value.hideEmptyParts,
                 sheetLayout: value.sheetLayout,
+                pencilColor: value.pencilColor,
               ),
             ),
       );

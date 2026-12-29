@@ -1,0 +1,16 @@
+type: object
+description: |
+  What one player has pencilled on the music of one entry of a set: a breath, a
+  fingering, a circle around a sharp.
+
+  It belongs to the player the way their `view` does. Everyone who can read the
+  set has their own, and nobody is told anything about anybody else's.
+required:
+  - strokes
+properties:
+  strokes:
+    type: array
+    maxItems: 5000
+    description: The lines of the pencil, in the order they were drawn.
+    items:
+      $ref: './stroke.yaml'
