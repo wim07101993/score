@@ -97,11 +97,16 @@ class _UploadReviewViewState() extends State<UploadReviewView> {
                   ),
                   const VerticalDivider(width: 1),
                   Expanded(
-                    child: _FilePreview(
-                      key: ObjectKey(lookingAt),
-                      review: _review,
-                      file: lookingAt,
-                      onDrop: () => _drop(lookingAt),
+                    // What covers the left of the screen covers the list.
+                    child: MediaQuery.removePadding(
+                      context: context,
+                      removeLeft: true,
+                      child: _FilePreview(
+                        key: ObjectKey(lookingAt),
+                        review: _review,
+                        file: lookingAt,
+                        onDrop: () => _drop(lookingAt),
+                      ),
                     ),
                   ),
                 ],

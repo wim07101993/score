@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/notation/sheet_controller.dart';
@@ -20,11 +22,6 @@ class const ScoreSheet({
   /// Whether a part is left out of the systems it only has rests in.
   final bool hideEmptyParts = false,
 }) extends StatefulWidget {
-  /// The narrowest window, in logical pixels, whose sheets are laid out like a
-  /// page. The window and not the sheet: beside the side panel of a wide window
-  /// a sheet can be narrow as well, but there the panel can be closed.
-  static const double minPageWindowWidth = 600;
-
   @override
   State<ScoreSheet> createState() => _ScoreSheetState();
 }
@@ -32,6 +29,21 @@ class const ScoreSheet({
 class _ScoreSheetState() extends State<ScoreSheet> {
   EngravingStyle? _applied;
   SheetController? _appliedTo;
+
+  final _scroll = ScrollController();
+
+  /// How wide the music was laid out the last time.
+  double? _laidOutWidth;
+
+  /// The music at the top of the screen when the width changed, as a measure
+  /// and how far below the top of its line the screen begins, in staff spaces.
+  ///
+  /// Held for as long as the reader stays at [_heldAt]. Found again after every
+  /// change it would creep up: the measure is not always the first of its line,
+  /// and a window that is resized or a side panel that slides changes the width
+  /// many times over.
+  ({int measure, double below})? _held;
+  double? _heldAt;
 
   @override
   void didChangeDependencies() {
@@ -42,7 +54,17 @@ class _ScoreSheetState() extends State<ScoreSheet> {
   @override
   void didUpdateWidget(ScoreSheet old) {
     super.didUpdateWidget(old);
+    if (!identical(old.controller, widget.controller)) {
+      _laidOutWidth = null;
+      _heldAt = null;
+    }
     _applyStyle();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   SheetPalette get _palette =>
@@ -59,10 +81,11 @@ class _ScoreSheetState() extends State<ScoreSheet> {
     _appliedTo = controller;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        // The margin is the controller's. Setting another one here would have
-        // the whole score engraved once more.
+        // The margin and the size of the title are the controller's. Setting
+        // others here would have the whole score engraved once more.
         controller.style = style.copyWith(
           pageMargin: controller.style.pageMargin,
+          titleFontSize: controller.style.titleFontSize,
         );
       }
     });
@@ -84,22 +107,86 @@ class _ScoreSheetState() extends State<ScoreSheet> {
     fonts: const NotationFonts.all('Roboto'),
   );
 
+  /// Lays the music out for a sheet of [size], scrolled so that the music that
+  /// was at the top of the screen still is.
+  void _layOut(Size size, EdgeInsets padding, double windowWidth) {
+    final controller = widget.controller;
+    final width = size.width - padding.horizontal;
+    final widthBefore = _laidOutWidth;
+    if (width <= 0) {
+      return;
+    }
+    _laidOutWidth = width;
+    if (widthBefore == null ||
+        widthBefore == width ||
+        !_scroll.hasClients ||
+        _scroll.position.pixels <= 0) {
+      controller.windowWidth = windowWidth;
+      return;
+    }
+
+    final position = _scroll.position;
+    if (position.pixels != _heldAt) {
+      final before = controller.layoutFor(widthBefore);
+      final y = (position.pixels - padding.top) / controller.staffSpace;
+      final line = before.systems
+          .where((system) => system.top + system.height > y)
+          .firstOrNull;
+      _held = line == null || line.measures.isEmpty
+          ? null
+          : (measure: line.measures.first.index, below: y - line.top);
+    }
+
+    controller.windowWidth = windowWidth;
+    final held = _held;
+    if (held == null) {
+      return;
+    }
+    final after = controller.layoutFor(width);
+    final line = after.systems
+        .where(
+          (system) => system.measures.any((slot) => slot.index == held.measure),
+        )
+        .firstOrNull;
+    if (line == null) {
+      return;
+    }
+    final staffSpace = controller.staffSpace;
+    final scrollable =
+        after.size.height * staffSpace + padding.vertical - size.height;
+    // Corrected rather than jumped to, for the reason a pinch does: the scroll
+    // view still has the size of the engraving before this one.
+    position.correctPixels(
+      (padding.top + (line.top + held.below) * staffSpace).clamp(
+        0,
+        math.max(0, scrollable),
+      ),
+    );
+    _heldAt = position.pixels;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isNarrow =
-        MediaQuery.sizeOf(context).width < ScoreSheet.minPageWindowWidth;
-    widget.controller.isNarrow = isNarrow;
-    // The last line can be scrolled clear of the bar the system draws over the
-    // bottom of the screen. Held sideways a phone can have that bar, or its
-    // camera, at the side: a page has its margin there, a narrow sheet has not.
+    // The music is kept clear of what the system draws over the edges of the
+    // screen: its bar, which is at the side of a phone held sideways, and the
+    // camera.
     final covered = MediaQuery.paddingOf(context);
-    final padding =
-        widget.padding +
-        EdgeInsets.only(
-          left: isNarrow ? covered.left : 0,
-          right: isNarrow ? covered.right : 0,
-          bottom: covered.bottom,
-        );
+    final padding = EdgeInsets.only(
+      left: math.max(widget.padding.left, covered.left),
+      top: widget.padding.top,
+      right: math.max(widget.padding.right, covered.right),
+      bottom: widget.padding.bottom + covered.bottom,
+    );
+    final windowWidth = MediaQuery.sizeOf(context).width;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _layOut(constraints.biggest, padding, windowWidth);
+        return _view(padding);
+      },
+    );
+  }
+
+  Widget _view(EdgeInsets padding) {
     // On a phone or a tablet the pinch is the sheet's own (see
     // PinchZoomScoreView for why the engraver's is not good enough there).
     //
@@ -114,12 +201,14 @@ class _ScoreSheetState() extends State<ScoreSheet> {
         controller: widget.controller,
         padding: padding,
         backgroundColor: _palette.paper,
+        scrollController: _scroll,
       );
     }
     return MusicScoreView(
       controller: widget.controller,
       padding: padding,
       backgroundColor: _palette.paper,
+      scrollController: _scroll,
     );
   }
 }

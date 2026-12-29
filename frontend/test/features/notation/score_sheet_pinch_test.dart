@@ -320,8 +320,12 @@ void main() {
         ScoreViewSettings.maxZoom,
       );
       await _letGo(tester, fingers);
-      expect(controller.zoom, ScoreViewSettings.maxZoom);
+      expect(controller.chosenZoom, ScoreViewSettings.maxZoom);
 
+      // The widest measure does not fit at that size, so it is drawn smaller,
+      // and the next pinch goes on from there.
+      final drawnZoom = controller.zoom;
+      expect(drawnZoom, lessThan(ScoreViewSettings.maxZoom));
       fingers = await _pinch(
         tester,
         a: const Offset(400, 100),
@@ -331,10 +335,10 @@ void main() {
       );
       expect(
         _magnification(tester).entry(0, 0),
-        ScoreViewSettings.minZoom / ScoreViewSettings.maxZoom,
+        closeTo(ScoreViewSettings.minZoom / drawnZoom, 0.001),
       );
       await _letGo(tester, fingers);
-      expect(controller.zoom, ScoreViewSettings.minZoom);
+      expect(controller.zoom, closeTo(ScoreViewSettings.minZoom, 0.001));
     });
   });
 
@@ -358,7 +362,6 @@ void main() {
 
       final view = tester.widget<MusicScoreView>(find.byType(MusicScoreView));
       expect(view.enableZoomGestures, isTrue);
-      expect(view.scrollController, isNull);
     },
     variant: const TargetPlatformVariant({
       TargetPlatform.linux,
