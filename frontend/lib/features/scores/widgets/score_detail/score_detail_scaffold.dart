@@ -331,6 +331,7 @@ class _ScoreDetailBodyState() extends State<ScoreDetailBody> {
             warmth: look.warmth,
           ),
           hideEmptyParts: settings.hideEmptyParts,
+          layout: settings.sheetLayout,
         );
       },
     );

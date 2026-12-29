@@ -1,9 +1,11 @@
 import 'package:behaviour/behaviour.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:score/features/notation/sheet_layout.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
 import 'package:score/features/settings/behaviours/set_hide_empty_parts.dart';
 import 'package:score/features/settings/behaviours/set_page_look.dart';
+import 'package:score/features/settings/behaviours/set_sheet_layout.dart';
 import 'package:score/features/settings/behaviours/set_theme_mode.dart';
 import 'package:score/features/settings/notifiers/settings_notifier.dart';
 
@@ -14,12 +16,14 @@ void main() {
   late SetThemeMode setThemeMode;
   late SetPageLook setPageLook;
   late SetHideEmptyParts setHideEmptyParts;
+  late SetSheetLayout setSheetLayout;
 
   setUp(() async {
     store = await Stores.inMemory();
     setThemeMode = SetThemeMode(store: store.settings);
     setPageLook = SetPageLook(store: store.settings);
     setHideEmptyParts = SetHideEmptyParts(store: store.settings);
+    setSheetLayout = SetSheetLayout(store: store.settings);
   });
 
   Future<SettingsNotifier> start() async {
@@ -112,6 +116,67 @@ void main() {
       await settle();
       expect(settings.value.hideEmptyParts, isTrue);
     });
+  });
+
+  group('the layout of the sheet', () {
+    const changed = SheetLayout(
+      noteSpacing: 1.2,
+      staffSpacing: 0.8,
+      lineSpacing: 1.5,
+      lyricSize: 1.3,
+      chordSize: 1.4,
+      measuresPerLine: 4,
+      followsPrintedLines: false,
+      measureNumbers: MeasureNumbers.everyMeasure,
+    );
+
+    test('is found at the next start the way it was left', () async {
+      expect((await start()).value.sheetLayout, const SheetLayout());
+
+      await setSheetLayout.action(changed, null);
+      expect((await start()).value.sheetLayout, changed);
+    });
+
+    test('put back is stored as nothing', () async {
+      await setSheetLayout.action(changed, null);
+      await setSheetLayout.action(const SheetLayout(), null);
+
+      expect(await store.settings.read('sheet_layout'), isNull);
+    });
+
+    test('is not lost when another setting changes', () async {
+      final settings = await start();
+      await setSheetLayout.action(changed, null);
+      await setHideEmptyParts.action(true, null);
+      await setThemeMode.action(ThemeMode.dark, null);
+      await setPageLook.action(
+        const SetPageLookParams(
+          brightness: Brightness.dark,
+          look: (brightness: 0.4, warmth: 0.3),
+        ),
+        null,
+      );
+      await settle();
+
+      expect(settings.value.sheetLayout, changed);
+      expect(settings.value.hideEmptyParts, isTrue);
+    });
+
+    for (final (stored, read) in [
+      ('large', const SheetLayout()),
+      ('[1, 2]', const SheetLayout()),
+      (
+        '{"noteSpacing": 40, "lyricSize": "big", "measuresPerLine": 0,'
+            ' "measureNumbers": "sometimes"}',
+        const SheetLayout(noteSpacing: SheetLayout.largest, measuresPerLine: 1),
+      ),
+    ]) {
+      test('stored as $stored is still a layout', () async {
+        await store.settings.write('sheet_layout', stored);
+
+        expect((await start()).value.sheetLayout, read);
+      });
+    }
   });
 
   group('the lamp on the page', () {

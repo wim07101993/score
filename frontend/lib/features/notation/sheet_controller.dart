@@ -172,7 +172,9 @@ class SheetController({
         ),
     ];
     final breaks = <(Measure, PrintHint)>[
-      if (_isNarrow)
+      // The engraver's controller follows the printed lines whatever
+      // [style] says, as long as every part is shown.
+      if (_isNarrow || !style.honourSystemBreaks)
         for (final part in score.parts)
           for (final measure in part.measures)
             if (measure.printHint case final hint?) (measure, hint),

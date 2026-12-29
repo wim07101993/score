@@ -17,6 +17,7 @@ import 'package:score/features/sets/widgets/set_score_detail/set_entry_page.dart
 import 'package:score/features/sets/widgets/sets_page.dart';
 import 'package:score/features/settings/widgets/developer_options_page.dart';
 import 'package:score/features/settings/widgets/settings_page.dart';
+import 'package:score/features/settings/widgets/sheet_layout/sheet_layout_page.dart';
 
 part 'router.gr.dart';
 
@@ -37,6 +38,7 @@ class AppRouter() extends RootStackRouter {
     _detail(CollectionEntryRoute.page, '/collections/:collectionId/:entryId'),
     AutoRoute(page: ProfileRoute.page, path: '/profile'),
     AutoRoute(page: SettingsRoute.page, path: '/settings'),
+    AutoRoute(page: SheetLayoutRoute.page, path: '/settings/layout'),
     AutoRoute(page: LogsRoute.page, path: '/settings/logs'),
     AutoRoute(page: DeveloperOptionsRoute.page, path: '/settings/developer'),
     RedirectRoute(path: '*', redirectTo: '/scores'),
