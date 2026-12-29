@@ -1,6 +1,7 @@
 import 'package:get_it/get_it.dart';
 import 'package:score/features/observability/get_it.dart';
 import 'package:score/features/scores/behaviours/delete_score.dart';
+import 'package:score/features/scores/behaviours/download_engraved_score.dart';
 import 'package:score/features/scores/behaviours/download_score.dart';
 import 'package:score/features/scores/behaviours/get_music_xml.dart';
 import 'package:score/features/scores/behaviours/get_score.dart';
@@ -104,6 +105,7 @@ extension ScoresGetItExtensions on GetIt {
       () => SaveScoreFavourite(monitor: get(), api: get(), db: get()),
     );
     registerFactory(() => DownloadScore(monitor: get()));
+    registerFactory(() => DownloadEngravedScore(monitor: get()));
     registerFactory(() => PickMusicXmlFile(monitor: get()));
     registerFactory(() => PickMusicXmlFiles(monitor: get()));
   }
