@@ -121,6 +121,29 @@ void main() {
     expect(image.width, lessThan(1920));
   });
 
+  for (final (name, music) in [
+    ('a short', beethoven()),
+    ('a long', _longScore(2000)),
+  ]) {
+    testWidgets('leaves nothing of the image of $name score see-through', (
+      tester,
+    ) async {
+      await download(tester, music, EngravedScoreFormat.png);
+
+      final pixels = await tester.runAsync(() async {
+        final image = await _decoded(saved.files.values.single);
+        return (await image.toByteData())!.buffer.asUint8List();
+      });
+      var seeThrough = 0;
+      for (var alpha = 3; alpha < pixels!.length; alpha += 4) {
+        if (pixels[alpha] != 255) {
+          seeThrough++;
+        }
+      }
+      expect(seeThrough, 0);
+    });
+  }
+
   testWidgets('leaves the score on the screen as it was', (tester) async {
     final music = beethoven();
     String? abbreviations() =>

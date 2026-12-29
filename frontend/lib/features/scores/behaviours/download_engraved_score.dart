@@ -1,4 +1,6 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:behaviour/behaviour.dart';
 import 'package:score/features/files/file_saver.dart';
@@ -96,14 +98,17 @@ class DownloadEngravedScore({
         paper: _paper,
         staffHeight: 4 * staffSpace * _paper.width / _pageWidth,
       ),
-      EngravedScoreFormat.png => await renderScoreToPng(
-        layout: layout,
-        font: font,
-        style: style,
-        staffSpace: math.min(
-          staffSpace,
-          _maxPictureHeight / layout.size.height,
+      EngravedScoreFormat.png => await _encodeOpaquePng(
+        await renderScoreToImage(
+          layout: layout,
+          font: font,
+          style: style,
+          staffSpace: math.min(
+            staffSpace,
+            _maxPictureHeight / layout.size.height,
+          ),
         ),
+        background: style.colors.background,
       ),
     };
 
@@ -116,5 +121,32 @@ class DownloadEngravedScore({
       mimeType: input.format.mediaType,
       filename: '$name.${input.format.extension}',
     );
+  }
+
+  /// The engraver paints the paper as large as the music, which seldom ends on
+  /// a whole pixel. The last row or column of its picture is then partly
+  /// see-through, and a line on anything dark. Here there is paper under it.
+  Future<Uint8List> _encodeOpaquePng(
+    ui.Image image, {
+    required ui.Color background,
+  }) async {
+    final recorder = ui.PictureRecorder();
+    ui.Canvas(recorder)
+      ..drawColor(background, ui.BlendMode.src)
+      ..drawImage(image, ui.Offset.zero, ui.Paint());
+    final picture = recorder.endRecording();
+    ui.Image? opaque;
+    try {
+      opaque = await picture.toImage(image.width, image.height);
+      final png = await opaque.toByteData(format: ui.ImageByteFormat.png);
+      if (png == null) {
+        throw StateError('The picture of the score could not be encoded.');
+      }
+      return png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes);
+    } finally {
+      opaque?.dispose();
+      picture.dispose();
+      image.dispose();
+    }
   }
 }
