@@ -6,6 +6,7 @@ import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/behaviours/exception_or.dart';
 import 'package:score/features/auth/notifiers/auth_notifier.dart';
+import 'package:score/features/auth/widgets/sign_in_gate.dart';
 import 'package:score/features/collections/behaviours/delete_collection.dart';
 import 'package:score/features/collections/behaviours/delete_collection_entry.dart';
 import 'package:score/features/collections/behaviours/delete_collection_with_its_scores.dart';
@@ -52,7 +53,11 @@ class const CollectionDetailPage({
   super.key,
 
   @PathParam('collectionId') required final String collectionId,
-}) extends StatefulWidget {
+}) extends StatefulWidget implements AutoRouteWrapper {
+  @override
+  Widget wrappedRoute(BuildContext context) =>
+      SignInGate(prompt: 'Sign in to open this collection.', child: this);
+
   @override
   State<CollectionDetailPage> createState() => _CollectionDetailPageState();
 }

@@ -6,6 +6,7 @@ import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/behaviours/exception_or.dart';
 import 'package:score/features/auth/notifiers/auth_notifier.dart';
+import 'package:score/features/auth/widgets/sign_in_gate.dart';
 import 'package:score/features/scores/behaviours/delete_score.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
 import 'package:score/features/scores/behaviours/mark_score_viewed.dart';
@@ -23,7 +24,11 @@ class const ScoreDetailPage({
   super.key,
   @PathParam('scoreId') required final String scoreId,
   @QueryParam('isPerforming') final bool? isPerforming,
-}) extends StatefulWidget {
+}) extends StatefulWidget implements AutoRouteWrapper {
+  @override
+  Widget wrappedRoute(BuildContext context) =>
+      SignInGate(prompt: 'Sign in to open this score.', child: this);
+
   @override
   State<ScoreDetailPage> createState() => _ScoreDetailPageState();
 }
