@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/notation/parts.dart';
+import 'package:score/features/notation/sheet_controller.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/score_details.dart';
 import 'package:score/features/scores/widgets/score_preview.dart';
-import 'package:songbird_music_notation/songbird_music_notation.dart';
 
 /// The file that is to replace [current], shown before it does: drawn, and
 /// with every line the library lists the score by that it changes.
@@ -40,7 +40,7 @@ class _ReplacementReviewPageState() extends State<ReplacementReviewPage> {
     lastChangedAt: DateTime.now().toUtc(),
   );
 
-  ScoreController? _drawing;
+  SheetController? _drawing;
   Object? _cannotBeDrawn;
 
   @override
@@ -48,7 +48,7 @@ class _ReplacementReviewPageState() extends State<ReplacementReviewPage> {
     super.initState();
     if (_listing != null) {
       try {
-        _drawing = ScoreController(score: parseMusicXml(widget.musicXml));
+        _drawing = SheetController(score: parseMusicXml(widget.musicXml));
       } catch (error) {
         _cannotBeDrawn = error;
       }

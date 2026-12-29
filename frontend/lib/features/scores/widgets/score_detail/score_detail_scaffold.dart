@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:score/features/notation/sheet_controller.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
 import 'package:score/features/scores/debouncer.dart';
@@ -29,7 +30,7 @@ typedef ScoreDetailAppBarBuilder = PreferredSizeWidget Function(
 typedef ScoreDetailBodyBuilder = Widget Function(
   BuildContext context, {
   required ScoreWithMusicxml score,
-  required ScoreController scoreController,
+  required SheetController scoreController,
   required bool isSidebarOpen,
   required bool keptAsYourReading,
   required VoidCallback startPerforming,
@@ -61,7 +62,7 @@ class const ScoreDetailsScaffold({
       (
         BuildContext context, {
         required ScoreWithMusicxml score,
-        required ScoreController scoreController,
+        required SheetController scoreController,
         required bool isSidebarOpen,
         required bool keptAsYourReading,
         required VoidCallback startPerforming,
@@ -134,7 +135,7 @@ class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
 
   late bool isSidebarOpen = !widget.isPerforming;
 
-  ScoreController? scoreController;
+  SheetController? scoreController;
   late final saveDebouncer = Debouncer<ScoreViewSettings>(
     delay: saveDelay,
     func: saveViewSettings,
@@ -175,7 +176,7 @@ class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
     final score = widget.score;
     scoreController = score == null
         ? null
-        : (ScoreController(
+        : (SheetController(
               score: score.score,
               minZoom: ScoreViewSettings.minZoom,
               maxZoom: ScoreViewSettings.maxZoom,
@@ -282,37 +283,49 @@ class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
 
 final class const ScoreDetailBody({
   required final ScoreWithMusicxml score,
-  required final ScoreController viewController,
+  required final SheetController viewController,
   required final VoidCallback startPerforming,
   required final VoidCallback stopPerforming,
   required final bool isSidebarOpen,
   final bool keptAsYourReading = false,
   final VoidCallback? delete,
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   static const double minAboutWidth = 280;
   static const double maxAboutWidth = 440;
+
+  @override
+  State<ScoreDetailBody> createState() => _ScoreDetailBodyState();
+}
+
+class _ScoreDetailBodyState() extends State<ScoreDetailBody> {
+  /// Keeps the sheet, and the place the reader is at in it, when turning the
+  /// screen moves it from beside the side panel to under it.
+  final _sheetKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final about = SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding:
+          const EdgeInsets.all(16) +
+          EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       child: ScoreAbout(
-        score: score,
-        controller: viewController,
-        onPerform: startPerforming,
-        keptAsYourReading: keptAsYourReading,
-        onDelete: delete,
+        score: widget.score,
+        controller: widget.viewController,
+        onPerform: widget.startPerforming,
+        keptAsYourReading: widget.keptAsYourReading,
+        onDelete: widget.delete,
       ),
     );
 
     final sheet = ValueListenableBuilder(
+      key: _sheetKey,
       valueListenable: GetIt.I<SettingsNotifier>(),
       builder: (context, settings, _) {
         final look = settings.pageLook(theme.brightness);
         return ScoreSheet(
-          controller: viewController,
+          controller: widget.viewController,
           palette: SheetPalette.lamp(
             brightness: look.brightness,
             warmth: look.warmth,
@@ -324,7 +337,7 @@ final class const ScoreDetailBody({
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        return constraints.maxWidth > maxAboutWidth * 2
+        return constraints.maxWidth > ScoreDetailBody.maxAboutWidth * 2
             ? _beside(context, constraints, about, sheet)
             : _over(constraints, about, sheet);
       },
@@ -338,17 +351,24 @@ final class const ScoreDetailBody({
     Widget sheet,
   ) {
     final width = (constraints.maxWidth * 0.38).clamp(
-      minAboutWidth,
-      maxAboutWidth,
+      ScoreDetailBody.minAboutWidth,
+      ScoreDetailBody.maxAboutWidth,
     );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: sheet),
+        Expanded(
+          // What covers the right of the screen covers the panel.
+          child: MediaQuery.removePadding(
+            context: context,
+            removeRight: widget.isSidebarOpen,
+            child: sheet,
+          ),
+        ),
         AnimatedContainer(
           duration: kThemeAnimationDuration,
           curve: Curves.easeInOut,
-          width: isSidebarOpen ? width : 0,
+          width: widget.isSidebarOpen ? width : 0,
           child: ClipRect(
             child: OverflowBox(
               alignment: Alignment.centerLeft,
@@ -378,10 +398,10 @@ final class const ScoreDetailBody({
           curve: Curves.easeInOut,
           top: 0,
           bottom: 0,
-          right: isSidebarOpen ? 0 : -constraints.maxWidth,
+          right: widget.isSidebarOpen ? 0 : -constraints.maxWidth,
           width: constraints.maxWidth,
           child: Material(
-            elevation: isSidebarOpen ? 4 : 0,
+            elevation: widget.isSidebarOpen ? 4 : 0,
             child: about,
           ),
         ),

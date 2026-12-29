@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/notation/parts.dart';
+import 'package:score/features/notation/sheet_controller.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
@@ -15,13 +16,13 @@ const _padding = EdgeInsets.symmetric(horizontal: 16, vertical: 8);
 /// tablet-sized screen with the touch slop Android hands the app: less than
 /// half the one the web and a desktop get, and what let the scroll win the
 /// race for a pinch.
-Future<ScoreController> _openedSheet(WidgetTester tester) async {
+Future<SheetController> _openedSheet(WidgetTester tester) async {
   tester.view
     ..physicalSize = _screen
     ..devicePixelRatio = 1
     ..gestureSettings = const ui.GestureSettings(physicalTouchSlop: 8);
   addTearDown(tester.view.reset);
-  final controller = ScoreController(
+  final controller = SheetController(
     score: parseMusicXml(
       File('../test/example_data/BeetAnGeSample.musicxml').readAsStringSync(),
     ),
@@ -64,7 +65,7 @@ Offset _sheetAt(WidgetTester tester, Offset screen) =>
 /// it, by the measure's index.
 ({List<int> line, int measure}) _musicAt(
   WidgetTester tester,
-  ScoreController controller,
+  SheetController controller,
   Offset screen,
 ) {
   final layout = controller.layoutFor(_screen.width - _padding.horizontal);
@@ -319,8 +320,12 @@ void main() {
         ScoreViewSettings.maxZoom,
       );
       await _letGo(tester, fingers);
-      expect(controller.zoom, ScoreViewSettings.maxZoom);
+      expect(controller.chosenZoom, ScoreViewSettings.maxZoom);
 
+      // The widest measure does not fit at that size, so it is drawn smaller,
+      // and the next pinch goes on from there.
+      final drawnZoom = controller.zoom;
+      expect(drawnZoom, lessThan(ScoreViewSettings.maxZoom));
       fingers = await _pinch(
         tester,
         a: const Offset(400, 100),
@@ -330,10 +335,10 @@ void main() {
       );
       expect(
         _magnification(tester).entry(0, 0),
-        ScoreViewSettings.minZoom / ScoreViewSettings.maxZoom,
+        closeTo(ScoreViewSettings.minZoom / drawnZoom, 0.001),
       );
       await _letGo(tester, fingers);
-      expect(controller.zoom, ScoreViewSettings.minZoom);
+      expect(controller.zoom, closeTo(ScoreViewSettings.minZoom, 0.001));
     });
   });
 
@@ -357,7 +362,6 @@ void main() {
 
       final view = tester.widget<MusicScoreView>(find.byType(MusicScoreView));
       expect(view.enableZoomGestures, isTrue);
-      expect(view.scrollController, isNull);
     },
     variant: const TargetPlatformVariant({
       TargetPlatform.linux,

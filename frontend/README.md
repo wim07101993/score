@@ -81,6 +81,23 @@ part selector's. The leaving out is the engraver's
 (`EngravingStyle.hideEmptyParts`): a part keeps its staves where a chord symbol
 or a direction is written over its rests, and where nobody plays.
 
+### The sheet on a phone
+
+In a window under 600 pixels wide the sheet has neither the margin of a printed
+page nor the names of the parts, which together took about half of every line
+from the music, and its lines are broken where they are full instead of where
+the printed page broke them. Zoomed in, a wider window is laid out like that
+too: the margin and the names grow with the music. `SheetController` in
+[lib/features/notation/sheet_controller.dart](lib/features/notation/sheet_controller.dart)
+does this. The names do come back when parts that rest are left out and more
+than one part is shown: the staves then differ from line to line, and only the
+names tell which they are.
+
+**Music never runs off the side of the screen.** Where the widest measure does
+not fit at the zoom that was asked for, the score is drawn at the largest one it
+does fit at. The zoom that is kept is still the one that was asked for, so it is
+there again on a wider screen.
+
 ### The page has a lamp on it
 
 **A score is ink on paper however dark the room is.** Every dark page that
