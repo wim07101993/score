@@ -217,4 +217,16 @@ void main() {
     expect(panel.maxScrollExtent, greaterThan(0));
     expect(tester.getRect(button).bottom, lessThanOrEqualTo(480 - 48));
   });
+
+  testWidgets('offers the score as a PDF and as an image', (tester) async {
+    await opened(tester);
+    final button = find.byType(DownloadScoreButton);
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+
+    expect(find.text('PDF, as on screen (.pdf)'), findsOneWidget);
+    expect(find.text('Image, as on screen (.png)'), findsOneWidget);
+  });
 }

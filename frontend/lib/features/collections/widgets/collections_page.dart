@@ -3,6 +3,7 @@ import 'package:behaviour/behaviour.dart';
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/auth/notifiers/auth_notifier.dart';
+import 'package:score/features/auth/widgets/sign_in_gate.dart';
 import 'package:score/features/collections/behaviours/sync_collections.dart';
 import 'package:score/features/collections/models/collection.dart';
 import 'package:score/features/collections/notifiers/collections_notifier.dart';
@@ -18,7 +19,11 @@ import 'package:score/widgets/sync_button.dart';
 @RoutePage()
 class const CollectionsPage({
   super.key,
-}) extends StatefulWidget {
+}) extends StatefulWidget implements AutoRouteWrapper {
+  @override
+  Widget wrappedRoute(BuildContext context) =>
+      SignInGate(prompt: 'Sign in to see the collections.', child: this);
+
   @override
   State<CollectionsPage> createState() => _CollectionsPageState();
 }

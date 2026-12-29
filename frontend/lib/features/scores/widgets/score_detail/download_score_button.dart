@@ -1,6 +1,7 @@
 import 'package:behaviour/behaviour.dart';
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:score/features/scores/behaviours/download_engraved_score.dart';
 import 'package:score/features/scores/behaviours/download_score.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/widgets/exceptions.dart';
@@ -18,9 +19,32 @@ class const DownloadScoreButton({
     DownloadScoreParams params,
   ) async {
     final result = await GetIt.I<DownloadScore>()(params);
-    if (!context.mounted) {
-      return;
+    if (context.mounted) {
+      await showFailure(context, result);
     }
+  }
+
+  Future<void> downloadEngraved(
+    BuildContext context,
+    EngravedScoreFormat format,
+  ) async {
+    final result = await GetIt.I<DownloadEngravedScore>()(
+      DownloadEngravedScoreParams(
+        metadata: metadata,
+        music: controller.score.withParts(controller.visibleParts),
+        hideEmptyParts: controller.style.hideEmptyParts,
+        format: format,
+      ),
+    );
+    if (context.mounted) {
+      await showFailure(context, result);
+    }
+  }
+
+  Future<void> showFailure(
+    BuildContext context,
+    ExceptionOr<void> result,
+  ) async {
     switch (result) {
       case Success():
         return;
@@ -42,6 +66,23 @@ class const DownloadScoreButton({
         onPressed: () => menu.isOpen ? menu.close() : menu.open(),
       ),
       menuChildren: [
+        DownloadButtonMenuItem(
+          onPressed: () => downloadEngraved(context, EngravedScoreFormat.pdf),
+          icon: Icons.picture_as_pdf_outlined,
+          title: 'PDF, as on screen (.pdf)',
+          subtitle:
+              'To print or to read anywhere, on A4 pages. In the key you are'
+              ' reading it in, without the parts you have hidden.',
+        ),
+        DownloadButtonMenuItem(
+          onPressed: () => downloadEngraved(context, EngravedScoreFormat.png),
+          icon: Icons.image_outlined,
+          title: 'Image, as on screen (.png)',
+          subtitle:
+              'The whole score in one picture, in the key you are reading it'
+              ' in, without the parts you have hidden. The music gets small in'
+              ' it when the score is long: take the PDF then.',
+        ),
         DownloadButtonMenuItem(
           onPressed: () => download(
             context,

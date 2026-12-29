@@ -5,6 +5,7 @@ import 'package:behaviour/behaviour.dart';
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/auth/notifiers/auth_notifier.dart';
+import 'package:score/features/auth/widgets/sign_in_gate.dart';
 import 'package:score/features/collections/behaviours/get_collection.dart';
 import 'package:score/features/collections/behaviours/save_collection_entry_view.dart';
 import 'package:score/features/collections/models/collection.dart';
@@ -26,7 +27,11 @@ class const CollectionEntryPage({
   @PathParam('collectionId') required final String collectionId,
   @PathParam('entryId') required final String entryId,
   @QueryParam('isPerforming') final bool? isPerforming,
-}) extends StatefulWidget {
+}) extends StatefulWidget implements AutoRouteWrapper {
+  @override
+  Widget wrappedRoute(BuildContext context) =>
+      SignInGate(prompt: 'Sign in to open this score.', child: this);
+
   @override
   State<CollectionEntryPage> createState() => _CollectionEntryPageState();
 }
