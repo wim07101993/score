@@ -41,6 +41,19 @@ properties:
 
       A score is in a collection at most once: that is the whole of what makes a
       collection a collection rather than a set.
+  title:
+    type: string
+    description: |
+      What the piece is called in this collection, when that is not what its
+      score is called: a book may print it under another title. Empty for a
+      piece that is called by its score.
+
+      The entries of a collection come back by this title where there is one,
+      and by the title of the score where there is not.
+
+      Always there. It is not required, so that a client can still read what a
+      server from before there were titles answers.
+    examples: [The Girl from Ipanema]
   description:
     type: string
     description: |

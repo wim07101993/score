@@ -14,6 +14,7 @@ class const SaveCollectionEntryParams({
   required final String collectionId,
   final String? id,
   final String? scoreId,
+  final String? title,
   final String? description,
   final int? transposition,
 });
@@ -48,13 +49,12 @@ class SaveCollectionEntry({
           await fetch.action(collectionId, track) ??
           (throw Exception('the collection is no longer on this device'));
     }
-    final score =
-        scoreIdOf(input.scoreId) ??
-        known?.scoreId ??
-        (throw const PieceWithoutAScoreException());
-    final written = input.description ?? known?.description ?? '';
+    final score = scoreIdOf(input.scoreId);
+    if (score == null && known == null) {
+      throw const PieceWithoutAScoreException();
+    }
 
-    if (score != known?.scoreId) {
+    if (score != null && score != known?.scoreId) {
       final alreadyIn = entries
           .where(
             (candidate) =>
@@ -72,16 +72,28 @@ class SaveCollectionEntry({
     final CollectionEntry saved;
     try {
       saved = await api.putEntry(collectionId, entryId, {
-        'score_id': score,
-        'description': written,
-        'transposition': (input.transposition ?? known?.transposition ?? 0)
-            .clamp(
-              ScoreViewSettings.minTransposition,
-              ScoreViewSettings.maxTransposition,
-            ),
+        // Only what was changed. What is left out the server keeps as it is,
+        // which may be newer than what this device knows. Without a score it
+        // does not put back a piece somebody else took out.
+        'score_id': ?score,
+        'title': ?input.title?.trim(),
+        // A new piece has all of it: the servers from before there were titles
+        // do not take one without.
+        'description': ?(input.description ?? (input.id == null ? '' : null)),
+        if (input.transposition ?? (input.id == null ? 0 : null)
+            case final semitones?)
+          'transposition': semitones.clamp(
+            ScoreViewSettings.minTransposition,
+            ScoreViewSettings.maxTransposition,
+          ),
       });
     } on ScoreAlreadyInCollectionException {
       await fetch.action(collectionId, track);
+      rethrow;
+    } on ApiException catch (error) {
+      if (error.errorCode == ErrorCode.collectionEntryNotFound) {
+        await fetch.action(collectionId, track);
+      }
       rethrow;
     }
 
@@ -90,7 +102,11 @@ class SaveCollectionEntry({
       (current) => current.copyWith(
         entries: [
           ...current.entries.where((entry) => entry.id != entryId),
-          saved,
+          // A change that is answered after the piece was taken out here does
+          // not bring it back.
+          if (score != null ||
+              current.entries.any((entry) => entry.id == entryId))
+            saved,
         ],
       ),
     );

@@ -304,6 +304,12 @@ func (s *CollectionEntry) encodeFields(e *jx.Encoder) {
 		json.EncodeUUID(e, s.ScoreID)
 	}
 	{
+		if s.Title.Set {
+			e.FieldStart("title")
+			s.Title.Encode(e)
+		}
+	}
+	{
 		e.FieldStart("description")
 		e.Str(s.Description)
 	}
@@ -317,12 +323,13 @@ func (s *CollectionEntry) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfCollectionEntry = [5]string{
+var jsonFieldsNameOfCollectionEntry = [6]string{
 	0: "id",
 	1: "score_id",
-	2: "description",
-	3: "transposition",
-	4: "view",
+	2: "title",
+	3: "description",
+	4: "transposition",
+	5: "view",
 }
 
 // Decode decodes CollectionEntry from json.
@@ -358,8 +365,18 @@ func (s *CollectionEntry) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"score_id\"")
 			}
+		case "title":
+			if err := func() error {
+				s.Title.Reset()
+				if err := s.Title.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"title\"")
+			}
 		case "description":
-			requiredBitSet[0] |= 1 << 2
+			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
 				v, err := d.Str()
 				s.Description = string(v)
@@ -371,7 +388,7 @@ func (s *CollectionEntry) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"description\"")
 			}
 		case "transposition":
-			requiredBitSet[0] |= 1 << 3
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				v, err := d.Int()
 				s.Transposition = int(v)
@@ -383,7 +400,7 @@ func (s *CollectionEntry) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"transposition\"")
 			}
 		case "view":
-			requiredBitSet[0] |= 1 << 4
+			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
 				if err := s.View.Decode(d); err != nil {
 					return err
@@ -402,7 +419,7 @@ func (s *CollectionEntry) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00011111,
+		0b00111011,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -9590,23 +9607,36 @@ func (s *WriteCollectionEntry) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *WriteCollectionEntry) encodeFields(e *jx.Encoder) {
 	{
-		e.FieldStart("score_id")
-		json.EncodeUUID(e, s.ScoreID)
+		if s.ScoreID.Set {
+			e.FieldStart("score_id")
+			s.ScoreID.Encode(e)
+		}
 	}
 	{
-		e.FieldStart("description")
-		e.Str(s.Description)
+		if s.Title.Set {
+			e.FieldStart("title")
+			s.Title.Encode(e)
+		}
 	}
 	{
-		e.FieldStart("transposition")
-		e.Int(s.Transposition)
+		if s.Description.Set {
+			e.FieldStart("description")
+			s.Description.Encode(e)
+		}
+	}
+	{
+		if s.Transposition.Set {
+			e.FieldStart("transposition")
+			s.Transposition.Encode(e)
+		}
 	}
 }
 
-var jsonFieldsNameOfWriteCollectionEntry = [3]string{
+var jsonFieldsNameOfWriteCollectionEntry = [4]string{
 	0: "score_id",
-	1: "description",
-	2: "transposition",
+	1: "title",
+	2: "description",
+	3: "transposition",
 }
 
 // Decode decodes WriteCollectionEntry from json.
@@ -9614,28 +9644,33 @@ func (s *WriteCollectionEntry) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode WriteCollectionEntry to nil")
 	}
-	var requiredBitSet [1]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
 		case "score_id":
-			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeUUID(d)
-				s.ScoreID = v
-				if err != nil {
+				s.ScoreID.Reset()
+				if err := s.ScoreID.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"score_id\"")
 			}
-		case "description":
-			requiredBitSet[0] |= 1 << 1
+		case "title":
 			if err := func() error {
-				v, err := d.Str()
-				s.Description = string(v)
-				if err != nil {
+				s.Title.Reset()
+				if err := s.Title.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"title\"")
+			}
+		case "description":
+			if err := func() error {
+				s.Description.Reset()
+				if err := s.Description.Decode(d); err != nil {
 					return err
 				}
 				return nil
@@ -9643,11 +9678,9 @@ func (s *WriteCollectionEntry) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"description\"")
 			}
 		case "transposition":
-			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
-				v, err := d.Int()
-				s.Transposition = int(v)
-				if err != nil {
+				s.Transposition.Reset()
+				if err := s.Transposition.Decode(d); err != nil {
 					return err
 				}
 				return nil
@@ -9660,38 +9693,6 @@ func (s *WriteCollectionEntry) Decode(d *jx.Decoder) error {
 		return nil
 	}); err != nil {
 		return errors.Wrap(err, "decode WriteCollectionEntry")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00000111,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfWriteCollectionEntry) {
-					name = jsonFieldsNameOfWriteCollectionEntry[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
 	}
 
 	return nil

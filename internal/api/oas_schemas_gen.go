@@ -190,6 +190,15 @@ type CollectionEntry struct {
 	// A score is in a collection at most once: that is the whole of what makes a collection a collection
 	// rather than a set.
 	ScoreID uuid.UUID `json:"score_id"`
+	// What the piece is called in this collection, when that is not what its score is called: a book may
+	// print it under another title. Empty for a piece that is called by its score.
+	//
+	// The entries of a collection come back by this title where there is one, and by the title of the
+	// score where there is not.
+	//
+	// Always there. It is not required, so that a client can still read what a server from before there
+	// were titles answers.
+	Title OptString `json:"title"`
 	// Whatever is worth remembering about this one.
 	Description string `json:"description"`
 	// How far the group plays this one from where it is written, in semitones, negative for down. It is
@@ -208,6 +217,11 @@ func (s *CollectionEntry) GetID() uuid.UUID {
 // GetScoreID returns the value of ScoreID.
 func (s *CollectionEntry) GetScoreID() uuid.UUID {
 	return s.ScoreID
+}
+
+// GetTitle returns the value of Title.
+func (s *CollectionEntry) GetTitle() OptString {
+	return s.Title
 }
 
 // GetDescription returns the value of Description.
@@ -233,6 +247,11 @@ func (s *CollectionEntry) SetID(val uuid.UUID) {
 // SetScoreID sets the value of ScoreID.
 func (s *CollectionEntry) SetScoreID(val uuid.UUID) {
 	s.ScoreID = val
+}
+
+// SetTitle sets the value of Title.
+func (s *CollectionEntry) SetTitle(val OptString) {
+	s.Title = val
 }
 
 // SetDescription sets the value of Description.
@@ -3343,6 +3362,14 @@ func (s *WriteCollection) SetSharedWith(val []string) {
 //
 // Which entry it is, is in the path rather than here. Where it comes in the collection is nowhere at
 // all: a collection has no order to put a piece in.
+//
+// What is left out stays what it was, so that a client changing one thing does not put back an older
+// version of the rest, which somebody else may have changed since. On a new entry it is as the score
+// has it: no title, no description, not transposed.
+//
+// A new entry has to name its piece. A client changing one that is there leaves `score_id` out, and is
+// told `collection_entry_not_found` when somebody took the piece out in the meantime, rather than
+// putting it back in.
 // Ref: #
 type WriteCollectionEntry struct {
 	// The piece.
@@ -3350,40 +3377,53 @@ type WriteCollectionEntry struct {
 	// A score that is already in this collection under another entry is refused; a collection holds a
 	// piece once. Writing the entry the score is already in is not that: it is saying what the group does
 	// with a piece the collection already has, which is what an entry is for.
-	ScoreID uuid.UUID `json:"score_id"`
+	ScoreID OptUUID `json:"score_id"`
+	// What the piece is called in this collection, when that is not what its score is called. Empty to
+	// call it by its score.
+	Title OptString `json:"title"`
 	// Whatever is worth remembering about this one.
-	Description string `json:"description"`
+	Description OptString `json:"description"`
 	// How far the group plays this one from where it is written, in semitones, negative for down.
-	Transposition int `json:"transposition"`
+	Transposition OptInt `json:"transposition"`
 }
 
 // GetScoreID returns the value of ScoreID.
-func (s *WriteCollectionEntry) GetScoreID() uuid.UUID {
+func (s *WriteCollectionEntry) GetScoreID() OptUUID {
 	return s.ScoreID
 }
 
+// GetTitle returns the value of Title.
+func (s *WriteCollectionEntry) GetTitle() OptString {
+	return s.Title
+}
+
 // GetDescription returns the value of Description.
-func (s *WriteCollectionEntry) GetDescription() string {
+func (s *WriteCollectionEntry) GetDescription() OptString {
 	return s.Description
 }
 
 // GetTransposition returns the value of Transposition.
-func (s *WriteCollectionEntry) GetTransposition() int {
+func (s *WriteCollectionEntry) GetTransposition() OptInt {
 	return s.Transposition
 }
 
 // SetScoreID sets the value of ScoreID.
-func (s *WriteCollectionEntry) SetScoreID(val uuid.UUID) {
+func (s *WriteCollectionEntry) SetScoreID(val OptUUID) {
 	s.ScoreID = val
 }
 
+// SetTitle sets the value of Title.
+func (s *WriteCollectionEntry) SetTitle(val OptString) {
+	s.Title = val
+}
+
 // SetDescription sets the value of Description.
-func (s *WriteCollectionEntry) SetDescription(val string) {
+func (s *WriteCollectionEntry) SetDescription(val OptString) {
 	s.Description = val
 }
 
 // SetTransposition sets the value of Transposition.
-func (s *WriteCollectionEntry) SetTransposition(val int) {
+func (s *WriteCollectionEntry) SetTransposition(val OptInt) {
 	s.Transposition = val
 }
 

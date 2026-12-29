@@ -34,7 +34,7 @@ class ScoreFilter() extends ChangeNotifier {
       tags.length +
       (onlyFavourites.value ? 1 : 0);
 
-  bool call(Score score) {
+  bool call(Score score, {String? otherTitle}) {
     return (!onlyFavourites.value || score.isFavourite) &&
         _fieldContainsAny(score.creators.composers, composers) &&
         _fieldContainsAny(score.creators.lyricists, lyricists) &&
@@ -45,7 +45,7 @@ class ScoreFilter() extends ChangeNotifier {
         _fieldContainsAny(score.languages, languages) &&
         _fieldContainsAny(score.genres, genres) &&
         _fieldContainsAny(score.tags, tags) &&
-        score.matches(query.text);
+        score.matches(query.text, otherTitle: otherTitle);
   }
 
   bool _fieldContainsAny(

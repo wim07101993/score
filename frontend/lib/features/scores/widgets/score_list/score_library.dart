@@ -11,6 +11,9 @@ class const ScoreLibrary({
   required final List<Score> scores,
   required final void Function(Score score) onScoreTapped,
   final String empty = 'No scores on this device yet.',
+
+  /// What a score is called in this list, when that is not its own title.
+  final String? Function(Score score)? otherTitleOf,
   final String? Function(Score score)? noteOf,
   final List<Widget> header = const [],
   final List<Widget> footer = const [],
@@ -127,6 +130,7 @@ class _ScoreLibraryState() extends State<ScoreLibrary> {
       scores: widget.scores,
       onScoreTapped: widget.onScoreTapped,
       empty: widget.empty,
+      otherTitleOf: widget.otherTitleOf,
       noteOf: widget.noteOf,
       header: widget.header,
       footer: widget.footer,

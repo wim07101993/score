@@ -238,6 +238,55 @@ void main() {
     });
   });
 
+  testWidgets('a piece is called what the collection calls it', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await GetIt.I.registerForTesting(user: _viewer);
+      await GetIt.I<ScoreDocuments>().write(
+        'beethoven',
+        File('../test/example_data/BeetAnGeSample.musicxml').readAsStringSync(),
+      );
+      await GetIt.I<ScoresDatabase>().put(
+        Score(
+          id: 'beethoven',
+          lastChangedAt: DateTime.utc(2026),
+          work: const Work(title: 'Sample'),
+        ),
+      );
+      await GetIt.I<CollectionsDatabase>().put(
+        _collection(
+          entries: const [
+            CollectionEntry(
+              id: 'first',
+              scoreId: 'beethoven',
+              title: 'To the distant beloved',
+            ),
+          ],
+        ),
+      );
+    });
+    await tester.pumpWidget(
+      _app(
+        AppRouter(),
+        CollectionEntryRoute(collectionId: 'classics', entryId: 'first'),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    }
+    await tester.pump();
+
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('To the distant beloved'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a piece taken out of the collection is no longer shown', (
     tester,
   ) async {

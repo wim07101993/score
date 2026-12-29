@@ -467,6 +467,7 @@ extension on api.CollectionEntry {
   CollectionEntry toCollectionEntry() => CollectionEntry(
     id: id,
     scoreId: scoreId,
+    title: title ?? '',
     description: description,
     transposition: transposition,
     view: view.toScoreViewSettings(),

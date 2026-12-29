@@ -110,8 +110,9 @@ var (
 		api.ProblemDetailsErrorCodeCollectionNotFound,
 		"no collection found with the given id",
 	)
-	// ErrCollectionEntryNotFound is the answer to writing a view of an entry
-	// that is not there, or is not in the collection that was named.
+	// ErrCollectionEntryNotFound is the answer to changing an entry, or writing
+	// a view of one, that is not there or is not in the collection that was
+	// named.
 	ErrCollectionEntryNotFound = api.NewProblemDetailsError(
 		http.StatusNotFound,
 		api.ProblemDetailsErrorCodeCollectionEntryNotFound,

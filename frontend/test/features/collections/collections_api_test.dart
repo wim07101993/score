@@ -66,6 +66,7 @@ void main() {
     final collection = (await api.getCollection('c1'))!;
     expect(collection.isOwner, isFalse);
     expect(collection.entries.single.scoreId, 'score-1');
+    expect(collection.entries.single.title, 'Zoals in het boek');
   });
 
   CollectionsApi talkingTo(
@@ -258,6 +259,7 @@ Map<String, Object?> _entry({
 }) => {
   'id': 'e1',
   'score_id': scoreId,
+  'title': 'Zoals in het boek',
   'description': description,
   'transposition': 0,
   'view': {'transposition': 0, 'hidden_parts': <String>[], 'zoom': 1},

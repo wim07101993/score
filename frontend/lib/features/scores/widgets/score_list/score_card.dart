@@ -6,6 +6,10 @@ class const ScoreCard({
   super.key,
   required final Score score,
   required final VoidCallback onTap,
+
+  /// What the score is called where it is listed, when that is not its own
+  /// title. Its own is shown below it.
+  final String? otherTitle,
   final String? note,
 
   /// What stands at the end of the card.
@@ -43,7 +47,12 @@ class const ScoreCard({
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
       children: [
-        Text(score.title, style: theme.textTheme.titleMedium),
+        Text(
+          otherTitle ?? score.title,
+          style: theme.textTheme.titleMedium,
+        ),
+        if (otherTitle != null)
+          _Line(icon: Icons.music_note_outlined, text: score.title),
         if (creators.isNotEmpty) ...[
           const SizedBox(height: 2),
           _Line(icon: Icons.person_outline, text: creators),

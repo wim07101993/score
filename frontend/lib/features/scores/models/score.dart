@@ -101,10 +101,15 @@ class const Score({
 
   static final _searchTexts = Expando<String>('Score.searchText');
 
-  bool matches(String query) => matchesWords(searchWords(query));
+  /// Whether every word of [query] is in what there is to search of the score,
+  /// or in [otherTitle], which it goes by where it is listed.
+  bool matches(String query, {String? otherTitle}) =>
+      matchesWords(searchWords(query), otherTitle: otherTitle);
 
-  bool matchesWords(List<String> words) {
-    final text = searchText;
+  bool matchesWords(List<String> words, {String? otherTitle}) {
+    final text = otherTitle == null
+        ? searchText
+        : '${forSearch(otherTitle)} $searchText';
     return words.every(text.contains);
   }
 

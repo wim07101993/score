@@ -516,6 +516,10 @@ class CollectionsApi {
   /// is already in is not that: it is saying what the group does with a piece the
   /// collection already has, which is what an entry is for.
   ///
+  /// An entry without a `score_id` changes a piece that is in the collection. When
+  /// it is not in there, because somebody took it out in the meantime, the answer
+  /// is `collection_entry_not_found` and nothing is put in.
+  ///
   /// An entry is its own resource because a collection is not rewritten to change
   /// one piece in it: a client that added a piece sends that piece, and a client
   /// that is catching up after a while offline sends what it changed rather than

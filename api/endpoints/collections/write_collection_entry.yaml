@@ -11,10 +11,15 @@ description: |
 
   Which entry it is, is in the path rather than here. Where it comes in the
   collection is nowhere at all: a collection has no order to put a piece in.
-required:
-  - score_id
-  - description
-  - transposition
+
+  What is left out stays what it was, so that a client changing one thing does
+  not put back an older version of the rest, which somebody else may have
+  changed since. On a new entry it is as the score has it: no title, no
+  description, not transposed.
+
+  A new entry has to name its piece. A client changing one that is there leaves
+  `score_id` out, and is told `collection_entry_not_found` when somebody took
+  the piece out in the meantime, rather than putting it back in.
 properties:
   score_id:
     type: string
@@ -26,6 +31,12 @@ properties:
       a collection holds a piece once. Writing the entry the score is already in
       is not that: it is saying what the group does with a piece the collection
       already has, which is what an entry is for.
+  title:
+    type: string
+    description: |
+      What the piece is called in this collection, when that is not what its
+      score is called. Empty to call it by its score.
+    examples: [The Girl from Ipanema]
   description:
     type: string
     description: |

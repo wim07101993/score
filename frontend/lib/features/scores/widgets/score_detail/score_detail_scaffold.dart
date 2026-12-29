@@ -43,6 +43,9 @@ class const ScoreDetailsScaffold({
   final ScoreViewSettings scoreViewSettings =
       const ScoreViewSettings.defaultView(),
   final Future<void> Function(ScoreViewSettings)? saveViewSettings,
+
+  /// What the default app bar calls the score, when that is not its own title.
+  final String? title,
   final ScoreDetailAppBarBuilder? appBarBuilder,
   final Widget Function(BuildContext context)? notFoundBuilder,
   final ScoreDetailBodyBuilder? bodyBuilder,
@@ -76,7 +79,7 @@ class const ScoreDetailsScaffold({
         );
       };
 
-  static ScoreDetailAppBarBuilder defaultAppBarBuilder =
+  static ScoreDetailAppBarBuilder defaultAppBarBuilder({String? title}) =>
       (
         BuildContext context, {
         required double toolbarHeight,
@@ -88,10 +91,12 @@ class const ScoreDetailsScaffold({
         required VoidCallback closeSidebar,
       }) {
         final controller = scoreController;
-        final title = score?.metadata.title ?? '';
         return AppBar(
           toolbarHeight: toolbarHeight,
-          title: Text(title, overflow: TextOverflow.ellipsis),
+          title: Text(
+            title ?? score?.metadata.title ?? '',
+            overflow: TextOverflow.ellipsis,
+          ),
           actions: controller != null
               ? [
                   // Not while performing, where a tap that misses should not
@@ -216,7 +221,8 @@ class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
     final bodyBuilder =
         widget.bodyBuilder ?? ScoreDetailsScaffold.defaultBodyBuilder;
     final appBarBuilder =
-        widget.appBarBuilder ?? ScoreDetailsScaffold.defaultAppBarBuilder;
+        widget.appBarBuilder ??
+        ScoreDetailsScaffold.defaultAppBarBuilder(title: widget.title);
     final isPerforming = widget.isPerforming;
     return PopScope(
       canPop: !isPerforming,

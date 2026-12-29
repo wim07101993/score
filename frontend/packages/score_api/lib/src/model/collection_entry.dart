@@ -28,6 +28,7 @@ class CollectionEntry extends _i1.ObjectParameterEncodable
     required this.description,
     required this.transposition,
     required this.view,
+    this.title,
   });
 
   factory CollectionEntry.fromSimple(
@@ -46,6 +47,9 @@ class CollectionEntry extends _i1.ObjectParameterEncodable
       id: _$map[r'id'].decodeJsonString(context: r'CollectionEntry.id'),
       scoreId: _$map[r'score_id'].decodeJsonString(
         context: r'CollectionEntry.score_id',
+      ),
+      title: _$map[r'title'].decodeJsonNullableString(
+        context: r'CollectionEntry.title',
       ),
       description: _$map[r'description'].decodeJsonString(
         context: r'CollectionEntry.description',
@@ -89,6 +93,23 @@ class CollectionEntry extends _i1.ObjectParameterEncodable
   ///
   final _i3.String scoreId;
 
+  /// What the piece is called in this collection, when that is not what its
+  /// score is called: a book may print it under another title. Empty for a
+  /// piece that is called by its score.
+  ///
+  /// The entries of a collection come back by this title where there is one,
+  /// and by the title of the score where there is not.
+  ///
+  /// Always there. It is not required, so that a client can still read what a
+  /// server from before there were titles answers.
+  ///
+  ///
+  /// **Example**:
+  /// ```
+  /// The Girl from Ipanema
+  /// ```
+  final _i3.String? title;
+
   /// Whatever is worth remembering about this one.
   ///
   ///
@@ -127,6 +148,7 @@ class CollectionEntry extends _i1.ObjectParameterEncodable
   _i3.Object? toJson() => {
     r'id': this.id,
     r'score_id': this.scoreId,
+    if (this.title != null) r'title': this.title,
     r'description': this.description,
     r'transposition': this.transposition,
     r'view': this.view.toJson(),
@@ -135,20 +157,26 @@ class CollectionEntry extends _i1.ObjectParameterEncodable
   CollectionEntry Function({
     _i3.String? id,
     _i3.String? scoreId,
+    _i3.String? title,
     _i3.String? description,
     _i3.int? transposition,
     _i4.EntryView? view,
   })
   get copyWith {
+    const _i3.Object _sentinel = _i3.Object();
     return ({
       _i3.String? id,
       _i3.String? scoreId,
+      _i3.Object? title = _sentinel,
       _i3.String? description,
       _i3.int? transposition,
       _i4.EntryView? view,
     }) => CollectionEntry(
       id: id ?? this.id,
       scoreId: scoreId ?? this.scoreId,
+      title: _i3.identical(title, _sentinel)
+          ? this.title
+          : (title as _i3.String?),
       description: description ?? this.description,
       transposition: transposition ?? this.transposition,
       view: view ?? this.view,
@@ -161,6 +189,7 @@ class CollectionEntry extends _i1.ObjectParameterEncodable
     return other is CollectionEntry &&
         other.id == this.id &&
         other.scoreId == this.scoreId &&
+        other.title == this.title &&
         other.description == this.description &&
         other.transposition == this.transposition &&
         other.view == this.view;
@@ -171,6 +200,7 @@ class CollectionEntry extends _i1.ObjectParameterEncodable
     return _i3.Object.hashAll([
       this.id,
       this.scoreId,
+      this.title,
       this.description,
       this.transposition,
       this.view,
