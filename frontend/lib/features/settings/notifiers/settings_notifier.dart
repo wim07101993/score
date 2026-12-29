@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:score/features/notation/sheet_layout.dart';
 import 'package:score/features/settings/models.dart';
 import 'package:score/features/settings/storage/settings_store.dart';
 import 'package:score/notifiers/store_notifier.dart';
@@ -7,6 +8,7 @@ class const DeviceSettings({
   required final ThemeMode themeMode,
   required final Map<Brightness, PageLook> looks,
   required final bool hideEmptyParts,
+  required final SheetLayout sheetLayout,
 }) {
   PageLook pageLook(Brightness brightness) {
     return looks[brightness] ?? defaultPageLook(brightness);
@@ -28,6 +30,7 @@ class SettingsNotifier({
               brightness: defaultPageLook(brightness),
           },
           hideEmptyParts: false,
+          sheetLayout: const SheetLayout(),
         ),
       ) {
     follow(
@@ -38,6 +41,7 @@ class SettingsNotifier({
               themeMode: readThemeMode(stored),
               looks: value.looks,
               hideEmptyParts: value.hideEmptyParts,
+              sheetLayout: value.sheetLayout,
             ),
           ),
     );
@@ -49,6 +53,19 @@ class SettingsNotifier({
               themeMode: value.themeMode,
               looks: value.looks,
               hideEmptyParts: readHideEmptyParts(stored),
+              sheetLayout: value.sheetLayout,
+            ),
+          ),
+    );
+    follow(
+      store
+          .watch(sheetLayoutKey)
+          .map(
+            (stored) => DeviceSettings(
+              themeMode: value.themeMode,
+              looks: value.looks,
+              hideEmptyParts: value.hideEmptyParts,
+              sheetLayout: readSheetLayout(stored),
             ),
           ),
     );
@@ -64,6 +81,7 @@ class SettingsNotifier({
                   brightness: readPageLook(brightness, stored),
                 },
                 hideEmptyParts: value.hideEmptyParts,
+                sheetLayout: value.sheetLayout,
               ),
             ),
       );

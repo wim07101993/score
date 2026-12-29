@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:score/features/scores/behaviours/download_engraved_score.dart';
 import 'package:score/features/scores/behaviours/download_score.dart';
 import 'package:score/features/scores/models/score.dart';
+import 'package:score/features/settings/notifiers/settings_notifier.dart';
 import 'package:score/widgets/exceptions.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
 import 'package:songbird_musicxml/songbird_musicxml.dart';
@@ -33,6 +34,7 @@ class const DownloadScoreButton({
         metadata: metadata,
         music: controller.score.withParts(controller.visibleParts),
         hideEmptyParts: controller.style.hideEmptyParts,
+        layout: GetIt.I<SettingsNotifier>().value.sheetLayout,
         format: format,
       ),
     );

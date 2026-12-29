@@ -75,6 +75,20 @@ class _SettingsPageState() extends State<SettingsPage> {
             ),
           ),
           const SizedBox(height: 16),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              leading: const Icon(Icons.format_line_spacing),
+              title: const Text('Score layout'),
+              subtitle: const Text(
+                'How much room the music gets, how large its words are and'
+                ' where its lines end, in every score on this device',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.router.push(const SheetLayoutRoute()),
+            ),
+          ),
+          const SizedBox(height: 16),
           const AboutCard(),
           const SizedBox(height: 16),
           Card(

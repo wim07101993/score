@@ -81,6 +81,22 @@ part selector's. The leaving out is the engraver's
 (`EngravingStyle.hideEmptyParts`): a part keeps its staves where a chord symbol
 or a direction is written over its rests, and where nobody plays.
 
+### The layout of a score
+
+**Settings, Score layout** sets how much room there is between notes, staves and
+lines, how large the lyrics and the chord symbols are, how many measures a line
+has at most, whether lines end where the printed page ended them, and which
+measures are numbered. It is shown on a few measures of music while it is
+changed, goes for every score and is kept on the device, like the theme. A PDF
+or an image of a score is laid out the same way.
+
+`SheetLayout` in
+[lib/features/notation/sheet_layout.dart](lib/features/notation/sheet_layout.dart)
+holds all of it and turns it into the engraver's `EngravingStyle`. Rooms and
+sizes are shares of the engraver's own, so that what nobody changed follows it
+when it gets better defaults. A set number of measures on a line goes before the
+lines of the printed page: following both would leave lines of a single measure.
+
 ### The sheet on a phone
 
 In a window under 600 pixels wide the sheet has neither the margin of a printed

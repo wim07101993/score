@@ -91,6 +91,8 @@ flutter:
 
   assets:
     - assets/config.json
+    # What the settings of the score layout are shown on.
+    - assets/sheet_layout_sample.musicxml
 
   # The text of the app, shipped with it rather than fetched. On the web a font
   # nobody bundled is downloaded from Google's servers at every start, which is

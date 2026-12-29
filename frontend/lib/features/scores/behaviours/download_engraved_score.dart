@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:behaviour/behaviour.dart';
 import 'package:score/features/files/file_saver.dart';
 import 'package:score/features/notation/sheet_controller.dart';
+import 'package:score/features/notation/sheet_layout.dart';
 import 'package:score/features/notation/sheet_palette.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
@@ -22,6 +23,7 @@ class const DownloadEngravedScoreParams({
   /// The music to draw: in the key and with the parts it should have.
   required final songbird.Score music,
   required final bool hideEmptyParts,
+  required final SheetLayout layout,
   required final EngravedScoreFormat format,
 });
 
@@ -66,15 +68,17 @@ class DownloadEngravedScore({
     final sheet = SheetController(score: music)
       ..setFont(font)
       ..zoom = _staffSpace / ScoreController.defaultBaseStaffSpace
-      ..style = EngravingStyle(
-        hideEmptyParts: input.hideEmptyParts,
-        colors: NotationColors(
-          ink: SheetPalette.light.ink,
-          staffLines: SheetPalette.light.ink,
-          editorial: SheetPalette.light.fadedInk,
-          honourSourceColors: false,
+      ..style = input.layout.applyTo(
+        EngravingStyle(
+          hideEmptyParts: input.hideEmptyParts,
+          colors: NotationColors(
+            ink: SheetPalette.light.ink,
+            staffLines: SheetPalette.light.ink,
+            editorial: SheetPalette.light.fadedInk,
+            honourSourceColors: false,
+          ),
+          fonts: const NotationFonts.all('Roboto'),
         ),
-        fonts: const NotationFonts.all('Roboto'),
       );
     final ScoreLayout layout;
     final double staffSpace;

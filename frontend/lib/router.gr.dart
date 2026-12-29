@@ -35,9 +35,11 @@ class CollectionDetailRoute extends PageRouteInfo<CollectionDetailRouteArgs> {
           collectionId: pathParams.getString('collectionId'),
         ),
       );
-      return CollectionDetailPage(
-        key: args.key,
-        collectionId: args.collectionId,
+      return WrappedRoute(
+        child: CollectionDetailPage(
+          key: args.key,
+          collectionId: args.collectionId,
+        ),
       );
     },
   );
@@ -102,11 +104,13 @@ class CollectionEntryRoute extends PageRouteInfo<CollectionEntryRouteArgs> {
           isPerforming: queryParams.optBool('isPerforming'),
         ),
       );
-      return CollectionEntryPage(
-        key: args.key,
-        collectionId: args.collectionId,
-        entryId: args.entryId,
-        isPerforming: args.isPerforming,
+      return WrappedRoute(
+        child: CollectionEntryPage(
+          key: args.key,
+          collectionId: args.collectionId,
+          entryId: args.entryId,
+          isPerforming: args.isPerforming,
+        ),
       );
     },
   );
@@ -162,7 +166,7 @@ class CollectionsRoute extends PageRouteInfo<void> {
   static PageInfo page = PageInfo(
     name,
     builder: (data) {
-      return const CollectionsPage();
+      return WrappedRoute(child: const CollectionsPage());
     },
   );
 }
@@ -210,7 +214,7 @@ class NewScoreRoute extends PageRouteInfo<void> {
   static PageInfo page = PageInfo(
     name,
     builder: (data) {
-      return const NewScorePage();
+      return WrappedRoute(child: const NewScorePage());
     },
   );
 }
@@ -264,10 +268,12 @@ class ScoreDetailRoute extends PageRouteInfo<ScoreDetailRouteArgs> {
           isPerforming: queryParams.optBool('isPerforming'),
         ),
       );
-      return ScoreDetailPage(
-        key: args.key,
-        scoreId: args.scoreId,
-        isPerforming: args.isPerforming,
+      return WrappedRoute(
+        child: ScoreDetailPage(
+          key: args.key,
+          scoreId: args.scoreId,
+          isPerforming: args.isPerforming,
+        ),
       );
     },
   );
@@ -343,7 +349,9 @@ class SetDetailRoute extends PageRouteInfo<SetDetailRouteArgs> {
       final args = data.argsAs<SetDetailRouteArgs>(
         orElse: () => SetDetailRouteArgs(setId: pathParams.getString('setId')),
       );
-      return SetDetailPage(key: args.key, setId: args.setId);
+      return WrappedRoute(
+        child: SetDetailPage(key: args.key, setId: args.setId),
+      );
     },
   );
 }
@@ -407,11 +415,13 @@ class SetEntryRoute extends PageRouteInfo<SetEntryRouteArgs> {
           isPerforming: queryParams.optBool('isPerforming'),
         ),
       );
-      return SetEntryPage(
-        key: args.key,
-        setId: args.setId,
-        entryId: args.entryId,
-        isPerforming: args.isPerforming,
+      return WrappedRoute(
+        child: SetEntryPage(
+          key: args.key,
+          setId: args.setId,
+          entryId: args.entryId,
+          isPerforming: args.isPerforming,
+        ),
       );
     },
   );
@@ -464,7 +474,7 @@ class SetsRoute extends PageRouteInfo<void> {
   static PageInfo page = PageInfo(
     name,
     builder: (data) {
-      return const SetsPage();
+      return WrappedRoute(child: const SetsPage());
     },
   );
 }
@@ -486,6 +496,22 @@ class SettingsRoute extends PageRouteInfo<void> {
 }
 
 /// generated route for
+/// [SheetLayoutPage]
+class SheetLayoutRoute extends PageRouteInfo<void> {
+  const SheetLayoutRoute({List<PageRouteInfo>? children})
+    : super(SheetLayoutRoute.name, initialChildren: children);
+
+  static const String name = 'SheetLayoutRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const SheetLayoutPage();
+    },
+  );
+}
+
+/// generated route for
 /// [UploadCollectionPage]
 class UploadCollectionRoute extends PageRouteInfo<void> {
   const UploadCollectionRoute({List<PageRouteInfo>? children})
@@ -496,7 +522,7 @@ class UploadCollectionRoute extends PageRouteInfo<void> {
   static PageInfo page = PageInfo(
     name,
     builder: (data) {
-      return const UploadCollectionPage();
+      return WrappedRoute(child: const UploadCollectionPage());
     },
   );
 }

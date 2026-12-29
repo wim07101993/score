@@ -7,6 +7,7 @@ import 'package:behaviour/behaviour.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:score/features/notation/parts.dart';
+import 'package:score/features/notation/sheet_layout.dart';
 import 'package:score/features/scores/behaviours/download_engraved_score.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/models/work.dart';
@@ -58,6 +59,7 @@ void main() {
     songbird.Score music,
     EngravedScoreFormat format, {
     bool hideEmptyParts = false,
+    SheetLayout layout = const SheetLayout(),
   }) async {
     final result = await tester.runAsync(
       () async => await DownloadEngravedScore(monitor: null)(
@@ -69,6 +71,7 @@ void main() {
           ),
           music: music,
           hideEmptyParts: hideEmptyParts,
+          layout: layout,
           format: format,
         ),
       ),
@@ -135,5 +138,24 @@ void main() {
     );
 
     expect(abbreviations(), before);
+  });
+
+  testWidgets('is laid out the way the reader set it', (tester) async {
+    await download(tester, _longScore(20), EngravedScoreFormat.png);
+    final before = await tester.runAsync(
+      () => _decoded(saved.files.values.single),
+    );
+
+    await download(
+      tester,
+      _longScore(20),
+      EngravedScoreFormat.png,
+      layout: const SheetLayout(measuresPerLine: 2),
+    );
+    final after = await tester.runAsync(
+      () => _decoded(saved.files.values.single),
+    );
+
+    expect(after!.height, greaterThan(before!.height));
   });
 }

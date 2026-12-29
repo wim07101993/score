@@ -1,8 +1,10 @@
+import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/notation/sheet_controller.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
 import 'package:score/features/scores/instruments.dart';
 import 'package:score/features/scores/models/score.dart';
+import 'package:score/features/settings/notifiers/settings_notifier.dart';
 
 /// A file as it will be once it is uploaded: what the library will list it as,
 /// over the score itself, drawn the way it will be drawn when it is opened.
@@ -53,7 +55,13 @@ class const ScorePreview({
           const Divider(height: 1),
           Expanded(
             child: drawing != null
-                ? ScoreSheet(controller: drawing)
+                ? ValueListenableBuilder(
+                    valueListenable: GetIt.I<SettingsNotifier>(),
+                    builder: (context, settings, _) => ScoreSheet(
+                      controller: drawing,
+                      layout: settings.sheetLayout,
+                    ),
+                  )
                 : Center(
                     child: Padding(
                       padding: const EdgeInsets.all(32),

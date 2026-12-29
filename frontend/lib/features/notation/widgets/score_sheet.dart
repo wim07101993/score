@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/notation/sheet_controller.dart';
+import 'package:score/features/notation/sheet_layout.dart';
 import 'package:score/features/notation/sheet_palette.dart';
 import 'package:score/features/notation/widgets/pinch_zoom_score_view.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
@@ -21,6 +22,7 @@ class const ScoreSheet({
 
   /// Whether a part is left out of the systems it only has rests in.
   final bool hideEmptyParts = false,
+  final SheetLayout layout = const SheetLayout(),
 }) extends StatefulWidget {
   @override
   State<ScoreSheet> createState() => _ScoreSheetState();
@@ -91,20 +93,22 @@ class _ScoreSheetState() extends State<ScoreSheet> {
     });
   }
 
-  EngravingStyle _styleFor(SheetPalette palette) => EngravingStyle(
-    hideEmptyParts: widget.hideEmptyParts,
-    colors: NotationColors(
-      ink: palette.ink,
-      staffLines: palette.ink,
-      editorial: palette.fadedInk,
-      background: palette.paper,
-      honourSourceColors: false,
+  EngravingStyle _styleFor(SheetPalette palette) => widget.layout.applyTo(
+    EngravingStyle(
+      hideEmptyParts: widget.hideEmptyParts,
+      colors: NotationColors(
+        ink: palette.ink,
+        staffLines: palette.ink,
+        editorial: palette.fadedInk,
+        background: palette.paper,
+        honourSourceColors: false,
+      ),
+      // The words of a score — title, part names, lyrics — in the font the rest
+      // of the app is set in and ships with, rather than in whatever the
+      // platform falls back to: on a phone that was Roboto already, on a desktop
+      // it was the system's font, so the same score read differently there.
+      fonts: const NotationFonts.all('Roboto'),
     ),
-    // The words of a score — title, part names, lyrics — in the font the rest
-    // of the app is set in and ships with, rather than in whatever the
-    // platform falls back to: on a phone that was Roboto already, on a desktop
-    // it was the system's font, so the same score read differently there.
-    fonts: const NotationFonts.all('Roboto'),
   );
 
   /// Lays the music out for a sheet of [size], scrolled so that the music that
