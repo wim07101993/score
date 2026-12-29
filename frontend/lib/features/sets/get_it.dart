@@ -15,6 +15,7 @@ import 'package:score/features/sets/behaviours/save_set_entry_annotations.dart';
 import 'package:score/features/sets/behaviours/save_set_entry_view.dart';
 import 'package:score/features/sets/behaviours/save_set_favourite.dart';
 import 'package:score/features/sets/behaviours/save_set_poster.dart';
+import 'package:score/features/sets/behaviours/send_unsent_annotations.dart';
 import 'package:score/features/sets/behaviours/sync_set_posters.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
 import 'package:score/features/sets/notifiers/is_syncing_sets_notifier.dart';
@@ -69,6 +70,7 @@ extension SetsGetItExtensions on GetIt {
         authNotifier: get(),
         isSyncing: get(),
         syncPosters: get(),
+        sendUnsentAnnotations: get(),
       ),
     );
     registerFactory(
@@ -110,7 +112,18 @@ extension SetsGetItExtensions on GetIt {
       ),
     );
     registerFactory(
-      () => SaveSetEntryAnnotations(monitor: get(), api: get(), db: get()),
+      () => SaveSetEntryAnnotations(monitor: get(), db: get()),
+    );
+    registerLazySingleton(
+      () => SendUnsentAnnotations(
+        monitor: get(),
+        api: get(),
+        db: get(),
+        owners: get(),
+        authNotifier: get(),
+        logger: logger('Sets'),
+      ),
+      dispose: (sender) => sender.dispose(),
     );
     registerFactory(
       () => DeleteSet(monitor: get(), api: get(), db: get(), posters: get()),

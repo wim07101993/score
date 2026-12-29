@@ -115,9 +115,13 @@ turned down. The plain pencil has none, and follows the ink of the notes.
 [lib/features/notation/annotations/stroke_placement.dart](lib/features/notation/annotations/stroke_placement.dart)
 holds a stroke to the note nearest to it, and finds that note again in another
 layout. A stroke that soon follows another close by is held to the same note, so
-that the letters of a word stay together. What is drawn is written as it is
-drawn, like a view; without a network it stays on the page and is sent with the
-next stroke, but is lost when the page is left before the network is back.
+that the letters of a word stay together.
+
+What is drawn is kept on the device first, and sent from there
+(`SendUnsentAnnotations`): right away, every half a minute while the server
+cannot be reached, and with every sync, so also after the app was closed.
+Whatever is written to the sets on the device goes through `SetsDatabase`, which
+puts the unsent strokes back on it.
 
 ### The sheet on a phone
 
@@ -252,7 +256,8 @@ is edited at a gig, and both of those are exactly where there is no network.
 
 Writing is the exception: a set or a collection is written to the server
 first, as [the project README](../README.md#sets-are-written-online-and-read-offline)
-describes, and a write that cannot reach it fails with what was typed kept.
+describes, and a write that cannot reach it fails with what was typed kept. What
+is drawn on a score is the exception to that.
 
 ## Things to know
 

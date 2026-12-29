@@ -3,6 +3,9 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logging/logging.dart';
+import 'package:score/features/auth/notifiers/auth_notifier.dart';
+import 'package:score/features/auth/storage/data_owner_store.dart';
+import 'package:score/features/notation/annotations/stroke.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/sets/behaviours/delete_set.dart';
 import 'package:score/features/sets/behaviours/delete_set_entry.dart';
@@ -12,15 +15,19 @@ import 'package:score/features/sets/behaviours/get_set_poster.dart';
 import 'package:score/features/sets/behaviours/refresh_set_poster.dart';
 import 'package:score/features/sets/behaviours/save_set.dart';
 import 'package:score/features/sets/behaviours/save_set_entry.dart';
+import 'package:score/features/sets/behaviours/save_set_entry_annotations.dart';
 import 'package:score/features/sets/behaviours/save_set_entry_view.dart';
 import 'package:score/features/sets/behaviours/save_set_poster.dart';
+import 'package:score/features/sets/behaviours/send_unsent_annotations.dart';
 import 'package:score/features/sets/behaviours/sync_set_posters.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sets/notifiers/is_syncing_sets_notifier.dart';
 import 'package:score/features/sets/storage/sets_api.dart';
+import 'package:score/features/sets/unsent_annotations.dart';
 import 'package:score/features/sync/models/syncable.dart';
 import 'package:score/storage/api_exception.dart';
+import 'package:songbird_score/songbird_score.dart' show Fraction;
 
 import '../../test_api.dart';
 import '../../test_auth.dart';
@@ -80,7 +87,10 @@ class _Api() extends SetsApi {
   }
 
   @override
-  Future<ScoreSet?> getSet(String setId) async => sets[setId];
+  Future<ScoreSet?> getSet(String setId) async {
+    _failIfAsked();
+    return sets[setId];
+  }
 
   @override
   Future<ScoreSet> putSet(String setId, Map<String, Object?> writeSet) async {
@@ -148,6 +158,39 @@ class _Api() extends SetsApi {
     return ScoreViewSettings.fromJson(writeView);
   }
 
+  final List<List<Stroke>> drawings = [];
+  bool refusesDrawings = false;
+
+  /// What happens on the server between the fetch of a set and the write.
+  Future<void> Function()? whileDrawingIsSent;
+
+  @override
+  Future<List<Stroke>> putEntryAnnotations(
+    String setId,
+    String entryId,
+    List<Stroke> strokes,
+  ) async {
+    _failIfAsked();
+    if (refusesDrawings) {
+      throw ApiException(message: 'no', statusCode: 400, problem: null);
+    }
+    await whileDrawingIsSent?.call();
+    drawings.add(strokes);
+    change(
+      setId,
+      (set) => set.copyWith(
+        entries: [
+          for (final entry in set.entries)
+            if (entry.id == entryId)
+              entry.copyWith(strokes: strokes)
+            else
+              entry,
+        ],
+      ),
+    );
+    return strokes;
+  }
+
   @override
   Future<void> deleteSet(String setId) async {
     _failIfAsked();
@@ -193,6 +236,14 @@ class _Api() extends SetsApi {
   }
 }
 
+Stroke _stroke(int measure) => Stroke(
+  partId: 'P1',
+  staff: 1,
+  measure: measure,
+  position: Fraction.zero,
+  points: const [Offset.zero, Offset(1, 1)],
+);
+
 /// The first bytes of a PNG, which is all a poster is read by on the device.
 final _png = Uint8List.fromList([
   0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, //
@@ -211,9 +262,35 @@ class _Sets({
     api: api,
   );
 
-  Future<void> sync() async => await SyncSets(
+  late final sender = SendUnsentAnnotations(
+    api: api,
+    db: store.sets,
+    owners: DataOwnerStore(database: store.databases.data),
+    authNotifier: authNotifier,
     logger: Logger('test'),
-    authNotifier: await signedIn(),
+    retryDelay: const Duration(milliseconds: 20),
+  );
+
+  late final AuthNotifier authNotifier;
+
+  Future<void> draw({
+    List<Stroke> added = const [],
+    List<Stroke> erased = const [],
+  }) => SaveSetEntryAnnotations(db: store.sets).action(
+    UnsentAnnotations(
+      setId: 'gig',
+      entryId: 'opener',
+      scoreId: 'misty',
+      added: added,
+      erased: erased,
+    ),
+    null,
+  );
+
+  Future<void> sync() async => await SyncSets(
+    sendUnsentAnnotations: sender,
+    logger: Logger('test'),
+    authNotifier: authNotifier,
     isSyncing: IsSyncingSetsNotifier(),
     db: store.sets,
     api: api,
@@ -283,7 +360,8 @@ void main() {
   setUp(() async {
     store = await Stores.inMemory();
     api = _Api();
-    sets = _Sets(store: store, api: api);
+    sets = _Sets(store: store, api: api)..authNotifier = await signedIn();
+    addTearDown(sets.sender.dispose);
   });
 
   group('saving a set', () {
@@ -495,6 +573,164 @@ void main() {
         await store.syncDates.lastSyncedAt(SyncSets.key),
         DateTime.utc(2026, 11),
       );
+    });
+  });
+
+  group('what is drawn on a song', () {
+    setUp(() async {
+      await sets.saveSet(const SaveSetParams(id: 'gig', title: 'Friday'));
+      await sets.saveEntry(
+        const SaveSetEntryParams(setId: 'gig', id: 'opener', scoreId: 'misty'),
+      );
+    });
+
+    Future<List<Stroke>> onDevice() async =>
+        (await store.sets.get('gig'))!.entries.single.strokes;
+    List<Stroke> onServer() => api.sets['gig']!.entries.single.strokes;
+
+    test('without a network is kept, and sent by a later sync', () async {
+      api.writesFail = true;
+      await sets.draw(added: [_stroke(1)]);
+      await sets.sender.action(null);
+      await sets.draw(added: [_stroke(2)]);
+      expect(await onDevice(), [_stroke(1), _stroke(2)]);
+      expect(api.drawings, isEmpty);
+
+      // The app was closed in between: all that is left is what is stored.
+      final later = _Sets(store: store, api: api)
+        ..authNotifier = await signedIn();
+      addTearDown(later.sender.dispose);
+      api.writesFail = false;
+      await later.sync();
+
+      expect(onServer(), [_stroke(1), _stroke(2)]);
+      expect(await onDevice(), [_stroke(1), _stroke(2)]);
+      expect(await store.sets.getUnsentAnnotations(), isEmpty);
+    });
+
+    test('is sent by itself once the server can be reached', () async {
+      api.writesFail = true;
+      await sets.draw(added: [_stroke(1)]);
+      await sets.sender.action(null);
+      expect(api.drawings, isEmpty);
+
+      api.writesFail = false;
+      final waited = Stopwatch()..start();
+      while ((await store.sets.getUnsentAnnotations()).isNotEmpty &&
+          waited.elapsed < const Duration(seconds: 5)) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+
+      expect(api.drawings, [
+        [_stroke(1)],
+      ]);
+    });
+
+    test('stays on the device through a sync that does not know it', () async {
+      await sets.draw(added: [_stroke(1)]);
+      api.change('gig', (set) => set.copyWith(title: 'Saturday'));
+      sets.api.refusesDrawings = true;
+
+      await sets.sync();
+
+      expect((await store.sets.get('gig'))!.title, 'Saturday');
+      expect(await onDevice(), [_stroke(1)]);
+      expect(await store.sets.getUnsentAnnotations(), hasLength(1));
+    });
+
+    test('is added to what another device drew and erased', () async {
+      await sets.draw(added: [_stroke(1), _stroke(2), _stroke(3)]);
+      await sets.sender.action(null);
+      // Here one is erased and one drawn, and on the other device too.
+      await sets.draw(added: [_stroke(4)], erased: [_stroke(1)]);
+      api.change(
+        'gig',
+        (set) => set.copyWith(
+          entries: [
+            set.entries.single.copyWith(
+              strokes: [
+                _stroke(1),
+                _stroke(3),
+                _stroke(5),
+              ],
+            ),
+          ],
+        ),
+      );
+
+      await sets.sender.action(null);
+
+      expect(onServer(), [_stroke(3), _stroke(5), _stroke(4)]);
+      expect(await onDevice(), onServer());
+    });
+
+    test('while it is being sent goes after it', () async {
+      await sets.draw(added: [_stroke(1)]);
+      api.whileDrawingIsSent = () async {
+        api.whileDrawingIsSent = null;
+        await sets.draw(added: [_stroke(2)], erased: [_stroke(1)]);
+      };
+
+      await sets.sender.action(null);
+      expect(onServer(), [_stroke(1)]);
+      expect(await onDevice(), [_stroke(2)]);
+
+      await sets.sender.action(null);
+      expect(onServer(), [_stroke(2)]);
+      expect(await store.sets.getUnsentAnnotations(), isEmpty);
+    });
+
+    test('erased and put back is on it once', () async {
+      await sets.draw(added: [_stroke(1)]);
+      await sets.sender.action(null);
+      await sets.draw(erased: [_stroke(1)]);
+      await sets.draw(added: [_stroke(1)]);
+
+      await sets.sender.action(null);
+
+      expect(onServer(), [_stroke(1)]);
+    });
+
+    test('is dropped once another score is played there', () async {
+      await sets.draw(added: [_stroke(1)]);
+      api.change(
+        'gig',
+        (set) => set.copyWith(
+          entries: [set.entries.single.copyWith(scoreId: 'wave')],
+        ),
+      );
+
+      await sets.sync();
+
+      expect(api.drawings, isEmpty);
+      expect(await onDevice(), isEmpty);
+      expect(await store.sets.getUnsentAnnotations(), isEmpty);
+    });
+
+    test('that the server refuses is said, and kept', () async {
+      await sets.draw(added: [_stroke(1)]);
+      api.refusesDrawings = true;
+
+      await expectLater(
+        sets.sender.action(null),
+        throwsA(isA<ApiException>()),
+      );
+
+      expect(await onDevice(), [_stroke(1)]);
+      expect(await store.sets.getUnsentAnnotations(), hasLength(1));
+    });
+
+    test('is not sent as somebody else', () async {
+      await sets.draw(added: [_stroke(1)]);
+      await DataOwnerStore(
+        database: store.databases.data,
+      ).keepOwner('somebody else');
+
+      await sets.sender.action(null);
+
+      expect(api.drawings, isEmpty);
+      await store.sets.clear();
+      expect(await store.sets.getUnsentAnnotations(), isEmpty);
     });
   });
 

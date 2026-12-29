@@ -51,12 +51,10 @@ class _Api() extends SetsApi {
   @override
   Future<bool> canBeReached() async => false;
 
+  List<Stroke> strokes = const [];
+
   @override
-  Future<List<Stroke>> putEntryAnnotations(
-    String setId,
-    String entryId,
-    List<Stroke> strokes,
-  ) async {
+  Future<ScoreSet?> getSet(String setId) async {
     if (isOffline) {
       throw ApiException(
         message: 'nothing answered',
@@ -64,9 +62,20 @@ class _Api() extends SetsApi {
         problem: null,
       );
     }
+    return _gig.copyWith(
+      entries: [_gig.entries.single.copyWith(strokes: strokes)],
+    );
+  }
+
+  @override
+  Future<List<Stroke>> putEntryAnnotations(
+    String setId,
+    String entryId,
+    List<Stroke> strokes,
+  ) async {
     expect((setId, entryId), ('friday', 'opener'));
     written.add(strokes);
-    return strokes;
+    return this.strokes = strokes;
   }
 }
 
@@ -196,7 +205,7 @@ void main() {
     );
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  testWidgets('what could not be written stays, and goes with the next', (
+  testWidgets('without a network nothing is said, and nothing is lost', (
     tester,
   ) async {
     await open(tester);
@@ -206,9 +215,13 @@ void main() {
     await draw(tester, 300);
     await tester.pump(const Duration(seconds: 1));
     await settle(tester);
-    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    final kept = await tester.runAsync(
+      () => GetIt.I<SetsDatabase>().get('friday'),
+    );
+    expect(kept!.entries.single.strokes, hasLength(1));
 
-    // Something else about the set changes on the device in the meantime.
+    // A sync brings the set without it.
     await tester.runAsync(
       () => GetIt.I<SetsDatabase>().put(_gig.copyWith(title: 'Saturday')),
     );
@@ -220,6 +233,13 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await settle(tester);
     expect(api.written.single, hasLength(2));
+
+    await tester.tap(find.byTooltip('Undo'));
+    await tester.pump();
+    expect(onScreen(tester), hasLength(1), reason: 'undo outlives a save');
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+    expect(api.written.last, hasLength(1));
   });
 
   testWidgets('leaving the page does not lose the last stroke', (tester) async {

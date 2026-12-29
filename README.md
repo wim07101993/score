@@ -258,7 +258,8 @@ A set or a collection is written to the server first and kept on the device
 once the server has taken it. There is no queue of edits waiting to be sent: a
 write that cannot reach the server fails there and then, says so, and leaves
 what was typed where it was, so that it can be tried again once there is a
-network. What the device has is still there to read offline — every set, every
+network. The one exception is
+[what a player draws](#a-player-draws-on-their-own-copy-of-the-music). What the device has is still there to read offline — every set, every
 collection and every score it has synced — so a gig without a network is a gig
 where the running order can be played, not changed.
 
@@ -337,6 +338,15 @@ with, and does not stretch along when they are laid out wider.
 It belongs to the entry and not to the score: the same score in another set is
 clean. An entry that is given another score loses what was drawn on it, for
 everybody, as it was on notes that are no longer there.
+
+Drawing works without a network, unlike everything else about a set: it is done
+at the gig, and as nobody else sees it there is nobody to disagree with. A device
+remembers what was drawn and what was erased since the server last heard of it,
+rather than all there is. To send it, it fetches the set, adds that to what is
+drawn there by then, and writes the result, so that what was drawn on another
+device in the meantime stays. What was drawn on an entry that is gone by then, or
+has another score, is dropped. Somebody else signing in on the device drops what
+was not sent as well.
 
 ### A favourite is the player's own
 

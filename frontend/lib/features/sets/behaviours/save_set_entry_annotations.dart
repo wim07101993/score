@@ -1,49 +1,23 @@
 import 'package:behaviour/behaviour.dart';
-import 'package:score/features/notation/annotations/stroke.dart';
-import 'package:score/features/sets/storage/sets_api.dart';
 import 'package:score/features/sets/storage/sets_database.dart';
+import 'package:score/features/sets/unsent_annotations.dart';
 
-class const SaveSetEntryAnnotationsParams({
-  required final String setId,
-  required final String entryId,
-
-  /// Everything that is drawn on the entry, and not only what is new.
-  required final List<Stroke> strokes,
-});
-
-/// Keeps what the player pencilled on the music of an entry. Like everything
-/// else it is written to the server first, and kept on the device once the
-/// server has taken it.
+/// Keeps what the player drew and erased on the music of an entry on the
+/// device, to be sent by `SendUnsentAnnotations`.
+///
+/// Unlike everything else about a set it does not go to the server first: it is
+/// drawn while playing, which is where there is no network, and it cannot be in
+/// anybody's way as nobody else sees it.
 class SaveSetEntryAnnotations({
   super.monitor,
-  required final SetsApi api,
   required final SetsDatabase db,
-}) extends Behaviour<SaveSetEntryAnnotationsParams, void> {
+}) extends Behaviour<UnsentAnnotations, void> {
   @override
   String get description => 'save set entry annotations';
 
   @override
-  Future<void> action(
-    SaveSetEntryAnnotationsParams input,
-    BehaviourTrack? track,
-  ) async {
+  Future<void> action(UnsentAnnotations input, BehaviourTrack? track) async {
     track?.addAttribute('set', input.setId);
-    final saved = await api.putEntryAnnotations(
-      input.setId,
-      input.entryId,
-      input.strokes,
-    );
-    await db.updateExisting(
-      input.setId,
-      (latest) => latest.copyWith(
-        entries: latest.entries
-            .map(
-              (entry) => entry.id == input.entryId
-                  ? entry.copyWith(strokes: saved)
-                  : entry,
-            )
-            .toList(growable: false),
-      ),
-    );
+    await db.addUnsentAnnotations(input);
   }
 }
