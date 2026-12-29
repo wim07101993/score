@@ -1,14 +1,17 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' show Color;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:score/config.dart';
 import 'package:score/features/auth/authentication_exception.dart';
+import 'package:score/features/notation/annotations/stroke.dart';
 import 'package:score/features/sets/storage/sets_api.dart';
 import 'package:score/storage/api_exception.dart';
 import 'package:score/storage/clients.dart';
+import 'package:songbird_score/songbird_score.dart' show Fraction;
 
 void main() {
   SetsApi answering(int status, Object body, {String? contentType}) => SetsApi(
@@ -52,12 +55,50 @@ void main() {
           'description': 'Blue Bossa',
           'transposition': 0,
           'view': {'transposition': 0, 'hidden_parts': <String>[], 'zoom': 1},
+          'annotations': {'strokes': <Object>[]},
         },
       ],
     });
 
     final entry = (await api.getSet('the-set'))!.entries.single;
     expect(entry.scoreId, isNull);
+  });
+
+  test('what is drawn on a song is sent and read back the same', () async {
+    late http.Request sent;
+    final api = SetsApi(
+      clientFactory: ApiClientFactory(
+        config: ApiConfig(baseUrl: Uri.parse('https://api.test/')),
+        inner: MockClient((request) async {
+          sent = request;
+          // The server writes a whole number without a fraction.
+          return http.Response(
+            request.body.replaceAll('.0', ''),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+        authToken: () async => 'a-token',
+      ),
+    );
+    final stroke = Stroke(
+      partId: 'P1',
+      staff: 2,
+      measure: 12,
+      position: Fraction(3, 8),
+      color: const Color(0xFF0A2F2F),
+      points: const [Offset(0, -1), Offset(0.75, 2)],
+    );
+
+    final saved = await api.putEntryAnnotations(
+      '00000000-0000-0000-0000-0000000000a1',
+      '00000000-0000-0000-0000-0000000000b1',
+      [stroke],
+    );
+
+    expect(sent.method, 'PUT');
+    expect(sent.url.path, endsWith('/annotations'));
+    expect(saved, [stroke]);
   });
 
   test('a set the API says is not there is nothing', () async {

@@ -1,0 +1,70 @@
+type: object
+description: |
+  One line of the pencil, from where it was put down to where it was lifted.
+
+  Music is laid out anew for every screen, zoom and choice of parts, so a
+  stroke has no place on a page. It is held to a place in the music instead: a
+  staff, a measure and a moment in that measure. Its points are measured from
+  there, in staff spaces — the distance between two lines of a staff — so that
+  it moves and grows with the notes it was drawn on.
+required:
+  - part_id
+  - staff
+  - measure
+  - position
+  - points
+properties:
+  part_id:
+    type: string
+    maxLength: 255
+    description: |
+      The part whose staff it is drawn on, by its MusicXML part id. A stroke is
+      off screen whenever its part is.
+    examples: [P1]
+  staff:
+    type: integer
+    minimum: 1
+    maximum: 100
+    description: Which staff of the part, counting from one at the top.
+    examples: [1]
+  measure:
+    type: integer
+    minimum: 0
+    maximum: 100000
+    description: |
+      Which measure of the score, counting from zero. It is not the number that
+      is printed, which a score can skip or repeat.
+    examples: [12]
+  position:
+    type: string
+    pattern: '^[0-9]{1,9}/[1-9][0-9]{0,8}$'
+    description: |
+      The moment in the measure, as a fraction of a whole note. A fraction
+      rather than a decimal, as a triplet falls on no decimal exactly.
+    examples: [3/8]
+  color:
+    type: string
+    pattern: '^#[0-9a-f]{6}$'
+    description: |
+      The colour of the pencil on white paper. Left out for the plain pencil,
+      which has the colour of the notes on whatever page they are shown on.
+    examples: ['#d32f2f']
+  points:
+    type: array
+    minItems: 1
+    maxItems: 5000
+    description: |
+      Where the pencil went, each as how far right of the moment and how far
+      below the top line of the staff it is, in staff spaces. A single one is a
+      dot.
+    items:
+      type: array
+      minItems: 2
+      maxItems: 2
+      items:
+        type: number
+        format: double
+        minimum: -10000
+        maximum: 10000
+    examples:
+      - [[-0.8, -1.2], [0, -1.9], [0.8, -1.2]]

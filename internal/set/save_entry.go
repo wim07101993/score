@@ -97,6 +97,19 @@ func SaveEntry(
 			"transposition": write.Transposition,
 		})
 	} else {
+		// What the players drew was on the notes of the score that was there, and
+		// says nothing on those of another.
+		const forgetStrokesQuery = `
+			DELETE FROM set_entry_annotations AS a
+			USING set_entries AS e
+			WHERE e.id = a.entry_id AND e.id = @id AND e.score_id IS DISTINCT FROM @score_id`
+		if _, err := tx.Exec(ctx, forgetStrokesQuery, pgx.NamedArgs{
+			"id":       entryId,
+			"score_id": write.ScoreId,
+		}); err != nil {
+			return nil, fmt.Errorf("failed to forget what was drawn on the score before: %w", err)
+		}
+
 		const updateQuery = `
 			UPDATE set_entries
 			SET score_id = @score_id, description = @description, transposition = @transposition
@@ -133,6 +146,11 @@ func SaveEntry(
 		return nil, err
 	}
 
+	strokes, err := strokesOnEntry(ctx, tx, entryId, user)
+	if err != nil {
+		return nil, err
+	}
+
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("failed to commit the entry: %w", err)
 	}
@@ -144,12 +162,13 @@ func SaveEntry(
 		Position:      position,
 		Transposition: write.Transposition,
 		View:          *view,
+		Strokes:       strokes,
 	}, nil
 }
 
 // DeleteEntry takes one score out of a set and closes the running order up
-// around it. What every player said about how they look at it goes with it: it
-// was about a song that is no longer played.
+// around it. What every player said about how they look at it goes with it, and
+// what they drew on it: it was about a song that is no longer played.
 //
 // Only the owner of a set can take an entry out of it. It is ErrSetNotFound for
 // a set that is not there, ErrNotSetOwner for one that is somebody else's, and
@@ -330,6 +349,25 @@ func viewOfEntry(ctx context.Context, tx pgx.Tx, entryId string, user User) (*En
 		HiddenParts:   emptyWhenNil(hiddenParts.Elements),
 		Zoom:          float64(zoom),
 	}, nil
+}
+
+// strokesOnEntry is what the caller has drawn on the music of one entry, and
+// none for one they never drew on.
+func strokesOnEntry(ctx context.Context, tx pgx.Tx, entryId string, user User) ([]Stroke, error) {
+	const query = `
+		SELECT strokes
+		FROM set_entry_annotations
+		WHERE entry_id = @entry_id AND user_subject = @user_subject`
+
+	strokes := make([]Stroke, 0)
+	err := tx.QueryRow(ctx, query, pgx.NamedArgs{
+		"entry_id":     entryId,
+		"user_subject": user.Subject,
+	}).Scan(&strokes)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("failed to read what is drawn on the entry: %w", err)
+	}
+	return strokes, nil
 }
 
 func validateEntry(write WriteEntry) error {

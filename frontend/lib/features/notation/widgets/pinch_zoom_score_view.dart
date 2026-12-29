@@ -49,6 +49,12 @@ class const PinchZoomScoreView({
   /// The scroll the view sits in, which a pinch stops, and puts where the music
   /// under the fingers ends up.
   required final ScrollController scrollController,
+
+  /// What is laid over the music, and is magnified with it.
+  final Widget? overlay,
+
+  /// Whether two fingers also scroll, for when one finger does something else.
+  final bool scrollsWithTwoFingers = false,
 }) extends StatefulWidget {
   @override
   State<PinchZoomScoreView> createState() => _PinchZoomScoreViewState();
@@ -166,12 +172,27 @@ class _PinchZoomScoreViewState() extends State<PinchZoomScoreView> {
     final shift = focal - _sheetAtStart * scale;
     final roomX = size.width * (1 - scale);
     final roomY = size.height * (1 - scale);
+    final shiftY = shift.dy.clamp(
+      math.min<double>(0, roomY),
+      math.max<double>(0, roomY),
+    );
+    if (widget.scrollsWithTwoFingers && _scroll.hasClients) {
+      // What the sheet cannot be shifted is scrolled, and the music between the
+      // fingers is then at another point of the sheet.
+      final position = _scroll.position;
+      final offset = (position.pixels + (shiftY - shift.dy) / scale).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      _sheetAtStart -= Offset(0, offset - position.pixels);
+      _scroll.jumpTo(offset);
+    }
     setState(() {
       _focal = focal;
       _scale = scale;
       _shift = Offset(
         shift.dx.clamp(math.min(0, roomX), math.max(0, roomX)),
-        shift.dy.clamp(math.min(0, roomY), math.max(0, roomY)),
+        shiftY,
       );
     });
   }
@@ -282,12 +303,19 @@ class _PinchZoomScoreViewState() extends State<PinchZoomScoreView> {
                         physics: const NeverScrollableScrollPhysics(),
                       )
                     : scrolling,
-                child: MusicScoreView(
-                  controller: widget.controller,
-                  padding: widget.padding,
-                  backgroundColor: widget.backgroundColor,
-                  scrollController: _scroll,
-                  enableZoomGestures: false,
+                child: Stack(
+                  fit: StackFit.passthrough,
+                  children: [
+                    MusicScoreView(
+                      controller: widget.controller,
+                      padding: widget.padding,
+                      backgroundColor: widget.backgroundColor,
+                      scrollController: _scroll,
+                      enableZoomGestures: false,
+                    ),
+                    if (widget.overlay case final overlay?)
+                      Positioned.fill(child: overlay),
+                  ],
                 ),
               ),
             ),

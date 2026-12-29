@@ -220,3 +220,43 @@ func WriteSetOf(title string, sharedWith []string) *api.WriteSet {
 		SharedWith:  sharedWith,
 	}
 }
+
+// MustPutEntryAnnotations writes what the caller has drawn on one entry, which
+// any player the set is shared with may do for themselves.
+func MustPutEntryAnnotations(
+	t *testing.T,
+	client *ApiClient,
+	setId uuid.UUID,
+	entryId uuid.UUID,
+	strokes ...api.Stroke,
+) *api.SetEntryAnnotations {
+	t.Helper()
+
+	res, err := client.PutSetEntryAnnotations(t.Context(), AnnotationsOf(strokes...),
+		api.PutSetEntryAnnotationsParams{SetId: setId, EntryId: entryId})
+	require.NoErrorf(t, err, "failed to draw on entry %s", entryId)
+
+	saved, ok := res.(*api.SetEntryAnnotations)
+	require.Truef(t, ok, "failed to draw on entry %s: %#v", entryId, res)
+	return saved
+}
+
+// AnnotationsOf is what a client sends for the given strokes, and for none of
+// them the empty list that erases everything.
+func AnnotationsOf(strokes ...api.Stroke) *api.SetEntryAnnotations {
+	if strokes == nil {
+		strokes = []api.Stroke{}
+	}
+	return &api.SetEntryAnnotations{Strokes: strokes}
+}
+
+// AStroke is a short line of the pencil over a note in the given measure.
+func AStroke(measure int) api.Stroke {
+	return api.Stroke{
+		PartID:   "P1",
+		Staff:    1,
+		Measure:  measure,
+		Position: "1/12",
+		Points:   [][]float64{{0, -1.25}, {0.5, -2}, {1.13, 0}},
+	}
+}

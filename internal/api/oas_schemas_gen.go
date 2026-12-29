@@ -2395,6 +2395,30 @@ type PutSetBadRequest ProblemDetails
 
 func (*PutSetBadRequest) putSetRes() {}
 
+type PutSetEntryAnnotationsBadRequest ProblemDetails
+
+func (*PutSetEntryAnnotationsBadRequest) putSetEntryAnnotationsRes() {}
+
+type PutSetEntryAnnotationsForbidden ProblemDetails
+
+func (*PutSetEntryAnnotationsForbidden) putSetEntryAnnotationsRes() {}
+
+type PutSetEntryAnnotationsNotFound ProblemDetails
+
+func (*PutSetEntryAnnotationsNotFound) putSetEntryAnnotationsRes() {}
+
+type PutSetEntryAnnotationsRequestEntityTooLarge ProblemDetails
+
+func (*PutSetEntryAnnotationsRequestEntityTooLarge) putSetEntryAnnotationsRes() {}
+
+type PutSetEntryAnnotationsUnauthorized ProblemDetails
+
+func (*PutSetEntryAnnotationsUnauthorized) putSetEntryAnnotationsRes() {}
+
+type PutSetEntryAnnotationsUnsupportedMediaType ProblemDetails
+
+func (*PutSetEntryAnnotationsUnsupportedMediaType) putSetEntryAnnotationsRes() {}
+
 type PutSetEntryBadRequest ProblemDetails
 
 func (*PutSetEntryBadRequest) putSetEntryRes() {}
@@ -3171,8 +3195,8 @@ func (*Set) putSetRes() {}
 
 // One score as it is played at one point in a gig.
 //
-// Everything here but `view` is the same for everyone the set is shared with: it is what the band
-// does, and it is the owner's to say. `view` is the caller's own and nobody else's.
+// Everything here but `view` and `annotations` is the same for everyone the set is shared with: it is
+// what the band does, and it is the owner's to say. Those two are the caller's own and nobody else's.
 // Ref: #
 type SetEntry struct {
 	// The id of this entry.
@@ -3206,6 +3230,8 @@ type SetEntry struct {
 	Transposition int `json:"transposition"`
 	// How the caller looks at this entry, which is theirs alone.
 	View EntryView `json:"view"`
+	// What the caller has drawn on the music, which is theirs alone.
+	Annotations SetEntryAnnotations `json:"annotations"`
 }
 
 // GetID returns the value of ID.
@@ -3238,6 +3264,11 @@ func (s *SetEntry) GetView() EntryView {
 	return s.View
 }
 
+// GetAnnotations returns the value of Annotations.
+func (s *SetEntry) GetAnnotations() SetEntryAnnotations {
+	return s.Annotations
+}
+
 // SetID sets the value of ID.
 func (s *SetEntry) SetID(val uuid.UUID) {
 	s.ID = val
@@ -3268,7 +3299,122 @@ func (s *SetEntry) SetView(val EntryView) {
 	s.View = val
 }
 
+// SetAnnotations sets the value of Annotations.
+func (s *SetEntry) SetAnnotations(val SetEntryAnnotations) {
+	s.Annotations = val
+}
+
 func (*SetEntry) putSetEntryRes() {}
+
+// What one player has pencilled on the music of one entry of a set: a breath, a fingering, a circle
+// around a sharp.
+//
+// It belongs to the player the way their `view` does. Everyone who can read the set has their own, and
+// nobody is told anything about anybody else's.
+// Ref: #
+type SetEntryAnnotations struct {
+	// The lines of the pencil, in the order they were drawn.
+	Strokes []Stroke `json:"strokes"`
+}
+
+// GetStrokes returns the value of Strokes.
+func (s *SetEntryAnnotations) GetStrokes() []Stroke {
+	return s.Strokes
+}
+
+// SetStrokes sets the value of Strokes.
+func (s *SetEntryAnnotations) SetStrokes(val []Stroke) {
+	s.Strokes = val
+}
+
+func (*SetEntryAnnotations) putSetEntryAnnotationsRes() {}
+
+// One line of the pencil, from where it was put down to where it was lifted.
+//
+// Music is laid out anew for every screen, zoom and choice of parts, so a stroke has no place on a
+// page. It is held to a place in the music instead: a staff, a measure and a moment in that measure.
+// Its points are measured from there, in staff spaces — the distance between two lines of a staff
+// — so that it moves and grows with the notes it was drawn on.
+// Ref: #
+type Stroke struct {
+	// The part whose staff it is drawn on, by its MusicXML part id. A stroke is off screen whenever its
+	// part is.
+	PartID string `json:"part_id"`
+	// Which staff of the part, counting from one at the top.
+	Staff int `json:"staff"`
+	// Which measure of the score, counting from zero. It is not the number that is printed, which a score
+	// can skip or repeat.
+	Measure int `json:"measure"`
+	// The moment in the measure, as a fraction of a whole note. A fraction rather than a decimal, as a
+	// triplet falls on no decimal exactly.
+	Position string `json:"position"`
+	// The colour of the pencil on white paper. Left out for the plain pencil, which has the colour of the
+	// notes on whatever page they are shown on.
+	Color OptString `json:"color"`
+	// Where the pencil went, each as how far right of the moment and how far below the top line of the
+	// staff it is, in staff spaces. A single one is a dot.
+	Points [][]float64 `json:"points"`
+}
+
+// GetPartID returns the value of PartID.
+func (s *Stroke) GetPartID() string {
+	return s.PartID
+}
+
+// GetStaff returns the value of Staff.
+func (s *Stroke) GetStaff() int {
+	return s.Staff
+}
+
+// GetMeasure returns the value of Measure.
+func (s *Stroke) GetMeasure() int {
+	return s.Measure
+}
+
+// GetPosition returns the value of Position.
+func (s *Stroke) GetPosition() string {
+	return s.Position
+}
+
+// GetColor returns the value of Color.
+func (s *Stroke) GetColor() OptString {
+	return s.Color
+}
+
+// GetPoints returns the value of Points.
+func (s *Stroke) GetPoints() [][]float64 {
+	return s.Points
+}
+
+// SetPartID sets the value of PartID.
+func (s *Stroke) SetPartID(val string) {
+	s.PartID = val
+}
+
+// SetStaff sets the value of Staff.
+func (s *Stroke) SetStaff(val int) {
+	s.Staff = val
+}
+
+// SetMeasure sets the value of Measure.
+func (s *Stroke) SetMeasure(val int) {
+	s.Measure = val
+}
+
+// SetPosition sets the value of Position.
+func (s *Stroke) SetPosition(val string) {
+	s.Position = val
+}
+
+// SetColor sets the value of Color.
+func (s *Stroke) SetColor(val OptString) {
+	s.Color = val
+}
+
+// SetPoints sets the value of Points.
+func (s *Stroke) SetPoints(val [][]float64) {
+	s.Points = val
+}
 
 // A set or collection named by its id and its title, for when an answer has to say which one it means
 // and a person has to recognise it.

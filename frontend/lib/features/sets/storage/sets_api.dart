@@ -1,5 +1,7 @@
 import 'dart:typed_data';
+import 'dart:ui';
 
+import 'package:score/features/notation/annotations/stroke.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sync/models/syncable.dart';
@@ -7,6 +9,7 @@ import 'package:score/storage/api_exception.dart';
 import 'package:score/storage/clients.dart';
 import 'package:score/storage/error_extensions.dart';
 import 'package:score_api/score_api.dart' as api;
+import 'package:songbird_score/songbird_score.dart' show Fraction;
 import 'package:tonik_util/tonik_util.dart';
 
 class const SetsApi({
@@ -178,6 +181,42 @@ class const SetsApi({
         api.PutSetEntryViewResponse415(:final body) =>
           throw body.toApiException(),
         api.PutSetEntryViewResponseDefault(:final body) =>
+          throw body.toApiException(),
+      },
+      TonikError() => throw result.toApiException(),
+    };
+  }
+
+  Future<List<Stroke>> putEntryAnnotations(
+    String setId,
+    String entryId,
+    List<Stroke> strokes,
+  ) async {
+    final result = await _api.putSetEntryAnnotations(
+      setId: setId,
+      entryId: entryId,
+      body: api.SetEntryAnnotations(
+        strokes: strokes
+            .map((stroke) => api.Stroke.fromJson(stroke.toJson()))
+            .toList(growable: false),
+      ),
+    );
+    return switch (result) {
+      TonikSuccess(:final value) => switch (value) {
+        api.PutSetEntryAnnotationsResponse200(:final body) => body.toStrokes(),
+        api.PutSetEntryAnnotationsResponse400(:final body) =>
+          throw body.toApiException(),
+        api.PutSetEntryAnnotationsResponse401(:final body) =>
+          throw body.toApiException(),
+        api.PutSetEntryAnnotationsResponse403(:final body) =>
+          throw body.toApiException(),
+        api.PutSetEntryAnnotationsResponse404(:final body) =>
+          throw body.toApiException(),
+        api.PutSetEntryAnnotationsResponse413(:final body) =>
+          throw body.toApiException(),
+        api.PutSetEntryAnnotationsResponse415(:final body) =>
+          throw body.toApiException(),
+        api.PutSetEntryAnnotationsResponseDefault(:final body) =>
           throw body.toApiException(),
       },
       TonikError() => throw result.toApiException(),
@@ -424,7 +463,25 @@ extension on api.SetEntry {
     description: description,
     transposition: transposition,
     view: view.toScoreViewSettings(),
+    strokes: annotations.toStrokes(),
   );
+}
+
+extension on api.SetEntryAnnotations {
+  List<Stroke> toStrokes() => strokes
+      .map(
+        (stroke) => Stroke(
+          partId: stroke.partId,
+          staff: stroke.staff,
+          measure: stroke.measure,
+          position: Fraction.parse(stroke.position),
+          color: colorFromHex(stroke.color ?? ''),
+          points: [
+            for (final point in stroke.points) Offset(point[0], point[1]),
+          ],
+        ),
+      )
+      .toList(growable: false);
 }
 
 extension on api.EntryView {

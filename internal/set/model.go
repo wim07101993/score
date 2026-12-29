@@ -44,9 +44,9 @@ type Set struct {
 
 // Entry is one score as it is played at one point in a gig.
 //
-// Everything here but View is the same for everyone the set is shared with: it
-// is what the band does, and it is the owner's to say. View is the caller's own
-// and nobody else's.
+// Everything here but View and Strokes is the same for everyone the set is
+// shared with: it is what the band does, and it is the owner's to say. Those two
+// are the caller's own and nobody else's.
 type Entry struct {
 	Id string `json:"id"`
 
@@ -66,6 +66,36 @@ type Entry struct {
 
 	// View is how the caller looks at this entry, which is theirs alone.
 	View EntryView `json:"view"`
+
+	// Strokes is what the caller has pencilled on the music, in the order they
+	// drew it.
+	Strokes []Stroke `json:"strokes"`
+}
+
+// Stroke is one line of the pencil on the music of an entry.
+//
+// Music is laid out anew for every screen, so a stroke is held to a place in
+// the music rather than on a page: a staff, a measure and a moment in it. The
+// JSON names are what it is stored by.
+type Stroke struct {
+	PartId string `json:"part_id"`
+
+	// Staff counts from one, at the top of the part.
+	Staff int `json:"staff"`
+
+	// Measure counts from zero, and is not the number that is printed.
+	Measure int `json:"measure"`
+
+	// Position is the moment in the measure, as a fraction of a whole note
+	// such as 3/8.
+	Position string `json:"position"`
+
+	// Color is that of the pencil, such as #d32f2f, and empty for the plain one.
+	Color string `json:"color,omitempty"`
+
+	// Points are how far right of that moment and below the top line of the
+	// staff the pencil went, in staff spaces.
+	Points [][]float64 `json:"points"`
 }
 
 // EntryView is how one player looks at one entry.

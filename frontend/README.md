@@ -22,10 +22,12 @@ it brings along. What is left here is the little the app adds on top:
 lib/features/notation/
 ├── parts.dart           reading a document, and naming the parts it has
 ├── sheet_palette.dart   the page and the ink, chosen together
+├── annotations/         what is pencilled on it, and where that is on a page
 ├── view/                reading it a different way
 │   ├── score_view.dart      which parts are on screen, and how far it is moved
 │   └── musicxml_view.dart   the document as the view has it, for a download
 └── widgets/
+    ├── annotation_layer.dart  the drawing on top of the sheet
     └── score_sheet.dart the sheet: a document, a view and a palette, handed
                          to the engraver
 ```
@@ -96,6 +98,26 @@ holds all of it and turns it into the engraver's `EngravingStyle`. Rooms and
 sizes are shares of the engraver's own, so that what nobody changed follows it
 when it gets better defaults. A set number of measures on a line goes before the
 lines of the printed page: following both would leave lines of a single measure.
+
+### Drawing on a score
+
+A score opened from a set has a pencil in its bar. While it is in hand a finger
+draws, and two fingers scroll and zoom. Once a pen has touched the screen only
+the pen draws: fingers scroll again, and a hand resting next to the pen does
+nothing. The other end of a pen that has one erases.
+
+The pencil comes in a few colours (`PencilColor`), and the one picked last is
+kept on the device. A stroke has its colour as it is on white paper, and is
+darkened by the page like ink is, so that it can be read on a page that is
+turned down. The plain pencil has none, and follows the ink of the notes.
+
+`StrokePlacement` in
+[lib/features/notation/annotations/stroke_placement.dart](lib/features/notation/annotations/stroke_placement.dart)
+holds a stroke to the note nearest to it, and finds that note again in another
+layout. A stroke that soon follows another close by is held to the same note, so
+that the letters of a word stay together. What is drawn is written as it is
+drawn, like a view; without a network it stays on the page and is sent with the
+next stroke, but is lost when the page is left before the network is back.
 
 ### The sheet on a phone
 

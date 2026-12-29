@@ -36,6 +36,7 @@ const (
 	PutScoreMetadataOperation             OperationName = "PutScoreMetadata"
 	PutSetOperation                       OperationName = "PutSet"
 	PutSetEntryOperation                  OperationName = "PutSetEntry"
+	PutSetEntryAnnotationsOperation       OperationName = "PutSetEntryAnnotations"
 	PutSetEntryViewOperation              OperationName = "PutSetEntryView"
 	PutSetFavouriteOperation              OperationName = "PutSetFavourite"
 	PutSetPosterOperation                 OperationName = "PutSetPoster"

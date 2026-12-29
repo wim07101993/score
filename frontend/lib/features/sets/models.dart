@@ -1,3 +1,4 @@
+import 'package:score/features/notation/annotations/stroke.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/scores/search.dart';
 import 'package:score/features/sync/models/syncable.dart';
@@ -132,6 +133,9 @@ class const SetEntry({
   required final String description,
   required final int transposition,
   final ScoreViewSettings view = const ScoreViewSettings.defaultView(),
+
+  /// What whoever is signed in pencilled on the music. It is theirs alone.
+  final List<Stroke> strokes = const [],
 }) {
   factory fromJson(Map json) {
     return SetEntry(
@@ -142,6 +146,15 @@ class const SetEntry({
       view:
           json.getObject('view', ScoreViewSettings.fromJson) ??
           const ScoreViewSettings.defaultView(),
+      strokes:
+          json.getObject(
+            'annotations',
+            (annotations) => annotations
+                .getList<Map>('strokes')
+                .map(Stroke.fromJson)
+                .toList(growable: false),
+          ) ??
+          const [],
     );
   }
 
@@ -155,12 +168,14 @@ class const SetEntry({
     String? description,
     int? transposition,
     ScoreViewSettings? view,
+    List<Stroke>? strokes,
   }) => SetEntry(
     id: id,
     scoreId: scoreId ?? this.scoreId,
     description: description ?? this.description,
     transposition: transposition ?? this.transposition,
     view: view ?? this.view,
+    strokes: strokes ?? this.strokes,
   );
 
   Map<String, Object?> toJson() => {
@@ -169,6 +184,11 @@ class const SetEntry({
     'description': description,
     'transposition': transposition,
     'view': view.toJson(),
+    'annotations': {
+      'strokes': strokes
+          .map((stroke) => stroke.toJson())
+          .toList(growable: false),
+    },
   };
 }
 

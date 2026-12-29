@@ -503,6 +503,21 @@ type Handler interface {
 	//
 	// PUT /sets/{setId}/entries/{entryId}
 	PutSetEntry(ctx context.Context, req *WriteSetEntry, params PutSetEntryParams) (PutSetEntryRes, error)
+	// PutSetEntryAnnotations implements putSetEntryAnnotations operation.
+	//
+	// Stores what the caller has drawn on the music of this entry, replacing whatever they had drawn
+	// before, and returns it as it now reads. Without strokes, everything they drew is erased.
+	//
+	// Anyone who can read the set can draw on their own copy of its music: it changes nothing anybody else
+	// sees, so it asks no more of a player than reading the set does.
+	//
+	// A set the caller cannot read, and an entry that is not in the set named, are answered the same way
+	// as one that is not there at all.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// PUT /sets/{setId}/entries/{entryId}/annotations
+	PutSetEntryAnnotations(ctx context.Context, req *SetEntryAnnotations, params PutSetEntryAnnotationsParams) (PutSetEntryAnnotationsRes, error)
 	// PutSetEntryView implements putSetEntryView operation.
 	//
 	// Stores the caller's own view of this entry, replacing whatever they had said before, and returns it
