@@ -110,6 +110,17 @@ func SaveEntry(
 			return nil, fmt.Errorf("failed to forget what was drawn on the score before: %w", err)
 		}
 
+		const forgetSnapshotQuery = `
+			DELETE FROM set_entry_snapshots AS n
+			USING set_entries AS e
+			WHERE e.id = n.entry_id AND e.id = @id AND e.score_id IS DISTINCT FROM @score_id`
+		if _, err := tx.Exec(ctx, forgetSnapshotQuery, pgx.NamedArgs{
+			"id":       entryId,
+			"score_id": write.ScoreId,
+		}); err != nil {
+			return nil, fmt.Errorf("failed to forget the score before: %w", err)
+		}
+
 		const updateQuery = `
 			UPDATE set_entries
 			SET score_id = @score_id, description = @description, transposition = @transposition
@@ -129,6 +140,37 @@ func SaveEntry(
 			return nil, &ErrUnknownScore{ScoreId: valueOr(write.ScoreId, "")}
 		}
 		return nil, fmt.Errorf("failed to save the entry: %w", err)
+	}
+
+	// The music is kept as it is now. An entry that plays the same score as it
+	// did keeps what it has: writing the note next to it is not asking for
+	// another version of the music.
+	const keepSnapshotQuery = `
+		INSERT INTO set_entry_snapshots (entry_id, digest, content)
+		SELECT @id, digest, content
+		FROM score_files
+		WHERE id = @score_id AND digest IS NOT NULL
+		ON CONFLICT (entry_id) DO NOTHING`
+	if _, err := tx.Exec(ctx, keepSnapshotQuery, pgx.NamedArgs{
+		"id":       entryId,
+		"score_id": write.ScoreId,
+	}); err != nil {
+		return nil, fmt.Errorf("failed to keep the score as it is now: %w", err)
+	}
+
+	const snapshotQuery = `
+		SELECT n.digest, COALESCE(n.digest <> f.digest, FALSE)
+		FROM set_entry_snapshots AS n
+		JOIN set_entries AS e ON e.id = n.entry_id
+		JOIN score_files AS f ON f.id = e.score_id
+		WHERE n.entry_id = @id`
+	var (
+		scoreDigest   *string
+		hasNewerScore bool
+	)
+	err = tx.QueryRow(ctx, snapshotQuery, pgx.NamedArgs{"id": entryId}).Scan(&scoreDigest, &hasNewerScore)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("failed to read which version of the score is played: %w", err)
 	}
 
 	if err := writeEntryOrder(ctx, tx, setId, order); err != nil {
@@ -158,6 +200,8 @@ func SaveEntry(
 	return &Entry{
 		Id:            entryId,
 		ScoreId:       write.ScoreId,
+		ScoreDigest:   scoreDigest,
+		HasNewerScore: hasNewerScore,
 		Description:   write.Description,
 		Position:      position,
 		Transposition: write.Transposition,

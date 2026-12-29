@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"score/internal"
 	"score/internal/api"
@@ -258,6 +259,64 @@ func (h *Handler) PutSetEntryAnnotations(
 	return req, nil
 }
 
+// GetSetEntryScore reads the music of an entry as the set plays it; see
+// set.GetEntryScore.
+func (h *Handler) GetSetEntryScore(
+	ctx context.Context,
+	params api.GetSetEntryScoreParams,
+) (api.GetSetEntryScoreRes, error) {
+	user, err := callerOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	dbConn, err := h.db.Provide(ctx)
+	if err != nil {
+		return nil, ErrGetSetEntryScore.WithParent(err)
+	}
+	defer dbConn.Release()
+
+	mxml, err := set.GetEntryScore(ctx, dbConn, params.SetId.String(), params.EntryId.String(), user)
+	switch {
+	case errors.Is(err, set.ErrSetEntryNotFound):
+		return nil, ErrSetEntryNotFound
+	case err != nil:
+		return nil, ErrGetSetEntryScore.WithParent(err)
+	}
+	return &api.GetSetEntryScoreOK{Data: strings.NewReader(mxml)}, nil
+}
+
+// PutSetEntryScore has an entry play the newest version of its score; see
+// set.UpdateEntryScore.
+func (h *Handler) PutSetEntryScore(
+	ctx context.Context,
+	params api.PutSetEntryScoreParams,
+) (api.PutSetEntryScoreRes, error) {
+	user, err := callerOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	dbConn, err := h.db.Provide(ctx)
+	if err != nil {
+		return nil, ErrUpdateSetEntryScore.WithParent(err)
+	}
+	defer dbConn.Release()
+
+	updated, err := set.UpdateEntryScore(ctx, dbConn, params.SetId.String(), params.EntryId.String(), user)
+	switch {
+	case errors.Is(err, set.ErrSetNotFound):
+		return nil, ErrSetNotFound
+	case errors.Is(err, set.ErrSetEntryNotFound):
+		return nil, ErrSetEntryNotFound
+	case errors.Is(err, set.ErrNotSetOwner):
+		return nil, ErrNotSetOwner
+	case err != nil:
+		return nil, ErrUpdateSetEntryScore.WithParent(err)
+	}
+	return mapEntryToApi(*updated)
+}
+
 // DeleteSet deletes a set its owner asked to delete; see set.Delete.
 // With-Scores takes the scores in it along, in the same transaction, the ones
 // that are also somewhere else excepted; see set.DeleteWithItsScores.
@@ -432,9 +491,16 @@ func mapEntryToApi(entry set.Entry) (*api.SetEntry, error) {
 		scoreId = api.NewNilUUID(parsed)
 	}
 
+	scoreDigest := api.NilString{Null: true}
+	if entry.ScoreDigest != nil {
+		scoreDigest = api.NewNilString(*entry.ScoreDigest)
+	}
+
 	return &api.SetEntry{
 		ID:            entryId,
 		ScoreID:       scoreId,
+		ScoreDigest:   scoreDigest,
+		HasNewerScore: entry.HasNewerScore,
 		Description:   entry.Description,
 		Position:      entry.Position,
 		Transposition: entry.Transposition,

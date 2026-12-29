@@ -842,6 +842,40 @@ type GetSetBadRequest ProblemDetails
 
 func (*GetSetBadRequest) getSetRes() {}
 
+type GetSetEntryScoreBadRequest ProblemDetails
+
+func (*GetSetEntryScoreBadRequest) getSetEntryScoreRes() {}
+
+type GetSetEntryScoreForbidden ProblemDetails
+
+func (*GetSetEntryScoreForbidden) getSetEntryScoreRes() {}
+
+type GetSetEntryScoreNotFound ProblemDetails
+
+func (*GetSetEntryScoreNotFound) getSetEntryScoreRes() {}
+
+// A MusicXML document.
+// Ref: #
+type GetSetEntryScoreOK struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s GetSetEntryScoreOK) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+func (*GetSetEntryScoreOK) getSetEntryScoreRes() {}
+
+type GetSetEntryScoreUnauthorized ProblemDetails
+
+func (*GetSetEntryScoreUnauthorized) getSetEntryScoreRes() {}
+
 type GetSetForbidden ProblemDetails
 
 func (*GetSetForbidden) getSetRes() {}
@@ -1271,6 +1305,51 @@ func NewDeletedResourceListedSet(v DeletedResource) ListedSet {
 	var s ListedSet
 	s.SetDeletedResource(v)
 	return s
+}
+
+// NewNilString returns new NilString with value set to v.
+func NewNilString(v string) NilString {
+	return NilString{
+		Value: v,
+	}
+}
+
+// NilString is nullable string.
+type NilString struct {
+	Value string
+	Null  bool
+}
+
+// SetTo sets value to v.
+func (o *NilString) SetTo(v string) {
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o NilString) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *NilString) SetToNull() {
+	o.Null = true
+	var v string
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o NilString) Get() (v string, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o NilString) Or(d string) string {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
 }
 
 // NewNilUUID returns new NilUUID with value set to v.
@@ -2435,6 +2514,22 @@ type PutSetEntryRequestEntityTooLarge ProblemDetails
 
 func (*PutSetEntryRequestEntityTooLarge) putSetEntryRes() {}
 
+type PutSetEntryScoreBadRequest ProblemDetails
+
+func (*PutSetEntryScoreBadRequest) putSetEntryScoreRes() {}
+
+type PutSetEntryScoreForbidden ProblemDetails
+
+func (*PutSetEntryScoreForbidden) putSetEntryScoreRes() {}
+
+type PutSetEntryScoreNotFound ProblemDetails
+
+func (*PutSetEntryScoreNotFound) putSetEntryScoreRes() {}
+
+type PutSetEntryScoreUnauthorized ProblemDetails
+
+func (*PutSetEntryScoreUnauthorized) putSetEntryScoreRes() {}
+
 type PutSetEntryUnauthorized ProblemDetails
 
 func (*PutSetEntryUnauthorized) putSetEntryRes() {}
@@ -3222,6 +3317,15 @@ type SetEntry struct {
 	// `description`, which is the only thing there is to go by when there is no score to take a title
 	// from.
 	ScoreID NilUUID `json:"score_id"`
+	// The SHA-256, in lower-case hex, of the music as the set plays it, which is at
+	// `/sets/{setId}/entries/{entryId}/score`. It tells a client whether the document it kept is still the
+	// one, and is `null` for an entry without a score.
+	//
+	// It is the music as it was when the score was put in the set: what is changed in the library
+	// afterwards does not change it, until the owner of the set asks for that.
+	ScoreDigest NilString `json:"score_digest"`
+	// Whether the library has another version of the score than the set plays.
+	HasNewerScore bool `json:"has_newer_score"`
 	// Whatever the player needs to remember about this one.
 	Description string `json:"description"`
 	// How far the band plays this one from where it is written, in semitones, negative for down. It is the
@@ -3247,6 +3351,16 @@ func (s *SetEntry) GetPosition() int {
 // GetScoreID returns the value of ScoreID.
 func (s *SetEntry) GetScoreID() NilUUID {
 	return s.ScoreID
+}
+
+// GetScoreDigest returns the value of ScoreDigest.
+func (s *SetEntry) GetScoreDigest() NilString {
+	return s.ScoreDigest
+}
+
+// GetHasNewerScore returns the value of HasNewerScore.
+func (s *SetEntry) GetHasNewerScore() bool {
+	return s.HasNewerScore
 }
 
 // GetDescription returns the value of Description.
@@ -3284,6 +3398,16 @@ func (s *SetEntry) SetScoreID(val NilUUID) {
 	s.ScoreID = val
 }
 
+// SetScoreDigest sets the value of ScoreDigest.
+func (s *SetEntry) SetScoreDigest(val NilString) {
+	s.ScoreDigest = val
+}
+
+// SetHasNewerScore sets the value of HasNewerScore.
+func (s *SetEntry) SetHasNewerScore(val bool) {
+	s.HasNewerScore = val
+}
+
 // SetDescription sets the value of Description.
 func (s *SetEntry) SetDescription(val string) {
 	s.Description = val
@@ -3304,7 +3428,8 @@ func (s *SetEntry) SetAnnotations(val SetEntryAnnotations) {
 	s.Annotations = val
 }
 
-func (*SetEntry) putSetEntryRes() {}
+func (*SetEntry) putSetEntryRes()      {}
+func (*SetEntry) putSetEntryScoreRes() {}
 
 // What one player has pencilled on the music of one entry of a set: a breath, a fingering, a circle
 // around a sharp.

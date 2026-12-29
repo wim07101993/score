@@ -78,10 +78,11 @@ func AddOrUpdate(ctx context.Context, db *pgxpool.Conn, id string, mxml string) 
 }
 
 const upsertScoreFileQuery = `
-	INSERT INTO score_files (id, content)
-	VALUES (@id, @content)
+	INSERT INTO score_files (id, content, digest)
+	VALUES (@id, @content::text, encode(sha256(convert_to(@content::text, 'UTF8')), 'hex'))
 	ON CONFLICT (id) DO UPDATE SET
-		content = EXCLUDED.content
+		content = EXCLUDED.content,
+		digest = EXCLUDED.digest
 `
 
 const upsertScoreQuery = `

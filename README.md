@@ -348,6 +348,32 @@ device in the meantime stays. What was drawn on an entry that is gone by then, o
 has another score, is dropped. Somebody else signing in on the device drops what
 was not sent as well.
 
+### A set plays the music as it was rehearsed
+
+A score belongs to the library, and an editor can correct it at any time: also
+the day before the gig. So an entry keeps the music as it was when the score was
+put in the set, and `GET /sets/{setId}/entries/{entryId}/score` is what is
+played. Every entry has a copy of its own, in `set_entry_snapshots`. What the
+score is called is not part of that, and follows the library.
+
+An entry says which version it has by its digest (`score_digest`), and whether
+the library has another by now (`has_newer_score`). A score that changes
+therefore moves the `last_changed_at` of the sets it is in, so that their
+players hear of it. Correcting a title changes the document as well, so that is
+another version too.
+
+Nothing changes until the owner of the set asks for it, with a button in the
+details of the score that is only there when there is something newer:
+`PUT /sets/{setId}/entries/{entryId}/score`. It is for everybody the set is
+shared with, as what the band plays is the owner's to say, and the version
+before is not kept. What the players drew stays, at the measures it was drawn
+at: most changes are corrections, and losing every pencil mark over one wrong
+note is worse than a mark that has to be drawn again.
+
+A sync fetches the music of all the sets, so that it is on the device before the
+gig. Music that is not, and cannot be fetched, is read from the version of the
+score the device has, if any.
+
 ### A favourite is the player's own
 
 A player marks the scores, sets and collections they want to find back quickly

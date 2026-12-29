@@ -241,6 +241,18 @@ type Invoker interface {
 	//
 	// GET /sets/{setId}
 	GetSet(ctx context.Context, params GetSetParams) (GetSetRes, error)
+	// GetSetEntryScore invokes getSetEntryScore operation.
+	//
+	// Returns the MusicXML document as it was when the score was put in the set, or when the owner of the
+	// set last updated it. Somebody changing the score in the library does not change it.
+	//
+	// A set the caller cannot read, an entry that is not in the set named, and an entry without a score
+	// are all answered the same way.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// GET /sets/{setId}/entries/{entryId}/score
+	GetSetEntryScore(ctx context.Context, params GetSetEntryScoreParams) (GetSetEntryScoreRes, error)
 	// GetSetPoster invokes getSetPoster operation.
 	//
 	// Returns the picture, in the media type it was uploaded in, with its entity tag in `ETag`.
@@ -539,6 +551,21 @@ type Invoker interface {
 	//
 	// PUT /sets/{setId}/entries/{entryId}/annotations
 	PutSetEntryAnnotations(ctx context.Context, request *SetEntryAnnotations, params PutSetEntryAnnotationsParams) (PutSetEntryAnnotationsRes, error)
+	// PutSetEntryScore invokes putSetEntryScore operation.
+	//
+	// Replaces the music of the entry by what the library has now, for everybody the set is shared with,
+	// and returns the entry as it now reads. The version it replaces is not kept. What the players said
+	// about how they look at it, and what they drew on it, stays.
+	//
+	// There is no body: which score it is, is in the entry. Doing it again without the score having
+	// changed changes nothing.
+	//
+	// Only the owner of a set can do it, as they say what the band plays.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// PUT /sets/{setId}/entries/{entryId}/score
+	PutSetEntryScore(ctx context.Context, params PutSetEntryScoreParams) (PutSetEntryScoreRes, error)
 	// PutSetEntryView invokes putSetEntryView operation.
 	//
 	// Stores the caller's own view of this entry, replacing whatever they had said before, and returns it
@@ -3135,6 +3162,180 @@ func (c *Client) sendGetSet(ctx context.Context, params GetSetParams) (res GetSe
 
 	stage = "DecodeResponse"
 	result, err := decodeGetSetResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// GetSetEntryScore invokes getSetEntryScore operation.
+//
+// Returns the MusicXML document as it was when the score was put in the set, or when the owner of the
+// set last updated it. Somebody changing the score in the library does not change it.
+//
+// A set the caller cannot read, an entry that is not in the set named, and an entry without a score
+// are all answered the same way.
+//
+// Requires the `score_viewer` role.
+//
+// GET /sets/{setId}/entries/{entryId}/score
+func (c *Client) GetSetEntryScore(ctx context.Context, params GetSetEntryScoreParams) (GetSetEntryScoreRes, error) {
+	res, err := c.sendGetSetEntryScore(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendGetSetEntryScore(ctx context.Context, params GetSetEntryScoreParams) (res GetSetEntryScoreRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getSetEntryScore"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/sets/{setId}/entries/{entryId}/score"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetSetEntryScoreOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [5]string
+	pathParts[0] = "/sets/"
+	{
+		// Encode "setId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "setId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.SetId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/entries/"
+	{
+		// Encode "entryId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "entryId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.EntryId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[3] = encoded
+	}
+	pathParts[4] = "/score"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, GetSetEntryScoreOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeGetSetEntryScoreResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -5848,6 +6049,183 @@ func (c *Client) sendPutSetEntryAnnotations(ctx context.Context, request *SetEnt
 
 	stage = "DecodeResponse"
 	result, err := decodePutSetEntryAnnotationsResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// PutSetEntryScore invokes putSetEntryScore operation.
+//
+// Replaces the music of the entry by what the library has now, for everybody the set is shared with,
+// and returns the entry as it now reads. The version it replaces is not kept. What the players said
+// about how they look at it, and what they drew on it, stays.
+//
+// There is no body: which score it is, is in the entry. Doing it again without the score having
+// changed changes nothing.
+//
+// Only the owner of a set can do it, as they say what the band plays.
+//
+// Requires the `score_viewer` role.
+//
+// PUT /sets/{setId}/entries/{entryId}/score
+func (c *Client) PutSetEntryScore(ctx context.Context, params PutSetEntryScoreParams) (PutSetEntryScoreRes, error) {
+	res, err := c.sendPutSetEntryScore(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendPutSetEntryScore(ctx context.Context, params PutSetEntryScoreParams) (res PutSetEntryScoreRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putSetEntryScore"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/sets/{setId}/entries/{entryId}/score"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutSetEntryScoreOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [5]string
+	pathParts[0] = "/sets/"
+	{
+		// Encode "setId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "setId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.SetId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	pathParts[2] = "/entries/"
+	{
+		// Encode "entryId" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "entryId",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.EntryId))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[3] = encoded
+	}
+	pathParts[4] = "/score"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, PutSetEntryScoreOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodePutSetEntryScoreResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

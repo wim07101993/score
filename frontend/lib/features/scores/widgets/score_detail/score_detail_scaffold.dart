@@ -38,6 +38,7 @@ typedef ScoreDetailBodyBuilder = Widget Function(
   required VoidCallback startPerforming,
   required VoidCallback stopPerforming,
   required VoidCallback? delete,
+  required VoidCallback? update,
 });
 
 class const ScoreDetailsScaffold({
@@ -61,6 +62,9 @@ class const ScoreDetailsScaffold({
   /// Deleting the score, offered to editors next to replacing it. Only the
   /// page of the score itself gives it.
   final VoidCallback? onDelete,
+
+  /// Playing the newest version of the score, where an older one is played.
+  final VoidCallback? onUpdate,
   super.key,
 }) extends StatefulWidget {
   static ScoreDetailBodyBuilder defaultBodyBuilder =
@@ -74,6 +78,7 @@ class const ScoreDetailsScaffold({
         required VoidCallback startPerforming,
         required VoidCallback stopPerforming,
         required VoidCallback? delete,
+        required VoidCallback? update,
       }) {
         return ScoreDetailBody(
           score: score,
@@ -84,6 +89,7 @@ class const ScoreDetailsScaffold({
           isSidebarOpen: isSidebarOpen,
           keptAsYourReading: keptAsYourReading,
           delete: delete,
+          update: update,
         );
       };
 
@@ -264,6 +270,7 @@ class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
                   startPerforming: startPerforming,
                   stopPerforming: stopPerforming,
                   delete: widget.onDelete,
+                  update: widget.onUpdate,
                 ),
               if (score == null && !widget.isLoading)
                 widget.notFoundBuilder?.call(context) ?? const ScoreNotFound(),
@@ -298,6 +305,7 @@ final class const ScoreDetailBody({
   required final bool isSidebarOpen,
   final bool keptAsYourReading = false,
   final VoidCallback? delete,
+  final VoidCallback? update,
   super.key,
 }) extends StatefulWidget {
   static const double minAboutWidth = 280;
@@ -325,6 +333,7 @@ class _ScoreDetailBodyState() extends State<ScoreDetailBody> {
         onPerform: widget.startPerforming,
         keptAsYourReading: widget.keptAsYourReading,
         onDelete: widget.delete,
+        onUpdate: widget.update,
       ),
     );
 

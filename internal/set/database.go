@@ -42,9 +42,10 @@ func NormalizeEmail(email string) string {
 // the digest a client tells it apart by, stay in set_posters until somebody
 // asks for the poster by itself.
 //
-// A set is last changed at the latest of four moments, and which four depends
-// on who is asking. One is when the set itself was written, which is the same
-// for everybody. The others are when the caller last said something about how
+// A set is last changed at the latest of five moments, and which five depends
+// on who is asking. One is when the set itself was written, and one when a score
+// in it was, as there can be a newer version of it than the set plays: both are
+// the same for everybody. The others are when the caller last said something about how
 // they look at one of its entries, when they last drew on the music of one, and
 // when they last made the set a favourite or no longer one, which are theirs
 // alone. A sync asks for everything that
@@ -58,10 +59,16 @@ const selectSets = `
 		       EXISTS (SELECT 1 FROM set_posters AS p WHERE p.set_id = s.id) AS has_poster,
 		       (sh.email IS NOT NULL) AS shared,
 		       COALESCE(f.is_favourite, FALSE) AS is_favourite,
-		       GREATEST(s.lastChangedAt, v.last_changed_at, a.last_changed_at, f.last_changed_at) AS last_changed_at
+		       GREATEST(s.lastChangedAt, sc.last_changed_at, v.last_changed_at, a.last_changed_at, f.last_changed_at) AS last_changed_at
 		FROM sets AS s
 		LEFT JOIN set_shares AS sh ON sh.set_id = s.id AND sh.email = @email
 		LEFT JOIN set_favourites AS f ON f.set_id = s.id AND f.user_subject = @subject
+		LEFT JOIN LATERAL (
+			SELECT max(score.lastChangedAt) AS last_changed_at
+			FROM scores AS score
+			JOIN set_entries AS e ON e.score_id = score.id
+			WHERE e.set_id = s.id
+		) AS sc ON TRUE
 		LEFT JOIN LATERAL (
 			SELECT max(ev.last_changed_at) AS last_changed_at
 			FROM set_entry_views AS ev
@@ -162,8 +169,11 @@ func fillIn(ctx context.Context, db *pgxpool.Conn, sets []*Set, user User) error
 	const entriesQuery = `
 		SELECT e.set_id, e.id, e.score_id, e.description, e.position, e.transposition,
 		       COALESCE(v.transposition, 0), COALESCE(v.hidden_parts, '{}'), COALESCE(v.zoom, 1),
-		       COALESCE(a.strokes, '[]')
+		       COALESCE(a.strokes, '[]'),
+		       n.digest, COALESCE(n.digest <> f.digest, FALSE)
 		FROM set_entries AS e
+		LEFT JOIN set_entry_snapshots AS n ON n.entry_id = e.id
+		LEFT JOIN score_files AS f ON f.id = e.score_id
 		LEFT JOIN set_entry_views AS v ON v.entry_id = e.id AND v.user_subject = @subject
 		LEFT JOIN set_entry_annotations AS a ON a.entry_id = e.id AND a.user_subject = @subject
 		WHERE e.set_id = ANY(@ids)
@@ -184,7 +194,8 @@ func fillIn(ctx context.Context, db *pgxpool.Conn, sets []*Set, user User) error
 			zoom              float32
 		)
 		if err := rows.Scan(&setId, &entry.Id, &entry.ScoreId, &entry.Description, &position,
-			&transposition, &viewTransposition, &hiddenParts, &zoom, &entry.Strokes); err != nil {
+			&transposition, &viewTransposition, &hiddenParts, &zoom, &entry.Strokes,
+			&entry.ScoreDigest, &entry.HasNewerScore); err != nil {
 			rows.Close()
 			return err
 		}

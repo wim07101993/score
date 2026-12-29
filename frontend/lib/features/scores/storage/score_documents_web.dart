@@ -3,12 +3,14 @@ import 'dart:js_interop';
 import 'package:score/features/scores/storage/score_documents.dart';
 import 'package:web/web.dart' as web;
 
-Future<ScoreDocuments> openScoreDocuments() async {
+Future<ScoreDocuments> openScoreDocuments({
+  String folder = 'scores',
+}) async {
   try {
     final root = await web.window.navigator.storage.getDirectory().toDart;
     final directory = await root
         .getDirectoryHandle(
-          'scores',
+          folder,
           web.FileSystemGetDirectoryOptions(create: true),
         )
         .toDart;

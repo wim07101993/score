@@ -25,6 +25,7 @@ import 'package:score/features/scores/storage/scores_api.dart';
 import 'package:score/features/scores/storage/scores_database.dart';
 import 'package:score/features/sets/get_it.dart';
 import 'package:score/features/sets/notifiers/sets_notifier.dart';
+import 'package:score/features/sets/storage/score_snapshots.dart';
 import 'package:score/features/sets/storage/set_posters.dart';
 import 'package:score/features/sets/storage/sets_api.dart';
 import 'package:score/features/sets/storage/sets_database.dart';
@@ -104,6 +105,7 @@ extension GetItExtensions on GetIt {
       getAsync<SetsDatabase>(),
       getAsync<ViewedSetsStore>(),
       getAsync<SetPosters>(),
+      getAsync<ScoreSnapshots>(),
       getAsync<CollectionsDatabase>(),
       getAsync<ViewedCollectionsStore>(),
       getAsync<SyncDatesStore>(),

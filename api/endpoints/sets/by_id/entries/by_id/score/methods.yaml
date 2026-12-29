@@ -1,0 +1,73 @@
+parameters:
+  - $ref: '../../../../../../parameters/set_id.yaml'
+  - $ref: '../../../../../../parameters/entry_id.yaml'
+  - $ref: '../../../../../../parameters/correlation_id.yaml'
+
+get:
+  operationId: getSetEntryScore
+  summary: Fetch the music of an entry as the set plays it.
+  description: |
+    Returns the MusicXML document as it was when the score was put in the set,
+    or when the owner of the set last updated it. Somebody changing the score in
+    the library does not change it.
+
+    A set the caller cannot read, an entry that is not in the set named, and an
+    entry without a score are all answered the same way.
+
+    Requires the `score_viewer` role.
+  tags: [sets]
+  security:
+    - oauth2: [score_viewer]
+  responses:
+    '200':
+      description: The music.
+      content:
+        application/vnd.recordare.musicxml:
+          schema:
+            $ref: '../../../../../scores/musicxml.yaml'
+    '400':
+      $ref: '../../../../../../responses/400_bad_request.yaml'
+    '401':
+      $ref: '../../../../../../responses/401_unauthorized.yaml'
+    '403':
+      $ref: '../../../../../../responses/403_forbidden.yaml'
+    '404':
+      $ref: '../../../../../../responses/404_not_found.yaml'
+    default:
+      $ref: '../../../../../../responses/xxx_unknown_error.yaml'
+
+put:
+  operationId: putSetEntryScore
+  summary: Play the newest version of the score.
+  description: |
+    Replaces the music of the entry by what the library has now, for everybody
+    the set is shared with, and returns the entry as it now reads. The version
+    it replaces is not kept. What the players said about how they look at it, and
+    what they drew on it, stays.
+
+    There is no body: which score it is, is in the entry. Doing it again without
+    the score having changed changes nothing.
+
+    Only the owner of a set can do it, as they say what the band plays.
+
+    Requires the `score_viewer` role.
+  tags: [sets]
+  security:
+    - oauth2: [score_viewer]
+  responses:
+    '200':
+      description: The entry as it now reads.
+      content:
+        application/json:
+          schema:
+            $ref: '../../../../set_entry.yaml'
+    '400':
+      $ref: '../../../../../../responses/400_bad_request.yaml'
+    '401':
+      $ref: '../../../../../../responses/401_unauthorized.yaml'
+    '403':
+      $ref: '../../../../../../responses/403_forbidden.yaml'
+    '404':
+      $ref: '../../../../../../responses/404_not_found.yaml'
+    default:
+      $ref: '../../../../../../responses/xxx_unknown_error.yaml'

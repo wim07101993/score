@@ -4,9 +4,11 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:score/features/scores/storage/score_documents.dart';
 
-Future<ScoreDocuments> openScoreDocuments() async {
+Future<ScoreDocuments> openScoreDocuments({
+  String folder = 'scores',
+}) async {
   final directory = Directory(
-    p.join((await getApplicationSupportDirectory()).path, 'scores'),
+    p.join((await getApplicationSupportDirectory()).path, folder),
   );
   await directory.create(recursive: true);
   return FileScoreDocuments(directory: directory);
