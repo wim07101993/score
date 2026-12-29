@@ -20,13 +20,23 @@ import 'package:tonik_util/tonik_util.dart' as _i1;
 /// Which entry it is, is in the path rather than here. Where it comes in the
 /// collection is nowhere at all: a collection has no order to put a piece in.
 ///
+/// What is left out stays what it was, so that a client changing one thing does
+/// not put back an older version of the rest, which somebody else may have
+/// changed since. On a new entry it is as the score has it: no title, no
+/// description, not transposed.
+///
+/// A new entry has to name its piece. A client changing one that is there leaves
+/// `score_id` out, and is told `collection_entry_not_found` when somebody took
+/// the piece out in the meantime, rather than putting it back in.
+///
 @_i2.immutable
 class WriteCollectionEntry extends _i1.ObjectParameterEncodable
     implements _i1.UriEncodable {
   const WriteCollectionEntry({
-    required this.scoreId,
-    required this.description,
-    required this.transposition,
+    this.scoreId,
+    this.title,
+    this.description,
+    this.transposition,
   });
 
   factory WriteCollectionEntry.fromSimple(
@@ -37,20 +47,23 @@ class WriteCollectionEntry extends _i1.ObjectParameterEncodable
     final _$values = value.decodeObject(
       explode: explode,
       explodeSeparator: ',',
-      expectedKeys: {r'score_id', r'description', r'transposition'},
+      expectedKeys: {r'score_id', r'title', r'description', r'transposition'},
       listKeys: {},
       context: r'WriteCollectionEntry',
       isHeader: isHeader,
       percentDecodeKeys: false,
     );
     return WriteCollectionEntry(
-      scoreId: _$values[r'score_id'].decodeSimpleString(
+      scoreId: _$values[r'score_id'].decodeSimpleNullableString(
         context: r'WriteCollectionEntry.score_id',
       ),
-      description: _$values[r'description'].decodeSimpleString(
+      title: _$values[r'title'].decodeSimpleNullableString(
+        context: r'WriteCollectionEntry.title',
+      ),
+      description: _$values[r'description'].decodeSimpleNullableString(
         context: r'WriteCollectionEntry.description',
       ),
-      transposition: _$values[r'transposition'].decodeSimpleInt(
+      transposition: _$values[r'transposition'].decodeSimpleNullableInt(
         context: r'WriteCollectionEntry.transposition',
       ),
     );
@@ -59,13 +72,16 @@ class WriteCollectionEntry extends _i1.ObjectParameterEncodable
   factory WriteCollectionEntry.fromJson(_i3.Object? json) {
     final _$map = json.decodeMap(context: r'WriteCollectionEntry');
     return WriteCollectionEntry(
-      scoreId: _$map[r'score_id'].decodeJsonString(
+      scoreId: _$map[r'score_id'].decodeJsonNullableString(
         context: r'WriteCollectionEntry.score_id',
       ),
-      description: _$map[r'description'].decodeJsonString(
+      title: _$map[r'title'].decodeJsonNullableString(
+        context: r'WriteCollectionEntry.title',
+      ),
+      description: _$map[r'description'].decodeJsonNullableString(
         context: r'WriteCollectionEntry.description',
       ),
-      transposition: _$map[r'transposition'].decodeJsonInt(
+      transposition: _$map[r'transposition'].decodeJsonNullableInt(
         context: r'WriteCollectionEntry.transposition',
       ),
     );
@@ -78,18 +94,21 @@ class WriteCollectionEntry extends _i1.ObjectParameterEncodable
     final _$values = value.decodeObject(
       explode: explode,
       explodeSeparator: '&',
-      expectedKeys: {r'score_id', r'description', r'transposition'},
+      expectedKeys: {r'score_id', r'title', r'description', r'transposition'},
       listKeys: {},
       context: r'WriteCollectionEntry',
     );
     return WriteCollectionEntry(
-      scoreId: _$values[r'score_id'].decodeFormString(
+      scoreId: _$values[r'score_id'].decodeFormNullableString(
         context: r'WriteCollectionEntry.score_id',
       ),
-      description: _$values[r'description'].decodeFormString(
+      title: _$values[r'title'].decodeFormNullableString(
+        context: r'WriteCollectionEntry.title',
+      ),
+      description: _$values[r'description'].decodeFormNullableString(
         context: r'WriteCollectionEntry.description',
       ),
-      transposition: _$values[r'transposition'].decodeFormInt(
+      transposition: _$values[r'transposition'].decodeFormNullableInt(
         context: r'WriteCollectionEntry.transposition',
       ),
     );
@@ -102,7 +121,17 @@ class WriteCollectionEntry extends _i1.ObjectParameterEncodable
   /// is not that: it is saying what the group does with a piece the collection
   /// already has, which is what an entry is for.
   ///
-  final _i3.String scoreId;
+  final _i3.String? scoreId;
+
+  /// What the piece is called in this collection, when that is not what its
+  /// score is called. Empty to call it by its score.
+  ///
+  ///
+  /// **Example**:
+  /// ```
+  /// The Girl from Ipanema
+  /// ```
+  final _i3.String? title;
 
   /// Whatever is worth remembering about this one.
   ///
@@ -121,7 +150,7 @@ class WriteCollectionEntry extends _i1.ObjectParameterEncodable
   /// ```
   /// the arrangement we do
   /// ```
-  final _i3.String description;
+  final _i3.String? description;
 
   /// How far the group plays this one from where it is written, in semitones,
   /// negative for down.
@@ -131,29 +160,42 @@ class WriteCollectionEntry extends _i1.ObjectParameterEncodable
   /// ```json
   /// -2
   /// ```
-  final _i3.int transposition;
+  final _i3.int? transposition;
 
   @_i3.override
   _i3.Object? toJson() => {
-    r'score_id': this.scoreId,
-    r'description': this.description,
-    r'transposition': this.transposition,
+    if (this.scoreId != null) r'score_id': this.scoreId,
+    if (this.title != null) r'title': this.title,
+    if (this.description != null) r'description': this.description,
+    if (this.transposition != null) r'transposition': this.transposition,
   };
 
   WriteCollectionEntry Function({
     _i3.String? scoreId,
+    _i3.String? title,
     _i3.String? description,
     _i3.int? transposition,
   })
   get copyWith {
+    const _i3.Object _sentinel = _i3.Object();
     return ({
-      _i3.String? scoreId,
-      _i3.String? description,
-      _i3.int? transposition,
+      _i3.Object? scoreId = _sentinel,
+      _i3.Object? title = _sentinel,
+      _i3.Object? description = _sentinel,
+      _i3.Object? transposition = _sentinel,
     }) => WriteCollectionEntry(
-      scoreId: scoreId ?? this.scoreId,
-      description: description ?? this.description,
-      transposition: transposition ?? this.transposition,
+      scoreId: _i3.identical(scoreId, _sentinel)
+          ? this.scoreId
+          : (scoreId as _i3.String?),
+      title: _i3.identical(title, _sentinel)
+          ? this.title
+          : (title as _i3.String?),
+      description: _i3.identical(description, _sentinel)
+          ? this.description
+          : (description as _i3.String?),
+      transposition: _i3.identical(transposition, _sentinel)
+          ? this.transposition
+          : (transposition as _i3.int?),
     );
   }
 
@@ -162,6 +204,7 @@ class WriteCollectionEntry extends _i1.ObjectParameterEncodable
     if (_i3.identical(this, other)) return true;
     return other is WriteCollectionEntry &&
         other.scoreId == this.scoreId &&
+        other.title == this.title &&
         other.description == this.description &&
         other.transposition == this.transposition;
   }
@@ -170,6 +213,7 @@ class WriteCollectionEntry extends _i1.ObjectParameterEncodable
   _i3.int get hashCode {
     return _i3.Object.hashAll([
       this.scoreId,
+      this.title,
       this.description,
       this.transposition,
     ]);
@@ -182,11 +226,20 @@ class WriteCollectionEntry extends _i1.ObjectParameterEncodable
     _i3.bool allowEmpty = true,
   }) {
     final _$result = <_i3.String, _i1.PropertyValue>{};
-    _$result[r'score_id'] = _i1.PropertyValue.scalar(this.scoreId);
-    _$result[r'description'] = _i1.PropertyValue.scalar(this.description);
-    _$result[r'transposition'] = _i1.PropertyValue.scalar(
-      this.transposition.toString(),
-    );
+    if (this.scoreId != null) {
+      _$result[r'score_id'] = _i1.PropertyValue.scalar(this.scoreId!);
+    }
+    if (this.title != null) {
+      _$result[r'title'] = _i1.PropertyValue.scalar(this.title!);
+    }
+    if (this.description != null) {
+      _$result[r'description'] = _i1.PropertyValue.scalar(this.description!);
+    }
+    if (this.transposition != null) {
+      _$result[r'transposition'] = _i1.PropertyValue.scalar(
+        this.transposition!.toString(),
+      );
+    }
     return _$result;
   }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/collections/widgets/collection_entry_description_field.dart';
@@ -6,8 +8,9 @@ void main() {
   Future<void> pumpField(
     WidgetTester tester,
     String text,
-    List<String> submitted,
-  ) => tester.pumpWidget(
+    List<String> submitted, {
+    FutureOr<bool> Function()? isWritten,
+  }) => tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
         body: Column(
@@ -15,7 +18,10 @@ void main() {
             CollectionEntryDescriptionField(
               initialValue: text,
               enabled: true,
-              onSubmitted: submitted.add,
+              onSubmitted: (value) async {
+                submitted.add(value);
+                return await isWritten?.call() ?? true;
+              },
             ),
             const TextField(key: Key('elsewhere')),
           ],
@@ -60,5 +66,178 @@ void main() {
     await tester.pump();
 
     expect(submitted, ['mine']);
+  });
+
+  testWidgets('what was not written is written the next time it is left', (
+    tester,
+  ) async {
+    final submitted = <String>[];
+    var isWritten = false;
+    await pumpField(tester, '', submitted, isWritten: () => isWritten);
+    Future<void> enterAndLeave() async {
+      await tester.tap(find.byType(CollectionEntryDescriptionField));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('elsewhere')));
+      await tester.pump();
+    }
+
+    await tester.enterText(
+      find.byType(CollectionEntryDescriptionField),
+      'mine',
+    );
+    await enterAndLeave();
+    expect(submitted, ['mine']);
+
+    isWritten = true;
+    await enterAndLeave();
+    expect(submitted, ['mine', 'mine']);
+
+    await enterAndLeave();
+    expect(submitted, hasLength(2), reason: 'it is written now');
+  });
+
+  testWidgets('what is being typed is written when the app is put away', (
+    tester,
+  ) async {
+    final submitted = <String>[];
+    await pumpField(tester, '', submitted);
+    await tester.enterText(
+      find.byType(CollectionEntryDescriptionField),
+      'mine',
+    );
+
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(submitted, ['mine']);
+
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(submitted, ['mine']);
+  });
+
+  testWidgets('the answer to an earlier write leaves a later one alone', (
+    tester,
+  ) async {
+    final submitted = <String>[];
+    final answers = <Completer<bool>>[];
+    Future<bool> answer() {
+      answers.add(Completer<bool>());
+      return answers.last.future;
+    }
+
+    await pumpField(tester, '', submitted, isWritten: answer);
+    for (final typed in ['one', 'two']) {
+      await tester.enterText(
+        find.byType(CollectionEntryDescriptionField),
+        typed,
+      );
+      await tester.tap(find.byKey(const Key('elsewhere')));
+      await tester.pump();
+    }
+    expect(submitted, ['one', 'two']);
+
+    answers.first.complete(true);
+    await pumpField(tester, 'one', submitted, isWritten: answer);
+    expect(find.text('two'), findsOneWidget);
+
+    answers.last.complete(false);
+    await tester.pump();
+    await tester.tap(find.byType(CollectionEntryDescriptionField));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('elsewhere')));
+    await tester.pump();
+    expect(submitted, ['one', 'two', 'two']);
+  });
+
+  testWidgets('the cursor stays where it is once the text is stored', (
+    tester,
+  ) async {
+    await pumpField(tester, '', []);
+    await tester.enterText(
+      find.byType(CollectionEntryDescriptionField),
+      'mine',
+    );
+    await tester.tap(find.byKey(const Key('elsewhere')));
+    await tester.pump();
+    final controller = tester
+        .widget<TextField>(
+          find.descendant(
+            of: find.byType(CollectionEntryDescriptionField),
+            matching: find.byType(TextField),
+          ),
+        )
+        .controller!;
+    const cursor = TextSelection.collapsed(offset: 2);
+    controller.selection = cursor;
+
+    await pumpField(tester, 'mine', []);
+    expect(controller.selection, cursor);
+  });
+
+  group('when the answer to a write is lost', () {
+    late List<String> submitted;
+    late bool isAnswered;
+
+    Future<void> showStored(WidgetTester tester, String text) =>
+        pumpField(tester, text, submitted, isWritten: () => isAnswered);
+
+    Future<void> typeAndLeave(WidgetTester tester, String text) async {
+      await tester.enterText(
+        find.byType(CollectionEntryDescriptionField),
+        text,
+      );
+      await tester.tap(find.byKey(const Key('elsewhere')));
+      await tester.pump();
+    }
+
+    setUp(() {
+      submitted = [];
+      isAnswered = false;
+    });
+
+    testWidgets('what somebody else makes of it later is kept', (
+      tester,
+    ) async {
+      await showStored(tester, 'A');
+      await typeAndLeave(tester, 'B');
+      isAnswered = true;
+      await showStored(tester, 'B');
+      await showStored(tester, 'C');
+      expect(find.text('C'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      expect(submitted, ['B']);
+    });
+
+    testWidgets('it is kept too when a sync was faster than the answer', (
+      tester,
+    ) async {
+      final answer = Completer<bool>();
+      await pumpField(tester, 'A', submitted, isWritten: () => answer.future);
+      await typeAndLeave(tester, 'B');
+      await showStored(tester, 'B');
+      answer.complete(false);
+      await tester.pump();
+      await showStored(tester, 'C');
+
+      expect(find.text('C'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      expect(submitted, ['B']);
+    });
+
+    testWidgets('putting the old text back is written', (tester) async {
+      await showStored(tester, 'A');
+      await typeAndLeave(tester, 'B');
+      isAnswered = true;
+      await typeAndLeave(tester, 'A');
+
+      expect(submitted, ['B', 'A']);
+    });
   });
 }

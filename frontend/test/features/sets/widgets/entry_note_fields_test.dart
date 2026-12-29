@@ -36,7 +36,10 @@ class _PageState() extends State<_Page> {
                   CollectionEntryDescriptionField(
                     initialValue: '',
                     enabled: true,
-                    onSubmitted: widget.submitted.add,
+                    onSubmitted: (value) async {
+                      widget.submitted.add(value);
+                      return true;
+                    },
                   )
                 else
                   EntryDescriptionField(

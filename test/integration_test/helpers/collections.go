@@ -92,16 +92,17 @@ func FindDeletedCollection(
 // group plays as written, which nobody has said anything about how they look
 // at.
 func ACollectionEntry(scoreId uuid.UUID) *api.WriteCollectionEntry {
-	return &api.WriteCollectionEntry{ScoreID: scoreId}
+	return &api.WriteCollectionEntry{ScoreID: api.NewOptUUID(scoreId)}
 }
 
 // TheSameCollectionEntry is an entry written again as it came back, for a test
 // that is changing one thing about it.
 func TheSameCollectionEntry(entry api.CollectionEntry) *api.WriteCollectionEntry {
 	return &api.WriteCollectionEntry{
-		ScoreID:       entry.ScoreID,
-		Description:   entry.Description,
-		Transposition: entry.Transposition,
+		ScoreID:       api.NewOptUUID(entry.ScoreID),
+		Title:         entry.Title,
+		Description:   api.NewOptString(entry.Description),
+		Transposition: api.NewOptInt(entry.Transposition),
 	}
 }
 

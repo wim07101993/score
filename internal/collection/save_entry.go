@@ -32,7 +32,8 @@ import (
 // Whoever may change a collection can write its entries. It is
 // ErrCollectionNotFound for a collection that is not there,
 // ErrNotCollectionEditor for one the caller may not change, ErrUnknownScore for
-// an entry pointing at a score that does not exist, and
+// an entry pointing at a score that does not exist,
+// ErrCollectionEntryNotFound for a change to an entry that is not there, and
 // ErrInvalidCollectionEntry for an entry the caller has to fix.
 func SaveEntry(
 	ctx context.Context,
@@ -74,37 +75,54 @@ func SaveEntry(
 		return nil, &ErrInvalidCollectionEntry{Reason: "the entry belongs to another collection"}
 	}
 
+	// Without a score it is a change to a piece that is in the collection. That
+	// somebody took it out in the meantime is no reason to put it back in, with
+	// nothing of what was said about it.
+	if entryBelongsTo == "" && write.ScoreId == nil {
+		return nil, ErrCollectionEntryNotFound
+	}
+
 	// Asked before the write rather than left to the index, so that the answer
 	// can say which entry the piece is already in. The index is still there and
 	// is what actually holds the rule; this is what makes being turned down
 	// useful.
-	if err := requireScoreIsNotInCollectionYet(ctx, tx, collectionId, entryId, write.ScoreId); err != nil {
-		return nil, err
+	if write.ScoreId != nil {
+		if err := requireScoreIsNotInCollectionYet(ctx, tx, collectionId, entryId, *write.ScoreId); err != nil {
+			return nil, err
+		}
 	}
 
+	saved := Entry{Id: entryId}
 	if entryBelongsTo == "" {
 		const insertQuery = `
-			INSERT INTO collection_entries (id, collection_id, score_id, description, transposition)
-			VALUES (@id, @collection_id, @score_id, @description, @transposition)`
-		_, err = tx.Exec(ctx, insertQuery, pgx.NamedArgs{
+			INSERT INTO collection_entries (id, collection_id, score_id, title, description, transposition)
+			VALUES (@id, @collection_id, @score_id, COALESCE(@title, ''), COALESCE(@description, ''),
+			        COALESCE(@transposition, 0))
+			RETURNING score_id, title, description, transposition`
+		err = tx.QueryRow(ctx, insertQuery, pgx.NamedArgs{
 			"id":            entryId,
 			"collection_id": collectionId,
 			"score_id":      write.ScoreId,
+			"title":         write.Title,
 			"description":   write.Description,
 			"transposition": write.Transposition,
-		})
+		}).Scan(&saved.ScoreId, &saved.Title, &saved.Description, &saved.Transposition)
 	} else {
 		const updateQuery = `
 			UPDATE collection_entries
-			SET score_id = @score_id, description = @description, transposition = @transposition
-			WHERE id = @id AND collection_id = @collection_id`
-		_, err = tx.Exec(ctx, updateQuery, pgx.NamedArgs{
+			SET score_id = COALESCE(@score_id, score_id), title = COALESCE(@title, title),
+			    description = COALESCE(@description, description),
+			    transposition = COALESCE(@transposition, transposition)
+			WHERE id = @id AND collection_id = @collection_id
+			RETURNING score_id, title, description, transposition`
+		err = tx.QueryRow(ctx, updateQuery, pgx.NamedArgs{
 			"id":            entryId,
 			"collection_id": collectionId,
 			"score_id":      write.ScoreId,
+			"title":         write.Title,
 			"description":   write.Description,
 			"transposition": write.Transposition,
-		})
+		}).Scan(&saved.ScoreId, &saved.Title, &saved.Description, &saved.Transposition)
 	}
 	if err != nil {
 		// Two things can turn this row down. The unique index is the piece
@@ -112,11 +130,11 @@ func SaveEntry(
 		// still happen if somebody else put it there in the meantime; anything
 		// else that points at what is not there is the score, since a score is
 		// the only thing an entry points at.
-		if storage.IsUniqueViolation(err) {
-			return nil, &ErrScoreAlreadyInCollection{ScoreId: write.ScoreId}
+		if write.ScoreId != nil && storage.IsUniqueViolation(err) {
+			return nil, &ErrScoreAlreadyInCollection{ScoreId: *write.ScoreId}
 		}
-		if storage.IsForeignKeyViolation(err) {
-			return nil, &ErrUnknownScore{ScoreId: write.ScoreId}
+		if write.ScoreId != nil && storage.IsForeignKeyViolation(err) {
+			return nil, &ErrUnknownScore{ScoreId: *write.ScoreId}
 		}
 		return nil, fmt.Errorf("failed to save the entry: %w", err)
 	}
@@ -136,13 +154,8 @@ func SaveEntry(
 		return nil, fmt.Errorf("failed to commit the entry: %w", err)
 	}
 
-	return &Entry{
-		Id:            entryId,
-		ScoreId:       write.ScoreId,
-		Description:   write.Description,
-		Transposition: write.Transposition,
-		View:          *view,
-	}, nil
+	saved.View = *view
+	return &saved, nil
 }
 
 // DeleteEntry takes one piece out of a collection. What every player said about
@@ -306,10 +319,13 @@ func viewOfEntry(ctx context.Context, tx pgx.Tx, entryId string, user User) (*En
 }
 
 func validateEntry(write WriteEntry) error {
-	if write.Transposition < MinTransposition || write.Transposition > MaxTransposition {
+	if write.Transposition == nil {
+		return nil
+	}
+	if *write.Transposition < MinTransposition || *write.Transposition > MaxTransposition {
 		return &ErrInvalidCollectionEntry{Reason: fmt.Sprintf(
 			"the entry is transposed by %d semitones, which is outside the range %d..%d",
-			write.Transposition, MinTransposition, MaxTransposition)}
+			*write.Transposition, MinTransposition, MaxTransposition)}
 	}
 	return nil
 }

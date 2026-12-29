@@ -90,6 +90,10 @@ type Entry struct {
 	// ScoreId is the piece. A score is in a collection at most once.
 	ScoreId string `json:"score_id"`
 
+	// Title is what the piece is called in this collection, when that is not
+	// what its score is called. It is empty for a piece called by its score.
+	Title string `json:"title"`
+
 	Description string `json:"description"`
 
 	// Transposition is how far the group plays this one from where it is
@@ -134,14 +138,24 @@ type WriteCollection struct {
 //
 // Which entry it is, is not here either: it is named by whoever writes it, in
 // the path. There is no position: a collection has no order to put one in.
+//
+// What is nil stays what it was, so that a client changing one thing does not
+// put back an older version of the rest, which somebody else may have changed
+// since. On a new entry it is empty.
 type WriteEntry struct {
 	// ScoreId is the piece. A score that is already in the collection under
-	// another entry is refused: a collection holds a piece once.
-	ScoreId string `json:"score_id"`
+	// another entry is refused: a collection holds a piece once. It is what
+	// tells a new entry from a change to one that is there, so a new entry has
+	// to have it.
+	ScoreId *string `json:"score_id"`
+
+	// Title is what the piece is called in this collection, and empty to call
+	// it by its score.
+	Title *string `json:"title"`
 
 	// Description is whatever is worth remembering about this one.
-	Description   string `json:"description"`
-	Transposition int    `json:"transposition"`
+	Description   *string `json:"description"`
+	Transposition *int    `json:"transposition"`
 }
 
 // WriteEntryView is a view as the player states it. There is nothing about a

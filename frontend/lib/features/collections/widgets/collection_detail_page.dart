@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:auto_route/auto_route.dart';
 import 'package:get_it/get_it.dart';
@@ -20,6 +21,7 @@ import 'package:score/features/collections/widgets/collection_cover_field.dart';
 import 'package:score/features/collections/widgets/collection_cover_image.dart';
 import 'package:score/features/collections/widgets/collection_description_field.dart';
 import 'package:score/features/collections/widgets/collection_entry_description_field.dart';
+import 'package:score/features/collections/widgets/collection_entry_title_field.dart';
 import 'package:score/features/collections/widgets/collection_title_field.dart';
 import 'package:score/features/collections/widgets/delete_collection_button.dart';
 import 'package:score/features/collections/widgets/delete_collection_dialog.dart';
@@ -61,12 +63,17 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
   final _collections = GetIt.I<CollectionsNotifier>();
 
   static const _uuid = Uuid();
+
+  /// How long the window stays open for the server to answer.
+  static const exitPatience = Duration(seconds: 3);
+
   final _title = TextEditingController();
   final _description = TextEditingController();
   final _sharedWith = TextEditingController();
   final _filter = TextEditingController();
 
-  final Map<String, GlobalKey> _entryKeys = {};
+  final Map<String, GlobalKey<_EntryCardState>> _entryKeys = {};
+  final Set<String> _entriesBeingRemoved = {};
 
   late String _collectionId;
 
@@ -74,18 +81,38 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
   bool _loading = true;
 
   bool _editing = false;
+  bool _isStoppingEditing = false;
 
   String? _pointedAt;
   Timer? _pointing;
+
+  /// Kept, because what was typed last is written as the page closes, and it
+  /// is only known after that whether it was.
+  late ScaffoldMessengerState _messenger;
+
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
     _filter.addListener(_onFilterChanged);
+    // A window that is closed ends the app without anything being disposed.
+    _lifecycle = AppLifecycleListener(
+      onExitRequested: () async {
+        await _submitEntries().timeout(exitPatience, onTimeout: () => false);
+        return AppExitResponse.exit;
+      },
+    );
     _collectionId = widget.collectionId == 'new'
         ? _uuid.v4()
         : widget.collectionId;
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.of(context);
   }
 
   void _onFilterChanged() => setState(() {});
@@ -94,6 +121,7 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
   void dispose() {
     _collections.removeListener(_takeStoredChanges);
     _pointing?.cancel();
+    _lifecycle.dispose();
     _title.dispose();
     _description.dispose();
     _sharedWith.dispose();
@@ -200,9 +228,23 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
   }
 
   Future<void> _stopEditing() async {
-    if (_dirty) await _save();
-    if (!mounted || _dirty) return;
-    setState(() => _editing = false);
+    setState(() => _isStoppingEditing = true);
+    final areEntriesWritten = await _submitEntries();
+    if (mounted && _dirty) await _save();
+    if (!mounted) return;
+    setState(() {
+      _isStoppingEditing = false;
+      // What was refused is still in its field, to be tried again.
+      _editing = _dirty || !areEntriesWritten;
+    });
+  }
+
+  /// Answers whether all that is typed about the pieces is stored.
+  Future<bool> _submitEntries() async {
+    final written = await Future.wait([
+      for (final key in _entryKeys.values) ?key.currentState?.submit(),
+    ]);
+    return written.every((isWritten) => isWritten);
   }
 
   void _open(CollectionEntry entry) {
@@ -296,6 +338,7 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
   Future<bool> _writeEntry({
     String? id,
     String? scoreId,
+    String? title,
     String? description,
     int? transposition,
   }) async {
@@ -305,13 +348,14 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
           collectionId: _collectionId,
           id: id,
           scoreId: scoreId,
+          title: title,
           description: description,
           transposition: transposition,
         ),
       )).orThrow();
       return true;
     } on ScoreAlreadyInCollectionException catch (already) {
-      if (id != null && mounted) {
+      if (id != null) {
         _say(
           'That piece is in the collection twice; take one of the two'
           ' out before changing it.',
@@ -319,10 +363,19 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
       }
       _pointAt(already.entryId);
       return false;
-    } catch (error) {
-      if (mounted) {
-        _say('That piece could not be put into the collection: $error');
+    } on ApiException catch (error) {
+      if (error.errorCode == ErrorCode.collectionEntryNotFound &&
+          _entriesBeingRemoved.contains(id)) {
+        return true;
       }
+      _say(
+        error.errorCode == ErrorCode.collectionEntryNotFound
+            ? 'Somebody else took that piece out of the collection.'
+            : 'That piece could not be put into the collection: $error',
+      );
+      return false;
+    } catch (error) {
+      _say('That piece could not be put into the collection: $error');
       return false;
     }
   }
@@ -345,11 +398,14 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
   }
 
   void _say(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(errorSnackBar(message));
+    if (_messenger.mounted) {
+      _messenger.showSnackBar(errorSnackBar(message));
+    }
   }
 
   String _stateOf(Collection? collection) {
     if (!_canEdit) return 'read only';
+    if (_isStoppingEditing) return 'saving';
     if (_dirty) return 'not saved';
     if (collection == null) return 'new collection';
     return 'saved';
@@ -375,7 +431,9 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
   }
 
   Widget _entries(Collection? collection, bool canEdit) {
-    final entries = CollectionEntry.sortByTitle(
+    // Not by the title a piece has in the collection: that is changed here, and
+    // a card that moved once it was would leave another one under the finger.
+    final entries = CollectionEntry.sortByScoreTitle(
       collection?.entries ?? const <CollectionEntry>[],
       (scoreId) => _scores.getScore(scoreId)?.title,
     );
@@ -408,11 +466,13 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
               canEdit: canEdit,
               pointedAt: _pointedAt == entry.id,
               score: _scores.getScore(entry.scoreId),
+              onTitle: (text) => _writeEntry(id: entry.id, title: text),
               onDescription: (text) =>
                   _writeEntry(id: entry.id, description: text),
               onGroupTransposition: (semitones) =>
                   _writeEntry(id: entry.id, transposition: semitones),
               onRemove: () async {
+                _entriesBeingRemoved.add(entry.id);
                 try {
                   (await GetIt.I<DeleteCollectionEntry>()(
                     DeleteCollectionEntryParams(
@@ -420,13 +480,14 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
                       entryId: entry.id,
                     ),
                   )).orThrow();
+                  return true;
                 } catch (error) {
-                  if (mounted) {
-                    _say(
-                      'That piece could not be taken out of the'
-                      ' collection: $error',
-                    );
-                  }
+                  _entriesBeingRemoved.remove(entry.id);
+                  _say(
+                    'That piece could not be taken out of the'
+                    ' collection: $error',
+                  );
+                  return false;
                 }
               },
             ),
@@ -436,8 +497,17 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
 
   Widget _picker(Collection? collection) {
     final needle = _filter.text.trim();
+    final entryOfScore = {
+      for (final entry in collection?.entries ?? const <CollectionEntry>[])
+        entry.scoreId: entry,
+    };
     final scores = _scores.scores
-        .where((score) => score.matches(needle))
+        .where(
+          (score) => score.matches(
+            needle,
+            otherTitle: entryOfScore[score.id]?.title,
+          ),
+        )
         .take(5)
         .toList(growable: false);
 
@@ -455,11 +525,14 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
           )
         else
           for (final score in scores)
-            switch (collection?.entries
-                .where((entry) => entry.scoreId == score.id)
-                .firstOrNull) {
+            switch (entryOfScore[score.id]) {
               final alreadyIn? => ScoreCard(
                 score: score,
+                otherTitle: switch (alreadyIn.title.trim()) {
+                  '' => null,
+                  final title when title == score.title => null,
+                  final title => title,
+                },
                 onTap: () => _pointAt(alreadyIn.id),
                 trailing: const [
                   Padding(
@@ -564,7 +637,7 @@ class _CollectionDetailPageState() extends State<CollectionDetailPage> {
                   IconButton(
                     tooltip: 'Done changing it',
                     icon: const Icon(Icons.check),
-                    onPressed: _stopEditing,
+                    onPressed: _isStoppingEditing ? null : _stopEditing,
                   ),
                 if (canEdit && !editing)
                   IconButton(
@@ -643,6 +716,10 @@ class const _CollectionOverview({
 
     return ScoreLibrary(
       scores: scores,
+      otherTitleOf: (score) {
+        final title = entryOfScore[score.id]!.title.trim();
+        return title.isEmpty || title == score.title ? null : title;
+      },
       noteOf: (score) => _noteOf(entryOfScore[score.id]!),
       onScoreTapped: (score) => onOpen(entryOfScore[score.id]!),
       empty: entries.isNotEmpty
@@ -725,6 +802,7 @@ class const _OverviewRow({
     final group = entry.transposition;
 
     final title = switch (score) {
+      _ when entry.title.trim().isNotEmpty => Text(entry.title.trim()),
       final score? => Text(score.title),
       null => Tooltip(
         message: entry.scoreId,
@@ -732,6 +810,8 @@ class const _OverviewRow({
       ),
     };
     final details = [
+      if (score == null && entry.title.trim().isNotEmpty)
+        'Not on this device yet',
       if (note.isNotEmpty) note,
       if (group != 0) 'group ${group > 0 ? '+' : ''}$group',
     ].join(' · ');
@@ -783,11 +863,14 @@ class const _EntryCard({
 
   required final bool pointedAt,
   required final Score? score,
-  required final void Function(String description) onDescription,
 
-  /// Answers whether it was written.
+  /// These three answer whether it was written.
+  required final Future<bool> Function(String title) onTitle,
+  required final Future<bool> Function(String description) onDescription,
   required final Future<bool> Function(int semitones) onGroupTransposition,
-  required final Future<void> Function() onRemove,
+
+  /// Answers whether it was taken out.
+  required final Future<bool> Function() onRemove,
 }) extends StatefulWidget {
   @override
   State<_EntryCard> createState() => _EntryCardState();
@@ -815,6 +898,12 @@ class _EntryCardState() extends State<_EntryCard> {
     func: _writeMyTransposition,
   );
   late final AppLifecycleListener _lifecycle;
+
+  final _titleField = GlobalKey<CollectionEntryTitleFieldState>();
+  final _descriptionField = GlobalKey<CollectionEntryDescriptionFieldState>();
+
+  Future<bool> _lastWrite = Future.value(true);
+  bool _isBeingRemoved = false;
 
   @override
   void initState() {
@@ -850,8 +939,27 @@ class _EntryCardState() extends State<_EntryCard> {
     _myWrites.flush();
   }
 
+  /// The server may take what is sent at the same time in any order, and keep
+  /// the older text.
+  Future<bool> _writeAfterEarlierOnes(Future<bool> Function() write) =>
+      _lastWrite = _lastWrite.then((_) => write());
+
+  /// Answers whether what is typed is stored.
+  Future<bool> submit() async {
+    _flush();
+    final written = await Future.wait([
+      _titleField.currentState!.submit(),
+      _descriptionField.currentState!.submit(),
+    ]);
+    // A transposition that is refused says so and is put back by itself.
+    await _lastWrite;
+    return written.every((isWritten) => isWritten);
+  }
+
   Future<void> _writeGroupTransposition(int semitones) async {
-    final written = await widget.onGroupTransposition(semitones);
+    final written = await _writeAfterEarlierOnes(
+      () => widget.onGroupTransposition(semitones),
+    );
     // Not written, and nothing waiting that would be: the counter says what
     // is stored again rather than what was meant.
     if (!written && mounted && _groupWrites.waiting == null) {
@@ -891,18 +999,23 @@ class _EntryCardState() extends State<_EntryCard> {
     }
   }
 
-  /// A press that is still waiting is about a piece that is being taken out,
-  /// and written after the piece is gone it would put it back in. So it is
-  /// dropped, and the counters say what is stored for as long as the card is
-  /// still there.
+  /// A press that is still waiting is about a piece that is being taken out.
+  /// So it is dropped, and the counters say what is stored for as long as the
+  /// card is still there.
   Future<void> _remove() async {
+    if (_isBeingRemoved) {
+      return;
+    }
     _groupWrites.cancel();
     _myWrites.cancel();
     setState(() {
+      _isBeingRemoved = true;
       _groupTransposition = widget.entry.transposition;
       _myTransposition = widget.entry.view.transposition;
     });
-    await widget.onRemove();
+    if (!await widget.onRemove() && mounted) {
+      setState(() => _isBeingRemoved = false);
+    }
   }
 
   Widget _name(ThemeData theme) {
@@ -933,6 +1046,7 @@ class _EntryCardState() extends State<_EntryCard> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final entry = widget.entry;
+    final canChange = widget.canEdit && !_isBeingRemoved;
     final sum = _groupTransposition + _myTransposition;
     final read = sum.clamp(
       ScoreViewSettings.minTransposition,
@@ -958,15 +1072,36 @@ class _EntryCardState() extends State<_EntryCard> {
                     ),
                   ),
                 ),
-                if (widget.canEdit)
+                if (_isBeingRemoved)
+                  const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: SizedBox.square(
+                      dimension: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                else if (widget.canEdit)
                   RemoveCollectionEntryButton(onPressed: _remove),
               ],
             ),
             const SizedBox(height: 8),
+            CollectionEntryTitleField(
+              key: _titleField,
+              // Another client may have stored it with spaces around it.
+              initialValue: entry.title.trim(),
+              scoreTitle: widget.score?.title,
+              enabled: canChange,
+              onSubmitted: (title) =>
+                  _writeAfterEarlierOnes(() => widget.onTitle(title)),
+            ),
+            const SizedBox(height: 8),
             CollectionEntryDescriptionField(
+              key: _descriptionField,
               initialValue: entry.description,
-              enabled: widget.canEdit,
-              onSubmitted: widget.onDescription,
+              enabled: canChange,
+              onSubmitted: (description) => _writeAfterEarlierOnes(
+                () => widget.onDescription(description),
+              ),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -981,7 +1116,7 @@ class _EntryCardState() extends State<_EntryCard> {
                       ' semitones from where it is written. Everyone sees'
                       ' this.',
                   value: _groupTransposition,
-                  enabled: widget.canEdit,
+                  enabled: canChange,
                   onChanged: (semitones) {
                     setState(() => _groupTransposition = semitones);
                     _groupWrites.invoke(semitones);

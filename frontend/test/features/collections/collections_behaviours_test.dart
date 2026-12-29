@@ -23,6 +23,8 @@ import 'package:score/features/collections/storage/collections_api.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/sync/models/syncable.dart';
 import 'package:score/storage/api_exception.dart';
+import 'package:score_api/score_api.dart' show ProblemDetails;
+import 'package:sembast/sembast.dart';
 
 import '../../test_api.dart';
 import '../../test_auth.dart';
@@ -33,6 +35,7 @@ class _Api() extends CollectionsApi {
 
   bool reachable = true;
   bool writesFail = false;
+  Future<void> Function()? beforeEntryAnswer;
   final Map<String, Collection> collections = {};
   final Map<String, DateTime> deleted = {};
   final List<Map<String, Object?>> entryWrites = [];
@@ -101,11 +104,27 @@ class _Api() extends CollectionsApi {
     final known = collection.entries
         .where((entry) => entry.id == entryId)
         .firstOrNull;
+    final scoreId = writeEntry['score_id'] as String? ?? known?.scoreId;
+    if (scoreId == null) {
+      throw ApiException.fromProblemDetails(
+        problem: const ProblemDetails(
+          $type: 'about:blank',
+          title: 'Not Found',
+          status: 404,
+          detail: 'no entry found',
+          instance: 'urn:uuid:00000000-0000-0000-0000-000000000000',
+          errorCode: ErrorCode.collectionEntryNotFound,
+        ),
+      );
+    }
     final entry = CollectionEntry(
       id: entryId,
-      scoreId: writeEntry['score_id']! as String,
-      description: writeEntry['description']! as String,
-      transposition: writeEntry['transposition']! as int,
+      scoreId: scoreId,
+      title: writeEntry['title'] as String? ?? known?.title ?? '',
+      description:
+          writeEntry['description'] as String? ?? known?.description ?? '',
+      transposition:
+          writeEntry['transposition'] as int? ?? known?.transposition ?? 0,
       view: known?.view ?? const ScoreViewSettings.defaultView(),
     );
     collections[collectionId] = collection.copyWith(
@@ -114,6 +133,7 @@ class _Api() extends CollectionsApi {
         entry,
       ],
     );
+    await beforeEntryAnswer?.call();
     return entry;
   }
 
@@ -302,6 +322,20 @@ class _Collections({
   ).action(collection, null);
 }
 
+/// Lists only what changed since it was asked, as the server does.
+class _ApiThatListsChanges() extends _Api {
+  @override
+  Future<SyncChanges<Collection>> listChanges({
+    required DateTime since,
+    DateTime? until,
+  }) async => (
+    changed: collections.values
+        .where((collection) => !collection.lastChangedAt.isBefore(since))
+        .toList(growable: false),
+    deleted: const <DeletedEntity>[],
+  );
+}
+
 void main() {
   late Stores store;
   late _Api api;
@@ -311,6 +345,84 @@ void main() {
     store = await Stores.inMemory();
     api = _Api();
     collections = _Collections(store: store, api: api);
+  });
+
+  group('a version that does not know the entries have titles', () {
+    Collection book(String id, int day, {String title = ''}) => Collection(
+      id: id,
+      title: id,
+      description: '',
+      entries: [CollectionEntry(id: 'e-$id', scoreId: 's-$id', title: title)],
+      sharedWith: const [],
+      isOwner: true,
+      canEdit: true,
+      lastChangedAt: DateTime.utc(2026, 12, day),
+    );
+
+    Future<void> storeWithoutTitle(Collection collection) => store
+        .collections
+        .store
+        .record(collection.id)
+        .put(store.databases.data, {
+          ...collection.toJson(),
+          'entries': [
+            for (final entry in collection.entries)
+              {...entry.toJson()}..remove('title'),
+          ],
+        });
+
+    late _ApiThatListsChanges api;
+
+    setUp(() {
+      api = _ApiThatListsChanges()
+        ..collections['old'] = book('old', 20, title: 'Les feuilles mortes')
+        ..collections['new'] = book('new', 22, title: 'La mer');
+      collections = _Collections(store: store, api: api);
+    });
+
+    Future<String?> storedTitle() async =>
+        (await store.collections.get('old'))?.entries.single.title;
+
+    test('left out titles that are fetched after the update', () async {
+      await storeWithoutTitle(book('old', 20));
+      await storeWithoutTitle(book('new', 22));
+      await store.syncDates.keepLastSyncedAt(
+        'collections',
+        DateTime.utc(2026, 12, 22),
+      );
+
+      await collections.sync();
+
+      expect(await storedTitle(), 'Les feuilles mortes');
+    });
+
+    test('leaves them out again from another tab', () async {
+      await collections.sync();
+      await storeWithoutTitle(book('old', 20));
+
+      await collections.sync();
+
+      expect(await storedTitle(), 'Les feuilles mortes');
+    });
+
+    test('forgets the collections from another tab', () async {
+      await collections.sync();
+      await store.syncDates.removeWithIds(['collections']);
+      await store.collections.clear();
+
+      await collections.sync();
+
+      expect(await storedTitle(), 'Les feuilles mortes');
+    });
+
+    test('is no reason to fetch everything once they are stored', () async {
+      await collections.sync();
+      await store.collections.remove('old');
+
+      await collections.sync();
+
+      expect(await storedTitle(), isNull);
+    });
   });
 
   group('saving a collection', () {
@@ -343,6 +455,45 @@ void main() {
       );
     });
 
+    test('is sent whole when it is new, as older servers want it', () async {
+      await collections.saveEntry(
+        const SaveCollectionEntryParams(
+          collectionId: 'book',
+          scoreId: 'score-1',
+        ),
+      );
+
+      expect(api.entryWrites.single, {
+        'score_id': 'score-1',
+        'description': '',
+        'transposition': 0,
+      });
+    });
+
+    test('is not brought back by an answer that comes late', () async {
+      await collections.saveEntry(
+        const SaveCollectionEntryParams(
+          collectionId: 'book',
+          id: 'e1',
+          scoreId: 'score-1',
+        ),
+      );
+      api.beforeEntryAnswer = () => store.collections.updateExisting(
+        'book',
+        (book) => book.copyWith(entries: const []),
+      );
+
+      await collections.saveEntry(
+        const SaveCollectionEntryParams(
+          collectionId: 'book',
+          id: 'e1',
+          title: 'La mer',
+        ),
+      );
+
+      expect((await store.collections.get('book'))!.entries, isEmpty);
+    });
+
     test('is written to the server and read back', () async {
       final collection = await collections.saveEntry(
         const SaveCollectionEntryParams(
@@ -356,13 +507,103 @@ void main() {
       expect(collection.entries.single.scoreId, 'score-1');
       expect(api.entryWrites.single, {
         'score_id': 'score-1',
-        'description': '',
         'transposition': -2,
       });
       expect(
         (await store.collections.get('book'))!.entries.single.id,
         'e1',
       );
+    });
+
+    test('is called what is written, and else what the server says', () async {
+      await collections.saveEntry(
+        const SaveCollectionEntryParams(
+          collectionId: 'book',
+          id: 'e1',
+          scoreId: 'score-1',
+          title: ' Les feuilles mortes ',
+        ),
+      );
+      expect(api.entryWrites.last['title'], 'Les feuilles mortes');
+
+      var collection = await collections.saveEntry(
+        const SaveCollectionEntryParams(
+          collectionId: 'book',
+          id: 'e1',
+          transposition: 2,
+        ),
+      );
+      expect(api.entryWrites.last, isNot(contains('title')));
+      expect(collection.entries.single.title, 'Les feuilles mortes');
+
+      collection = await collections.saveEntry(
+        const SaveCollectionEntryParams(
+          collectionId: 'book',
+          id: 'e1',
+          title: '',
+        ),
+      );
+      expect(api.entryWrites.last['title'], '');
+      expect(collection.entries.single.title, '');
+    });
+
+    test('keeps what somebody else changed about it in the meantime', () async {
+      await collections.saveEntry(
+        const SaveCollectionEntryParams(
+          collectionId: 'book',
+          id: 'e1',
+          scoreId: 'score-1',
+        ),
+      );
+      api.collections['book'] = api.collections['book']!.copyWith(
+        entries: const [
+          CollectionEntry(
+            id: 'e1',
+            scoreId: 'score-1',
+            description: 'page 14',
+            transposition: -2,
+          ),
+        ],
+      );
+
+      final collection = await collections.saveEntry(
+        const SaveCollectionEntryParams(
+          collectionId: 'book',
+          id: 'e1',
+          title: 'Les feuilles mortes',
+        ),
+      );
+
+      expect(api.entryWrites.last, {'title': 'Les feuilles mortes'});
+      expect(collection.entries.single.description, 'page 14');
+      expect(collection.entries.single.transposition, -2);
+    });
+
+    test('is not put back in once somebody else took it out', () async {
+      await collections.saveEntry(
+        const SaveCollectionEntryParams(
+          collectionId: 'book',
+          id: 'e1',
+          scoreId: 'score-1',
+        ),
+      );
+      api.collections['book'] = api.collections['book']!.copyWith(
+        entries: const [],
+      );
+
+      await expectLater(
+        collections.saveEntry(
+          const SaveCollectionEntryParams(
+            collectionId: 'book',
+            id: 'e1',
+            title: 'Les feuilles mortes',
+          ),
+        ),
+        throwsA(isA<ApiException>()),
+      );
+
+      expect(api.collections['book']!.entries, isEmpty);
+      expect((await store.collections.get('book'))!.entries, isEmpty);
     });
 
     test('is not put in twice', () async {

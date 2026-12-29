@@ -127,17 +127,28 @@ func (h *Handler) PutCollectionEntry(
 	}
 	defer dbConn.Release()
 
+	write := collection.WriteEntry{}
+	if scoreId, ok := req.ScoreID.Get(); ok {
+		id := scoreId.String()
+		write.ScoreId = &id
+	}
+	if title, ok := req.Title.Get(); ok {
+		write.Title = &title
+	}
+	if description, ok := req.Description.Get(); ok {
+		write.Description = &description
+	}
+	if transposition, ok := req.Transposition.Get(); ok {
+		write.Transposition = &transposition
+	}
+
 	saved, err := collection.SaveEntry(
 		ctx,
 		dbConn,
 		params.CollectionId.String(),
 		params.EntryId.String(),
 		user,
-		collection.WriteEntry{
-			ScoreId:       req.ScoreID.String(),
-			Description:   req.Description,
-			Transposition: req.Transposition,
-		})
+		write)
 	if err != nil {
 		return nil, saveCollectionEntryFailed(err)
 	}
@@ -347,6 +358,8 @@ func saveCollectionEntryFailed(err error) error {
 	switch {
 	case errors.Is(err, collection.ErrCollectionNotFound):
 		return ErrCollectionNotFound
+	case errors.Is(err, collection.ErrCollectionEntryNotFound):
+		return ErrCollectionEntryNotFound
 	case errors.Is(err, collection.ErrNotCollectionEditor):
 		return ErrNotCollectionEditor
 	}
@@ -425,6 +438,7 @@ func mapCollectionEntryToApi(entry collection.Entry) (*api.CollectionEntry, erro
 	return &api.CollectionEntry{
 		ID:            entryId,
 		ScoreID:       scoreId,
+		Title:         api.NewOptString(entry.Title),
 		Description:   entry.Description,
 		Transposition: entry.Transposition,
 		View:          mapCollectionEntryViewToApi(entry.View),

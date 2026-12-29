@@ -12,6 +12,9 @@ class const ScoreList({
   required final List<Score> scores,
   required final void Function(Score score) onScoreTapped,
   required final String empty,
+
+  /// What a score is called in this list, when that is not its own title.
+  final String? Function(Score score)? otherTitleOf,
   final String? Function(Score score)? noteOf,
   final List<Widget> header = const [],
   final List<Widget> footer = const [],
@@ -49,7 +52,14 @@ class _ScoreListState() extends State<ScoreList> {
   void _onFilterChanged() => setState(() => filteredScores = _filter());
 
   List<Score> _filter() {
-    return widget.scores.where(widget.filter.call).toList(growable: false);
+    return widget.scores
+        .where(
+          (score) => widget.filter(
+            score,
+            otherTitle: widget.otherTitleOf?.call(score),
+          ),
+        )
+        .toList(growable: false);
   }
 
   @override
@@ -76,6 +86,7 @@ class _ScoreListState() extends State<ScoreList> {
         final score = filteredScores[inBody];
         return ScoreCard(
           score: score,
+          otherTitle: widget.otherTitleOf?.call(score),
           note: widget.noteOf?.call(score),
           onTap: () => widget.onScoreTapped(score),
           trailing: [

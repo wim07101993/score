@@ -103,6 +103,101 @@ func TestACollectionComesBackByTitle(t *testing.T) {
 		helpers.TitlesOf(saved, titles))
 }
 
+// A book may print a piece under another title than the score has, and then
+// that is the title somebody looks for it under.
+func TestAPieceIsFiledUnderTheTitleItHasInTheCollection(t *testing.T) {
+	t.Parallel()
+
+	owner := aPlayer(t)
+	autumnLeaves, misty := aTitledScore(t, "Autumn Leaves"), aTitledScore(t, "Misty")
+
+	collectionId := uuid.New()
+	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
+		helpers.WriteCollectionOf("Chansons", nil))
+	helpers.MustFillCollection(t, owner.ApiClient, collectionId, misty)
+
+	write := helpers.ACollectionEntry(autumnLeaves)
+	write.Title = api.NewOptString("Les feuilles mortes")
+	entryId := uuid.New()
+	saved := helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, entryId, write)
+	assert.Equal(t, "Les feuilles mortes", saved.Title.Value)
+
+	write.Title = api.NewOptString("Zomaar een titel")
+	helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, entryId, write)
+
+	entries := helpers.MustGetCollection(t, owner.ApiClient, collectionId).Entries
+	require.Len(t, entries, 2)
+	assert.Equal(t, misty, entries[0].ScoreID)
+	assert.Empty(t, entries[0].Title.Value, "a piece nobody gave a title is called by its score")
+	assert.Equal(t, "Zomaar een titel", entries[1].Title.Value)
+
+	write.Title = api.NewOptString("")
+	helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, entryId, write)
+
+	entries = helpers.MustGetCollection(t, owner.ApiClient, collectionId).Entries
+	require.Len(t, entries, 2)
+	assert.Equal(t, autumnLeaves, entries[0].ScoreID,
+		"without a title of its own it should be filed under that of its score again")
+	assert.Empty(t, entries[0].Title.Value)
+}
+
+// An app from before there were titles writes an entry without one, and is not
+// to take away what somebody else called the piece.
+func TestWritingAnEntryWithoutATitleLeavesTheTitleAlone(t *testing.T) {
+	t.Parallel()
+
+	owner := aPlayer(t)
+	scoreId := aScore(t)
+
+	collectionId, entryId := uuid.New(), uuid.New()
+	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
+		helpers.WriteCollectionOf("Chansons", nil))
+	write := helpers.ACollectionEntry(scoreId)
+	write.Title = api.NewOptString("Les feuilles mortes")
+	helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, entryId, write)
+
+	untitled := helpers.ACollectionEntry(scoreId)
+	untitled.Transposition = api.NewOptInt(-2)
+	saved := helpers.MustPutCollectionEntry(
+		t, owner.ApiClient, collectionId, entryId, untitled)
+
+	assert.Equal(t, "Les feuilles mortes", saved.Title.Value)
+	assert.Equal(t, -2, saved.Transposition)
+	entries := helpers.MustGetCollection(t, owner.ApiClient, collectionId).Entries
+	require.Len(t, entries, 1)
+	assert.Equal(t, "Les feuilles mortes", entries[0].Title.Value)
+}
+
+// Two people can change a collection, and a device only knows what it last
+// synced. Changing one thing is not to put the rest back to what it was then.
+func TestWritingOnlyATitleLeavesTheRestAlone(t *testing.T) {
+	t.Parallel()
+
+	owner := aPlayer(t)
+	scoreId := aScore(t)
+
+	collectionId, entryId := uuid.New(), uuid.New()
+	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
+		helpers.WriteCollectionOf("Chansons", nil))
+	write := helpers.ACollectionEntry(scoreId)
+	write.Description = api.NewOptString("page 14")
+	write.Transposition = api.NewOptInt(-2)
+	helpers.MustPutCollectionEntry(t, owner.ApiClient, collectionId, entryId, write)
+
+	onlyATitle := &api.WriteCollectionEntry{Title: api.NewOptString("Les feuilles mortes")}
+	saved := helpers.MustPutCollectionEntry(
+		t, owner.ApiClient, collectionId, entryId, onlyATitle)
+
+	assert.Equal(t, "Les feuilles mortes", saved.Title.Value)
+	assert.Equal(t, scoreId, saved.ScoreID)
+	assert.Equal(t, "page 14", saved.Description)
+	assert.Equal(t, -2, saved.Transposition)
+	entries := helpers.MustGetCollection(t, owner.ApiClient, collectionId).Entries
+	require.Len(t, entries, 1)
+	assert.Equal(t, "page 14", entries[0].Description)
+	assert.Equal(t, -2, entries[0].Transposition)
+}
+
 // ---------------------------------------------------------------------------
 // A COLLECTION HOLDS A PIECE ONCE
 // ---------------------------------------------------------------------------
@@ -147,8 +242,8 @@ func TestTheEntryAScoreIsInCanBeWrittenAgain(t *testing.T) {
 	entry := helpers.MustFillCollection(t, owner.ApiClient, collectionId, scoreId)[0]
 
 	write := helpers.TheSameCollectionEntry(*entry)
-	write.Transposition = -2
-	write.Description = "the arrangement we do"
+	write.Transposition = api.NewOptInt(-2)
+	write.Description = api.NewOptString("the arrangement we do")
 	saved := helpers.MustPutCollectionEntry(
 		t, owner.ApiClient, collectionId, entry.ID, write)
 
@@ -232,6 +327,29 @@ func TestAnEntryNamingAScoreThatDoesNotExistIsRefused(t *testing.T) {
 	badRequest, ok := res.(*api.PutCollectionEntryBadRequest)
 	require.Truef(t, ok, "got %#v", res)
 	assert.Equal(t, api.ProblemDetailsErrorCodeUnknownScore, badRequest.ErrorCode)
+	assert.Empty(t, helpers.MustGetCollection(t, owner.ApiClient, collectionId).Entries)
+}
+
+// Put back in by a change to one thing about it, it would have lost all the
+// rest that was said about it.
+func TestChangingAPieceThatWasTakenOutDoesNotPutItBackIn(t *testing.T) {
+	t.Parallel()
+
+	owner := aPlayer(t)
+	collectionId := uuid.New()
+	helpers.MustPutCollection(t, owner.ApiClient, collectionId,
+		helpers.WriteCollectionOf("Standards", nil))
+	entry := helpers.MustFillCollection(t, owner.ApiClient, collectionId, aScore(t))[0]
+	helpers.MustDeleteCollectionEntry(t, owner.ApiClient, collectionId, entry.ID)
+
+	res, err := owner.PutCollectionEntry(t.Context(),
+		&api.WriteCollectionEntry{Title: api.NewOptString("Les feuilles mortes")},
+		api.PutCollectionEntryParams{CollectionId: collectionId, EntryId: entry.ID})
+
+	require.NoError(t, err)
+	notFound, ok := res.(*api.PutCollectionEntryNotFound)
+	require.Truef(t, ok, "got %#v", res)
+	assert.Equal(t, api.ProblemDetailsErrorCodeCollectionEntryNotFound, notFound.ErrorCode)
 	assert.Empty(t, helpers.MustGetCollection(t, owner.ApiClient, collectionId).Entries)
 }
 

@@ -442,8 +442,7 @@ piece is either in it or it is not. Writing that down as a set means inventing a
 running order nobody means anything by, and a number nobody means anything by is
 a number somebody will end up sorting on.
 
-So a collection is its own resource, mirroring a set. Three things differ, and
-they are the only three:
+So a collection is its own resource, mirroring a set. These things differ:
 
 - **It is there for everybody.** A gig is the business of the band that plays
   it, so a set is shared by address, and sharing it is letting somebody read it.
@@ -463,10 +462,16 @@ they are the only three:
   takes changing it away from them, not reading it.
 - **There is no position.** A collection comes back by title, which is not an
   order it has — it is the order a list somebody is looking through should be
-  in. What a piece is called is in its score rather than in its entry, so the
+  in. What a piece is called is in its score, unless the collection calls it
+  something else: a book may print a piece under another title, and the entry
+  has a `title` for that, which is empty for a piece called by its score. The
   server sorts by the title it stored and the pages sort by the title they draw,
   and a piece with no score is filed under what is written next to it, which is
   the only name it has.
+- **A piece can have a title of its own.** A book may print a piece under
+  another title than the score has, and somebody looking for it in that book
+  looks for that one. The pages show it in place of the score's, with the
+  score's own below it, and searching finds the piece by either.
 - **A score is in a collection at most once.** That is the whole of what makes a
   collection a collection. It is held in the server, in a partial unique index,
   and on the device, so that a player who is offline is told they already have a

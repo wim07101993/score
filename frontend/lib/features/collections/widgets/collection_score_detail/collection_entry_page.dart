@@ -234,6 +234,7 @@ class _CollectionEntryPageState() extends State<CollectionEntryPage> {
   @override
   Widget build(BuildContext context) {
     final entry = this.entry;
+    final titleInCollection = entry?.title.trim() ?? '';
     return ScoreDetailsScaffold(
       isLoading: isLoading,
       score: score,
@@ -244,6 +245,7 @@ class _CollectionEntryPageState() extends State<CollectionEntryPage> {
               hiddenParts: entry.view.hiddenParts,
               zoom: entry.view.zoom,
             ),
+      title: titleInCollection.isEmpty ? null : titleInCollection,
       saveViewSettings: entry == null ? null : saveViewSettings,
       notFoundBuilder: (context) => entry == null
           ? const ScoreNotFound(message: 'This piece is no longer in there.')

@@ -16,6 +16,21 @@ void main() {
       expect(entry.nameWith((_) => null), 'Not on this device yet');
     });
 
+    test('is called what the collection calls it, when it does', () {
+      const entry = CollectionEntry(
+        id: 'e1',
+        scoreId: 'score-1',
+        title: ' Les feuilles mortes ',
+      );
+
+      expect(entry.nameWith((_) => 'Autumn Leaves'), 'Les feuilles mortes');
+      expect(entry.nameWith((_) => null), 'Les feuilles mortes');
+      expect(
+        entry.copyWith(title: ' ').nameWith((_) => 'Autumn Leaves'),
+        'Autumn Leaves',
+      );
+    });
+
     test('kept on this device from before it needed a score is left out', () {
       final back = Collection.fromJson({
         'id': 'c1',
@@ -40,6 +55,7 @@ void main() {
           CollectionEntry(
             id: 'e1',
             scoreId: 'score-1',
+            title: 'Les feuilles mortes',
             description: 'the arrangement we do',
             transposition: -2,
             view: ScoreViewSettings(
@@ -117,6 +133,40 @@ void main() {
       final byTitle = CollectionEntry.sortByTitle(entries, titleOf);
 
       expect([for (final entry in byTitle) entry.id], ['2', '3', '1']);
+    });
+
+    test('is by the title a piece has in the collection', () {
+      const entries = [
+        CollectionEntry(id: '1', scoreId: 'a', title: 'Les feuilles mortes'),
+        CollectionEntry(id: '2', scoreId: 'b'),
+      ];
+
+      final byTitle = CollectionEntry.sortByTitle(entries, titleOf);
+
+      expect([for (final entry in byTitle) entry.id], ['2', '1']);
+    });
+
+    test('can be by the title of the score, whatever a piece is called', () {
+      const entries = [
+        CollectionEntry(id: '1', scoreId: 'b'),
+        CollectionEntry(id: '2', scoreId: 'a', title: 'Les feuilles mortes'),
+      ];
+
+      final byScoreTitle = CollectionEntry.sortByScoreTitle(entries, titleOf);
+
+      expect([for (final entry in byScoreTitle) entry.id], ['2', '1']);
+      expect(byScoreTitle.first.title, 'Les feuilles mortes');
+    });
+
+    test('does not care about accents', () {
+      const entries = [
+        CollectionEntry(id: '1', scoreId: 'x', title: 'Zomer'),
+        CollectionEntry(id: '2', scoreId: 'y', title: 'Été'),
+      ];
+
+      final byTitle = CollectionEntry.sortByTitle(entries, titleOf);
+
+      expect([for (final entry in byTitle) entry.id], ['2', '1']);
     });
 
     test('does not care about case', () {
