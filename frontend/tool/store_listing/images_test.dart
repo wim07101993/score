@@ -646,8 +646,9 @@ void main() {
   testWidgets('the feature graphic', (tester) async {
     await tester.runAsync(_loadFonts);
     final screenshot = await _decode(tester, '$_out/1.png');
-    // The title and the first two systems of screenshot 1.
-    const page = Rect.fromLTWH(0, 170, 1080, 1250);
+    // The title and the first two systems of screenshot 1, from right under its
+    // app bar.
+    const page = Rect.fromLTWH(0, 48 * _density, 1080, 1250);
     await _draw(
       tester,
       const Size(1024, 500),

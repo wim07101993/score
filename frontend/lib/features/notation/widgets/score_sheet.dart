@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:score/features/notation/sheet_controller.dart';
 import 'package:score/features/notation/sheet_palette.dart';
 import 'package:score/features/notation/widgets/pinch_zoom_score_view.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
@@ -8,7 +9,7 @@ export 'package:score/features/notation/sheet_palette.dart';
 
 class const ScoreSheet({
   super.key,
-  required final ScoreController controller,
+  required final SheetController controller,
   final EdgeInsets padding = const EdgeInsets.symmetric(
     horizontal: 16,
     vertical: 8,
@@ -19,13 +20,18 @@ class const ScoreSheet({
   /// Whether a part is left out of the systems it only has rests in.
   final bool hideEmptyParts = false,
 }) extends StatefulWidget {
+  /// The narrowest window, in logical pixels, whose sheets are laid out like a
+  /// page. The window and not the sheet: beside the side panel of a wide window
+  /// a sheet can be narrow as well, but there the panel can be closed.
+  static const double minPageWindowWidth = 600;
+
   @override
   State<ScoreSheet> createState() => _ScoreSheetState();
 }
 
 class _ScoreSheetState() extends State<ScoreSheet> {
   EngravingStyle? _applied;
-  ScoreController? _appliedTo;
+  SheetController? _appliedTo;
 
   @override
   void didChangeDependencies() {
@@ -53,7 +59,11 @@ class _ScoreSheetState() extends State<ScoreSheet> {
     _appliedTo = controller;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        controller.style = style;
+        // The margin is the controller's. Setting another one here would have
+        // the whole score engraved once more.
+        controller.style = style.copyWith(
+          pageMargin: controller.style.pageMargin,
+        );
       }
     });
   }
@@ -76,6 +86,20 @@ class _ScoreSheetState() extends State<ScoreSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isNarrow =
+        MediaQuery.sizeOf(context).width < ScoreSheet.minPageWindowWidth;
+    widget.controller.isNarrow = isNarrow;
+    // The last line can be scrolled clear of the bar the system draws over the
+    // bottom of the screen. Held sideways a phone can have that bar, or its
+    // camera, at the side: a page has its margin there, a narrow sheet has not.
+    final covered = MediaQuery.paddingOf(context);
+    final padding =
+        widget.padding +
+        EdgeInsets.only(
+          left: isNarrow ? covered.left : 0,
+          right: isNarrow ? covered.right : 0,
+          bottom: covered.bottom,
+        );
     // On a phone or a tablet the pinch is the sheet's own (see
     // PinchZoomScoreView for why the engraver's is not good enough there).
     //
@@ -88,13 +112,13 @@ class _ScoreSheetState() extends State<ScoreSheet> {
             defaultTargetPlatform == TargetPlatform.iOS)) {
       return PinchZoomScoreView(
         controller: widget.controller,
-        padding: widget.padding,
+        padding: padding,
         backgroundColor: _palette.paper,
       );
     }
     return MusicScoreView(
       controller: widget.controller,
-      padding: widget.padding,
+      padding: padding,
       backgroundColor: _palette.paper,
     );
   }

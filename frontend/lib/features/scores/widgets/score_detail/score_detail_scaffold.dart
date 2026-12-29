@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:score/features/notation/sheet_controller.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
 import 'package:score/features/scores/debouncer.dart';
@@ -29,7 +30,7 @@ typedef ScoreDetailAppBarBuilder = PreferredSizeWidget Function(
 typedef ScoreDetailBodyBuilder = Widget Function(
   BuildContext context, {
   required ScoreWithMusicxml score,
-  required ScoreController scoreController,
+  required SheetController scoreController,
   required bool isSidebarOpen,
   required bool keptAsYourReading,
   required VoidCallback startPerforming,
@@ -58,7 +59,7 @@ class const ScoreDetailsScaffold({
       (
         BuildContext context, {
         required ScoreWithMusicxml score,
-        required ScoreController scoreController,
+        required SheetController scoreController,
         required bool isSidebarOpen,
         required bool keptAsYourReading,
         required VoidCallback startPerforming,
@@ -129,7 +130,7 @@ class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
 
   late bool isSidebarOpen = !widget.isPerforming;
 
-  ScoreController? scoreController;
+  SheetController? scoreController;
   late final saveDebouncer = Debouncer<ScoreViewSettings>(
     delay: saveDelay,
     func: saveViewSettings,
@@ -170,7 +171,7 @@ class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
     final score = widget.score;
     scoreController = score == null
         ? null
-        : (ScoreController(
+        : (SheetController(
               score: score.score,
               minZoom: ScoreViewSettings.minZoom,
               maxZoom: ScoreViewSettings.maxZoom,
@@ -276,7 +277,7 @@ class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
 
 final class const ScoreDetailBody({
   required final ScoreWithMusicxml score,
-  required final ScoreController viewController,
+  required final SheetController viewController,
   required final VoidCallback startPerforming,
   required final VoidCallback stopPerforming,
   required final bool isSidebarOpen,

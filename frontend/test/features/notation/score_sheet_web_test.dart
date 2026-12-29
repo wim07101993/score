@@ -4,6 +4,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/notation/parts.dart';
+import 'package:score/features/notation/sheet_controller.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
 
@@ -23,7 +24,7 @@ void main() {
   // The pinch on the web is right as it is, so the sheet adds none of its own
   // there: a pinch on top of the one that is there would only fight it.
   testWidgets('on the web the sheet adds no pinch of its own', (tester) async {
-    final controller = ScoreController(score: parseMusicXml(_oneNote));
+    final controller = SheetController(score: parseMusicXml(_oneNote));
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       MaterialApp(home: ScoreSheet(controller: controller)),

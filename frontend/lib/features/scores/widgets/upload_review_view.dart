@@ -3,9 +3,9 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/notation/parts.dart';
+import 'package:score/features/notation/sheet_controller.dart';
 import 'package:score/features/scores/upload_review.dart';
 import 'package:score/features/scores/widgets/score_preview.dart';
-import 'package:songbird_music_notation/songbird_music_notation.dart';
 
 /// The files of [review], each to be looked at before any of them is sent, and
 /// the one button that sends them.
@@ -114,11 +114,16 @@ class _UploadReviewViewState() extends State<UploadReviewView> {
                 children: [
                   if (widget.header != null) _header(),
                   Expanded(
-                    child: _FilePreview(
-                      key: ObjectKey(file),
-                      review: _review,
-                      file: file,
-                      onDrop: () => _drop(file),
+                    // The submit bar below it keeps clear of the system's bar.
+                    child: MediaQuery.removePadding(
+                      context: context,
+                      removeBottom: true,
+                      child: _FilePreview(
+                        key: ObjectKey(file),
+                        review: _review,
+                        file: file,
+                        onDrop: () => _drop(file),
+                      ),
                     ),
                   ),
                   const Divider(height: 1),
@@ -342,7 +347,7 @@ class const _FilePreview({
 }
 
 class _FilePreviewState() extends State<_FilePreview> {
-  ScoreController? _drawing;
+  SheetController? _drawing;
   bool _read = false;
 
   @override
@@ -358,10 +363,10 @@ class _FilePreviewState() extends State<_FilePreview> {
     if (!mounted) {
       return;
     }
-    ScoreController? drawing;
+    SheetController? drawing;
     if (musicXml != null) {
       try {
-        drawing = ScoreController(score: parseMusicXml(musicXml));
+        drawing = SheetController(score: parseMusicXml(musicXml));
       } catch (error) {
         widget.review.cannotBeDrawn(widget.file, error);
       }
