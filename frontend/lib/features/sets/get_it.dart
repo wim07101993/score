@@ -4,7 +4,9 @@ import 'package:score/features/sets/behaviours/delete_set.dart';
 import 'package:score/features/sets/behaviours/delete_set_entry.dart';
 import 'package:score/features/sets/behaviours/delete_set_poster.dart';
 import 'package:score/features/sets/behaviours/delete_set_with_its_scores.dart';
+import 'package:score/features/sets/behaviours/get_score_snapshot.dart';
 import 'package:score/features/sets/behaviours/get_set.dart';
+import 'package:score/features/sets/behaviours/get_set_entry_score.dart';
 import 'package:score/features/sets/behaviours/get_set_poster.dart';
 import 'package:score/features/sets/behaviours/mark_set_viewed.dart';
 import 'package:score/features/sets/behaviours/pick_poster_image.dart';
@@ -16,10 +18,13 @@ import 'package:score/features/sets/behaviours/save_set_entry_view.dart';
 import 'package:score/features/sets/behaviours/save_set_favourite.dart';
 import 'package:score/features/sets/behaviours/save_set_poster.dart';
 import 'package:score/features/sets/behaviours/send_unsent_annotations.dart';
+import 'package:score/features/sets/behaviours/sync_score_snapshots.dart';
 import 'package:score/features/sets/behaviours/sync_set_posters.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
+import 'package:score/features/sets/behaviours/update_set_entry_score.dart';
 import 'package:score/features/sets/notifiers/is_syncing_sets_notifier.dart';
 import 'package:score/features/sets/notifiers/sets_notifier.dart';
+import 'package:score/features/sets/storage/score_snapshots.dart';
 import 'package:score/features/sets/storage/set_posters.dart';
 import 'package:score/features/sets/storage/sets_api.dart';
 import 'package:score/features/sets/storage/sets_database.dart';
@@ -39,6 +44,7 @@ extension SetsGetItExtensions on GetIt {
     );
 
     registerLazySingletonAsync(() => SetPosters.open());
+    registerLazySingletonAsync(() => ScoreSnapshots.open());
 
     registerFactoryAsync<SetChanges>(
       () async => await getAsync<SetsDatabase>().then((db) => db.watchAll()),
@@ -70,6 +76,7 @@ extension SetsGetItExtensions on GetIt {
         authNotifier: get(),
         isSyncing: get(),
         syncPosters: get(),
+        syncScoreSnapshots: get(),
         sendUnsentAnnotations: get(),
       ),
     );
@@ -81,6 +88,36 @@ extension SetsGetItExtensions on GetIt {
         posters: get(),
         refresh: get(),
       ),
+    );
+    registerFactory(
+      () => SyncScoreSnapshots(
+        monitor: get(),
+        logger: logger('Sets'),
+        db: get(),
+        snapshots: get(),
+        getSnapshot: get(),
+      ),
+    );
+    registerFactory(
+      () => GetScoreSnapshot(
+        monitor: get(),
+        snapshots: get(),
+        documents: get(),
+        api: get(),
+      ),
+    );
+    registerFactory(
+      () => GetSetEntryScore(
+        monitor: get(),
+        logger: logger('Sets'),
+        getScore: get(),
+        getMusicXml: get(),
+        getSnapshot: get(),
+        documents: get(),
+      ),
+    );
+    registerFactory(
+      () => UpdateSetEntryScore(monitor: get(), api: get(), db: get()),
     );
     registerFactory(() => FetchSet(monitor: get(), api: get(), db: get()));
     registerFactory(

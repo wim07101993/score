@@ -8,6 +8,8 @@ description: |
 required:
   - id
   - score_id
+  - score_digest
+  - has_newer_score
   - description
   - transposition
   - position
@@ -49,6 +51,22 @@ properties:
       without a score is that: what is played and where in the gig it comes,
       with nothing to open. It is called by its `description`, which is the
       only thing there is to go by when there is no score to take a title from.
+  score_digest:
+    type: [string, 'null']
+    description: |
+      The SHA-256, in lower-case hex, of the music as the set plays it, which is
+      at `/sets/{setId}/entries/{entryId}/score`. It tells a client whether the
+      document it kept is still the one, and is `null` for an entry without a
+      score.
+
+      It is the music as it was when the score was put in the set: what is
+      changed in the library afterwards does not change it, until the owner of
+      the set asks for that.
+    examples: [9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08]
+  has_newer_score:
+    type: boolean
+    description: |
+      Whether the library has another version of the score than the set plays.
   description:
     type: string
     description: |

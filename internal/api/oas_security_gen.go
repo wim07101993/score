@@ -81,6 +81,9 @@ var oauth2ScopesOAuth2 = map[string][]string{
 	GetSetOperation: []string{
 		"score_viewer",
 	},
+	GetSetEntryScoreOperation: []string{
+		"score_viewer",
+	},
 	GetSetPosterOperation: []string{
 		"score_viewer",
 	},
@@ -124,6 +127,9 @@ var oauth2ScopesOAuth2 = map[string][]string{
 		"score_viewer",
 	},
 	PutSetEntryAnnotationsOperation: []string{
+		"score_viewer",
+	},
+	PutSetEntryScoreOperation: []string{
 		"score_viewer",
 	},
 	PutSetEntryViewOperation: []string{

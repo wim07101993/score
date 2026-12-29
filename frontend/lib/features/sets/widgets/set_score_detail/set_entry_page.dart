@@ -18,8 +18,12 @@ import 'package:score/features/scores/widgets/score_detail/app_bar/zoom_in_butto
 import 'package:score/features/scores/widgets/score_detail/app_bar/zoom_out_button.dart';
 import 'package:score/features/scores/widgets/score_detail/score_detail_scaffold.dart';
 import 'package:score/features/scores/widgets/score_detail/score_not_found.dart';
+import 'package:score/features/sets/behaviours/get_score_snapshot.dart';
 import 'package:score/features/sets/behaviours/get_set.dart';
+import 'package:score/features/sets/behaviours/get_set_entry_score.dart';
 import 'package:score/features/sets/behaviours/save_set_entry_view.dart';
+import 'package:score/features/sets/behaviours/sync_sets.dart';
+import 'package:score/features/sets/behaviours/update_set_entry_score.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sets/notifiers/sets_notifier.dart';
 import 'package:score/features/sets/widgets/set_score_detail/entry_annotations_autosave.dart';
@@ -62,6 +66,9 @@ class _SetEntryPageState() extends State<SetEntryPage> {
   bool isLoading = true;
   SetContext? setContext;
   ScoreWithMusicxml? score;
+
+  /// Which version of the score [score] was asked for as.
+  String? scoreDigest;
   EntryAnnotationsAutosave? annotationsAutosave;
 
   late final AppLifecycleListener lifecycle;
@@ -111,6 +118,9 @@ class _SetEntryPageState() extends State<SetEntryPage> {
           await loadScore();
         case (final Score current, final ScoreWithMusicxml loaded):
           if (current.lastChangedAt != loaded.metadata.lastChangedAt) {
+            // The set plays the version it had, and only the server knows that
+            // there is a newer one by now.
+            unawaited(Future(() => GetIt.I<SyncSets>()()));
             await loadScore();
           }
       }
@@ -173,7 +183,7 @@ class _SetEntryPageState() extends State<SetEntryPage> {
       }
     });
 
-    if (!hasEntryScore) {
+    if (!hasEntryScore || scoreDigest != newSetContext?.entry.scoreDigest) {
       await loadScore();
     }
   }
@@ -203,15 +213,20 @@ class _SetEntryPageState() extends State<SetEntryPage> {
 
   Future<void> loadScore() async {
     try {
-      final scoreId = setContext?.entry.scoreId;
-      if (!mounted || user.value == null || scoreId == null) {
+      final entry = setContext?.entry;
+      if (!mounted || user.value == null || entry?.scoreId == null) {
         return;
       }
 
       setState(() => isLoading = true);
 
-      final result = await GetIt.I<GetScoreWithMusicxml>()(scoreId);
-      if (!mounted || setContext?.entry.scoreId != scoreId) {
+      final result = await GetIt.I<GetSetEntryScore>()(
+        GetScoreSnapshotParams(setId: widget.setId, entry: entry!),
+      );
+      final current = setContext?.entry;
+      if (!mounted ||
+          current?.scoreId != entry.scoreId ||
+          current?.scoreDigest != entry.scoreDigest) {
         return;
       }
 
@@ -224,7 +239,10 @@ class _SetEntryPageState() extends State<SetEntryPage> {
           );
 
         case Success(value: final score):
-          setState(() => this.score = score);
+          setState(() {
+            this.score = score;
+            scoreDigest = entry.scoreDigest;
+          });
           if (score != null) {
             unawaited(
               Future(() => GetIt.I<MarkScoreViewed>()(score.metadata.id)),
@@ -235,6 +253,15 @@ class _SetEntryPageState() extends State<SetEntryPage> {
       if (mounted) {
         setState(() => isLoading = false);
       }
+    }
+  }
+
+  Future<void> updateScore() async {
+    final result = await GetIt.I<UpdateSetEntryScore>()(
+      UpdateSetEntryScoreParams(setId: widget.setId, entryId: widget.entryId),
+    );
+    if (result case Failed(:final reason) when mounted) {
+      await showExceptionSnackbar(context, reason);
     }
   }
 
@@ -310,6 +337,12 @@ class _SetEntryPageState() extends State<SetEntryPage> {
             ),
       saveViewSettings: setContext == null ? null : saveViewSettings,
       annotations: annotationsAutosave?.annotations,
+      onUpdate:
+          setContext != null &&
+              setContext.set.isOwner &&
+              setContext.entry.hasNewerScore
+          ? updateScore
+          : null,
       appBarBuilder: appBar,
       notFoundBuilder: (context) => switch (setContext?.entry) {
         null => const PaperEntryBody(note: 'This song is no longer in there.'),

@@ -130,6 +130,12 @@ String? scoreIdOf(Object? value) {
 class const SetEntry({
   required final String id,
   required final String? scoreId,
+
+  /// Which version of the score the set plays: the SHA-256 of its music.
+  final String? scoreDigest,
+
+  /// Whether the library has another version than the set plays.
+  final bool hasNewerScore = false,
   required final String description,
   required final int transposition,
   final ScoreViewSettings view = const ScoreViewSettings.defaultView(),
@@ -141,6 +147,8 @@ class const SetEntry({
     return SetEntry(
       id: '${json['id']}',
       scoreId: scoreIdOf(json['score_id']),
+      scoreDigest: json.get<String>('score_digest'),
+      hasNewerScore: json.get<bool>('has_newer_score') ?? false,
       description: json.get<String>('description') ?? '',
       transposition: json.get('transposition', parser: int.tryParse) ?? 0,
       view:
@@ -172,6 +180,8 @@ class const SetEntry({
   }) => SetEntry(
     id: id,
     scoreId: scoreId ?? this.scoreId,
+    scoreDigest: scoreDigest,
+    hasNewerScore: hasNewerScore,
     description: description ?? this.description,
     transposition: transposition ?? this.transposition,
     view: view ?? this.view,
@@ -181,6 +191,8 @@ class const SetEntry({
   Map<String, Object?> toJson() => {
     'id': id,
     'score_id': scoreId,
+    'score_digest': scoreDigest,
+    'has_newer_score': hasNewerScore,
     'description': description,
     'transposition': transposition,
     'view': view.toJson(),

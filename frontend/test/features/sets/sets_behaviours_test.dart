@@ -10,6 +10,7 @@ import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:score/features/sets/behaviours/delete_set.dart';
 import 'package:score/features/sets/behaviours/delete_set_entry.dart';
 import 'package:score/features/sets/behaviours/delete_set_poster.dart';
+import 'package:score/features/sets/behaviours/get_score_snapshot.dart';
 import 'package:score/features/sets/behaviours/get_set.dart';
 import 'package:score/features/sets/behaviours/get_set_poster.dart';
 import 'package:score/features/sets/behaviours/refresh_set_poster.dart';
@@ -19,10 +20,12 @@ import 'package:score/features/sets/behaviours/save_set_entry_annotations.dart';
 import 'package:score/features/sets/behaviours/save_set_entry_view.dart';
 import 'package:score/features/sets/behaviours/save_set_poster.dart';
 import 'package:score/features/sets/behaviours/send_unsent_annotations.dart';
+import 'package:score/features/sets/behaviours/sync_score_snapshots.dart';
 import 'package:score/features/sets/behaviours/sync_set_posters.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
 import 'package:score/features/sets/models.dart';
 import 'package:score/features/sets/notifiers/is_syncing_sets_notifier.dart';
+import 'package:score/features/sets/storage/score_snapshots.dart';
 import 'package:score/features/sets/storage/sets_api.dart';
 import 'package:score/features/sets/unsent_annotations.dart';
 import 'package:score/features/sync/models/syncable.dart';
@@ -158,6 +161,19 @@ class _Api() extends SetsApi {
     return ScoreViewSettings.fromJson(writeView);
   }
 
+  /// The music of the entries, by their ids.
+  final Map<String, String> music = {};
+  final List<String> musicFetches = [];
+
+  @override
+  Future<String?> getEntryScore(String setId, String entryId) async {
+    musicFetches.add(entryId);
+    if (!reachable) {
+      throw ApiException(message: 'no', statusCode: null, problem: null);
+    }
+    return music[entryId];
+  }
+
   final List<List<Stroke>> drawings = [];
   bool refusesDrawings = false;
 
@@ -289,6 +305,16 @@ class _Sets({
 
   Future<void> sync() async => await SyncSets(
     sendUnsentAnnotations: sender,
+    syncScoreSnapshots: SyncScoreSnapshots(
+      logger: Logger('test'),
+      db: store.sets,
+      snapshots: store.snapshots,
+      getSnapshot: GetScoreSnapshot(
+        snapshots: store.snapshots,
+        documents: store.documents,
+        api: api,
+      ),
+    ),
     logger: Logger('test'),
     authNotifier: authNotifier,
     isSyncing: IsSyncingSetsNotifier(),
@@ -731,6 +757,87 @@ void main() {
       expect(api.drawings, isEmpty);
       await store.sets.clear();
       expect(await store.sets.getUnsentAnnotations(), isEmpty);
+    });
+  });
+
+  group('a sync of the music', () {
+    void play(Map<String, String> music) {
+      api.music
+        ..clear()
+        ..addAll(music);
+      api.sets['gig'] = ScoreSet(
+        id: 'gig',
+        title: 'Friday',
+        description: '',
+        entries: [
+          for (final MapEntry(key: id, value: document) in music.entries)
+            SetEntry(
+              id: id,
+              scoreId: 'score-$id',
+              scoreDigest: ScoreSnapshots.digestOf(document),
+              description: '',
+              transposition: 0,
+            ),
+        ],
+        sharedWith: const [],
+        isOwner: true,
+        lastChangedAt: DateTime.now().toUtc(),
+      );
+    }
+
+    test('has all of it on the device, and no more than that', () async {
+      play({'a': '<één/>', 'b': '<two/>', 'again': '<two/>'});
+      await sets.sync();
+      await sets.sync();
+
+      expect(api.musicFetches, ['a', 'b'], reason: 'the same is fetched once');
+      expect(
+        await store.snapshots.read(ScoreSnapshots.digestOf('<één/>')),
+        '<één/>',
+      );
+
+      play({'a': '<newer/>', 'b': '<two/>'});
+      await sets.sync();
+
+      expect(
+        await store.snapshots.digests(),
+        unorderedEquals([
+          ScoreSnapshots.digestOf('<newer/>'),
+          ScoreSnapshots.digestOf('<two/>'),
+        ]),
+      );
+    });
+
+    test('takes what the device has of the score itself', () async {
+      play({'a': '<one/>'});
+      await store.documents.write('score-a', '<one/>');
+
+      await sets.sync();
+
+      expect(api.musicFetches, isEmpty);
+      expect(await store.snapshots.digests(), hasLength(1));
+    });
+
+    test('stops at the first one that nothing answers', () async {
+      play({'a': '<one/>', 'b': '<two/>'});
+      await sets.sync();
+      await store.snapshots.remove(ScoreSnapshots.digestOf('<one/>'));
+      await store.snapshots.remove(ScoreSnapshots.digestOf('<two/>'));
+      api.musicFetches.clear();
+      api.reachable = false;
+
+      await SyncScoreSnapshots(
+        logger: Logger('test'),
+        db: store.sets,
+        snapshots: store.snapshots,
+        getSnapshot: GetScoreSnapshot(
+          snapshots: store.snapshots,
+          documents: store.documents,
+          api: api,
+        ),
+      ).action(null);
+
+      expect(api.musicFetches, ['a']);
     });
   });
 

@@ -9,6 +9,7 @@ import 'package:score/features/scores/widgets/score_detail/download_score_button
 import 'package:score/features/scores/widgets/score_detail/perform_button.dart';
 import 'package:score/features/scores/widgets/score_detail/score_metadata_editor.dart';
 import 'package:score/features/scores/widgets/score_detail/score_view_settings_editor.dart';
+import 'package:score/features/scores/widgets/score_detail/update_score_button.dart';
 import 'package:score/features/scores/widgets/score_detail/upload_score_button.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
 
@@ -23,6 +24,10 @@ class const ScoreAbout({
   /// the score itself gives it: a score opened out of a set or a collection is
   /// in one, and is not deleted while it is.
   final VoidCallback? onDelete,
+
+  /// Playing the newest version of the score, given when a set plays an older
+  /// one and it is the caller's to change.
+  final VoidCallback? onUpdate,
 }) extends StatefulWidget {
   @override
   State<ScoreAbout> createState() => _ScoreAboutState();
@@ -61,6 +66,15 @@ class _ScoreAboutState() extends State<ScoreAbout> {
       spacing: 6,
       children: [
         PerformButton(onPressed: widget.onPerform),
+        if (widget.onUpdate != null) ...[
+          const SizedBox(height: 16),
+          Text(
+            'This score was changed after it was put in the set. The set plays '
+            'it as it was, until you update it for everybody.',
+            style: theme.textTheme.bodySmall,
+          ),
+          UpdateScoreButton(onPressed: widget.onUpdate),
+        ],
         const SizedBox(height: 16),
         if (_editing && mayEdit)
           ScoreMetadataEditor(

@@ -270,6 +270,21 @@ func (UnimplementedHandler) GetSet(ctx context.Context, params GetSetParams) (r 
 	return r, ht.ErrNotImplemented
 }
 
+// GetSetEntryScore implements getSetEntryScore operation.
+//
+// Returns the MusicXML document as it was when the score was put in the set, or when the owner of the
+// set last updated it. Somebody changing the score in the library does not change it.
+//
+// A set the caller cannot read, an entry that is not in the set named, and an entry without a score
+// are all answered the same way.
+//
+// Requires the `score_viewer` role.
+//
+// GET /sets/{setId}/entries/{entryId}/score
+func (UnimplementedHandler) GetSetEntryScore(ctx context.Context, params GetSetEntryScoreParams) (r GetSetEntryScoreRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // GetSetPoster implements getSetPoster operation.
 //
 // Returns the picture, in the media type it was uploaded in, with its entity tag in `ETag`.
@@ -613,6 +628,24 @@ func (UnimplementedHandler) PutSetEntry(ctx context.Context, req *WriteSetEntry,
 //
 // PUT /sets/{setId}/entries/{entryId}/annotations
 func (UnimplementedHandler) PutSetEntryAnnotations(ctx context.Context, req *SetEntryAnnotations, params PutSetEntryAnnotationsParams) (r PutSetEntryAnnotationsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// PutSetEntryScore implements putSetEntryScore operation.
+//
+// Replaces the music of the entry by what the library has now, for everybody the set is shared with,
+// and returns the entry as it now reads. The version it replaces is not kept. What the players said
+// about how they look at it, and what they drew on it, stays.
+//
+// There is no body: which score it is, is in the entry. Doing it again without the score having
+// changed changes nothing.
+//
+// Only the owner of a set can do it, as they say what the band plays.
+//
+// Requires the `score_viewer` role.
+//
+// PUT /sets/{setId}/entries/{entryId}/score
+func (UnimplementedHandler) PutSetEntryScore(ctx context.Context, params PutSetEntryScoreParams) (r PutSetEntryScoreRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

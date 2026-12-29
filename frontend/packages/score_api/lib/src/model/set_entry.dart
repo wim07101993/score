@@ -23,6 +23,8 @@ class SetEntry extends _i1.ObjectParameterEncodable
     required this.id,
     required this.position,
     required this.scoreId,
+    required this.scoreDigest,
+    required this.hasNewerScore,
     required this.description,
     required this.transposition,
     required this.view,
@@ -46,6 +48,12 @@ class SetEntry extends _i1.ObjectParameterEncodable
       position: _$map[r'position'].decodeJsonInt(context: r'SetEntry.position'),
       scoreId: _$map[r'score_id'].decodeJsonNullableString(
         context: r'SetEntry.score_id',
+      ),
+      scoreDigest: _$map[r'score_digest'].decodeJsonNullableString(
+        context: r'SetEntry.score_digest',
+      ),
+      hasNewerScore: _$map[r'has_newer_score'].decodeJsonBool(
+        context: r'SetEntry.has_newer_score',
       ),
       description: _$map[r'description'].decodeJsonString(
         context: r'SetEntry.description',
@@ -100,6 +108,26 @@ class SetEntry extends _i1.ObjectParameterEncodable
   ///
   final _i3.String? scoreId;
 
+  /// The SHA-256, in lower-case hex, of the music as the set plays it, which is
+  /// at `/sets/{setId}/entries/{entryId}/score`. It tells a client whether the
+  /// document it kept is still the one, and is `null` for an entry without a
+  /// score.
+  ///
+  /// It is the music as it was when the score was put in the set: what is
+  /// changed in the library afterwards does not change it, until the owner of
+  /// the set asks for that.
+  ///
+  ///
+  /// **Example**:
+  /// ```
+  /// 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+  /// ```
+  final _i3.String? scoreDigest;
+
+  /// Whether the library has another version of the score than the set plays.
+  ///
+  final _i3.bool hasNewerScore;
+
   /// Whatever the player needs to remember about this one.
   ///
   ///
@@ -142,6 +170,8 @@ class SetEntry extends _i1.ObjectParameterEncodable
     r'id': this.id,
     r'position': this.position,
     r'score_id': this.scoreId,
+    r'score_digest': this.scoreDigest,
+    r'has_newer_score': this.hasNewerScore,
     r'description': this.description,
     r'transposition': this.transposition,
     r'view': this.view.toJson(),
@@ -152,6 +182,8 @@ class SetEntry extends _i1.ObjectParameterEncodable
     _i3.String? id,
     _i3.int? position,
     _i3.String? scoreId,
+    _i3.String? scoreDigest,
+    _i3.bool? hasNewerScore,
     _i3.String? description,
     _i3.int? transposition,
     _i4.EntryView? view,
@@ -163,6 +195,8 @@ class SetEntry extends _i1.ObjectParameterEncodable
       _i3.String? id,
       _i3.int? position,
       _i3.Object? scoreId = _sentinel,
+      _i3.Object? scoreDigest = _sentinel,
+      _i3.bool? hasNewerScore,
       _i3.String? description,
       _i3.int? transposition,
       _i4.EntryView? view,
@@ -173,6 +207,10 @@ class SetEntry extends _i1.ObjectParameterEncodable
       scoreId: _i3.identical(scoreId, _sentinel)
           ? this.scoreId
           : (scoreId as _i3.String?),
+      scoreDigest: _i3.identical(scoreDigest, _sentinel)
+          ? this.scoreDigest
+          : (scoreDigest as _i3.String?),
+      hasNewerScore: hasNewerScore ?? this.hasNewerScore,
       description: description ?? this.description,
       transposition: transposition ?? this.transposition,
       view: view ?? this.view,
@@ -187,6 +225,8 @@ class SetEntry extends _i1.ObjectParameterEncodable
         other.id == this.id &&
         other.position == this.position &&
         other.scoreId == this.scoreId &&
+        other.scoreDigest == this.scoreDigest &&
+        other.hasNewerScore == this.hasNewerScore &&
         other.description == this.description &&
         other.transposition == this.transposition &&
         other.view == this.view &&
@@ -199,6 +239,8 @@ class SetEntry extends _i1.ObjectParameterEncodable
       this.id,
       this.position,
       this.scoreId,
+      this.scoreDigest,
+      this.hasNewerScore,
       this.description,
       this.transposition,
       this.view,

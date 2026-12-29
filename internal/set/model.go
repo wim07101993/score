@@ -53,6 +53,14 @@ type Entry struct {
 	// ScoreId is the score that is played, and nil for a song that has none.
 	ScoreId *string `json:"score_id"`
 
+	// ScoreDigest is the SHA-256, in lower-case hex, of the music as the set
+	// plays it: as it was when the score was put in, or was last updated by the
+	// owner. It is nil for a song without a score.
+	ScoreDigest *string `json:"score_digest"`
+
+	// HasNewerScore is whether the library has another version by now.
+	HasNewerScore bool `json:"has_newer_score"`
+
 	Description string `json:"description"`
 
 	// Position is where in the running order this one is played, counting from

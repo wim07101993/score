@@ -261,6 +261,16 @@ var (
 		api.ProblemDetailsErrorCodeInternalError,
 		"failed to save what is drawn on a set entry",
 	)
+	ErrGetSetEntryScore = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to get the score of a set entry",
+	)
+	ErrUpdateSetEntryScore = api.NewProblemDetailsError(
+		http.StatusInternalServerError,
+		api.ProblemDetailsErrorCodeInternalError,
+		"failed to update the score of a set entry",
+	)
 	ErrGetSetPoster = api.NewProblemDetailsError(
 		http.StatusInternalServerError,
 		api.ProblemDetailsErrorCodeInternalError,

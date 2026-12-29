@@ -52,6 +52,8 @@ void main() {
           'id': 'paper',
           'position': 0,
           'score_id': null,
+          'score_digest': null,
+          'has_newer_score': false,
           'description': 'Blue Bossa',
           'transposition': 0,
           'view': {'transposition': 0, 'hidden_parts': <String>[], 'zoom': 1},
@@ -99,6 +101,28 @@ void main() {
     expect(sent.method, 'PUT');
     expect(sent.url.path, endsWith('/annotations'));
     expect(saved, [stroke]);
+  });
+
+  test('the music of a song is read as it was sent', () async {
+    const music = '<score-partwise><!-- Één --></score-partwise>';
+    late http.Request sent;
+    final api = SetsApi(
+      clientFactory: ApiClientFactory(
+        config: ApiConfig(baseUrl: Uri.parse('https://api.test/')),
+        inner: MockClient((request) async {
+          sent = request;
+          return http.Response.bytes(
+            utf8.encode(music),
+            200,
+            headers: {'content-type': 'application/vnd.recordare.musicxml'},
+          );
+        }),
+        authToken: () async => 'a-token',
+      ),
+    );
+
+    expect(await api.getEntryScore('the-set', 'the-entry'), music);
+    expect(sent.url.path, '/sets/the-set/entries/the-entry/score');
   });
 
   test('a set the API says is not there is nothing', () async {

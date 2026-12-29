@@ -66,6 +66,8 @@ paths:
     $ref: './endpoints/sets/by_id/entries/by_id/methods.yaml'
   /sets/{setId}/entries/{entryId}/annotations:
     $ref: './endpoints/sets/by_id/entries/by_id/annotations/methods.yaml'
+  /sets/{setId}/entries/{entryId}/score:
+    $ref: './endpoints/sets/by_id/entries/by_id/score/methods.yaml'
   /sets/{setId}/entries/{entryId}/view:
     $ref: './endpoints/sets/by_id/entries/by_id/view/methods.yaml'
   /collections:

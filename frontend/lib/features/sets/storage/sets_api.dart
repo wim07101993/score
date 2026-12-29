@@ -223,6 +223,52 @@ class const SetsApi({
     };
   }
 
+  /// The music of an entry as the set plays it, and `null` when the entry is not
+  /// there or has none.
+  Future<String?> getEntryScore(String setId, String entryId) async {
+    final result = await _api.getSetEntryScore(setId: setId, entryId: entryId);
+    return switch (result) {
+      TonikSuccess(:final value) => switch (value) {
+        api.GetSetEntryScoreResponse200(:final body) => body,
+        api.GetSetEntryScoreResponse404(:final body)
+            when body.errorCode == ErrorCode.setEntryNotFound =>
+          null,
+        api.GetSetEntryScoreResponse400(:final body) =>
+          throw body.toApiException(),
+        api.GetSetEntryScoreResponse401(:final body) =>
+          throw body.toApiException(),
+        api.GetSetEntryScoreResponse403(:final body) =>
+          throw body.toApiException(),
+        api.GetSetEntryScoreResponse404(:final body) =>
+          throw body.toApiException(),
+        api.GetSetEntryScoreResponseDefault(:final body) =>
+          throw body.toApiException(),
+      },
+      TonikError() => throw result.toApiException(),
+    };
+  }
+
+  /// Has the entry play the newest version of its score.
+  Future<SetEntry> updateEntryScore(String setId, String entryId) async {
+    final result = await _api.putSetEntryScore(setId: setId, entryId: entryId);
+    return switch (result) {
+      TonikSuccess(:final value) => switch (value) {
+        api.PutSetEntryScoreResponse200(:final body) => body.toSetEntry(),
+        api.PutSetEntryScoreResponse400(:final body) =>
+          throw body.toApiException(),
+        api.PutSetEntryScoreResponse401(:final body) =>
+          throw body.toApiException(),
+        api.PutSetEntryScoreResponse403(:final body) =>
+          throw body.toApiException(),
+        api.PutSetEntryScoreResponse404(:final body) =>
+          throw body.toApiException(),
+        api.PutSetEntryScoreResponseDefault(:final body) =>
+          throw body.toApiException(),
+      },
+      TonikError() => throw result.toApiException(),
+    };
+  }
+
   /// The poster of [setId]: its picture and entity tag, or only the tag
   /// when it is one of those in [ifNoneMatch] — the picture the caller kept is
   /// still the poster. `null` when the set has none, or is not there, or is
@@ -460,6 +506,8 @@ extension on api.SetEntry {
   SetEntry toSetEntry() => SetEntry(
     id: id,
     scoreId: scoreIdOf(scoreId),
+    scoreDigest: scoreDigest,
+    hasNewerScore: hasNewerScore,
     description: description,
     transposition: transposition,
     view: view.toScoreViewSettings(),

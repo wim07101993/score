@@ -57,6 +57,10 @@ type GetScoreRes interface {
 	getScoreRes()
 }
 
+type GetSetEntryScoreRes interface {
+	getSetEntryScoreRes()
+}
+
 type GetSetPosterRes interface {
 	getSetPosterRes()
 }
@@ -127,6 +131,10 @@ type PutSetEntryAnnotationsRes interface {
 
 type PutSetEntryRes interface {
 	putSetEntryRes()
+}
+
+type PutSetEntryScoreRes interface {
+	putSetEntryScoreRes()
 }
 
 type PutSetEntryViewRes interface {

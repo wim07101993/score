@@ -8,6 +8,7 @@ import 'package:score/features/scores/behaviours/sync_scores.dart';
 import 'package:score/features/scores/storage/score_documents.dart';
 import 'package:score/features/scores/storage/scores_database.dart';
 import 'package:score/features/sets/behaviours/sync_sets.dart';
+import 'package:score/features/sets/storage/score_snapshots.dart';
 import 'package:score/features/sets/storage/set_posters.dart';
 import 'package:score/features/sets/storage/sets_api.dart';
 import 'package:score/features/sets/storage/sets_database.dart';
@@ -65,6 +66,7 @@ extension SyncGetItExtensions on GetIt {
           getAsync<DataOwnerStore>(),
           getAsync<SetsDatabase>(),
           getAsync<SetPosters>(),
+          getAsync<ScoreSnapshots>(),
           getAsync<ScoreDocuments>(),
           getAsync<ScoresDatabase>(),
           getAsync<CollectionsDatabase>(),
