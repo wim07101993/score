@@ -1,16 +1,19 @@
+import 'package:score/features/notation/sheet_controller.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
 
-extension ScoreControllerExtensions on ScoreController {
+extension SheetControllerExtensions on SheetController {
   ScoreViewSettings get viewSettings => ScoreViewSettings(
     transposition: transposition.chromaticSemitones,
     hiddenParts: score.parts
         .where((part) => !isPartVisible(part))
         .map((part) => part.id)
         .toList(growable: false),
-    zoom: zoom,
+    zoom: chosenZoom,
   );
+}
 
+extension ScoreControllerExtensions on ScoreController {
   void transposeTo(int semitones) {
     final wanted = semitones.clamp(
       ScoreViewSettings.minTransposition,

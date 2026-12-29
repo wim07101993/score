@@ -32,7 +32,6 @@ void main() {
 
     final view = tester.widget<MusicScoreView>(find.byType(MusicScoreView));
     expect(view.enableZoomGestures, isTrue);
-    expect(view.scrollController, isNull);
     expect(
       find.ancestor(
         of: find.byType(MusicScoreView),

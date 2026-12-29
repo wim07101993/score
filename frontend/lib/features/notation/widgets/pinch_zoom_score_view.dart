@@ -45,16 +45,16 @@ class const PinchZoomScoreView({
   required final ScoreController controller,
   required final EdgeInsets padding,
   required final Color backgroundColor,
+
+  /// The scroll the view sits in, which a pinch stops, and puts where the music
+  /// under the fingers ends up.
+  required final ScrollController scrollController,
 }) extends StatefulWidget {
   @override
   State<PinchZoomScoreView> createState() => _PinchZoomScoreViewState();
 }
 
 class _PinchZoomScoreViewState() extends State<PinchZoomScoreView> {
-  /// The scroll the view sits in, held here so that a pinch can stop it and
-  /// put it where the music under the fingers ends up.
-  final _scroll = ScrollController();
-
   /// Where each finger on the sheet is, by pointer.
   final Map<int, Offset> _fingers = {};
 
@@ -75,11 +75,7 @@ class _PinchZoomScoreViewState() extends State<PinchZoomScoreView> {
   double _spanAtStart = 0;
   double _scaleAtStart = 1;
 
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
+  ScrollController get _scroll => widget.scrollController;
 
   Offset get _focalPoint {
     var sum = Offset.zero;
