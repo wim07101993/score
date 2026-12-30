@@ -1,0 +1,4 @@
+type: array
+description: The instruments the server has sounds of, by name.
+items:
+  $ref: 'sound.yaml'

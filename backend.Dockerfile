@@ -5,6 +5,10 @@ COPY go.mod go.sum ./
 
 RUN go mod download
 
+# Before the rest, so that a change in the code does not download them again.
+COPY scripts/sounds/download.sh ./scripts/sounds/
+RUN scripts/sounds/download.sh
+
 COPY . ./
 
 # disable dependency on glibc
@@ -16,5 +20,6 @@ FROM scratch
 # image, which Dependabot keeps up to date.
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY db/migrations /db/migrations
+COPY --from=build /.sounds/instruments /.sounds/instruments
 COPY --from=build /bin/score-backend /bin/score-backend
 ENTRYPOINT ["/bin/score-backend"]

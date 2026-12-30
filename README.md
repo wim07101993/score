@@ -812,8 +812,11 @@ this server will read, and what keeps one upload from deciding how much memory
 it uses. `SKIP_INTERRUPTED_RECALCULATION` (`skipInterruptedRecalculation`, or
 the `-skip-interrupted-recalculation` flag) leaves a recalculation of the
 metadata that was running when the server stopped interrupted rather than
-running it again. Every other setting is required and the server refuses to
-start without it. The server runs the migrations itself on start-up, so
+running it again. `SOUNDS_DIRECTORY` (`soundsDirectory`) is the folder with the
+[instruments](#instruments), `.sounds/instruments` unless it says otherwise. When
+that folder is not there the server starts without instruments and warns about
+it, and scores cannot be played back. Every other setting is required and the server refuses to start
+without it. The server runs the migrations itself on start-up, so
 `db/migrations` has to be reachable from the working directory.
 
 The frontend is a Flutter app of its own, and on the web the port is not a
@@ -828,6 +831,42 @@ $ flutter run -d linux
 
 A desktop build needs no port lined up by hand; what each platform asks for is
 in [frontend/README.md](frontend/README.md).
+
+### Instruments
+
+A score is played back with recordings of real instruments, which the server
+has one file each of. They are not in this repository: they are a release of
+their own on GitHub, which the server's image has inside. To have them on your
+own machine, where the server finds them by itself:
+
+```bash
+$ scripts/sounds/download.sh
+```
+
+They are made from free recordings by a script, which needs
+[uv](https://docs.astral.sh/uv/) and ffmpeg. It downloads 1.6GB the first time:
+
+```bash
+$ scripts/sounds/build.py             # all of them, and the archive
+$ scripts/sounds/build.py violin oboe # only these, to listen to a change
+```
+
+Which recordings an instrument is made from, and how loud it is, is in
+[instruments.py](scripts/sounds/instruments.py). Every file says itself who made
+its recordings and under which licence, and the server does not start with one
+that does not. The recordings are from:
+
+- [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) and the
+  [Versilian Community Sample Library](https://github.com/sgossner/VCSL), by
+  Versilian Studios (CC0)
+- [MuseScore General](https://github.com/musescore/MuseScore/tree/v4.7.0/share/sound),
+  by Frank Wen, Michael Cowgill, S. Christian Collins, Ethan Winer and Michael
+  Schorsch ([MIT](scripts/sounds/licences/musescore-general.txt))
+
+To publish a new version, put `.sounds/sounds.tar.gz` in a GitHub release with
+the next number (`sounds-2`), not marked as the latest release, and put that
+name and the sha256 the script printed in
+[download.sh](scripts/sounds/download.sh).
 
 ### Testing
 

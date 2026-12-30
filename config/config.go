@@ -28,6 +28,10 @@ type Config struct {
 	// was running when the server stopped interrupted, rather than running it
 	// again from the start when the server starts.
 	SkipInterruptedRecalculation bool `envconfig:"SKIP_INTERRUPTED_RECALCULATION" json:"skipInterruptedRecalculation"`
+	// SoundsDirectory is the folder with the instruments playback plays with.
+	// When it is not there the server has no sounds, and the apps cannot play a
+	// score. The default is where scripts/sounds/download.sh puts them.
+	SoundsDirectory string `envconfig:"SOUNDS_DIRECTORY" json:"soundsDirectory" default:".sounds/instruments"`
 }
 
 func FromFile(configPath string) (*Config, error) {
@@ -88,6 +92,9 @@ func (cfg *Config) CopyFrom(other *Config) {
 	if other.SkipInterruptedRecalculation {
 		cfg.SkipInterruptedRecalculation = true
 	}
+	if other.SoundsDirectory != "" {
+		cfg.SoundsDirectory = other.SoundsDirectory
+	}
 }
 
 func (cfg *Config) Validate() error {
@@ -146,6 +153,7 @@ func (cfg *Config) Redacted() Config {
 		RolesKey:                       cfg.RolesKey,
 		MaxRequestBodyBytes:            cfg.MaxRequestBodyBytes,
 		SkipInterruptedRecalculation:   cfg.SkipInterruptedRecalculation,
+		SoundsDirectory:                cfg.SoundsDirectory,
 	}
 }
 
@@ -153,6 +161,7 @@ func (cfg *Config) ServerConfig() server.Config {
 	return server.Config{
 		Port:                cfg.HttpServerPort,
 		MaxRequestBodyBytes: cfg.MaxRequestBodyBytes,
+		SoundsDirectory:     cfg.SoundsDirectory,
 	}
 }
 

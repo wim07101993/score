@@ -1,0 +1,41 @@
+type: object
+description: |
+  The sounds of one instrument, as they are listed: everything but the
+  recordings.
+required:
+  - name
+  - size
+  - digest
+  - format
+  - credits
+properties:
+  name:
+    type: string
+    description: Which instrument it is, and the name it is fetched under.
+    examples: [altoSaxophone]
+  size:
+    type: integer
+    format: int64
+    minimum: 0
+    description: How large the file is, in bytes.
+    examples: [2004664]
+  digest:
+    type: string
+    description: |
+      The SHA-256 of the file, in lower-case hex. The same digest is the same
+      file; it is the tag the file is served under as well.
+    examples: ['9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08']
+  format:
+    type: integer
+    minimum: 1
+    description: |
+      Which version of the format the file is written in. A client leaves alone
+      what is written in a version it does not know.
+    examples: [1]
+  credits:
+    type: array
+    description: |
+      Whose recordings these are, and under what licence. To be shown by every
+      client that plays them.
+    items:
+      $ref: 'sound_credit.yaml'
