@@ -12,20 +12,18 @@ class const SoundsApi({
 }) {
   api.SoundsApi get _api => clientFactory.build(api.SoundsApi.new);
 
-  /// The instruments the server has that this version of the app can play.
+  /// The instruments the server has.
   Future<List<Sound>> list() async {
     final result = await _api.listSounds();
     return switch (result) {
       TonikSuccess(:final value) => switch (value) {
         api.ListSoundsResponse200(:final body) => [
           for (final sound in body)
-            if (sound.format == Sound.playableFormat)
-              Sound(
-                name: sound.name,
-                digest: sound.digest,
-                size: sound.size,
-                format: sound.format,
-              ),
+            Sound(
+              name: sound.name,
+              digest: sound.digest,
+              size: sound.size,
+            ),
         ],
         api.ListSoundsResponse400(:final body) => throw body.toApiException(),
         api.ListSoundsResponse401(:final body) => throw body.toApiException(),

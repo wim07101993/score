@@ -28,7 +28,7 @@ void main() {
     expect(sound.digest, 'one');
     expect(sound.size, file.length);
     expect(await kept.read(sound), file);
-    expect(await kept.readPart(sound, 0, 4), 'SNDS'.codeUnits);
+    expect(await kept.readPart(sound, 0, 4), 'RIFF'.codeUnits);
   });
 
   test('new recordings of an instrument replace the ones before', () async {
@@ -46,7 +46,7 @@ void main() {
   });
 
   test('a file that was being written is not an instrument', () async {
-    File('${directory.path}/violin-one.sound.writing').writeAsStringSync('SN');
+    File('${directory.path}/violin-one.sf3.writing').writeAsStringSync('RI');
 
     expect(await kept.list(), isEmpty);
   });
@@ -93,12 +93,11 @@ void main() {
     }
 
     final licence = await licencesOf(kept).single;
-    expect(licence.packages, ['Test recordings']);
+    expect(licence.packages, ['Instruments']);
     final text = licence.paragraphs.map((p) => p.text).join('\n');
-    expect(text, contains('Somebody, Somebody else'));
-    expect(text, contains('https://example.com'));
     expect(text, contains('flute, violin'));
-    expect(text, contains('Free to use.'));
+    expect(text, contains('Test recordings by Somebody.'));
+    expect(text, contains('Free to use, naïve or not.'));
   });
 
   test('without instruments there is nobody to credit', () async {

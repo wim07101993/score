@@ -3,11 +3,13 @@ import 'dart:js_interop';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:dart_melty_soundfont/soundfont.dart';
+import 'package:score/features/playback/compressed_sound_font.dart';
 import 'package:score/features/playback/instrument_sound.dart';
 import 'package:score/features/playback/performance.dart';
 import 'package:score/features/playback/performed_line.dart';
-import 'package:score/features/playback/playable_instrument.dart';
 import 'package:score/features/playback/sound_output.dart';
+import 'package:stb_vorbis/stb_vorbis.dart';
 import 'package:web/web.dart' as web;
 
 /// Makes the sound in between everything else the page does, as a web app has
@@ -25,7 +27,8 @@ class PlatformSoundOutput() implements SoundOutput {
   final _context = web.AudioContext(
     web.AudioContextOptions(sampleRate: Performance.sampleRate),
   );
-  final _instruments = <InstrumentSound, PlayableInstrument>{};
+  Future<VorbisDecoder>? _decoder;
+  final _instruments = <InstrumentSound, SoundFont>{};
 
   /// Counts the starts and stops, so that what still runs for an earlier one
   /// knows that it is over.
@@ -42,17 +45,11 @@ class PlatformSoundOutput() implements SoundOutput {
 
   @override
   Future<void> bringIn(InstrumentSound sound, Uint8List file) async {
-    // Reads at this rate whatever the rate of the speakers is.
-    final reader = web.OfflineAudioContext(
-      1.toJS,
-      1,
-      Performance.sampleRate,
-    );
-    final instrument = await readPlayableInstrument(file, (mp3, _) async {
-      // The browser takes the bytes away from whoever hands them over.
-      final copy = Uint8List.fromList(mp3).buffer.toJS;
-      final recording = await reader.decodeAudioData(copy).toDart;
-      return recording.getChannelData(0).toDart;
+    final decoder = await (_decoder ??= VorbisDecoder.load());
+    final instrument = await readCompressedSoundFont(file, (ogg, _) async {
+      // The page gets its turn in between.
+      await Future<void>.delayed(Duration.zero);
+      return decoder.decode(ogg);
     });
     _instruments[sound] = instrument;
     _performance?.bringIn(sound, instrument);

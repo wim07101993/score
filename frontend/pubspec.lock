@@ -1184,6 +1184,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.12.2"
+  stb_vorbis:
+    dependency: "direct main"
+    description:
+      path: "packages/stb_vorbis"
+      relative: true
+    source: path
+    version: "0.0.8"
   stream_channel:
     dependency: transitive
     description:

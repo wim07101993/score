@@ -68,13 +68,10 @@ node_modules/
 # dev data
 .dev/
 
-# The instruments, and the recordings they are made from
+# The instruments
 /.sounds/
 
 /.idea/workspace.xml
 /.idea/httpRequests/*
 # Claude Code: local settings and worktrees
 .claude/
-
-# Python
-__pycache__/

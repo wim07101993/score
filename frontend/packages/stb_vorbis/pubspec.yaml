@@ -1,0 +1,15 @@
+name: stb_vorbis
+description: Reads Ogg Vorbis in the browser, which not every browser does by itself.
+version: 0.0.8
+publish_to: none
+homepage: https://github.com/spessasus/stb-vorbis
+environment:
+  sdk: ^3.13.0
+dependencies:
+  flutter:
+    sdk: flutter
+  web: ^1.1.2
+flutter:
+  assets:
+    - path: assets/stb-vorbis.js
+      platforms: [web]

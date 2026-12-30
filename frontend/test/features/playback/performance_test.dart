@@ -6,16 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:score/features/playback/instrument_sound.dart';
 import 'package:score/features/playback/performance.dart';
 import 'package:score/features/playback/performed_line.dart';
-import 'package:score/features/playback/playable_instrument.dart';
 import 'package:score/features/playback/timed_score.dart';
 
 import 'test_sound_font.dart';
 
 void main() {
-  final hum = PlayableInstrument(
-    font: SoundFont.fromByteData(testSoundFont()),
-    gain: 1,
-  );
+  final hum = SoundFont.fromByteData(testSoundFont());
 
   TimedNote note(
     double start,
@@ -84,6 +80,23 @@ void main() {
     expect(hertzOf(sound), closeTo(testToneHertz * 2, 6));
     renderSeconds(playing, 2);
     expect(levelOf(renderSeconds(playing, .2)), lessThan(5));
+  });
+
+  test('a soft note echoes as long as a loud one', () {
+    final church = SoundFont.fromByteData(testSoundFont(reverb: 280));
+    (double, double) noteAndEchoOf(int velocity) {
+      final playing = performance([
+        line([note(0, 1, velocity: velocity)]),
+      ], isComplete: false)..bringIn(InstrumentSound.violin, church);
+      final during = levelOf(renderSeconds(playing, 1));
+      renderSeconds(playing, .2);
+      return (during, levelOf(renderSeconds(playing, .3)));
+    }
+
+    final (loud, loudEcho) = noteAndEchoOf(110);
+    final (soft, softEcho) = noteAndEchoOf(35);
+
+    expect(softEcho / soft, closeTo(loudEcho / loud, loudEcho / loud * .1));
   });
 
   test('it ends a while after the last note', () {

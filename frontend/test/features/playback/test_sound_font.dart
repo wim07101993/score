@@ -7,9 +7,49 @@ const testToneHertz = 441.0;
 
 const _frames = 8000;
 
+final testTone = Int16List.fromList([
+  for (var i = 0; i < _frames; i++)
+    if (i < _frames - 100) (sin(2 * pi * i / 100) * 12000).round() else 0,
+]);
+
 /// A sound font with one instrument, which hums an even tone for as long as a
-/// key is down. Split where the recordings go, as a sound file is.
-(Uint8List head, Int16List tone, Uint8List tail) testSoundFontParts() {
+/// key is down. [reverb] is how much the room does, in tenths of a percent.
+ByteData testSoundFont({int reverb = 0}) => _soundFont(
+  reverb: reverb,
+  recordings: testTone.buffer.asUint8List(),
+  headers: [
+    (start: 0, end: _frames - 100, loopStart: 1000, loopEnd: 7000, type: 1),
+  ],
+);
+
+/// The same, with [recordings] that are compressed. Every one loops from its
+/// second sample to its [loopEnd]th.
+Uint8List testCompressedSoundFont(
+  List<Uint8List> recordings, {
+  required int loopEnd,
+}) {
+  var at = 0;
+  return _soundFont(
+    recordings: [for (final recording in recordings) ...recording],
+    headers: [
+      for (final recording in recordings)
+        (
+          start: at,
+          end: at += recording.length,
+          loopStart: 1,
+          loopEnd: loopEnd,
+          type: 0x11,
+        ),
+    ],
+  ).buffer.asUint8List();
+}
+
+ByteData _soundFont({
+  required List<int> recordings,
+  int reverb = 0,
+  required List<({int start, int end, int loopStart, int loopEnd, int type})>
+  headers,
+}) {
   Uint8List u16(List<int> values) =>
       Uint16List.fromList(values).buffer.asUint8List();
   Uint8List u32(List<int> values) =>
@@ -22,14 +62,12 @@ const _frames = 8000;
     ...ascii.encode(id),
     ...u32([content.length]),
     ...content,
+    if (content.length.isOdd) 0,
   ];
 
-  final tone = Int16List.fromList([
-    for (var i = 0; i < _frames; i++)
-      if (i < _frames - 100) (sin(2 * pi * i / 100) * 12000).round() else 0,
-  ]);
   const sampleModes = 54;
   const sampleId = 53;
+  const reverbSend = 16;
   const instrument = 41;
   final info = chunk('LIST', [
     ...ascii.encode('INFO'),
@@ -56,42 +94,32 @@ const _frames = 8000;
       ...name('EOI'),
       ...u16([1]),
     ]),
-    ...chunk('ibag', u16([0, 0, 2, 0])),
+    ...chunk('ibag', u16([0, 0, 3, 0])),
     ...chunk('imod', List.filled(10, 0)),
-    ...chunk('igen', u16([sampleModes, 1, sampleId, 0, 0, 0])),
+    ...chunk(
+      'igen',
+      u16([reverbSend, reverb, sampleModes, 1, sampleId, 0, 0, 0]),
+    ),
     ...chunk('shdr', [
-      ...name('Hum'),
-      ...u32([0, _frames - 100, 1000, 7000, 44100]),
-      69,
-      0,
-      ...u16([0, 1]),
+      for (final header in headers) ...[
+        ...name('Hum'),
+        ...u32([header.start, header.end]),
+        ...u32([header.loopStart, header.loopEnd, 44100]),
+        69,
+        0,
+        ...u16([0, header.type]),
+      ],
       ...name('EOS'),
       ...List.filled(26, 0),
     ]),
   ]);
-  const toneBytes = _frames * 2;
-  final samples = [
-    ...ascii.encode('LIST'),
-    ...u32([12 + toneBytes]),
-    ...ascii.encode('sdtasmpl'),
-    ...u32([toneBytes]),
-  ];
-  return (
-    Uint8List.fromList([
-      ...ascii.encode('RIFF'),
-      ...u32([4 + info.length + samples.length + toneBytes + records.length]),
-      ...ascii.encode('sfbk'),
-      ...info,
-      ...samples,
-    ]),
-    tone,
-    Uint8List.fromList(records),
-  );
-}
-
-ByteData testSoundFont() {
-  final (head, tone, tail) = testSoundFontParts();
+  final samples = chunk('LIST', [
+    ...ascii.encode('sdta'),
+    ...chunk('smpl', recordings),
+  ]);
   return ByteData.sublistView(
-    Uint8List.fromList([...head, ...tone.buffer.asUint8List(), ...tail]),
+    Uint8List.fromList(
+      chunk('RIFF', [...ascii.encode('sfbk'), ...info, ...samples, ...records]),
+    ),
   );
 }

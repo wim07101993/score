@@ -1,28 +1,31 @@
 import 'package:flutter/foundation.dart';
-import 'package:score/features/playback/models/sound.dart';
+import 'package:flutter/services.dart';
+import 'package:score/features/playback/compressed_sound_font.dart';
 import 'package:score/features/playback/storage/kept_sounds.dart';
 
 /// Whose recordings the instruments on this device are made from, for the page
 /// with the licences of everything the app is made with.
 Stream<LicenseEntry> licencesOf(KeptSounds kept) async* {
   final instruments = <String, List<String>>{};
-  final credits = <String, SoundCredit>{};
   for (final sound in await kept.list()) {
-    for (final credit in await kept.creditsOf(sound)) {
-      credits[credit.title] = credit;
-      instruments.putIfAbsent(credit.title, () => []).add(sound.name);
-    }
+    final comment = await readSoundFontComment(
+      (start, end) => kept.readPart(sound, start, end),
+    );
+    instruments.putIfAbsent(comment, () => []).add(sound.name);
   }
-  for (final MapEntry(key: title, value: credit) in credits.entries) {
+  for (final MapEntry(key: comment, value: names) in instruments.entries) {
     yield LicenseEntryWithLineBreaks(
-      [title],
-      'Recordings by ${credit.makers.join(', ')}.\n\n'
-      '${credit.source}\n\n'
-      'Used for the instruments: ${(instruments[title]!..sort()).join(', ')}.'
-      '\n\n'
-      '${credit.changes}\n\n'
-      'Licence: ${credit.licence}\n\n'
-      '${credit.licenceText}',
+      const ['Instruments'],
+      'Used for: ${(names..sort()).join(', ')}.\n\n$comment',
     );
   }
+}
+
+/// What reads the recordings, everywhere but in a browser.
+Stream<LicenseEntry> xiphLicence() async* {
+  if (kIsWeb) return;
+  yield LicenseEntryWithLineBreaks(
+    const ['Xiph.Org'],
+    await rootBundle.loadString('assets/licences/xiph.txt'),
+  );
 }

@@ -3,11 +3,12 @@ import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:dart_melty_soundfont/soundfont.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
+import 'package:score/features/playback/compressed_sound_font.dart';
 import 'package:score/features/playback/instrument_sound.dart';
 import 'package:score/features/playback/performance.dart';
 import 'package:score/features/playback/performed_line.dart';
-import 'package:score/features/playback/playable_instrument.dart';
 import 'package:score/features/playback/sound_output.dart';
 
 /// Makes the sound in an isolate of its own, so that drawing the music does not
@@ -249,17 +250,17 @@ class _Musicians(final Isolate _isolate, final SendPort _requests) {
 Future<void> _play(SendPort ready) async {
   final requests = ReceivePort();
   ready.send(requests.sendPort);
-  final instruments = <InstrumentSound, PlayableInstrument>{};
+  final instruments = <InstrumentSound, SoundFont>{};
   Performance? performance;
 
   Future<Object?> answer(_Request request) async {
     switch (request) {
       case _BringIn(:final sound, :final file):
-        final instrument = await readPlayableInstrument(
+        final instrument = await readCompressedSoundFont(
           file.materialize().asUint8List(),
-          (mp3, frames) async {
+          (ogg, frames) async {
             final recording = await SoLoud.instance.readSamplesFromMem(
-              mp3,
+              ogg,
               frames,
             );
             await Future<void>.delayed(Duration.zero);

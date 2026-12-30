@@ -9,33 +9,34 @@ import 'package:score/features/playback/models/sound.dart';
 import 'package:score/features/playback/storage/sounds_api.dart';
 import 'package:score/storage/clients.dart';
 
-const testCredit = {
-  'title': 'Test recordings',
-  'makers': ['Somebody', 'Somebody else'],
-  'source': 'https://example.com',
-  'licence': 'CC0-1.0',
-  'licenceText': 'Free to use.',
-  'changes': 'Cut.',
-};
+const testComment =
+    'Test recordings by Somebody.\n\nFree to use, naïve or not.';
 
+/// As much of a sound font as is read of it without playing it.
 Uint8List soundFile({String recordings = 'recordings'}) {
-  final header = utf8.encode(
-    jsonEncode({
-      'format': 1,
-      'credits': [testCredit],
-    }),
+  List<int> chunk(String id, List<int> content) => [
+    ...ascii.encode(id),
+    ...(ByteData(
+      4,
+    )..setUint32(0, content.length, Endian.little)).buffer.asUint8List(),
+    ...content,
+    if (content.length.isOdd) 0,
+  ];
+  return Uint8List.fromList(
+    chunk('RIFF', [
+      ...ascii.encode('sfbk'),
+      ...chunk('LIST', [
+        ...ascii.encode('INFO'),
+        ...chunk('INAM', ascii.encode('a\x00')),
+        ...chunk('ICMT', [...utf8.encode(testComment), 0]),
+      ]),
+      ...ascii.encode(recordings),
+    ]),
   );
-  final length = ByteData(4)..setUint32(0, header.length, Endian.little);
-  return Uint8List.fromList([
-    ...utf8.encode('SNDS'),
-    ...length.buffer.asUint8List(),
-    ...header,
-    ...utf8.encode(recordings),
-  ]);
 }
 
 Sound soundOf(String name, Uint8List file, {String digest = 'one'}) =>
-    Sound(name: name, digest: digest, size: file.length, format: 1);
+    Sound(name: name, digest: digest, size: file.length);
 
 /// A server with instruments, which can be made to fail.
 class TestSoundsServer() {
@@ -48,7 +49,6 @@ class TestSoundsServer() {
 
   /// What an answer waits for, where a test has to be there halfway.
   Future<void>? hold;
-  int format = 1;
 
   void put(String name, {String digest = 'one', String recordings = 'x'}) =>
       files[name] = (digest, soundFile(recordings: recordings));
@@ -74,13 +74,6 @@ class TestSoundsServer() {
               'name': name,
               'digest': digest,
               'size': file.length,
-              'format': format,
-              'credits': [
-                {
-                  for (final MapEntry(:key, :value) in testCredit.entries)
-                    key == 'licenceText' ? 'licence_text' : key: value,
-                },
-              ],
             },
         ]),
         200,

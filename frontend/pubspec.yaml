@@ -33,9 +33,8 @@ dependencies:
   # platform's secret store
   # (lib/features/auth/storage/move_tokens_into_secure_storage.dart).
   flutter_secure_storage: ^11.2.0
-  # The way out of the speakers, and reading mp3, everywhere but in a browser,
-  # which can do both itself (lib/features/playback/sound_output_native.dart).
-  # Built without the codecs nothing here uses, see `hooks` below.
+  # The way out of the speakers, and reading Ogg Vorbis, everywhere but in a
+  # browser (lib/features/playback/sound_output_native.dart).
   flutter_soloud: ^5.6.1
   # Only for the path url strategy, which keeps the web app's addresses plain
   # paths rather than `/#/…`.
@@ -79,6 +78,9 @@ dependencies:
   songbird_music_notation: ^0.3.0
   songbird_musicxml: ^0.3.0
   songbird_score: ^0.3.0
+  # Reading Ogg Vorbis in a browser, as not every one of them can.
+  stb_vorbis:
+    path: packages/stb_vorbis
   tonik_util: ^0.11.1
   uuid: ^4.7.0
   # Keeps the screen on while performing and while the music plays.
@@ -102,16 +104,14 @@ dev_dependencies:
   # A screen that can be asked whether it is kept on, for the tests.
   wakelock_plus_platform_interface: ^1.7.0
 
-hooks:
-  user_defines:
-    flutter_soloud:
-      no_xiph_libs: true
-
 flutter:
   uses-material-design: true
 
   assets:
     - assets/config.json
+    # Of what flutter_soloud has inside and does not mention itself.
+    - path: assets/licences/xiph.txt
+      platforms: [android, linux, windows]
     # What the settings of the score layout are shown on.
     - assets/sheet_layout_sample.musicxml
 

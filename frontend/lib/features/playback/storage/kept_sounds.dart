@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:score/features/playback/models/sound.dart';
@@ -32,7 +31,7 @@ class const NoRoomForSoundsException() implements Exception {
   String toString() => 'There is not enough room on this device.';
 }
 
-const _extension = '.sound';
+const _extension = '.sf3';
 
 String keptSoundFileName(String name, String digest) =>
     '$name-$digest$_extension';
@@ -47,22 +46,6 @@ KeptSound? keptSoundOfFile(String fileName, int size) {
   return parts.length == 2
       ? KeptSound(name: parts.first, digest: parts.last, size: size)
       : null;
-}
-
-extension KeptSoundCredits on KeptSounds {
-  /// Whose recordings are in [sound]: a file starts with `SNDS`, how long what
-  /// it says about itself is, and that.
-  Future<List<SoundCredit>> creditsOf(KeptSound sound) async {
-    const headerAt = 8;
-    final start = await readPart(sound, 0, headerAt);
-    final length = ByteData.sublistView(start).getUint32(4, Endian.little);
-    final header = await readPart(sound, headerAt, headerAt + length);
-    final json = jsonDecode(utf8.decode(header)) as Map<String, Object?>;
-    return [
-      for (final credit in json['credits']! as List)
-        SoundCredit.fromJson(credit as Map<String, Object?>),
-    ];
-  }
 }
 
 class InMemoryKeptSounds() implements KeptSounds {

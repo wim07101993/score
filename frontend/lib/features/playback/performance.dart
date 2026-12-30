@@ -1,11 +1,11 @@
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:dart_melty_soundfont/soundfont.dart';
 import 'package:dart_melty_soundfont/synthesizer.dart';
 import 'package:dart_melty_soundfont/synthesizer_settings.dart';
 import 'package:score/features/playback/instrument_sound.dart';
 import 'package:score/features/playback/performed_line.dart';
-import 'package:score/features/playback/playable_instrument.dart';
 import 'package:score/features/playback/timed_score.dart';
 
 /// Makes the sound of a score, a piece at a time and from start to end.
@@ -49,7 +49,7 @@ class Performance({
 
   /// Has [instrument] play the lines that are for [sound] from here on. They
   /// are not heard before.
-  void bringIn(InstrumentSound sound, PlayableInstrument instrument) {
+  void bringIn(InstrumentSound sound, SoundFont instrument) {
     final lines = [
       for (final line in this.lines)
         if (line.sound == sound) ..._splitIntoIndependentSwells(line),
@@ -90,14 +90,14 @@ class Performance({
 /// Everybody who plays the same instrument, each on a channel of their own.
 class _Section({
   required final InstrumentSound sound,
-  required PlayableInstrument instrument,
+  required SoundFont instrument,
   required final List<PerformedLine> lines,
   required var Set<int> silentParts,
   required var int transposition,
   required int frame,
 }) {
   this {
-    _synthesizer.masterVolume = _loudness * instrument.gain;
+    _synthesizer.masterVolume = _loudness;
     for (final (index, line) in lines.indexed) {
       _control(index, _channelVolume, 127);
       _control(index, _expression, _normalExpression);
@@ -123,7 +123,7 @@ class _Section({
   /// How loud everything is together. The square makes up for
   /// [_normalExpression], as that is how a synthesizer reads it.
   static const _loudness =
-      1.9 * (127 / _normalExpression) * (127 / _normalExpression);
+      3.21 * (127 / _normalExpression) * (127 / _normalExpression);
 
   /// How often a note follows a swell.
   static const _swellSeconds = .03;
@@ -132,7 +132,7 @@ class _Section({
   static const _echoFrames = 3 * Performance.sampleRate;
 
   final Synthesizer _synthesizer = Synthesizer.load(
-    instrument.font,
+    instrument,
     // ignore: avoid_redundant_argument_values, it has to be this one.
     SynthesizerSettings(sampleRate: Performance.sampleRate),
   );

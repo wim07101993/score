@@ -11,3 +11,5 @@ What is different here:
 - A sound font is read without copying it first: the recordings are most of the
   memory playing takes.
 - What plays MIDI files is left out, as the app plays scores.
+- Soft notes keep their reverb. It was left out below a level that is only right
+  for the notes themselves.

@@ -500,7 +500,8 @@ class Synthesizer implements AudioRenderer {
   }
 
   void _writeBlock(double previousGain, double currentGain, Float32List source, Float32List destination) {
-    if (max(previousGain, currentGain) < SoundFontMath.nonAudible) {
+    // Far below what is heard, as the reverb takes in only a little of a note.
+    if (max(previousGain, currentGain) < 1.0E-6) {
       return;
     }
 

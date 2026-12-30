@@ -66,7 +66,6 @@ export 'src/model/set.dart';
 export 'src/model/set_entry.dart';
 export 'src/model/set_entry_annotations.dart';
 export 'src/model/sound.dart';
-export 'src/model/sound_credit.dart';
 export 'src/model/stroke.dart';
 export 'src/model/titled_resource.dart';
 export 'src/model/write_collection.dart';

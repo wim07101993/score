@@ -255,13 +255,6 @@ void main() {
     expect(server.asked, isEmpty);
   });
 
-  test('an instrument this version cannot play is not offered', () async {
-    server.format = 2;
-    await download.look();
-
-    expect(download.value.offered, isEmpty);
-  });
-
   test('turned off while the server is asked, nothing is fetched', () async {
     await stores.settings.write('playback', 'true');
     await start();

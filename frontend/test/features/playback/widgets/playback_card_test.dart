@@ -6,8 +6,8 @@ import 'package:score/features/playback/storage/kept_sounds.dart';
 import 'package:score/features/playback/widgets/playback_card.dart';
 import 'package:score/storage/api_exception.dart';
 
-const _violin = Sound(name: 'violin', digest: 'a', size: 2400000, format: 1);
-const _piano = Sound(name: 'piano', digest: 'a', size: 13000000, format: 1);
+const _violin = Sound(name: 'violin', digest: 'a', size: 2400000);
+const _piano = Sound(name: 'piano', digest: 'a', size: 13000000);
 const _keptViolin = KeptSound(name: 'violin', digest: 'a', size: 2400000);
 const _keptPiano = KeptSound(name: 'piano', digest: 'a', size: 13000000);
 
@@ -127,7 +127,7 @@ void main() {
       isOn: true,
       const SoundsStatus(
         offered: [
-          Sound(name: 'violin', digest: 'b', size: 2400000, format: 1),
+          Sound(name: 'violin', digest: 'b', size: 2400000),
           _piano,
         ],
         kept: [_keptViolin, _keptPiano],

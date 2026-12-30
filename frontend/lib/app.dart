@@ -64,6 +64,7 @@ class _ScoreAppState() extends State<ScoreApp> {
     final getIt = GetIt.I;
     await getIt.resolveDependencies();
     LicenseRegistry.addLicense(() => licencesOf(getIt<KeptSounds>()));
+    LicenseRegistry.addLicense(xiphLicence);
     return getIt<SettingsNotifier>();
   }
 
