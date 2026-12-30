@@ -7,8 +7,8 @@
 # says which release of the instruments is used.
 set -euo pipefail
 
-release=sounds-1
-sha256=d0cfd365500a9cbb744942f961891b093c87182fd798a67c7ffa6521391bb1ee
+release=sounds-2
+sha256=180bf433c8b4eb92585b1060a9e5ee6a77a27199958643ba39cea8e2c13a566e
 
 folder="${1:-$(dirname "$0")/../../.sounds/instruments}"
 archive="$(mktemp)"

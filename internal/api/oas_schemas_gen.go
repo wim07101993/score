@@ -3562,11 +3562,6 @@ type Sound struct {
 	// The SHA-256 of the file, in lower-case hex. The same digest is the same file; it is the tag the file
 	// is served under as well.
 	Digest string `json:"digest"`
-	// Which version of the format the file is written in. A client leaves alone what is written in a
-	// version it does not know.
-	Format int `json:"format"`
-	// Whose recordings these are, and under what licence. To be shown by every client that plays them.
-	Credits []SoundCredit `json:"credits"`
 }
 
 // GetName returns the value of Name.
@@ -3584,16 +3579,6 @@ func (s *Sound) GetDigest() string {
 	return s.Digest
 }
 
-// GetFormat returns the value of Format.
-func (s *Sound) GetFormat() int {
-	return s.Format
-}
-
-// GetCredits returns the value of Credits.
-func (s *Sound) GetCredits() []SoundCredit {
-	return s.Credits
-}
-
 // SetName sets the value of Name.
 func (s *Sound) SetName(val string) {
 	s.Name = val
@@ -3607,93 +3592,6 @@ func (s *Sound) SetSize(val int64) {
 // SetDigest sets the value of Digest.
 func (s *Sound) SetDigest(val string) {
 	s.Digest = val
-}
-
-// SetFormat sets the value of Format.
-func (s *Sound) SetFormat(val int) {
-	s.Format = val
-}
-
-// SetCredits sets the value of Credits.
-func (s *Sound) SetCredits(val []SoundCredit) {
-	s.Credits = val
-}
-
-// One source the sounds of an instrument were made from.
-// Ref: #
-type SoundCredit struct {
-	// What the source is called.
-	Title string `json:"title"`
-	// Who made it.
-	Makers []string `json:"makers"`
-	// Where it can be found, as a URL.
-	Source string `json:"source"`
-	// The licence it is shared under, as SPDX names it.
-	Licence string `json:"licence"`
-	// The notices and the licence, in full.
-	LicenceText string `json:"licence_text"`
-	// What was changed about it for playback.
-	Changes string `json:"changes"`
-}
-
-// GetTitle returns the value of Title.
-func (s *SoundCredit) GetTitle() string {
-	return s.Title
-}
-
-// GetMakers returns the value of Makers.
-func (s *SoundCredit) GetMakers() []string {
-	return s.Makers
-}
-
-// GetSource returns the value of Source.
-func (s *SoundCredit) GetSource() string {
-	return s.Source
-}
-
-// GetLicence returns the value of Licence.
-func (s *SoundCredit) GetLicence() string {
-	return s.Licence
-}
-
-// GetLicenceText returns the value of LicenceText.
-func (s *SoundCredit) GetLicenceText() string {
-	return s.LicenceText
-}
-
-// GetChanges returns the value of Changes.
-func (s *SoundCredit) GetChanges() string {
-	return s.Changes
-}
-
-// SetTitle sets the value of Title.
-func (s *SoundCredit) SetTitle(val string) {
-	s.Title = val
-}
-
-// SetMakers sets the value of Makers.
-func (s *SoundCredit) SetMakers(val []string) {
-	s.Makers = val
-}
-
-// SetSource sets the value of Source.
-func (s *SoundCredit) SetSource(val string) {
-	s.Source = val
-}
-
-// SetLicence sets the value of Licence.
-func (s *SoundCredit) SetLicence(val string) {
-	s.Licence = val
-}
-
-// SetLicenceText sets the value of LicenceText.
-func (s *SoundCredit) SetLicenceText(val string) {
-	s.LicenceText = val
-}
-
-// SetChanges sets the value of Changes.
-func (s *SoundCredit) SetChanges(val string) {
-	s.Changes = val
 }
 
 // One line of the pencil, from where it was put down to where it was lifted.

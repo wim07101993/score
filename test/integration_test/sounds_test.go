@@ -18,7 +18,7 @@ import (
 
 func theViolin(t *testing.T) []byte {
 	t.Helper()
-	violin, err := os.ReadFile(helpers.SoundsDirectory + "/violin.sound")
+	violin, err := os.ReadFile(helpers.SoundsDirectory + "/violin.sf3")
 	require.NoError(t, err)
 	return violin
 }
@@ -27,7 +27,7 @@ func theViolin(t *testing.T) []byte {
 // THE SERVER HANDS OVER THE INSTRUMENTS IT WAS GIVEN
 // ---------------------------------------------------------------------------
 
-func TestTheInstrumentsAreListedWithWhoseTheyAre(t *testing.T) {
+func TestTheInstrumentsAreListed(t *testing.T) {
 	t.Parallel()
 
 	res, err := aPlayer(t).ListSounds(t.Context(), api.ListSoundsParams{})
@@ -40,15 +40,6 @@ func TestTheInstrumentsAreListedWithWhoseTheyAre(t *testing.T) {
 	assert.Equal(t, "violin", violin.Name)
 	assert.Equal(t, int64(len(theViolin(t))), violin.Size)
 	assert.Equal(t, helpers.ETagOf(theViolin(t)), `"`+violin.Digest+`"`)
-	assert.Equal(t, 1, violin.Format)
-	assert.Equal(t, []api.SoundCredit{{
-		Title:       "Test recordings",
-		Makers:      []string{"Nobody"},
-		Source:      "https://example.com",
-		Licence:     "CC0-1.0",
-		LicenceText: "Free to use.",
-		Changes:     "Made up.",
-	}}, violin.Credits)
 }
 
 func TestAnInstrumentIsServedAsItIs(t *testing.T) {

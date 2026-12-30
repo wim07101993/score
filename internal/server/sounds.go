@@ -17,27 +17,10 @@ func (h *Handler) ListSounds(
 	sounds := h.sounds.List()
 	list := make(api.GetSoundsResponse, 0, len(sounds))
 	for _, listed := range sounds {
-		credits := make([]api.SoundCredit, 0, len(listed.Credits))
-		for _, credit := range listed.Credits {
-			makers := credit.Makers
-			if makers == nil {
-				makers = []string{}
-			}
-			credits = append(credits, api.SoundCredit{
-				Title:       credit.Title,
-				Makers:      makers,
-				Source:      credit.Source,
-				Licence:     credit.Licence,
-				LicenceText: credit.LicenceText,
-				Changes:     credit.Changes,
-			})
-		}
 		list = append(list, api.Sound{
-			Name:    listed.Name,
-			Size:    listed.Size,
-			Digest:  listed.Digest,
-			Format:  listed.Format,
-			Credits: credits,
+			Name:   listed.Name,
+			Size:   listed.Size,
+			Digest: listed.Digest,
 		})
 	}
 	return &list, nil

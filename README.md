@@ -843,30 +843,24 @@ own machine, where the server finds them by itself:
 $ scripts/sounds/download.sh
 ```
 
-They are made from free recordings by a script, which needs
-[uv](https://docs.astral.sh/uv/) and ffmpeg. It downloads 1.6GB the first time:
-
-```bash
-$ scripts/sounds/build.py             # all of them, and the archive
-$ scripts/sounds/build.py violin oboe # only these, to listen to a change
-```
-
-Which recordings an instrument is made from, and how loud it is, is in
-[instruments.py](scripts/sounds/instruments.py). Every file says itself who made
-its recordings and under which licence, and the server does not start with one
-that does not. The recordings are from:
+Every instrument is a sound font with compressed recordings (`.sf3`), the kind
+MuseScore uses, so other programs can open it as well. Its banks are how a note
+is played: 0 sustained, 1 legato, 2 staccato and 3 pizzicato. Its comment says
+who made the recordings and under which licence, which is what the app shows.
+They are from:
 
 - [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) and the
   [Versilian Community Sample Library](https://github.com/sgossner/VCSL), by
   Versilian Studios (CC0)
 - [MuseScore General](https://github.com/musescore/MuseScore/tree/v4.7.0/share/sound),
   by Frank Wen, Michael Cowgill, S. Christian Collins, Ethan Winer and Michael
-  Schorsch ([MIT](scripts/sounds/licences/musescore-general.txt))
+  Schorsch (MIT)
 
-To publish a new version, put `.sounds/sounds.tar.gz` in a GitHub release with
-the next number (`sounds-2`), not marked as the latest release, and put that
-name and the sha256 the script printed in
-[download.sh](scripts/sounds/download.sh).
+To publish a new version, put a `sounds.tar.gz` with all of them in a GitHub
+release with the next number, not marked as the latest release, and put that
+name and the sha256 of the archive in
+[download.sh](scripts/sounds/download.sh). The script the instruments were made
+with is in the release as well.
 
 ### Testing
 

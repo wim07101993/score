@@ -2,7 +2,6 @@ package sound_test
 
 import (
 	"crypto/sha256"
-	"encoding/binary"
 	"encoding/hex"
 	"io"
 	"os"
@@ -15,13 +14,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const header = `{"format": 1, "credits": [{"title": "VSCO", "makers": ["Someone"], "source": "https://example.com", "licence": "CC0-1.0", "licenceText": "Free.", "changes": "Cut."}]}`
-
-func file(header string, recordings string) []byte {
-	content := binary.LittleEndian.AppendUint32([]byte("SNDS"), uint32(len(header)))
-	return append(append(content, header...), recordings...)
-}
-
 func directoryOf(t *testing.T, files map[string][]byte) string {
 	t.Helper()
 	directory := t.TempDir()
@@ -32,11 +24,11 @@ func directoryOf(t *testing.T, files map[string][]byte) string {
 }
 
 func TestALibraryKnowsTheSoundsInItsDirectory(t *testing.T) {
-	violin := file(header, "a violin")
+	violin := []byte("a violin")
 	library, err := sound.ReadLibrary(directoryOf(t, map[string][]byte{
-		"violin.sound": violin,
-		"flute.sound":  file(header, "a flute"),
-		"CREDITS.md":   []byte("not a sound"),
+		"violin.sf3": violin,
+		"flute.sf3":  []byte("a flute"),
+		"CREDITS.md": []byte("not a sound"),
 	}))
 	require.NoError(t, err)
 
@@ -48,9 +40,6 @@ func TestALibraryKnowsTheSoundsInItsDirectory(t *testing.T) {
 	digest := sha256.Sum256(violin)
 	assert.Equal(t, hex.EncodeToString(digest[:]), sounds[1].Digest)
 	assert.Equal(t, int64(len(violin)), sounds[1].Size)
-	assert.Equal(t, 1, sounds[1].Format)
-	require.Len(t, sounds[1].Credits, 1)
-	assert.Equal(t, "Free.", sounds[1].Credits[0].LicenceText)
 
 	opened, err := library.Open(sounds[1])
 	require.NoError(t, err)
@@ -70,7 +59,7 @@ func TestALibraryWhoseDirectoryIsNotThereIsEmpty(t *testing.T) {
 }
 
 func TestAnInstrumentIsNotAPath(t *testing.T) {
-	directory := directoryOf(t, map[string][]byte{"secret.sound": file(header, "")})
+	directory := directoryOf(t, map[string][]byte{"secret.sf3": []byte("a secret")})
 	require.NoError(t, os.Mkdir(filepath.Join(directory, "sounds"), 0o700))
 	library, err := sound.ReadLibrary(filepath.Join(directory, "sounds"))
 	require.NoError(t, err)
@@ -79,24 +68,7 @@ func TestAnInstrumentIsNotAPath(t *testing.T) {
 	assert.ErrorIs(t, err, sound.ErrNotFound)
 }
 
-func TestALibraryRefusesWhatItCannotServeRightly(t *testing.T) {
-	tooLong := binary.LittleEndian.AppendUint32([]byte("SNDS"), 1<<30)
-	tests := map[string][]byte{
-		"an empty file":           {},
-		"something else":          []byte("RIFF    a sound of another kind"),
-		"a header cut short":      file(header, "")[:20],
-		"a header without an end": tooLong,
-		"a header that is broken": file(`{"format": `, ""),
-		"no format":               file(`{"credits": [{"title": "VSCO"}]}`, ""),
-		"no credits":              file(`{"format": 1}`, ""),
-	}
-	for name, content := range tests {
-		t.Run(name, func(t *testing.T) {
-			_, err := sound.ReadLibrary(directoryOf(t, map[string][]byte{"violin.sound": content}))
-			assert.ErrorContains(t, err, `"violin"`)
-		})
-	}
-
+func TestADirectoryThatCannotBeReadIsTold(t *testing.T) {
 	directory := directoryOf(t, map[string][]byte{"not a directory": {}})
 	_, err := sound.ReadLibrary(filepath.Join(directory, "not a directory"))
 	assert.Error(t, err)
