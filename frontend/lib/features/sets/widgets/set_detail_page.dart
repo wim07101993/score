@@ -92,12 +92,25 @@ class _SetDetailPageState() extends State<SetDetailPage> {
   bool _editing = false;
   bool _loading = true;
 
+  /// The last write of a song in the set. A write starts from what is stored
+  /// of the song, so the next one has to wait for it.
+  Future<void> _entryWrites = Future.value();
+
+  /// Outlives the page: what was typed last is written as the page closes.
+  late ScaffoldMessengerState _messenger;
+
   @override
   void initState() {
     super.initState();
     _filter.addListener(_onFilterChanged);
     _setId = widget.setId == 'new' ? _uuid.v4() : widget.setId;
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.of(context);
   }
 
   void _onFilterChanged() => setState(() {});
@@ -301,25 +314,45 @@ class _SetDetailPageState() extends State<SetDetailPage> {
     String? description,
     int? transposition,
     int? position,
-  }) async {
-    try {
-      (await GetIt.I<SaveSetEntry>()(
-        SaveSetEntryParams(
-          setId: _setId,
-          id: id,
-          scoreId: scoreId,
-          description: description,
-          transposition: transposition,
-          position: position,
-        ),
-      )).orThrow();
-      return true;
-    } catch (error) {
-      if (mounted) {
-        _say('That song could not be written into the set: $error');
+  }) => _afterEntryWrites(
+    () async => (await GetIt.I<SaveSetEntry>()(
+      SaveSetEntryParams(
+        setId: _setId,
+        id: id,
+        scoreId: scoreId,
+        description: description,
+        transposition: transposition,
+        position: position,
+      ),
+    )).orThrow(),
+    failure: 'That song could not be written into the set',
+  );
+
+  Future<void> _removeEntry(String entryId) => _afterEntryWrites(
+    () async => (await GetIt.I<DeleteSetEntry>()(
+      DeleteSetEntryParams(setId: _setId, entryId: entryId),
+    )).orThrow(),
+    failure: 'That song could not be taken out',
+  );
+
+  /// Whether [write] succeeded; when it did not, the user is told [failure].
+  Future<bool> _afterEntryWrites(
+    Future<void> Function() write, {
+    required String failure,
+  }) {
+    final written = _entryWrites.then((_) async {
+      try {
+        await write();
+        return true;
+      } catch (error) {
+        if (_messenger.mounted) {
+          _messenger.showSnackBar(errorSnackBar('$failure: $error'));
+        }
+        return false;
       }
-      return false;
-    }
+    });
+    _entryWrites = written;
+    return written;
   }
 
   Future<void> _addScore(String scoreId) async {
@@ -508,18 +541,7 @@ class _SetDetailPageState() extends State<SetDetailPage> {
                   _writeEntry(id: entries[index].id, description: text),
               onBandTransposition: (semitones) =>
                   _writeEntry(id: entries[index].id, transposition: semitones),
-              onRemove: () async {
-                try {
-                  (await GetIt.I<DeleteSetEntry>()(
-                    DeleteSetEntryParams(
-                      setId: _setId,
-                      entryId: entries[index].id,
-                    ),
-                  )).orThrow();
-                } catch (error) {
-                  if (mounted) _say('That song could not be taken out: $error');
-                }
-              },
+              onRemove: () => _removeEntry(entries[index].id),
             ),
       ],
     );
