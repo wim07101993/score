@@ -28,10 +28,6 @@ import (
 
 const MaxRequestBodyBytes int64 = 1 << 20
 
-// SoundsDirectory holds the one instrument the server under test has, seen
-// from the test package.
-const SoundsDirectory = "testdata/sounds"
-
 type Harness struct {
 	*bootstrap.DependencyContainer
 
@@ -58,10 +54,7 @@ func NewHarness(databaseUrl string) *Harness {
 	h.DependencyContainer = bootstrap.DefaultDependencyContainer(
 		bootstrap.NewLazySingleton(h.NewOidcClientConfig),
 		bootstrap.NewSingleton(storage.DatabaseConfig{ConnectionString: databaseUrl}),
-		bootstrap.NewSingleton(server.Config{
-			MaxRequestBodyBytes: MaxRequestBodyBytes,
-			SoundsDirectory:     SoundsDirectory,
-		}),
+		bootstrap.NewSingleton(server.Config{MaxRequestBodyBytes: MaxRequestBodyBytes}),
 	)
 
 	h.MigrationsSource = bootstrap.NewSingleton(MigrationsSource)

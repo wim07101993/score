@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'package:fox_logging/fox_logging.dart';
 import 'package:score/features/playback/instrument_sound.dart';
 import 'package:score/features/playback/performed_line.dart';
-import 'package:score/features/playback/screen_lock.dart';
 import 'package:score/features/playback/sound_output.dart';
 import 'package:score/features/playback/storage/kept_sounds.dart';
 import 'package:score/features/playback/timed_score.dart';
@@ -38,7 +37,6 @@ class ScorePlayer({
   required final KeptSounds kept,
   required final Logger logger,
   final SoundOutput Function() openOutput = SoundOutput.open,
-  final ScreenLock screenLock = const ScreenLock(),
 }) extends ValueNotifier<PlaybackActivity> {
   this : super(PlaybackActivity.stopped) {
     controller.addListener(_followScreen);
@@ -199,11 +197,6 @@ class ScorePlayer({
 
   void _become(PlaybackActivity activity) {
     if (_isDisposed || value == activity) return;
-    if (activity == PlaybackActivity.playing) {
-      screenLock.hold(isHeld: true);
-    } else if (value == PlaybackActivity.playing) {
-      screenLock.hold(isHeld: false);
-    }
     value = activity;
   }
 
@@ -211,8 +204,6 @@ class ScorePlayer({
   void dispose() {
     _run++;
     _isDisposed = true;
-    // Without telling anybody: this can be in the middle of a build.
-    if (value == PlaybackActivity.playing) screenLock.hold(isHeld: false);
     controller.removeListener(_followScreen);
     _lifecycle.dispose();
     unawaited(_output?.close());

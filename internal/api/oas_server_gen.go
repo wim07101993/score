@@ -251,16 +251,6 @@ type Handler interface {
 	//
 	// GET /sets/{setId}/poster
 	GetSetPoster(ctx context.Context, params GetSetPosterParams) (GetSetPosterRes, error)
-	// GetSound implements getSound operation.
-	//
-	// Returns the file, with an `ETag` that is its digest: the same tag is the same file. A caller that
-	// sends the tag of the copy it has in `If-None-Match` is answered `304 Not Modified`, with no body,
-	// while that is still the one.
-	//
-	// Requires the `score_viewer` role.
-	//
-	// GET /sounds/{soundName}
-	GetSound(ctx context.Context, params GetSoundParams) (GetSoundRes, error)
 	// Healthz implements healthz operation.
 	//
 	// Answers `OK` as long as the server is serving. Public.
@@ -314,16 +304,6 @@ type Handler interface {
 	//
 	// GET /sets
 	ListSets(ctx context.Context, params ListSetsParams) (ListSetsRes, error)
-	// ListSounds implements listSounds operation.
-	//
-	// Returns every instrument the server has sounds of, by name, without the sounds themselves. A client
-	// compares the digests with those of the copies it has, and fetches only what is new or changed. The
-	// list is empty on a server that was given no sounds.
-	//
-	// Requires the `score_viewer` role.
-	//
-	// GET /sounds
-	ListSounds(ctx context.Context, params ListSoundsParams) (ListSoundsRes, error)
 	// PutCollection implements putCollection operation.
 	//
 	// Stores the collection under the given id, replacing whatever was stored under it before, and returns

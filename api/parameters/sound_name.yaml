@@ -1,6 +1,0 @@
-name: soundName
-in: path
-required: true
-description: The name of the instrument, as the list has it.
-schema:
-  type: string

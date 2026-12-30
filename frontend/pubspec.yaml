@@ -81,6 +81,8 @@ dependencies:
   songbird_score: ^0.3.0
   tonik_util: ^0.11.1
   uuid: ^4.7.0
+  # Keeps the screen on while performing and while the music plays.
+  wakelock_plus: ^1.8.2
   web: ^1.1.2
   # Bringing the app back in front of the browser a desktop signed in in
   # (lib/features/auth/behaviours/authenticate.dart).
@@ -97,6 +99,8 @@ dev_dependencies:
   # An in-memory shared_preferences for the tests.
   shared_preferences_platform_interface: ^2.4.2
   tonik: ^0.11.1
+  # A screen that can be asked whether it is kept on, for the tests.
+  wakelock_plus_platform_interface: ^1.7.0
 
 hooks:
   user_defines:

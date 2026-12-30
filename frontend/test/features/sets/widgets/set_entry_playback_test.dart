@@ -19,6 +19,7 @@ import 'package:score/router.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
 
 import '../../../test_get_it.dart';
+import '../../../widgets/test_screen.dart';
 import '../../playback/test_sound_output.dart';
 import '../../playback/test_sounds.dart';
 
@@ -45,9 +46,16 @@ final _gig = ScoreSet(
 );
 
 void main() {
+  late TestScreen screen;
+
+  setUp(() => screen = TestScreen()..install());
+
   tearDown(() => GetIt.I.popScope());
 
-  Future<TestSoundOutput> playOnPhone(WidgetTester tester) async {
+  Future<TestSoundOutput> playOnPhone(
+    WidgetTester tester, {
+    bool isPerforming = true,
+  }) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     tester.view
       ..physicalSize = const Size(360, 700)
@@ -89,7 +97,7 @@ void main() {
             SetEntryRoute(
               setId: 'friday',
               entryId: 'opener',
-              isPerforming: true,
+              isPerforming: isPerforming,
             ),
           ]),
         ),
@@ -100,7 +108,9 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     }
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Draw on the score'), findsOneWidget);
+    if (isPerforming) {
+      expect(find.byTooltip('Draw on the score'), findsOneWidget);
+    }
 
     await tester.tap(find.byTooltip('Play'));
     await tester.pumpAndSettle();
@@ -131,6 +141,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(output.asked.last, 'pause');
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('the screen stays on while the music plays', (tester) async {
+    await playOnPhone(tester, isPerforming: false);
+    expect(screen.isKeptOn, isTrue);
+
+    await tester.tap(find.byTooltip('Pause'));
+    await tester.pumpAndSettle();
+    expect(screen.isKeptOn, isFalse);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('the screen stays on while performing, music or not', (
+    tester,
+  ) async {
+    await playOnPhone(tester);
+
+    await tester.tap(find.byTooltip('Stop'));
+    await tester.pumpAndSettle();
+    expect(screen.isKeptOn, isTrue);
     debugDefaultTargetPlatformOverride = null;
   });
 }

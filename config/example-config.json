@@ -7,6 +7,5 @@
   "tokenIntrospectionClientId": "<your-client-id>",
   "tokenIntrospectionClientSecret": "<your-client-secret>",
   "maxRequestBodyBytes": 33554432,
-  "skipInterruptedRecalculation": false,
-  "soundsDirectory": ""
+  "skipInterruptedRecalculation": false
 }

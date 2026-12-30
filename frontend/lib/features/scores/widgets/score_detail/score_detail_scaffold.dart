@@ -18,6 +18,7 @@ import 'package:score/features/scores/widgets/score_detail/app_bar/zoom_out_butt
 import 'package:score/features/scores/widgets/score_detail/score_about.dart';
 import 'package:score/features/scores/widgets/score_detail/score_not_found.dart';
 import 'package:score/features/settings/notifiers/settings_notifier.dart';
+import 'package:score/widgets/keep_screen_on.dart';
 import 'package:songbird_music_notation/songbird_music_notation.dart';
 
 typedef ScoreDetailAppBarBuilder = PreferredSizeWidget Function(
@@ -287,42 +288,50 @@ class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
     return PopScope(
       canPop: !isPerforming,
       onPopInvokedWithResult: (didPop, _) => didPop ? null : stopPerforming(),
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(end: isPerforming ? 48 : kToolbarHeight),
-        curve: Curves.easeOut,
-        duration: kThemeAnimationDuration,
-        builder: (context, toolbarHeight, child) => Scaffold(
-          appBar: appBarBuilder(
-            context,
-            toolbarHeight: toolbarHeight,
-            score: score,
-            scoreController: scoreController,
-            player: player,
-            isPerforming: isPerforming,
-            isSidebarOpen: isSidebarOpen,
-            openSidebar: () => setState(() => isSidebarOpen = true),
-            closeSidebar: () => setState(() => isSidebarOpen = false),
-          ),
-          body: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (score != null && scoreController != null)
-                bodyBuilder(
-                  context,
-                  score: score,
-                  scoreController: scoreController,
-                  annotations: widget.annotations,
-                  isSidebarOpen: isSidebarOpen,
-                  keptAsYourReading: widget.saveViewSettings != null,
-                  startPerforming: startPerforming,
-                  stopPerforming: stopPerforming,
-                  delete: widget.onDelete,
-                  update: widget.onUpdate,
-                ),
-              if (score == null && !widget.isLoading)
-                widget.notFoundBuilder?.call(context) ?? const ScoreNotFound(),
-              if (widget.isLoading) _loadingIndicator(),
-            ],
+      child: ListenableBuilder(
+        listenable: Listenable.merge([player]),
+        builder: (context, child) => KeepScreenOn(
+          isWanted: isPerforming || player?.value == PlaybackActivity.playing,
+          child: child!,
+        ),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: isPerforming ? 48 : kToolbarHeight),
+          curve: Curves.easeOut,
+          duration: kThemeAnimationDuration,
+          builder: (context, toolbarHeight, child) => Scaffold(
+            appBar: appBarBuilder(
+              context,
+              toolbarHeight: toolbarHeight,
+              score: score,
+              scoreController: scoreController,
+              player: player,
+              isPerforming: isPerforming,
+              isSidebarOpen: isSidebarOpen,
+              openSidebar: () => setState(() => isSidebarOpen = true),
+              closeSidebar: () => setState(() => isSidebarOpen = false),
+            ),
+            body: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (score != null && scoreController != null)
+                  bodyBuilder(
+                    context,
+                    score: score,
+                    scoreController: scoreController,
+                    annotations: widget.annotations,
+                    isSidebarOpen: isSidebarOpen,
+                    keptAsYourReading: widget.saveViewSettings != null,
+                    startPerforming: startPerforming,
+                    stopPerforming: stopPerforming,
+                    delete: widget.onDelete,
+                    update: widget.onUpdate,
+                  ),
+                if (score == null && !widget.isLoading)
+                  widget.notFoundBuilder?.call(context) ??
+                      const ScoreNotFound(),
+                if (widget.isLoading) _loadingIndicator(),
+              ],
+            ),
           ),
         ),
       ),

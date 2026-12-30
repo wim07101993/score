@@ -87,9 +87,6 @@ var oauth2ScopesOAuth2 = map[string][]string{
 	GetSetPosterOperation: []string{
 		"score_viewer",
 	},
-	GetSoundOperation: []string{
-		"score_viewer",
-	},
 	ListCollectionsOperation: []string{
 		"score_viewer",
 	},
@@ -97,9 +94,6 @@ var oauth2ScopesOAuth2 = map[string][]string{
 		"score_viewer",
 	},
 	ListSetsOperation: []string{
-		"score_viewer",
-	},
-	ListSoundsOperation: []string{
 		"score_viewer",
 	},
 	PutCollectionOperation: []string{

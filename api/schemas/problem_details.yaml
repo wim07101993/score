@@ -95,7 +95,6 @@ properties:
       - internal_error
       - recalculation_already_pending
       - recalculation_not_found
-      - sound_not_found
     examples: [score_not_found]
   entryId:
     type: string

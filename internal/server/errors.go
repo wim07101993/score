@@ -164,17 +164,6 @@ var (
 		"invalid collection cover",
 	)
 
-	ErrSoundNotFound = api.NewProblemDetailsError(
-		http.StatusNotFound,
-		api.ProblemDetailsErrorCodeSoundNotFound,
-		"no sounds found of the instrument with the given name",
-	)
-	ErrGetSound = api.NewProblemDetailsError(
-		http.StatusInternalServerError,
-		api.ProblemDetailsErrorCodeInternalError,
-		"failed to get the sounds of an instrument",
-	)
-
 	ErrReadRequestBody = api.NewProblemDetailsError(
 		http.StatusInternalServerError,
 		api.ProblemDetailsErrorCodeInternalError,

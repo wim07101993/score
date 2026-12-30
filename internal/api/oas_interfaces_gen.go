@@ -69,10 +69,6 @@ type GetSetRes interface {
 	getSetRes()
 }
 
-type GetSoundRes interface {
-	getSoundRes()
-}
-
 type HealthzRes interface {
 	healthzRes()
 }
@@ -87,10 +83,6 @@ type ListScoresRes interface {
 
 type ListSetsRes interface {
 	listSetsRes()
-}
-
-type ListSoundsRes interface {
-	listSoundsRes()
 }
 
 type PutCollectionCoverReq interface {

@@ -35,8 +35,6 @@ tags:
     description: |
       The unordered groups of scores that belong together: a book, a band's
       repertoire.
-  - name: sounds
-    description: The recorded instruments a score is played back with.
   - name: health
     description: Whether the server is up.
 
@@ -84,10 +82,6 @@ paths:
     $ref: './endpoints/collections/by_id/entries/by_id/methods.yaml'
   /collections/{collectionId}/entries/{entryId}/view:
     $ref: './endpoints/collections/by_id/entries/by_id/view/methods.yaml'
-  /sounds:
-    $ref: './endpoints/sounds/methods.yaml'
-  /sounds/{soundName}:
-    $ref: './endpoints/sounds/by_name/methods.yaml'
   /healthz:
     $ref: './endpoints/healthz/methods.yaml'
 
