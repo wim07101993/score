@@ -374,6 +374,35 @@ A sync fetches the music of all the sets, so that it is on the device before the
 gig. Music that is not, and cannot be fetched, is read from the version of the
 score the device has, if any.
 
+### Playback is asked for, and brings its instruments
+
+Playing a score back takes about 60MB of recordings, and not everybody wants
+that. So it is a switch in the settings, off until it is turned on, and the app
+itself carries none of it: turning it on downloads the
+[instruments](#instruments) from the server, all of them, and turning it off
+takes them off the device. The switch is the device's own, not the player's.
+
+The app stays usable while they come in. On Android the system downloads them,
+which goes on when the app is left and shows one notification with the progress.
+A browser and a desktop have nothing like that, so there the app downloads them
+itself and shows a bar at the bottom, as Android does when it may not show
+notifications. What has arrived is kept: a download that was interrupted fetches
+only the rest the next time the app starts, unless it was cancelled, which is
+remembered.
+
+Recordings that changed on the server are offered in the settings, and not
+fetched unasked. Whose recordings they are is under *Settings, About, Licences*,
+read from the files that are on the device.
+
+With playback on, every page that shows a score has a play button, also in a set
+and in a collection. What is heard is what is on the screen: the key it is shown
+in, without the parts that are hidden, and both follow while the music plays.
+Only the instruments of the parts that are shown are loaded, as they take about
+ten times their size in memory. The app makes the sound itself, from the notes
+and the recordings, with a trimmed copy of a synthesizer in
+[packages/dart_melty_soundfont](frontend/packages/dart_melty_soundfont/README.md).
+The screen stays on while the music plays, and leaving the app pauses it.
+
 ### A favourite is the player's own
 
 A player marks the scores, sets and collections they want to find back quickly
@@ -812,8 +841,10 @@ this server will read, and what keeps one upload from deciding how much memory
 it uses. `SKIP_INTERRUPTED_RECALCULATION` (`skipInterruptedRecalculation`, or
 the `-skip-interrupted-recalculation` flag) leaves a recalculation of the
 metadata that was running when the server stopped interrupted rather than
-running it again. Every other setting is required and the server refuses to
-start without it. The server runs the migrations itself on start-up, so
+running it again. `SOUNDS_DIRECTORY` (`soundsDirectory`) is the folder with the
+[instruments](#instruments); without one there are none, and scores cannot be
+played back. Every other setting is required and the server refuses to start
+without it. The server runs the migrations itself on start-up, so
 `db/migrations` has to be reachable from the working directory.
 
 The frontend is a Flutter app of its own, and on the web the port is not a
@@ -828,6 +859,43 @@ $ flutter run -d linux
 
 A desktop build needs no port lined up by hand; what each platform asks for is
 in [frontend/README.md](frontend/README.md).
+
+### Instruments
+
+A score is played back with recordings of real instruments, which the server
+has one file each of. They are not in this repository: they are a release of
+their own on GitHub, which the server's image has inside. To have them on your
+own machine:
+
+```bash
+$ scripts/sounds/download.sh
+$ export SOUNDS_DIRECTORY=.sounds/instruments
+```
+
+They are made from free recordings by a script, which needs
+[uv](https://docs.astral.sh/uv/) and ffmpeg. It downloads 1.6GB the first time:
+
+```bash
+$ scripts/sounds/build.py             # all of them, and the archive
+$ scripts/sounds/build.py violin oboe # only these, to listen to a change
+```
+
+Which recordings an instrument is made from, and how loud it is, is in
+[instruments.py](scripts/sounds/instruments.py). Every file says itself who made
+its recordings and under which licence, and the server does not start with one
+that does not. The recordings are from:
+
+- [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) and the
+  [Versilian Community Sample Library](https://github.com/sgossner/VCSL), by
+  Versilian Studios (CC0)
+- [MuseScore General](https://github.com/musescore/MuseScore/tree/v4.7.0/share/sound),
+  by Frank Wen, Michael Cowgill, S. Christian Collins, Ethan Winer and Michael
+  Schorsch ([MIT](scripts/sounds/licences/musescore-general.txt))
+
+To publish a new version, put `.sounds/sounds.tar.gz` in a GitHub release with
+the next number (`sounds-2`), not marked as the latest release, and put that
+name and the sha256 the script printed in
+[download.sh](scripts/sounds/download.sh).
 
 ### Testing
 

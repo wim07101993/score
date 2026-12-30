@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/notation/annotations/annotations_controller.dart';
 import 'package:score/features/notation/sheet_controller.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
+import 'package:score/features/playback/score_player.dart';
+import 'package:score/features/playback/widgets/playback_buttons.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
 import 'package:score/features/scores/debouncer.dart';
 import 'package:score/features/scores/models/score_view_settings.dart';
@@ -22,6 +25,9 @@ typedef ScoreDetailAppBarBuilder = PreferredSizeWidget Function(
   required double toolbarHeight,
   required ScoreWithMusicxml? score,
   required ScoreController? scoreController,
+
+  /// Plays the score, where playback is turned on.
+  required ScorePlayer? player,
   required bool isPerforming,
   required bool isSidebarOpen,
   required VoidCallback openSidebar,
@@ -99,12 +105,16 @@ class const ScoreDetailsScaffold({
         required double toolbarHeight,
         required ScoreWithMusicxml? score,
         required ScoreController? scoreController,
+        required ScorePlayer? player,
         required bool isPerforming,
         required bool isSidebarOpen,
         required VoidCallback openSidebar,
         required VoidCallback closeSidebar,
       }) {
         final controller = scoreController;
+        // On a phone the bar has no room for playing next to these, and there
+        // the music is pinched.
+        final hasZoomButtons = player == null || !isPhone(context);
         return AppBar(
           toolbarHeight: toolbarHeight,
           title: Text(
@@ -126,8 +136,11 @@ class const ScoreDetailsScaffold({
                             score.metadata,
                       ),
                     ),
-                  ZoomOutButton(onPressed: controller.zoomOut),
-                  ZoomInButton(onPressed: controller.zoomIn),
+                  if (player != null) PlaybackButtons(player: player),
+                  if (hasZoomButtons) ...[
+                    ZoomOutButton(onPressed: controller.zoomOut),
+                    ZoomInButton(onPressed: controller.zoomIn),
+                  ],
                   SideBarButton(
                     open: isSidebarOpen,
                     onPressed: isSidebarOpen ? closeSidebar : openSidebar,
@@ -136,6 +149,11 @@ class const ScoreDetailsScaffold({
               : const [],
         );
       };
+
+  static bool isPhone(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < SheetController.minPageWindowWidth &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
 
   @override
   State<ScoreDetailsScaffold> createState() => _ScoreDetailsScaffoldState();
@@ -148,7 +166,10 @@ class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
 
   late bool isSidebarOpen = !widget.isPerforming;
 
+  final settings = GetIt.I<SettingsNotifier>();
+
   SheetController? scoreController;
+  ScorePlayer? player;
   late final saveDebouncer = Debouncer<ScoreViewSettings>(
     delay: saveDelay,
     func: saveViewSettings,
@@ -158,6 +179,7 @@ class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
   void initState() {
     super.initState();
     recreateScoreController(widget.scoreViewSettings);
+    settings.addListener(followPlaybackSetting);
     lifecycle = AppLifecycleListener(
       onHide: saveDebouncer.flush,
       onPause: saveDebouncer.flush,
@@ -196,8 +218,23 @@ class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
             )
             ..applyViewSettings(settings)
             ..addListener(scheduleSave));
+    recreatePlayer();
     old?.removeListener(scheduleSave);
     old?.dispose();
+  }
+
+  void followPlaybackSetting() {
+    if (settings.value.playback != (player != null)) {
+      setState(recreatePlayer);
+    }
+  }
+
+  void recreatePlayer() {
+    final controller = scoreController;
+    player?.dispose();
+    player = settings.value.playback && controller != null
+        ? GetIt.I<ScorePlayer>(param1: controller)
+        : null;
   }
 
   void scheduleSave() {
@@ -215,6 +252,13 @@ class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
     }
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Another page covers this one, and its buttons with it.
+    if (!TickerMode.valuesOf(context).enabled) player?.pause();
+  }
+
   void startPerforming() => widget.onPerformingChanged(true);
 
   void stopPerforming() => widget.onPerformingChanged(false);
@@ -223,6 +267,8 @@ class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
   void dispose() {
     saveDebouncer.flush();
     lifecycle.dispose();
+    settings.removeListener(followPlaybackSetting);
+    player?.dispose();
     scoreController?.removeListener(scheduleSave);
     scoreController?.dispose();
     super.dispose();
@@ -251,6 +297,7 @@ class _ScoreDetailsScaffoldState() extends State<ScoreDetailsScaffold> {
             toolbarHeight: toolbarHeight,
             score: score,
             scoreController: scoreController,
+            player: player,
             isPerforming: isPerforming,
             isSidebarOpen: isSidebarOpen,
             openSidebar: () => setState(() => isSidebarOpen = true),

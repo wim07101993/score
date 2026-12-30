@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:oidc/oidc.dart';
 import 'package:score/config.dart';
 import 'package:score/features/collections/storage/collection_covers.dart';
+import 'package:score/features/playback/storage/kept_sounds.dart';
 import 'package:score/features/scores/storage/score_documents.dart';
 import 'package:score/features/sets/storage/score_snapshots.dart';
 import 'package:score/features/sets/storage/set_posters.dart';
@@ -39,6 +40,7 @@ extension TestGetItExtensions on GetIt {
     registerLazySingletonAsync<CollectionCovers>(
       () async => InMemoryCollectionCovers(),
     );
+    registerLazySingletonAsync<KeptSounds>(() async => InMemoryKeptSounds());
     registerLazySingleton(() => http.Client());
     registerFeatures();
     unregister<SetPosters>();

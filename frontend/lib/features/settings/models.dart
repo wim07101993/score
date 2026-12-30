@@ -11,6 +11,8 @@ const themeModeKey = 'theme_mode';
 
 const hideEmptyPartsKey = 'hide_empty_parts';
 
+const playbackKey = 'playback';
+
 const pencilColorKey = 'pencil_color';
 
 const sheetLayoutKey = 'sheet_layout';
@@ -32,6 +34,10 @@ ThemeMode readThemeMode(String? stored) {
 String? hideEmptyPartsToStore(bool hide) => hide ? 'true' : null;
 
 bool readHideEmptyParts(String? stored) => stored == 'true';
+
+String? playbackToStore(bool isOn) => isOn ? 'true' : null;
+
+bool readPlayback(String? stored) => stored == 'true';
 
 String? pencilColorToStore(PencilColor color) =>
     color == PencilColor.plain ? null : color.name;

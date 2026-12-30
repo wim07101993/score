@@ -59,7 +59,8 @@ enum ProblemDetailsErrorCodeModel
   requestBodyTooLarge(r'request_body_too_large'),
   internalError(r'internal_error'),
   recalculationAlreadyPending(r'recalculation_already_pending'),
-  recalculationNotFound(r'recalculation_not_found');
+  recalculationNotFound(r'recalculation_not_found'),
+  soundNotFound(r'sound_not_found');
 
   const ProblemDetailsErrorCodeModel(this._$rawValue);
 

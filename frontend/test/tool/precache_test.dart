@@ -22,6 +22,7 @@ void main() {
     write('flutter_bootstrap.js', '{"useLocalCanvasKit":true}; load();');
     write('assets/assets/config.json', '{}');
     write('assets/NOTICES', 'every licence there is');
+    write('assets/packages/flutter_soloud/web/worker.dart.js', 'devices only');
     write('canvaskit/canvaskit.js', 'ck');
     write('canvaskit/canvaskit.wasm', 'ck');
     write('canvaskit/canvaskit.js.symbols', 'debugger only');
@@ -38,6 +39,7 @@ void main() {
 
   test('keeps what the app loads, and nothing it does not', () {
     expect(resourcesOf(build).keys, [
+      'assets/NOTICES',
       'assets/assets/config.json',
       'canvaskit/canvaskit.js',
       'canvaskit/canvaskit.wasm',

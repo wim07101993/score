@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"score/internal/api"
 	"score/internal/score"
+	"score/internal/sound"
 	"score/internal/storage"
 	"time"
 
@@ -16,6 +17,9 @@ import (
 type Config struct {
 	Port                int
 	MaxRequestBodyBytes int64
+	// SoundsDirectory is where the sounds playback plays with are, or empty
+	// for a server without any.
+	SoundsDirectory string
 }
 
 const (
@@ -39,14 +43,16 @@ func NewHttpServer(config Config, handler http.Handler) *http.Server {
 type Handler struct {
 	db           storage.DBConnProvider
 	recalculator *score.Recalculator
+	sounds       *sound.Library
 }
 
 var _ api.Handler = (*Handler)(nil)
 
-func New(db storage.DBConnProvider, recalculator *score.Recalculator) *Handler {
+func New(db storage.DBConnProvider, recalculator *score.Recalculator, sounds *sound.Library) *Handler {
 	return &Handler{
 		db:           db,
 		recalculator: recalculator,
+		sounds:       sounds,
 	}
 }
 

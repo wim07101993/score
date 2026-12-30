@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:behaviour/behaviour.dart';
-import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/auth/notifiers/auth_notifier.dart';
 import 'package:score/features/auth/widgets/sign_in_gate.dart';
 import 'package:score/features/notation/sheet_controller.dart';
+import 'package:score/features/playback/score_player.dart';
+import 'package:score/features/playback/widgets/playback_buttons.dart';
 import 'package:score/features/scores/behaviours/get_score_with_musicxml.dart';
 import 'package:score/features/scores/behaviours/mark_score_viewed.dart';
 import 'package:score/features/scores/models/score.dart';
@@ -359,6 +360,7 @@ class _SetEntryPageState() extends State<SetEntryPage> {
     required double toolbarHeight,
     required ScoreWithMusicxml? score,
     required ScoreController? scoreController,
+    required ScorePlayer? player,
     required bool isPerforming,
     required bool isSidebarOpen,
     required VoidCallback openSidebar,
@@ -400,6 +402,7 @@ class _SetEntryPageState() extends State<SetEntryPage> {
               actions(
                 context,
                 scoreController: scoreController,
+                player: player,
                 isSidebarOpen: isSidebarOpen,
                 openSidebar: openSidebar,
                 closeSidebar: closeSidebar,
@@ -415,6 +418,7 @@ class _SetEntryPageState() extends State<SetEntryPage> {
   Widget actions(
     BuildContext context, {
     required ScoreController scoreController,
+    required ScorePlayer? player,
     required bool isSidebarOpen,
     required VoidCallback openSidebar,
     required VoidCallback closeSidebar,
@@ -422,12 +426,9 @@ class _SetEntryPageState() extends State<SetEntryPage> {
     final annotations = annotationsAutosave?.annotations;
     // On a phone the bar has no room for a fourth button next to the title, and
     // there the music is pinched.
-    final isPhone =
-        isNarrow(context) &&
-        (defaultTargetPlatform == TargetPlatform.android ||
-            defaultTargetPlatform == TargetPlatform.iOS);
+    final isPhone = ScoreDetailsScaffold.isPhone(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([annotations]),
+      listenable: Listenable.merge([annotations, player]),
       builder: (context, _) => Row(
         mainAxisSize: MainAxisSize.min,
         children: annotations != null && annotations.isDrawing
@@ -451,7 +452,9 @@ class _SetEntryPageState() extends State<SetEntryPage> {
                 StopDrawingButton(onPressed: annotations.stopDrawing),
               ]
             : [
-                if (annotations != null)
+                // Stopping takes its place on a phone.
+                if (annotations != null &&
+                    !(isPhone && (player?.value.isUnderway ?? false)))
                   StartDrawingButton(
                     onPressed: () {
                       // On a narrow screen it covers the music.
@@ -461,6 +464,7 @@ class _SetEntryPageState() extends State<SetEntryPage> {
                       );
                     },
                   ),
+                if (player != null) PlaybackButtons(player: player),
                 if (!isPhone) ...[
                   ZoomOutButton(onPressed: scoreController.zoomOut),
                   ZoomInButton(onPressed: scoreController.zoomIn),

@@ -4,6 +4,7 @@ package api
 
 const (
 	MediaTypeApplicationJSON                    string = "application/json"
+	MediaTypeApplicationOctetStream             string = "application/octet-stream"
 	MediaTypeApplicationProblemJSON             string = "application/problem+json"
 	MediaTypeApplicationVndRecordareMusicxml    string = "application/vnd.recordare.musicxml"
 	MediaTypeApplicationVndRecordareMusicxmlXML string = "application/vnd.recordare.musicxml+xml"

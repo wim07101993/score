@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:score/features/notation/widgets/score_sheet.dart';
 import 'package:score/features/observability/widgets/logs_button.dart';
+import 'package:score/features/playback/widgets/playback_setting.dart';
 import 'package:score/features/settings/behaviours/set_hide_empty_parts.dart';
 import 'package:score/features/settings/behaviours/set_page_look.dart';
 import 'package:score/features/settings/behaviours/set_theme_mode.dart';
@@ -88,6 +89,8 @@ class _SettingsPageState() extends State<SettingsPage> {
               onTap: () => context.router.push(const SheetLayoutRoute()),
             ),
           ),
+          const SizedBox(height: 16),
+          const PlaybackSetting(),
           const SizedBox(height: 16),
           const AboutCard(),
           const SizedBox(height: 16),

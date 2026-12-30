@@ -18,6 +18,9 @@ import 'package:score/features/collections/storage/collections_api.dart';
 import 'package:score/features/collections/storage/collections_database.dart';
 import 'package:score/features/collections/storage/viewed_collections_store.dart';
 import 'package:score/features/observability/get_it.dart';
+import 'package:score/features/playback/get_it.dart';
+import 'package:score/features/playback/sounds_download.dart';
+import 'package:score/features/playback/storage/kept_sounds.dart';
 import 'package:score/features/scores/get_it.dart';
 import 'package:score/features/scores/notifiers/scores_notifier.dart';
 import 'package:score/features/scores/storage/score_documents.dart';
@@ -56,6 +59,7 @@ extension GetItExtensions on GetIt {
       ..registerLazySingletonAsync(() => Databases.open())
       ..registerLazySingletonAsync(() => ScoreDocuments.open())
       ..registerLazySingletonAsync(() => CollectionCovers.open())
+      ..registerLazySingletonAsync(() => KeptSounds.open())
       ..registerLazySingleton<http.Client>(
         () => TimingOutClient(inner: http.Client()),
         dispose: (client) => client.close(),
@@ -85,6 +89,7 @@ extension GetItExtensions on GetIt {
       ..registerScores()
       ..registerSets()
       ..registerCollections()
+      ..registerPlayback()
       ..registerUpgrade()
       ..registerSync();
   }
@@ -121,7 +126,9 @@ extension GetItExtensions on GetIt {
       getAsync<SetsNotifier>(),
       getAsync<CollectionsNotifier>(),
       getAsync<SyncEngine>(),
+      getAsync<SoundsDownload>(),
     ]);
+    unawaited(get<SoundsDownload>().resume());
     unawaited(Future.value(get<BringOverSession>()()));
   }
 }

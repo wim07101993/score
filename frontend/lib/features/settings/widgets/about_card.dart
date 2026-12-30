@@ -90,7 +90,8 @@ class _AboutCardState() extends State<AboutCard> {
                   leading: const Icon(Icons.description_outlined),
                   title: const Text('Licenses'),
                   subtitle: const Text(
-                    'Of the packages the app is made with.',
+                    'Of the packages the app is made with, and of the'
+                    ' instruments it plays with.',
                   ),
                   onTap: () => showLicensePage(
                     context: context,

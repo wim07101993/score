@@ -12,10 +12,18 @@ dependencies:
   archive: ^4.7.1
   async: ^2.13.0
   auto_route: ^11.2.0
+  # Fetching the instruments on Android, where that goes on with a notification
+  # when the app is left (lib/features/playback/background_sound_fetcher.dart).
+  background_downloader: ^9.8.1
   behaviour: ^3.0.2
   # Hashing the files of a web build, so that the service worker fetches only
   # what changed (tool/precache.dart).
   crypto: ^3.0.8
+  # Turning the notes of a score into sound with the recordings of the
+  # instruments. A copy, because the published one cannot run in a browser; its
+  # README says what is different.
+  dart_melty_soundfont:
+    path: packages/dart_melty_soundfont
   # Reading a score off the device and writing one back to it.
   file_picker: ^13.6.3
   flutter:
@@ -25,6 +33,10 @@ dependencies:
   # platform's secret store
   # (lib/features/auth/storage/move_tokens_into_secure_storage.dart).
   flutter_secure_storage: ^11.2.0
+  # The way out of the speakers, and reading mp3, everywhere but in a browser,
+  # which can do both itself (lib/features/playback/sound_output_native.dart).
+  # Built without the codecs nothing here uses, see `hooks` below.
+  flutter_soloud: ^5.6.1
   # Only for the path url strategy, which keeps the web app's addresses plain
   # paths rather than `/#/…`.
   flutter_web_plugins:
@@ -85,6 +97,11 @@ dev_dependencies:
   # An in-memory shared_preferences for the tests.
   shared_preferences_platform_interface: ^2.4.2
   tonik: ^0.11.1
+
+hooks:
+  user_defines:
+    flutter_soloud:
+      no_xiph_libs: true
 
 flutter:
   uses-material-design: true

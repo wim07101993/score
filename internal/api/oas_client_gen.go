@@ -272,6 +272,16 @@ type Invoker interface {
 	//
 	// GET /sets/{setId}/poster
 	GetSetPoster(ctx context.Context, params GetSetPosterParams) (GetSetPosterRes, error)
+	// GetSound invokes getSound operation.
+	//
+	// Returns the file, with an `ETag` that is its digest: the same tag is the same file. A caller that
+	// sends the tag of the copy it has in `If-None-Match` is answered `304 Not Modified`, with no body,
+	// while that is still the one.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// GET /sounds/{soundName}
+	GetSound(ctx context.Context, params GetSoundParams) (GetSoundRes, error)
 	// Healthz invokes healthz operation.
 	//
 	// Answers `OK` as long as the server is serving. Public.
@@ -325,6 +335,16 @@ type Invoker interface {
 	//
 	// GET /sets
 	ListSets(ctx context.Context, params ListSetsParams) (ListSetsRes, error)
+	// ListSounds invokes listSounds operation.
+	//
+	// Returns every instrument the server has sounds of, by name, without the sounds themselves. A client
+	// compares the digests with those of the copies it has, and fetches only what is new or changed. The
+	// list is empty on a server that was given no sounds.
+	//
+	// Requires the `score_viewer` role.
+	//
+	// GET /sounds
+	ListSounds(ctx context.Context, params ListSoundsParams) (ListSoundsRes, error)
 	// PutCollection invokes putCollection operation.
 	//
 	// Stores the collection under the given id, replacing whatever was stored under it before, and returns
@@ -3530,6 +3550,172 @@ func (c *Client) sendGetSetPoster(ctx context.Context, params GetSetPosterParams
 	return result, nil
 }
 
+// GetSound invokes getSound operation.
+//
+// Returns the file, with an `ETag` that is its digest: the same tag is the same file. A caller that
+// sends the tag of the copy it has in `If-None-Match` is answered `304 Not Modified`, with no body,
+// while that is still the one.
+//
+// Requires the `score_viewer` role.
+//
+// GET /sounds/{soundName}
+func (c *Client) GetSound(ctx context.Context, params GetSoundParams) (GetSoundRes, error) {
+	res, err := c.sendGetSound(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendGetSound(ctx context.Context, params GetSoundParams) (res GetSoundRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getSound"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/sounds/{soundName}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetSoundOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [2]string
+	pathParts[0] = "/sounds/"
+	{
+		// Encode "soundName" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "soundName",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.StringToString(params.SoundName))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "If-None-Match",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.IfNoneMatch.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, GetSoundOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeGetSoundResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
 // Healthz invokes healthz operation.
 //
 // Answers `OK` as long as the server is serving. Public.
@@ -4152,6 +4338,140 @@ func (c *Client) sendListSets(ctx context.Context, params ListSetsParams) (res L
 
 	stage = "DecodeResponse"
 	result, err := decodeListSetsResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// ListSounds invokes listSounds operation.
+//
+// Returns every instrument the server has sounds of, by name, without the sounds themselves. A client
+// compares the digests with those of the copies it has, and fetches only what is new or changed. The
+// list is empty on a server that was given no sounds.
+//
+// Requires the `score_viewer` role.
+//
+// GET /sounds
+func (c *Client) ListSounds(ctx context.Context, params ListSoundsParams) (ListSoundsRes, error) {
+	res, err := c.sendListSounds(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendListSounds(ctx context.Context, params ListSoundsParams) (res ListSoundsRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("listSounds"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/sounds"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ListSoundsOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/sounds"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Correlation-ID",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XCorrelationID.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:OAuth2"
+			switch err := c.securityOAuth2(ctx, ListSoundsOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"OAuth2\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeListSoundsResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
