@@ -21,14 +21,16 @@ type Config struct {
 const (
 	readHeaderTimeout = 10 * time.Second
 	readTimeout       = 60 * time.Second
-	writeTimeout      = 120 * time.Second
-	idleTimeout       = 120 * time.Second
+	// writeTimeout is how long a client may take over one piece of an answer,
+	// see extendWriteDeadline.
+	writeTimeout = 120 * time.Second
+	idleTimeout  = 120 * time.Second
 )
 
 func NewHttpServer(config Config, handler http.Handler) *http.Server {
 	return &http.Server{
 		Addr:              fmt.Sprintf(":%d", config.Port),
-		Handler:           handler,
+		Handler:           extendWriteDeadline(writeTimeout, handler),
 		ReadHeaderTimeout: readHeaderTimeout,
 		ReadTimeout:       readTimeout,
 		WriteTimeout:      writeTimeout,
