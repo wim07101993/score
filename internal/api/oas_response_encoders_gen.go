@@ -11,9 +11,11 @@ import (
 	"github.com/ogen-go/ogen/conv"
 	ht "github.com/ogen-go/ogen/http"
 	"github.com/ogen-go/ogen/uri"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
 )
 
-func encodeDeleteCollectionResponse(response DeleteCollectionRes, w http.ResponseWriter) error {
+func encodeDeleteCollectionResponse(response DeleteCollectionRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *DeletedScores:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -85,7 +87,7 @@ func encodeDeleteCollectionResponse(response DeleteCollectionRes, w http.Respons
 	}
 }
 
-func encodeDeleteCollectionCoverResponse(response DeleteCollectionCoverRes, w http.ResponseWriter) error {
+func encodeDeleteCollectionCoverResponse(response DeleteCollectionCoverRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *DeleteCollectionCoverNoContent:
 		w.WriteHeader(204)
@@ -145,7 +147,7 @@ func encodeDeleteCollectionCoverResponse(response DeleteCollectionCoverRes, w ht
 	}
 }
 
-func encodeDeleteCollectionEntryResponse(response DeleteCollectionEntryRes, w http.ResponseWriter) error {
+func encodeDeleteCollectionEntryResponse(response DeleteCollectionEntryRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *DeleteCollectionEntryNoContent:
 		w.WriteHeader(204)
@@ -205,7 +207,7 @@ func encodeDeleteCollectionEntryResponse(response DeleteCollectionEntryRes, w ht
 	}
 }
 
-func encodeDeleteCollectionFavouriteResponse(response DeleteCollectionFavouriteRes, w http.ResponseWriter) error {
+func encodeDeleteCollectionFavouriteResponse(response DeleteCollectionFavouriteRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *DeleteCollectionFavouriteNoContent:
 		w.WriteHeader(204)
@@ -265,7 +267,7 @@ func encodeDeleteCollectionFavouriteResponse(response DeleteCollectionFavouriteR
 	}
 }
 
-func encodeDeleteScoreResponse(response DeleteScoreRes, w http.ResponseWriter) error {
+func encodeDeleteScoreResponse(response DeleteScoreRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *DeleteScoreNoContent:
 		w.WriteHeader(204)
@@ -337,7 +339,7 @@ func encodeDeleteScoreResponse(response DeleteScoreRes, w http.ResponseWriter) e
 	}
 }
 
-func encodeDeleteScoreFavouriteResponse(response DeleteScoreFavouriteRes, w http.ResponseWriter) error {
+func encodeDeleteScoreFavouriteResponse(response DeleteScoreFavouriteRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *DeleteScoreFavouriteNoContent:
 		w.WriteHeader(204)
@@ -397,7 +399,7 @@ func encodeDeleteScoreFavouriteResponse(response DeleteScoreFavouriteRes, w http
 	}
 }
 
-func encodeDeleteSetResponse(response DeleteSetRes, w http.ResponseWriter) error {
+func encodeDeleteSetResponse(response DeleteSetRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *DeletedScores:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -469,7 +471,7 @@ func encodeDeleteSetResponse(response DeleteSetRes, w http.ResponseWriter) error
 	}
 }
 
-func encodeDeleteSetEntryResponse(response DeleteSetEntryRes, w http.ResponseWriter) error {
+func encodeDeleteSetEntryResponse(response DeleteSetEntryRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *DeleteSetEntryNoContent:
 		w.WriteHeader(204)
@@ -529,7 +531,7 @@ func encodeDeleteSetEntryResponse(response DeleteSetEntryRes, w http.ResponseWri
 	}
 }
 
-func encodeDeleteSetFavouriteResponse(response DeleteSetFavouriteRes, w http.ResponseWriter) error {
+func encodeDeleteSetFavouriteResponse(response DeleteSetFavouriteRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *DeleteSetFavouriteNoContent:
 		w.WriteHeader(204)
@@ -589,7 +591,7 @@ func encodeDeleteSetFavouriteResponse(response DeleteSetFavouriteRes, w http.Res
 	}
 }
 
-func encodeDeleteSetPosterResponse(response DeleteSetPosterRes, w http.ResponseWriter) error {
+func encodeDeleteSetPosterResponse(response DeleteSetPosterRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *DeleteSetPosterNoContent:
 		w.WriteHeader(204)
@@ -649,7 +651,7 @@ func encodeDeleteSetPosterResponse(response DeleteSetPosterRes, w http.ResponseW
 	}
 }
 
-func encodeGetCollectionResponse(response GetCollectionRes, w http.ResponseWriter) error {
+func encodeGetCollectionResponse(response GetCollectionRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Collection:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -716,7 +718,7 @@ func encodeGetCollectionResponse(response GetCollectionRes, w http.ResponseWrite
 	}
 }
 
-func encodeGetCollectionCoverResponse(response GetCollectionCoverRes, w http.ResponseWriter) error {
+func encodeGetCollectionCoverResponse(response GetCollectionCoverRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *GetCollectionCoverOKImageJpegHeaders:
 		w.Header().Set("Content-Type", "image/jpeg")
@@ -855,7 +857,7 @@ func encodeGetCollectionCoverResponse(response GetCollectionCoverRes, w http.Res
 	}
 }
 
-func encodeGetMetadataRecalculationResponse(response GetMetadataRecalculationRes, w http.ResponseWriter) error {
+func encodeGetMetadataRecalculationResponse(response GetMetadataRecalculationRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Recalculation:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -922,7 +924,7 @@ func encodeGetMetadataRecalculationResponse(response GetMetadataRecalculationRes
 	}
 }
 
-func encodeGetScoreResponse(response GetScoreRes, w http.ResponseWriter) error {
+func encodeGetScoreResponse(response GetScoreRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Score:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -1017,7 +1019,7 @@ func encodeGetScoreResponse(response GetScoreRes, w http.ResponseWriter) error {
 	}
 }
 
-func encodeGetSetResponse(response GetSetRes, w http.ResponseWriter) error {
+func encodeGetSetResponse(response GetSetRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Set:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -1084,7 +1086,7 @@ func encodeGetSetResponse(response GetSetRes, w http.ResponseWriter) error {
 	}
 }
 
-func encodeGetSetEntryScoreResponse(response GetSetEntryScoreRes, w http.ResponseWriter) error {
+func encodeGetSetEntryScoreResponse(response GetSetEntryScoreRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *GetSetEntryScoreOK:
 		w.Header().Set("Content-Type", "application/vnd.recordare.musicxml")
@@ -1153,7 +1155,7 @@ func encodeGetSetEntryScoreResponse(response GetSetEntryScoreRes, w http.Respons
 	}
 }
 
-func encodeGetSetPosterResponse(response GetSetPosterRes, w http.ResponseWriter) error {
+func encodeGetSetPosterResponse(response GetSetPosterRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *GetSetPosterOKImageJpegHeaders:
 		w.Header().Set("Content-Type", "image/jpeg")
@@ -1323,7 +1325,7 @@ func encodeGetSetPosterResponse(response GetSetPosterRes, w http.ResponseWriter)
 	}
 }
 
-func encodeGetSoundResponse(response GetSoundRes, w http.ResponseWriter) error {
+func encodeGetSoundResponse(response GetSoundRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *GetSoundOKHeaders:
 		w.Header().Set("Content-Type", "application/octet-stream")
@@ -1446,7 +1448,7 @@ func encodeGetSoundResponse(response GetSoundRes, w http.ResponseWriter) error {
 	}
 }
 
-func encodeHealthzResponse(response HealthzRes, w http.ResponseWriter) error {
+func encodeHealthzResponse(response HealthzRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *HealthzOK:
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
@@ -1470,6 +1472,9 @@ func encodeHealthzResponse(response HealthzRes, w http.ResponseWriter) error {
 			code = http.StatusOK
 		}
 		w.WriteHeader(code)
+		if code >= http.StatusInternalServerError {
+			span.SetStatus(codes.Error, http.StatusText(code))
+		}
 
 		e := new(jx.Encoder)
 		response.Response.Encode(e)
@@ -1487,7 +1492,7 @@ func encodeHealthzResponse(response HealthzRes, w http.ResponseWriter) error {
 	}
 }
 
-func encodeListCollectionsResponse(response ListCollectionsRes, w http.ResponseWriter) error {
+func encodeListCollectionsResponse(response ListCollectionsRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *GetCollectionsResponse:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -1542,7 +1547,7 @@ func encodeListCollectionsResponse(response ListCollectionsRes, w http.ResponseW
 	}
 }
 
-func encodeListScoresResponse(response ListScoresRes, w http.ResponseWriter) error {
+func encodeListScoresResponse(response ListScoresRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *GetScoresResponse:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -1597,7 +1602,7 @@ func encodeListScoresResponse(response ListScoresRes, w http.ResponseWriter) err
 	}
 }
 
-func encodeListSetsResponse(response ListSetsRes, w http.ResponseWriter) error {
+func encodeListSetsResponse(response ListSetsRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *GetSetsResponse:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -1652,7 +1657,7 @@ func encodeListSetsResponse(response ListSetsRes, w http.ResponseWriter) error {
 	}
 }
 
-func encodeListSoundsResponse(response ListSoundsRes, w http.ResponseWriter) error {
+func encodeListSoundsResponse(response ListSoundsRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *GetSoundsResponse:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -1707,7 +1712,7 @@ func encodeListSoundsResponse(response ListSoundsRes, w http.ResponseWriter) err
 	}
 }
 
-func encodePutCollectionResponse(response PutCollectionRes, w http.ResponseWriter) error {
+func encodePutCollectionResponse(response PutCollectionRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Collection:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -1786,7 +1791,7 @@ func encodePutCollectionResponse(response PutCollectionRes, w http.ResponseWrite
 	}
 }
 
-func encodePutCollectionCoverResponse(response PutCollectionCoverRes, w http.ResponseWriter) error {
+func encodePutCollectionCoverResponse(response PutCollectionCoverRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *PutCollectionCoverNoContent:
 		w.Header().Set("Access-Control-Expose-Headers", "Etag")
@@ -1887,7 +1892,7 @@ func encodePutCollectionCoverResponse(response PutCollectionCoverRes, w http.Res
 	}
 }
 
-func encodePutCollectionEntryResponse(response PutCollectionEntryRes, w http.ResponseWriter) error {
+func encodePutCollectionEntryResponse(response PutCollectionEntryRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *CollectionEntry:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -1990,7 +1995,7 @@ func encodePutCollectionEntryResponse(response PutCollectionEntryRes, w http.Res
 	}
 }
 
-func encodePutCollectionEntryViewResponse(response PutCollectionEntryViewRes, w http.ResponseWriter) error {
+func encodePutCollectionEntryViewResponse(response PutCollectionEntryViewRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *EntryView:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -2081,7 +2086,7 @@ func encodePutCollectionEntryViewResponse(response PutCollectionEntryViewRes, w 
 	}
 }
 
-func encodePutCollectionFavouriteResponse(response PutCollectionFavouriteRes, w http.ResponseWriter) error {
+func encodePutCollectionFavouriteResponse(response PutCollectionFavouriteRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *PutCollectionFavouriteNoContent:
 		w.WriteHeader(204)
@@ -2141,7 +2146,7 @@ func encodePutCollectionFavouriteResponse(response PutCollectionFavouriteRes, w 
 	}
 }
 
-func encodePutScoreResponse(response PutScoreRes, w http.ResponseWriter) error {
+func encodePutScoreResponse(response PutScoreRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *PutScoreOK:
 		w.WriteHeader(200)
@@ -2213,7 +2218,7 @@ func encodePutScoreResponse(response PutScoreRes, w http.ResponseWriter) error {
 	}
 }
 
-func encodePutScoreFavouriteResponse(response PutScoreFavouriteRes, w http.ResponseWriter) error {
+func encodePutScoreFavouriteResponse(response PutScoreFavouriteRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *PutScoreFavouriteNoContent:
 		w.WriteHeader(204)
@@ -2273,7 +2278,7 @@ func encodePutScoreFavouriteResponse(response PutScoreFavouriteRes, w http.Respo
 	}
 }
 
-func encodePutScoreMetadataResponse(response PutScoreMetadataRes, w http.ResponseWriter) error {
+func encodePutScoreMetadataResponse(response PutScoreMetadataRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Score:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -2364,7 +2369,7 @@ func encodePutScoreMetadataResponse(response PutScoreMetadataRes, w http.Respons
 	}
 }
 
-func encodePutSetResponse(response PutSetRes, w http.ResponseWriter) error {
+func encodePutSetResponse(response PutSetRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Set:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -2443,7 +2448,7 @@ func encodePutSetResponse(response PutSetRes, w http.ResponseWriter) error {
 	}
 }
 
-func encodePutSetEntryResponse(response PutSetEntryRes, w http.ResponseWriter) error {
+func encodePutSetEntryResponse(response PutSetEntryRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *SetEntry:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -2534,7 +2539,7 @@ func encodePutSetEntryResponse(response PutSetEntryRes, w http.ResponseWriter) e
 	}
 }
 
-func encodePutSetEntryAnnotationsResponse(response PutSetEntryAnnotationsRes, w http.ResponseWriter) error {
+func encodePutSetEntryAnnotationsResponse(response PutSetEntryAnnotationsRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *SetEntryAnnotations:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -2625,7 +2630,7 @@ func encodePutSetEntryAnnotationsResponse(response PutSetEntryAnnotationsRes, w 
 	}
 }
 
-func encodePutSetEntryScoreResponse(response PutSetEntryScoreRes, w http.ResponseWriter) error {
+func encodePutSetEntryScoreResponse(response PutSetEntryScoreRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *SetEntry:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -2692,7 +2697,7 @@ func encodePutSetEntryScoreResponse(response PutSetEntryScoreRes, w http.Respons
 	}
 }
 
-func encodePutSetEntryViewResponse(response PutSetEntryViewRes, w http.ResponseWriter) error {
+func encodePutSetEntryViewResponse(response PutSetEntryViewRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *EntryView:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -2783,7 +2788,7 @@ func encodePutSetEntryViewResponse(response PutSetEntryViewRes, w http.ResponseW
 	}
 }
 
-func encodePutSetFavouriteResponse(response PutSetFavouriteRes, w http.ResponseWriter) error {
+func encodePutSetFavouriteResponse(response PutSetFavouriteRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *PutSetFavouriteNoContent:
 		w.WriteHeader(204)
@@ -2843,7 +2848,7 @@ func encodePutSetFavouriteResponse(response PutSetFavouriteRes, w http.ResponseW
 	}
 }
 
-func encodePutSetPosterResponse(response PutSetPosterRes, w http.ResponseWriter) error {
+func encodePutSetPosterResponse(response PutSetPosterRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *PutSetPosterNoContent:
 		w.Header().Set("Access-Control-Expose-Headers", "Etag")
@@ -2944,7 +2949,7 @@ func encodePutSetPosterResponse(response PutSetPosterRes, w http.ResponseWriter)
 	}
 }
 
-func encodeRequestMetadataRecalculationResponse(response RequestMetadataRecalculationRes, w http.ResponseWriter) error {
+func encodeRequestMetadataRecalculationResponse(response RequestMetadataRecalculationRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *RecalculationHeaders:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -3016,7 +3021,7 @@ func encodeRequestMetadataRecalculationResponse(response RequestMetadataRecalcul
 	}
 }
 
-func encodeErrorResponse(response *XxxUnknownErrorStatusCode, w http.ResponseWriter) error {
+func encodeErrorResponse(response *XxxUnknownErrorStatusCode, w http.ResponseWriter, span trace.Span) error {
 	w.Header().Set("Content-Type", "application/problem+json")
 	code := response.StatusCode
 	if code == 0 {
@@ -3024,6 +3029,9 @@ func encodeErrorResponse(response *XxxUnknownErrorStatusCode, w http.ResponseWri
 		code = http.StatusOK
 	}
 	w.WriteHeader(code)
+	if code >= http.StatusInternalServerError {
+		span.SetStatus(codes.Error, http.StatusText(code))
+	}
 
 	e := new(jx.Encoder)
 	response.Response.Encode(e)

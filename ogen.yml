@@ -13,7 +13,3 @@ generator:
       # There are no webhooks.
       - webhooks/client
       - webhooks/server
-      # The whole http handler is instrumented, see server.TraceRequests: that
-      # includes the requests that never reach an operation, and takes part in
-      # the trace of the caller, which the generated server does not.
-      - ogen/otel

@@ -16,6 +16,7 @@ import (
 	"score/internal/server"
 	"score/internal/sound"
 	"score/internal/storage"
+	"score/internal/telemetry"
 
 	"github.com/exaring/otelpgx"
 	"github.com/golang-migrate/migrate/v4"
@@ -192,6 +193,7 @@ func (di *DependencyContainer) NewApiServerOpts(ctx context.Context) (_ []api.Se
 	return []api.ServerOption{
 		api.WithMiddleware(
 			logging.AddOperationIdToContext()),
+		api.WithTracerProvider(telemetry.CurrentSpanTracerProvider{}),
 		api.WithErrorHandler(server.ErrorHandler),
 		api.WithNotFound(server.NotFound),
 		api.WithMethodNotAllowed(server.MethodNotAllowed),

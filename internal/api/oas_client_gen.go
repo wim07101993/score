@@ -7,12 +7,19 @@ import (
 	"io"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/go-faster/errors"
 	"github.com/ogen-go/ogen/conv"
 	ht "github.com/ogen-go/ogen/http"
 	"github.com/ogen-go/ogen/ogenerrors"
+	"github.com/ogen-go/ogen/otelogen"
 	"github.com/ogen-go/ogen/uri"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/metric"
+	semconv "go.opentelemetry.io/otel/semconv/v1.39.0"
+	"go.opentelemetry.io/otel/trace"
 )
 
 func trimTrailingSlashes(u *url.URL) {
@@ -743,7 +750,41 @@ func (c *Client) DeleteCollection(ctx context.Context, params DeleteCollectionPa
 }
 
 func (c *Client) sendDeleteCollection(ctx context.Context, params DeleteCollectionParams) (res DeleteCollectionRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("deleteCollection"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DeleteCollectionOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [2]string
 	pathParts[0] = "/collections/"
@@ -767,6 +808,7 @@ func (c *Client) sendDeleteCollection(ctx context.Context, params DeleteCollecti
 	}
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeQueryParams"
 	q := uri.NewQueryEncoder()
 	{
 		// Encode "With-Scores" parameter.
@@ -787,11 +829,13 @@ func (c *Client) sendDeleteCollection(ctx context.Context, params DeleteCollecti
 	}
 	u.RawQuery = q.Values().Encode()
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "DELETE", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -812,7 +856,7 @@ func (c *Client) sendDeleteCollection(ctx context.Context, params DeleteCollecti
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, DeleteCollectionOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -841,6 +885,7 @@ func (c *Client) sendDeleteCollection(ctx context.Context, params DeleteCollecti
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -854,6 +899,7 @@ func (c *Client) sendDeleteCollection(ctx context.Context, params DeleteCollecti
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeDeleteCollectionResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -880,7 +926,41 @@ func (c *Client) DeleteCollectionCover(ctx context.Context, params DeleteCollect
 }
 
 func (c *Client) sendDeleteCollectionCover(ctx context.Context, params DeleteCollectionCoverParams) (res DeleteCollectionCoverRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("deleteCollectionCover"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}/cover"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DeleteCollectionCoverOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [3]string
 	pathParts[0] = "/collections/"
@@ -905,11 +985,13 @@ func (c *Client) sendDeleteCollectionCover(ctx context.Context, params DeleteCol
 	pathParts[2] = "/cover"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "DELETE", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -930,7 +1012,7 @@ func (c *Client) sendDeleteCollectionCover(ctx context.Context, params DeleteCol
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, DeleteCollectionCoverOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -959,6 +1041,7 @@ func (c *Client) sendDeleteCollectionCover(ctx context.Context, params DeleteCol
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -972,6 +1055,7 @@ func (c *Client) sendDeleteCollectionCover(ctx context.Context, params DeleteCol
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeDeleteCollectionCoverResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -1000,7 +1084,41 @@ func (c *Client) DeleteCollectionEntry(ctx context.Context, params DeleteCollect
 }
 
 func (c *Client) sendDeleteCollectionEntry(ctx context.Context, params DeleteCollectionEntryParams) (res DeleteCollectionEntryRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("deleteCollectionEntry"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}/entries/{entryId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DeleteCollectionEntryOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [4]string
 	pathParts[0] = "/collections/"
@@ -1043,11 +1161,13 @@ func (c *Client) sendDeleteCollectionEntry(ctx context.Context, params DeleteCol
 	}
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "DELETE", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -1068,7 +1188,7 @@ func (c *Client) sendDeleteCollectionEntry(ctx context.Context, params DeleteCol
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, DeleteCollectionEntryOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -1097,6 +1217,7 @@ func (c *Client) sendDeleteCollectionEntry(ctx context.Context, params DeleteCol
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -1110,6 +1231,7 @@ func (c *Client) sendDeleteCollectionEntry(ctx context.Context, params DeleteCol
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeDeleteCollectionEntryResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -1135,7 +1257,41 @@ func (c *Client) DeleteCollectionFavourite(ctx context.Context, params DeleteCol
 }
 
 func (c *Client) sendDeleteCollectionFavourite(ctx context.Context, params DeleteCollectionFavouriteParams) (res DeleteCollectionFavouriteRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("deleteCollectionFavourite"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}/favourite"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DeleteCollectionFavouriteOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [3]string
 	pathParts[0] = "/collections/"
@@ -1160,11 +1316,13 @@ func (c *Client) sendDeleteCollectionFavourite(ctx context.Context, params Delet
 	pathParts[2] = "/favourite"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "DELETE", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -1185,7 +1343,7 @@ func (c *Client) sendDeleteCollectionFavourite(ctx context.Context, params Delet
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, DeleteCollectionFavouriteOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -1214,6 +1372,7 @@ func (c *Client) sendDeleteCollectionFavourite(ctx context.Context, params Delet
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -1227,6 +1386,7 @@ func (c *Client) sendDeleteCollectionFavourite(ctx context.Context, params Delet
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeDeleteCollectionFavouriteResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -1260,7 +1420,41 @@ func (c *Client) DeleteScore(ctx context.Context, params DeleteScoreParams) (Del
 }
 
 func (c *Client) sendDeleteScore(ctx context.Context, params DeleteScoreParams) (res DeleteScoreRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("deleteScore"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/scores/{scoreId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DeleteScoreOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [2]string
 	pathParts[0] = "/scores/"
@@ -1284,11 +1478,13 @@ func (c *Client) sendDeleteScore(ctx context.Context, params DeleteScoreParams) 
 	}
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "DELETE", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -1309,7 +1505,7 @@ func (c *Client) sendDeleteScore(ctx context.Context, params DeleteScoreParams) 
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, DeleteScoreOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -1338,6 +1534,7 @@ func (c *Client) sendDeleteScore(ctx context.Context, params DeleteScoreParams) 
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -1351,6 +1548,7 @@ func (c *Client) sendDeleteScore(ctx context.Context, params DeleteScoreParams) 
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeDeleteScoreResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -1375,7 +1573,41 @@ func (c *Client) DeleteScoreFavourite(ctx context.Context, params DeleteScoreFav
 }
 
 func (c *Client) sendDeleteScoreFavourite(ctx context.Context, params DeleteScoreFavouriteParams) (res DeleteScoreFavouriteRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("deleteScoreFavourite"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/scores/{scoreId}/favourite"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DeleteScoreFavouriteOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [3]string
 	pathParts[0] = "/scores/"
@@ -1400,11 +1632,13 @@ func (c *Client) sendDeleteScoreFavourite(ctx context.Context, params DeleteScor
 	pathParts[2] = "/favourite"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "DELETE", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -1425,7 +1659,7 @@ func (c *Client) sendDeleteScoreFavourite(ctx context.Context, params DeleteScor
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, DeleteScoreFavouriteOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -1454,6 +1688,7 @@ func (c *Client) sendDeleteScoreFavourite(ctx context.Context, params DeleteScor
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -1467,6 +1702,7 @@ func (c *Client) sendDeleteScoreFavourite(ctx context.Context, params DeleteScor
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeDeleteScoreFavouriteResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -1503,7 +1739,41 @@ func (c *Client) DeleteSet(ctx context.Context, params DeleteSetParams) (DeleteS
 }
 
 func (c *Client) sendDeleteSet(ctx context.Context, params DeleteSetParams) (res DeleteSetRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("deleteSet"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/sets/{setId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DeleteSetOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [2]string
 	pathParts[0] = "/sets/"
@@ -1527,6 +1797,7 @@ func (c *Client) sendDeleteSet(ctx context.Context, params DeleteSetParams) (res
 	}
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeQueryParams"
 	q := uri.NewQueryEncoder()
 	{
 		// Encode "With-Scores" parameter.
@@ -1547,11 +1818,13 @@ func (c *Client) sendDeleteSet(ctx context.Context, params DeleteSetParams) (res
 	}
 	u.RawQuery = q.Values().Encode()
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "DELETE", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -1572,7 +1845,7 @@ func (c *Client) sendDeleteSet(ctx context.Context, params DeleteSetParams) (res
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, DeleteSetOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -1601,6 +1874,7 @@ func (c *Client) sendDeleteSet(ctx context.Context, params DeleteSetParams) (res
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -1614,6 +1888,7 @@ func (c *Client) sendDeleteSet(ctx context.Context, params DeleteSetParams) (res
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeDeleteSetResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -1642,7 +1917,41 @@ func (c *Client) DeleteSetEntry(ctx context.Context, params DeleteSetEntryParams
 }
 
 func (c *Client) sendDeleteSetEntry(ctx context.Context, params DeleteSetEntryParams) (res DeleteSetEntryRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("deleteSetEntry"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/sets/{setId}/entries/{entryId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DeleteSetEntryOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [4]string
 	pathParts[0] = "/sets/"
@@ -1685,11 +1994,13 @@ func (c *Client) sendDeleteSetEntry(ctx context.Context, params DeleteSetEntryPa
 	}
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "DELETE", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -1710,7 +2021,7 @@ func (c *Client) sendDeleteSetEntry(ctx context.Context, params DeleteSetEntryPa
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, DeleteSetEntryOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -1739,6 +2050,7 @@ func (c *Client) sendDeleteSetEntry(ctx context.Context, params DeleteSetEntryPa
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -1752,6 +2064,7 @@ func (c *Client) sendDeleteSetEntry(ctx context.Context, params DeleteSetEntryPa
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeDeleteSetEntryResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -1776,7 +2089,41 @@ func (c *Client) DeleteSetFavourite(ctx context.Context, params DeleteSetFavouri
 }
 
 func (c *Client) sendDeleteSetFavourite(ctx context.Context, params DeleteSetFavouriteParams) (res DeleteSetFavouriteRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("deleteSetFavourite"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/sets/{setId}/favourite"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DeleteSetFavouriteOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [3]string
 	pathParts[0] = "/sets/"
@@ -1801,11 +2148,13 @@ func (c *Client) sendDeleteSetFavourite(ctx context.Context, params DeleteSetFav
 	pathParts[2] = "/favourite"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "DELETE", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -1826,7 +2175,7 @@ func (c *Client) sendDeleteSetFavourite(ctx context.Context, params DeleteSetFav
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, DeleteSetFavouriteOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -1855,6 +2204,7 @@ func (c *Client) sendDeleteSetFavourite(ctx context.Context, params DeleteSetFav
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -1868,6 +2218,7 @@ func (c *Client) sendDeleteSetFavourite(ctx context.Context, params DeleteSetFav
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeDeleteSetFavouriteResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -1895,7 +2246,41 @@ func (c *Client) DeleteSetPoster(ctx context.Context, params DeleteSetPosterPara
 }
 
 func (c *Client) sendDeleteSetPoster(ctx context.Context, params DeleteSetPosterParams) (res DeleteSetPosterRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("deleteSetPoster"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.URLTemplateKey.String("/sets/{setId}/poster"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, DeleteSetPosterOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [3]string
 	pathParts[0] = "/sets/"
@@ -1920,11 +2305,13 @@ func (c *Client) sendDeleteSetPoster(ctx context.Context, params DeleteSetPoster
 	pathParts[2] = "/poster"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "DELETE", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -1945,7 +2332,7 @@ func (c *Client) sendDeleteSetPoster(ctx context.Context, params DeleteSetPoster
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, DeleteSetPosterOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -1974,6 +2361,7 @@ func (c *Client) sendDeleteSetPoster(ctx context.Context, params DeleteSetPoster
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -1987,6 +2375,7 @@ func (c *Client) sendDeleteSetPoster(ctx context.Context, params DeleteSetPoster
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeDeleteSetPosterResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -2012,7 +2401,41 @@ func (c *Client) GetCollection(ctx context.Context, params GetCollectionParams) 
 }
 
 func (c *Client) sendGetCollection(ctx context.Context, params GetCollectionParams) (res GetCollectionRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getCollection"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetCollectionOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [2]string
 	pathParts[0] = "/collections/"
@@ -2036,11 +2459,13 @@ func (c *Client) sendGetCollection(ctx context.Context, params GetCollectionPara
 	}
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -2061,7 +2486,7 @@ func (c *Client) sendGetCollection(ctx context.Context, params GetCollectionPara
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, GetCollectionOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -2090,6 +2515,7 @@ func (c *Client) sendGetCollection(ctx context.Context, params GetCollectionPara
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -2103,6 +2529,7 @@ func (c *Client) sendGetCollection(ctx context.Context, params GetCollectionPara
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeGetCollectionResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -2130,7 +2557,41 @@ func (c *Client) GetCollectionCover(ctx context.Context, params GetCollectionCov
 }
 
 func (c *Client) sendGetCollectionCover(ctx context.Context, params GetCollectionCoverParams) (res GetCollectionCoverRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getCollectionCover"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}/cover"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetCollectionCoverOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [3]string
 	pathParts[0] = "/collections/"
@@ -2155,11 +2616,13 @@ func (c *Client) sendGetCollectionCover(ctx context.Context, params GetCollectio
 	pathParts[2] = "/cover"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -2205,7 +2668,7 @@ func (c *Client) sendGetCollectionCover(ctx context.Context, params GetCollectio
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, GetCollectionCoverOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -2234,6 +2697,7 @@ func (c *Client) sendGetCollectionCover(ctx context.Context, params GetCollectio
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -2247,6 +2711,7 @@ func (c *Client) sendGetCollectionCover(ctx context.Context, params GetCollectio
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeGetCollectionCoverResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -2269,7 +2734,41 @@ func (c *Client) GetMetadataRecalculation(ctx context.Context, params GetMetadat
 }
 
 func (c *Client) sendGetMetadataRecalculation(ctx context.Context, params GetMetadataRecalculationParams) (res GetMetadataRecalculationRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getMetadataRecalculation"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/scores/metadata/recalculations/{recalculationId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetMetadataRecalculationOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [2]string
 	pathParts[0] = "/scores/metadata/recalculations/"
@@ -2293,11 +2792,13 @@ func (c *Client) sendGetMetadataRecalculation(ctx context.Context, params GetMet
 	}
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -2318,7 +2819,7 @@ func (c *Client) sendGetMetadataRecalculation(ctx context.Context, params GetMet
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, GetMetadataRecalculationOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -2347,6 +2848,7 @@ func (c *Client) sendGetMetadataRecalculation(ctx context.Context, params GetMet
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -2360,6 +2862,7 @@ func (c *Client) sendGetMetadataRecalculation(ctx context.Context, params GetMet
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeGetMetadataRecalculationResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -2384,7 +2887,41 @@ func (c *Client) GetScore(ctx context.Context, params GetScoreParams) (GetScoreR
 }
 
 func (c *Client) sendGetScore(ctx context.Context, params GetScoreParams) (res GetScoreRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getScore"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/scores/{scoreId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetScoreOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [2]string
 	pathParts[0] = "/scores/"
@@ -2408,11 +2945,13 @@ func (c *Client) sendGetScore(ctx context.Context, params GetScoreParams) (res G
 	}
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -2447,7 +2986,7 @@ func (c *Client) sendGetScore(ctx context.Context, params GetScoreParams) (res G
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, GetScoreOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -2476,6 +3015,7 @@ func (c *Client) sendGetScore(ctx context.Context, params GetScoreParams) (res G
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -2489,6 +3029,7 @@ func (c *Client) sendGetScore(ctx context.Context, params GetScoreParams) (res G
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeGetScoreResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -2511,7 +3052,41 @@ func (c *Client) GetSet(ctx context.Context, params GetSetParams) (GetSetRes, er
 }
 
 func (c *Client) sendGetSet(ctx context.Context, params GetSetParams) (res GetSetRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getSet"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/sets/{setId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetSetOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [2]string
 	pathParts[0] = "/sets/"
@@ -2535,11 +3110,13 @@ func (c *Client) sendGetSet(ctx context.Context, params GetSetParams) (res GetSe
 	}
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -2560,7 +3137,7 @@ func (c *Client) sendGetSet(ctx context.Context, params GetSetParams) (res GetSe
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, GetSetOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -2589,6 +3166,7 @@ func (c *Client) sendGetSet(ctx context.Context, params GetSetParams) (res GetSe
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -2602,6 +3180,7 @@ func (c *Client) sendGetSet(ctx context.Context, params GetSetParams) (res GetSe
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeGetSetResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -2627,7 +3206,41 @@ func (c *Client) GetSetEntryScore(ctx context.Context, params GetSetEntryScorePa
 }
 
 func (c *Client) sendGetSetEntryScore(ctx context.Context, params GetSetEntryScoreParams) (res GetSetEntryScoreRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getSetEntryScore"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/sets/{setId}/entries/{entryId}/score"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetSetEntryScoreOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [5]string
 	pathParts[0] = "/sets/"
@@ -2671,11 +3284,13 @@ func (c *Client) sendGetSetEntryScore(ctx context.Context, params GetSetEntrySco
 	pathParts[4] = "/score"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -2696,7 +3311,7 @@ func (c *Client) sendGetSetEntryScore(ctx context.Context, params GetSetEntrySco
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, GetSetEntryScoreOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -2725,6 +3340,7 @@ func (c *Client) sendGetSetEntryScore(ctx context.Context, params GetSetEntrySco
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -2738,6 +3354,7 @@ func (c *Client) sendGetSetEntryScore(ctx context.Context, params GetSetEntrySco
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeGetSetEntryScoreResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -2770,7 +3387,41 @@ func (c *Client) GetSetPoster(ctx context.Context, params GetSetPosterParams) (G
 }
 
 func (c *Client) sendGetSetPoster(ctx context.Context, params GetSetPosterParams) (res GetSetPosterRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getSetPoster"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/sets/{setId}/poster"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetSetPosterOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [3]string
 	pathParts[0] = "/sets/"
@@ -2795,11 +3446,13 @@ func (c *Client) sendGetSetPoster(ctx context.Context, params GetSetPosterParams
 	pathParts[2] = "/poster"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -2845,7 +3498,7 @@ func (c *Client) sendGetSetPoster(ctx context.Context, params GetSetPosterParams
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, GetSetPosterOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -2874,6 +3527,7 @@ func (c *Client) sendGetSetPoster(ctx context.Context, params GetSetPosterParams
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -2887,6 +3541,7 @@ func (c *Client) sendGetSetPoster(ctx context.Context, params GetSetPosterParams
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeGetSetPosterResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -2910,7 +3565,41 @@ func (c *Client) GetSound(ctx context.Context, params GetSoundParams) (GetSoundR
 }
 
 func (c *Client) sendGetSound(ctx context.Context, params GetSoundParams) (res GetSoundRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getSound"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/sounds/{soundName}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetSoundOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [2]string
 	pathParts[0] = "/sounds/"
@@ -2934,11 +3623,13 @@ func (c *Client) sendGetSound(ctx context.Context, params GetSoundParams) (res G
 	}
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -2973,7 +3664,7 @@ func (c *Client) sendGetSound(ctx context.Context, params GetSoundParams) (res G
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, GetSoundOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -3002,6 +3693,7 @@ func (c *Client) sendGetSound(ctx context.Context, params GetSoundParams) (res G
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -3015,6 +3707,7 @@ func (c *Client) sendGetSound(ctx context.Context, params GetSoundParams) (res G
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeGetSoundResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -3034,17 +3727,53 @@ func (c *Client) Healthz(ctx context.Context, params HealthzParams) (HealthzRes,
 }
 
 func (c *Client) sendHealthz(ctx context.Context, params HealthzParams) (res HealthzRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("healthz"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/healthz"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, HealthzOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [1]string
 	pathParts[0] = "/healthz"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -3061,6 +3790,7 @@ func (c *Client) sendHealthz(ctx context.Context, params HealthzParams) (res Hea
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -3074,6 +3804,7 @@ func (c *Client) sendHealthz(ctx context.Context, params HealthzParams) (res Hea
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeHealthzResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -3101,12 +3832,47 @@ func (c *Client) ListCollections(ctx context.Context, params ListCollectionsPara
 }
 
 func (c *Client) sendListCollections(ctx context.Context, params ListCollectionsParams) (res ListCollectionsRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("listCollections"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/collections"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ListCollectionsOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [1]string
 	pathParts[0] = "/collections"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeQueryParams"
 	q := uri.NewQueryEncoder()
 	{
 		// Encode "Changes-Since" parameter.
@@ -3138,11 +3904,13 @@ func (c *Client) sendListCollections(ctx context.Context, params ListCollections
 	}
 	u.RawQuery = q.Values().Encode()
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -3163,7 +3931,7 @@ func (c *Client) sendListCollections(ctx context.Context, params ListCollections
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, ListCollectionsOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -3192,6 +3960,7 @@ func (c *Client) sendListCollections(ctx context.Context, params ListCollections
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -3205,6 +3974,7 @@ func (c *Client) sendListCollections(ctx context.Context, params ListCollections
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeListCollectionsResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -3237,12 +4007,47 @@ func (c *Client) ListScores(ctx context.Context, params ListScoresParams) (ListS
 }
 
 func (c *Client) sendListScores(ctx context.Context, params ListScoresParams) (res ListScoresRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("listScores"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/scores"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ListScoresOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [1]string
 	pathParts[0] = "/scores"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeQueryParams"
 	q := uri.NewQueryEncoder()
 	{
 		// Encode "Changes-Since" parameter.
@@ -3291,11 +4096,13 @@ func (c *Client) sendListScores(ctx context.Context, params ListScoresParams) (r
 	}
 	u.RawQuery = q.Values().Encode()
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -3316,7 +4123,7 @@ func (c *Client) sendListScores(ctx context.Context, params ListScoresParams) (r
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, ListScoresOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -3345,6 +4152,7 @@ func (c *Client) sendListScores(ctx context.Context, params ListScoresParams) (r
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -3358,6 +4166,7 @@ func (c *Client) sendListScores(ctx context.Context, params ListScoresParams) (r
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeListScoresResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -3385,12 +4194,47 @@ func (c *Client) ListSets(ctx context.Context, params ListSetsParams) (ListSetsR
 }
 
 func (c *Client) sendListSets(ctx context.Context, params ListSetsParams) (res ListSetsRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("listSets"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/sets"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ListSetsOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [1]string
 	pathParts[0] = "/sets"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeQueryParams"
 	q := uri.NewQueryEncoder()
 	{
 		// Encode "Changes-Since" parameter.
@@ -3422,11 +4266,13 @@ func (c *Client) sendListSets(ctx context.Context, params ListSetsParams) (res L
 	}
 	u.RawQuery = q.Values().Encode()
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -3447,7 +4293,7 @@ func (c *Client) sendListSets(ctx context.Context, params ListSetsParams) (res L
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, ListSetsOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -3476,6 +4322,7 @@ func (c *Client) sendListSets(ctx context.Context, params ListSetsParams) (res L
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -3489,6 +4336,7 @@ func (c *Client) sendListSets(ctx context.Context, params ListSetsParams) (res L
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeListSetsResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -3512,17 +4360,53 @@ func (c *Client) ListSounds(ctx context.Context, params ListSoundsParams) (ListS
 }
 
 func (c *Client) sendListSounds(ctx context.Context, params ListSoundsParams) (res ListSoundsRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("listSounds"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/sounds"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ListSoundsOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [1]string
 	pathParts[0] = "/sounds"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -3543,7 +4427,7 @@ func (c *Client) sendListSounds(ctx context.Context, params ListSoundsParams) (r
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, ListSoundsOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -3572,6 +4456,7 @@ func (c *Client) sendListSounds(ctx context.Context, params ListSoundsParams) (r
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -3585,6 +4470,7 @@ func (c *Client) sendListSounds(ctx context.Context, params ListSoundsParams) (r
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeListSoundsResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -3616,7 +4502,41 @@ func (c *Client) PutCollection(ctx context.Context, request *WriteCollection, pa
 }
 
 func (c *Client) sendPutCollection(ctx context.Context, request *WriteCollection, params PutCollectionParams) (res PutCollectionRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putCollection"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutCollectionOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [2]string
 	pathParts[0] = "/collections/"
@@ -3640,6 +4560,7 @@ func (c *Client) sendPutCollection(ctx context.Context, request *WriteCollection
 	}
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "PUT", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
@@ -3648,6 +4569,7 @@ func (c *Client) sendPutCollection(ctx context.Context, request *WriteCollection
 		return res, errors.Wrap(err, "encode request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -3668,7 +4590,7 @@ func (c *Client) sendPutCollection(ctx context.Context, request *WriteCollection
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, PutCollectionOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -3697,6 +4619,7 @@ func (c *Client) sendPutCollection(ctx context.Context, request *WriteCollection
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -3710,6 +4633,7 @@ func (c *Client) sendPutCollection(ctx context.Context, request *WriteCollection
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodePutCollectionResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -3742,7 +4666,41 @@ func (c *Client) PutCollectionCover(ctx context.Context, request PutCollectionCo
 }
 
 func (c *Client) sendPutCollectionCover(ctx context.Context, request PutCollectionCoverReq, params PutCollectionCoverParams) (res PutCollectionCoverRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putCollectionCover"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}/cover"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutCollectionCoverOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [3]string
 	pathParts[0] = "/collections/"
@@ -3767,6 +4725,7 @@ func (c *Client) sendPutCollectionCover(ctx context.Context, request PutCollecti
 	pathParts[2] = "/cover"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "PUT", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
@@ -3775,6 +4734,7 @@ func (c *Client) sendPutCollectionCover(ctx context.Context, request PutCollecti
 		return res, errors.Wrap(err, "encode request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -3795,7 +4755,7 @@ func (c *Client) sendPutCollectionCover(ctx context.Context, request PutCollecti
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, PutCollectionCoverOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -3824,6 +4784,7 @@ func (c *Client) sendPutCollectionCover(ctx context.Context, request PutCollecti
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -3837,6 +4798,7 @@ func (c *Client) sendPutCollectionCover(ctx context.Context, request PutCollecti
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodePutCollectionCoverResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -3882,7 +4844,41 @@ func (c *Client) PutCollectionEntry(ctx context.Context, request *WriteCollectio
 }
 
 func (c *Client) sendPutCollectionEntry(ctx context.Context, request *WriteCollectionEntry, params PutCollectionEntryParams) (res PutCollectionEntryRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putCollectionEntry"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}/entries/{entryId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutCollectionEntryOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [4]string
 	pathParts[0] = "/collections/"
@@ -3925,6 +4921,7 @@ func (c *Client) sendPutCollectionEntry(ctx context.Context, request *WriteColle
 	}
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "PUT", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
@@ -3933,6 +4930,7 @@ func (c *Client) sendPutCollectionEntry(ctx context.Context, request *WriteColle
 		return res, errors.Wrap(err, "encode request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -3953,7 +4951,7 @@ func (c *Client) sendPutCollectionEntry(ctx context.Context, request *WriteColle
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, PutCollectionEntryOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -3982,6 +4980,7 @@ func (c *Client) sendPutCollectionEntry(ctx context.Context, request *WriteColle
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -3995,6 +4994,7 @@ func (c *Client) sendPutCollectionEntry(ctx context.Context, request *WriteColle
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodePutCollectionEntryResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -4025,7 +5025,41 @@ func (c *Client) PutCollectionEntryView(ctx context.Context, request *WriteEntry
 }
 
 func (c *Client) sendPutCollectionEntryView(ctx context.Context, request *WriteEntryView, params PutCollectionEntryViewParams) (res PutCollectionEntryViewRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putCollectionEntryView"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}/entries/{entryId}/view"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutCollectionEntryViewOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [5]string
 	pathParts[0] = "/collections/"
@@ -4069,6 +5103,7 @@ func (c *Client) sendPutCollectionEntryView(ctx context.Context, request *WriteE
 	pathParts[4] = "/view"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "PUT", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
@@ -4077,6 +5112,7 @@ func (c *Client) sendPutCollectionEntryView(ctx context.Context, request *WriteE
 		return res, errors.Wrap(err, "encode request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -4097,7 +5133,7 @@ func (c *Client) sendPutCollectionEntryView(ctx context.Context, request *WriteE
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, PutCollectionEntryViewOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -4126,6 +5162,7 @@ func (c *Client) sendPutCollectionEntryView(ctx context.Context, request *WriteE
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -4139,6 +5176,7 @@ func (c *Client) sendPutCollectionEntryView(ctx context.Context, request *WriteE
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodePutCollectionEntryViewResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -4167,7 +5205,41 @@ func (c *Client) PutCollectionFavourite(ctx context.Context, params PutCollectio
 }
 
 func (c *Client) sendPutCollectionFavourite(ctx context.Context, params PutCollectionFavouriteParams) (res PutCollectionFavouriteRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putCollectionFavourite"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/collections/{collectionId}/favourite"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutCollectionFavouriteOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [3]string
 	pathParts[0] = "/collections/"
@@ -4192,11 +5264,13 @@ func (c *Client) sendPutCollectionFavourite(ctx context.Context, params PutColle
 	pathParts[2] = "/favourite"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "PUT", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -4217,7 +5291,7 @@ func (c *Client) sendPutCollectionFavourite(ctx context.Context, params PutColle
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, PutCollectionFavouriteOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -4246,6 +5320,7 @@ func (c *Client) sendPutCollectionFavourite(ctx context.Context, params PutColle
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -4259,6 +5334,7 @@ func (c *Client) sendPutCollectionFavourite(ctx context.Context, params PutColle
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodePutCollectionFavouriteResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -4283,7 +5359,41 @@ func (c *Client) PutScore(ctx context.Context, request PutScoreReq, params PutSc
 }
 
 func (c *Client) sendPutScore(ctx context.Context, request PutScoreReq, params PutScoreParams) (res PutScoreRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putScore"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/scores/{scoreId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutScoreOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [2]string
 	pathParts[0] = "/scores/"
@@ -4307,6 +5417,7 @@ func (c *Client) sendPutScore(ctx context.Context, request PutScoreReq, params P
 	}
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "PUT", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
@@ -4315,6 +5426,7 @@ func (c *Client) sendPutScore(ctx context.Context, request PutScoreReq, params P
 		return res, errors.Wrap(err, "encode request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -4335,7 +5447,7 @@ func (c *Client) sendPutScore(ctx context.Context, request PutScoreReq, params P
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, PutScoreOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -4364,6 +5476,7 @@ func (c *Client) sendPutScore(ctx context.Context, request PutScoreReq, params P
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -4377,6 +5490,7 @@ func (c *Client) sendPutScore(ctx context.Context, request PutScoreReq, params P
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodePutScoreResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -4406,7 +5520,41 @@ func (c *Client) PutScoreFavourite(ctx context.Context, params PutScoreFavourite
 }
 
 func (c *Client) sendPutScoreFavourite(ctx context.Context, params PutScoreFavouriteParams) (res PutScoreFavouriteRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putScoreFavourite"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/scores/{scoreId}/favourite"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutScoreFavouriteOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [3]string
 	pathParts[0] = "/scores/"
@@ -4431,11 +5579,13 @@ func (c *Client) sendPutScoreFavourite(ctx context.Context, params PutScoreFavou
 	pathParts[2] = "/favourite"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "PUT", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -4456,7 +5606,7 @@ func (c *Client) sendPutScoreFavourite(ctx context.Context, params PutScoreFavou
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, PutScoreFavouriteOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -4485,6 +5635,7 @@ func (c *Client) sendPutScoreFavourite(ctx context.Context, params PutScoreFavou
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -4498,6 +5649,7 @@ func (c *Client) sendPutScoreFavourite(ctx context.Context, params PutScoreFavou
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodePutScoreFavouriteResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -4558,7 +5710,41 @@ func (c *Client) PutScoreMetadata(ctx context.Context, request *WriteScoreMetada
 }
 
 func (c *Client) sendPutScoreMetadata(ctx context.Context, request *WriteScoreMetadata, params PutScoreMetadataParams) (res PutScoreMetadataRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putScoreMetadata"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/scores/{scoreId}/metadata"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutScoreMetadataOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [3]string
 	pathParts[0] = "/scores/"
@@ -4583,6 +5769,7 @@ func (c *Client) sendPutScoreMetadata(ctx context.Context, request *WriteScoreMe
 	pathParts[2] = "/metadata"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "PUT", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
@@ -4591,6 +5778,7 @@ func (c *Client) sendPutScoreMetadata(ctx context.Context, request *WriteScoreMe
 		return res, errors.Wrap(err, "encode request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -4611,7 +5799,7 @@ func (c *Client) sendPutScoreMetadata(ctx context.Context, request *WriteScoreMe
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, PutScoreMetadataOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -4640,6 +5828,7 @@ func (c *Client) sendPutScoreMetadata(ctx context.Context, request *WriteScoreMe
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -4653,6 +5842,7 @@ func (c *Client) sendPutScoreMetadata(ctx context.Context, request *WriteScoreMe
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodePutScoreMetadataResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -4680,7 +5870,41 @@ func (c *Client) PutSet(ctx context.Context, request *WriteSet, params PutSetPar
 }
 
 func (c *Client) sendPutSet(ctx context.Context, request *WriteSet, params PutSetParams) (res PutSetRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putSet"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/sets/{setId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutSetOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [2]string
 	pathParts[0] = "/sets/"
@@ -4704,6 +5928,7 @@ func (c *Client) sendPutSet(ctx context.Context, request *WriteSet, params PutSe
 	}
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "PUT", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
@@ -4712,6 +5937,7 @@ func (c *Client) sendPutSet(ctx context.Context, request *WriteSet, params PutSe
 		return res, errors.Wrap(err, "encode request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -4732,7 +5958,7 @@ func (c *Client) sendPutSet(ctx context.Context, request *WriteSet, params PutSe
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, PutSetOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -4761,6 +5987,7 @@ func (c *Client) sendPutSet(ctx context.Context, request *WriteSet, params PutSe
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -4774,6 +6001,7 @@ func (c *Client) sendPutSet(ctx context.Context, request *WriteSet, params PutSe
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodePutSetResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -4809,7 +6037,41 @@ func (c *Client) PutSetEntry(ctx context.Context, request *WriteSetEntry, params
 }
 
 func (c *Client) sendPutSetEntry(ctx context.Context, request *WriteSetEntry, params PutSetEntryParams) (res PutSetEntryRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putSetEntry"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/sets/{setId}/entries/{entryId}"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutSetEntryOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [4]string
 	pathParts[0] = "/sets/"
@@ -4852,6 +6114,7 @@ func (c *Client) sendPutSetEntry(ctx context.Context, request *WriteSetEntry, pa
 	}
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "PUT", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
@@ -4860,6 +6123,7 @@ func (c *Client) sendPutSetEntry(ctx context.Context, request *WriteSetEntry, pa
 		return res, errors.Wrap(err, "encode request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -4880,7 +6144,7 @@ func (c *Client) sendPutSetEntry(ctx context.Context, request *WriteSetEntry, pa
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, PutSetEntryOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -4909,6 +6173,7 @@ func (c *Client) sendPutSetEntry(ctx context.Context, request *WriteSetEntry, pa
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -4922,6 +6187,7 @@ func (c *Client) sendPutSetEntry(ctx context.Context, request *WriteSetEntry, pa
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodePutSetEntryResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -4950,7 +6216,41 @@ func (c *Client) PutSetEntryAnnotations(ctx context.Context, request *SetEntryAn
 }
 
 func (c *Client) sendPutSetEntryAnnotations(ctx context.Context, request *SetEntryAnnotations, params PutSetEntryAnnotationsParams) (res PutSetEntryAnnotationsRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putSetEntryAnnotations"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/sets/{setId}/entries/{entryId}/annotations"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutSetEntryAnnotationsOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [5]string
 	pathParts[0] = "/sets/"
@@ -4994,6 +6294,7 @@ func (c *Client) sendPutSetEntryAnnotations(ctx context.Context, request *SetEnt
 	pathParts[4] = "/annotations"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "PUT", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
@@ -5002,6 +6303,7 @@ func (c *Client) sendPutSetEntryAnnotations(ctx context.Context, request *SetEnt
 		return res, errors.Wrap(err, "encode request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -5022,7 +6324,7 @@ func (c *Client) sendPutSetEntryAnnotations(ctx context.Context, request *SetEnt
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, PutSetEntryAnnotationsOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -5051,6 +6353,7 @@ func (c *Client) sendPutSetEntryAnnotations(ctx context.Context, request *SetEnt
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -5064,6 +6367,7 @@ func (c *Client) sendPutSetEntryAnnotations(ctx context.Context, request *SetEnt
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodePutSetEntryAnnotationsResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -5092,7 +6396,41 @@ func (c *Client) PutSetEntryScore(ctx context.Context, params PutSetEntryScorePa
 }
 
 func (c *Client) sendPutSetEntryScore(ctx context.Context, params PutSetEntryScoreParams) (res PutSetEntryScoreRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putSetEntryScore"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/sets/{setId}/entries/{entryId}/score"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutSetEntryScoreOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [5]string
 	pathParts[0] = "/sets/"
@@ -5136,11 +6474,13 @@ func (c *Client) sendPutSetEntryScore(ctx context.Context, params PutSetEntrySco
 	pathParts[4] = "/score"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "PUT", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -5161,7 +6501,7 @@ func (c *Client) sendPutSetEntryScore(ctx context.Context, params PutSetEntrySco
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, PutSetEntryScoreOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -5190,6 +6530,7 @@ func (c *Client) sendPutSetEntryScore(ctx context.Context, params PutSetEntrySco
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -5203,6 +6544,7 @@ func (c *Client) sendPutSetEntryScore(ctx context.Context, params PutSetEntrySco
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodePutSetEntryScoreResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -5233,7 +6575,41 @@ func (c *Client) PutSetEntryView(ctx context.Context, request *WriteEntryView, p
 }
 
 func (c *Client) sendPutSetEntryView(ctx context.Context, request *WriteEntryView, params PutSetEntryViewParams) (res PutSetEntryViewRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putSetEntryView"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/sets/{setId}/entries/{entryId}/view"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutSetEntryViewOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [5]string
 	pathParts[0] = "/sets/"
@@ -5277,6 +6653,7 @@ func (c *Client) sendPutSetEntryView(ctx context.Context, request *WriteEntryVie
 	pathParts[4] = "/view"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "PUT", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
@@ -5285,6 +6662,7 @@ func (c *Client) sendPutSetEntryView(ctx context.Context, request *WriteEntryVie
 		return res, errors.Wrap(err, "encode request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -5305,7 +6683,7 @@ func (c *Client) sendPutSetEntryView(ctx context.Context, request *WriteEntryVie
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, PutSetEntryViewOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -5334,6 +6712,7 @@ func (c *Client) sendPutSetEntryView(ctx context.Context, request *WriteEntryVie
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -5347,6 +6726,7 @@ func (c *Client) sendPutSetEntryView(ctx context.Context, request *WriteEntryVie
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodePutSetEntryViewResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -5375,7 +6755,41 @@ func (c *Client) PutSetFavourite(ctx context.Context, params PutSetFavouritePara
 }
 
 func (c *Client) sendPutSetFavourite(ctx context.Context, params PutSetFavouriteParams) (res PutSetFavouriteRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putSetFavourite"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/sets/{setId}/favourite"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutSetFavouriteOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [3]string
 	pathParts[0] = "/sets/"
@@ -5400,11 +6814,13 @@ func (c *Client) sendPutSetFavourite(ctx context.Context, params PutSetFavourite
 	pathParts[2] = "/favourite"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "PUT", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -5425,7 +6841,7 @@ func (c *Client) sendPutSetFavourite(ctx context.Context, params PutSetFavourite
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, PutSetFavouriteOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -5454,6 +6870,7 @@ func (c *Client) sendPutSetFavourite(ctx context.Context, params PutSetFavourite
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -5467,6 +6884,7 @@ func (c *Client) sendPutSetFavourite(ctx context.Context, params PutSetFavourite
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodePutSetFavouriteResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -5505,7 +6923,41 @@ func (c *Client) PutSetPoster(ctx context.Context, request PutSetPosterReq, para
 }
 
 func (c *Client) sendPutSetPoster(ctx context.Context, request PutSetPosterReq, params PutSetPosterParams) (res PutSetPosterRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("putSetPoster"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/sets/{setId}/poster"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, PutSetPosterOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [3]string
 	pathParts[0] = "/sets/"
@@ -5530,6 +6982,7 @@ func (c *Client) sendPutSetPoster(ctx context.Context, request PutSetPosterReq, 
 	pathParts[2] = "/poster"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "PUT", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
@@ -5538,6 +6991,7 @@ func (c *Client) sendPutSetPoster(ctx context.Context, request PutSetPosterReq, 
 		return res, errors.Wrap(err, "encode request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -5558,7 +7012,7 @@ func (c *Client) sendPutSetPoster(ctx context.Context, request PutSetPosterReq, 
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, PutSetPosterOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -5587,6 +7041,7 @@ func (c *Client) sendPutSetPoster(ctx context.Context, request PutSetPosterReq, 
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -5600,6 +7055,7 @@ func (c *Client) sendPutSetPoster(ctx context.Context, request PutSetPosterReq, 
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodePutSetPosterResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
@@ -5649,17 +7105,53 @@ func (c *Client) RequestMetadataRecalculation(ctx context.Context, params Reques
 }
 
 func (c *Client) sendRequestMetadataRecalculation(ctx context.Context, params RequestMetadataRecalculationParams) (res RequestMetadataRecalculationRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("requestMetadataRecalculation"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/scores/metadata/recalculations"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
 
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, RequestMetadataRecalculationOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [1]string
 	pathParts[0] = "/scores/metadata/recalculations"
 	uri.AddPathParts(u, pathParts[:]...)
 
+	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "POST", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
@@ -5680,7 +7172,7 @@ func (c *Client) sendRequestMetadataRecalculation(ctx context.Context, params Re
 		type bitset = [1]uint8
 		var satisfied bitset
 		{
-
+			stage = "Security:OAuth2"
 			switch err := c.securityOAuth2(ctx, RequestMetadataRecalculationOperation, r); {
 			case err == nil: // if NO error
 				satisfied[0] |= 1 << 0
@@ -5709,6 +7201,7 @@ func (c *Client) sendRequestMetadataRecalculation(ctx context.Context, params Re
 		}
 	}
 
+	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
 		return res, errors.Wrap(err, "do request")
@@ -5722,6 +7215,7 @@ func (c *Client) sendRequestMetadataRecalculation(ctx context.Context, params Re
 		_ = body.Close()
 	}()
 
+	stage = "DecodeResponse"
 	result, err := decodeRequestMetadataRecalculationResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")

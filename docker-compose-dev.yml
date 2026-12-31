@@ -50,14 +50,5 @@ services:
       retries: 5
       start_period: '20s'
 
-  # Shows the traces and metrics of the server, on http://localhost:3001. Only
-  # started with --profile telemetry.
-  telemetry:
-    profiles: ['telemetry']
-    image: 'grafana/otel-lgtm:0.44.0'
-    ports:
-      - '3001:3000'
-      - '4318:4318'
-
 networks:
   zitadel:

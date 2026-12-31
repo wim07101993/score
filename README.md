@@ -832,7 +832,8 @@ collector when `OTEL_EXPORTER_OTLP_ENDPOINT` (`otlpEndpoint`) is the base url of
 one that takes OTLP over http, and measures nothing when it is not set. A trace
 is one request, with the queries and the calls to the identity provider it took;
 the metrics are those of the requests, the database connection pool and the go
-runtime. Health checks are left out. The queries are sent as they are written,
+runtime. Health checks are not traced, and are only in the metrics of the
+generated server, `ogen.server.*`, which are per operation. The queries are sent as they are written,
 without the values of their parameters.
 
 The rest is set with the
@@ -843,14 +844,6 @@ such as `OTEL_EXPORTER_OTLP_HEADERS` to sign in to the collector,
 
 The logs are not sent; they stay on the standard output. Every line of a request
 that is traced has its `trace_id`, to find the one with the other.
-
-To look at them during development, there is a Grafana in the docker-compose
-file, on http://localhost:3001:
-
-```bash
-$ docker compose -f docker-compose-dev.yml --profile telemetry up -d
-$ export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
-```
 
 #### The app
 
