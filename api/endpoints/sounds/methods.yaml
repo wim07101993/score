@@ -1,0 +1,37 @@
+# /sounds: the instruments playback plays with.
+#
+# This file is not a document of its own. It is what the collection answers to,
+# and it is read through the reference openapi-spec.yaml makes into it. There is
+# only something to read: the sounds are files the server is given, and nothing
+# in the API adds to them, changes them or takes one away.
+
+get:
+  operationId: listSounds
+  summary: List the instruments there are sounds of.
+  description: |
+    Returns every instrument the server has sounds of, by name, without the
+    sounds themselves. A client compares the digests with those of the copies
+    it has, and fetches only what is new or changed. The list is empty on a
+    server that was given no sounds.
+
+    Requires the `score_viewer` role.
+  tags: [sounds]
+  security:
+    - oauth2: [score_viewer]
+  parameters:
+    - $ref: '../../parameters/correlation_id.yaml'
+  responses:
+    '200':
+      description: The instruments.
+      content:
+        application/json:
+          schema:
+            $ref: 'get_sounds_response.yaml'
+    '400':
+      $ref: '../../responses/400_bad_request.yaml'
+    '401':
+      $ref: '../../responses/401_unauthorized.yaml'
+    '403':
+      $ref: '../../responses/403_forbidden.yaml'
+    default:
+      $ref: '../../responses/xxx_unknown_error.yaml'

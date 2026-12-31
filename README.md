@@ -4,10 +4,9 @@ Application to manage sheet-music.
 
 ## Installing
 
-Every release on the
-[releases page](https://github.com/wim07101993/score/releases) carries the
-app for each platform it is built for. `VERSION` below stands for the
-release's tag, such as `v1.2.3`.
+The [latest release](https://github.com/wim07101993/score/releases/latest)
+carries the app for each platform it is built for. `VERSION` below stands for
+the release's tag, such as `v1.2.3`.
 
 ### Linux
 
@@ -156,22 +155,29 @@ api/
 │   │               │   └── methods.yaml
 │   │               └── view/
 │   │                   └── methods.yaml
-│   └── collections/             the same shape, less the running order
-│       ├── methods.yaml
-│       ├── collection.yaml
-│       ├── listed_collection.yaml
-│       ├── collection_entry.yaml
-│       └── by_id/
-│           ├── methods.yaml
-│           ├── cover/
-│           │   ├── methods.yaml     the cover art, and all there is about it
-│           │   ├── cover_image.yaml
-│           │   └── etag.yaml
-│           └── entries/
-│               └── by_id/
-│                   ├── methods.yaml
-│                   └── view/
-│                       └── methods.yaml
+│   ├── collections/             the same shape, less the running order
+│   │   ├── methods.yaml
+│   │   ├── collection.yaml
+│   │   ├── listed_collection.yaml
+│   │   ├── collection_entry.yaml
+│   │   └── by_id/
+│   │       ├── methods.yaml
+│   │       ├── cover/
+│   │       │   ├── methods.yaml     the cover art, and all there is about it
+│   │       │   ├── cover_image.yaml
+│   │       │   └── etag.yaml
+│   │       └── entries/
+│   │           └── by_id/
+│   │               ├── methods.yaml
+│   │               └── view/
+│   │                   └── methods.yaml
+│   └── sounds/                  the instruments scores are played back with
+│       ├── methods.yaml         what GET /sounds answers to
+│       ├── get_sounds_response.yaml
+│       ├── sound.yaml
+│       └── by_name/
+│           ├── methods.yaml     what GET /sounds/{soundName} answers to
+│           └── etag.yaml
 ├── parameters/                  what the endpoints read out of a request
 ├── responses/                   what a failure comes back as, a file per status
 ├── schemas/                     what more than one endpoint is written in
@@ -812,8 +818,11 @@ this server will read, and what keeps one upload from deciding how much memory
 it uses. `SKIP_INTERRUPTED_RECALCULATION` (`skipInterruptedRecalculation`, or
 the `-skip-interrupted-recalculation` flag) leaves a recalculation of the
 metadata that was running when the server stopped interrupted rather than
-running it again. Every other setting is required and the server refuses to
-start without it. The server runs the migrations itself on start-up, so
+running it again. `SOUNDS_DIRECTORY` (`soundsDirectory`) is the folder with the
+[instruments](#instruments), `.sounds/instruments` unless it says otherwise. When
+that folder is not there the server starts without instruments and warns about
+it, and scores cannot be played back. Every other setting is required and the server refuses to start
+without it. The server runs the migrations itself on start-up, so
 `db/migrations` has to be reachable from the working directory.
 
 The frontend is a Flutter app of its own, and on the web the port is not a
@@ -828,6 +837,38 @@ $ flutter run -d linux
 
 A desktop build needs no port lined up by hand; what each platform asks for is
 in [frontend/README.md](frontend/README.md).
+
+### Instruments
+
+A score is played back with recordings of real instruments, which the server
+has one file each of. They are not in this repository: they are a release of
+their own on GitHub, which the server's image has inside. To have them on your
+own machine, where the server finds them by itself when it starts:
+
+```bash
+$ scripts/sounds/download.sh
+```
+
+A server that is already running has to be restarted to see them.
+
+Every instrument is a sound font with compressed recordings (`.sf3`), the kind
+MuseScore uses, so other programs can open it as well. Its banks are how a note
+is played: 0 sustained, 1 legato, 2 staccato and 3 pizzicato. Its comment says
+who made the recordings and under which licence, which is what the app shows.
+They are from:
+
+- [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) and the
+  [Versilian Community Sample Library](https://github.com/sgossner/VCSL), by
+  Versilian Studios (CC0)
+- [MuseScore General](https://github.com/musescore/MuseScore/tree/v4.7.0/share/sound),
+  by Frank Wen, Michael Cowgill, S. Christian Collins, Ethan Winer and Michael
+  Schorsch (MIT)
+
+To publish a new version, put a `sounds.tar.gz` with all of them in a GitHub
+release with the next number, not marked as the latest release, and put that
+name and the sha256 of the archive in
+[download.sh](scripts/sounds/download.sh). The script the instruments were made
+with is in the release as well.
 
 ### Testing
 

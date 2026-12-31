@@ -67,6 +67,10 @@ node_modules/
 
 # dev data
 .dev/
+
+# The instruments
+/.sounds/
+
 /.idea/workspace.xml
 /.idea/httpRequests/*
 # Claude Code: local settings and worktrees

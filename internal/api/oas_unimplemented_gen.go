@@ -307,6 +307,19 @@ func (UnimplementedHandler) GetSetPoster(ctx context.Context, params GetSetPoste
 	return r, ht.ErrNotImplemented
 }
 
+// GetSound implements getSound operation.
+//
+// Returns the file, with an `ETag` that is its digest: the same tag is the same file. A caller that
+// sends the tag of the copy it has in `If-None-Match` is answered `304 Not Modified`, with no body,
+// while that is still the one.
+//
+// Requires the `score_viewer` role.
+//
+// GET /sounds/{soundName}
+func (UnimplementedHandler) GetSound(ctx context.Context, params GetSoundParams) (r GetSoundRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // Healthz implements healthz operation.
 //
 // Answers `OK` as long as the server is serving. Public.
@@ -369,6 +382,19 @@ func (UnimplementedHandler) ListScores(ctx context.Context, params ListScoresPar
 //
 // GET /sets
 func (UnimplementedHandler) ListSets(ctx context.Context, params ListSetsParams) (r ListSetsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ListSounds implements listSounds operation.
+//
+// Returns every instrument the server has sounds of, by name, without the sounds themselves. A client
+// compares the digests with those of the copies it has, and fetches only what is new or changed. The
+// list is empty on a server that was given no sounds.
+//
+// Requires the `score_viewer` role.
+//
+// GET /sounds
+func (UnimplementedHandler) ListSounds(ctx context.Context, params ListSoundsParams) (r ListSoundsRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

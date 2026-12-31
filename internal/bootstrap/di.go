@@ -14,12 +14,14 @@ import (
 	"score/internal/oidc"
 	"score/internal/score"
 	"score/internal/server"
+	"score/internal/sound"
 	"score/internal/storage"
 
 	"github.com/golang-migrate/migrate/v4"
 	"github.com/golang-migrate/migrate/v4/database/postgres"
 	_ "github.com/golang-migrate/migrate/v4/source/file" // the file:// migrations source
 	"github.com/jackc/pgx/v5/pgxpool"
+	slogctx "github.com/veqryn/slog-context"
 )
 
 const DefaultMigrationsSource = "file://db/migrations"
@@ -38,6 +40,7 @@ type DependencyContainer struct {
 	OidcClient          Provider[*oidc.Client]
 	PgxPool             Provider[*pgxpool.Pool]
 	Recalculator        Provider[*score.Recalculator]
+	SoundLibrary        Provider[*sound.Library]
 	PgxConn             Provider[*pgxpool.Conn]
 	Migrate             Provider[*DependencyWithCleanup[*migrate.Migrate]]
 
@@ -67,6 +70,7 @@ func DefaultDependencyContainer(
 	dc.OidcClient = NewLazySingleton(dc.NewOidcClient)
 	dc.PgxPool = NewLazySingleton(dc.NewPgPool)
 	dc.Recalculator = NewLazySingleton(dc.NewRecalculator)
+	dc.SoundLibrary = NewLazySingleton(dc.NewSoundLibrary)
 	dc.PgxConn = NewFactory(dc.NewPgConn)
 	dc.Logger = NewFactory(dc.NewLogger)
 	dc.Migrate = NewFactory(dc.NewMigrate)
@@ -139,12 +143,35 @@ func (di *DependencyContainer) NewApiServer(ctx context.Context) (_ *api.Server,
 
 func (di *DependencyContainer) NewServerHandler(ctx context.Context) (_ *server.Handler, err error) {
 	var recalculator *score.Recalculator
+	var sounds *sound.Library
 
 	if recalculator, err = di.Recalculator.Provide(ctx); err != nil {
 		return nil, fmt.Errorf("failed to get the recalculator: %w", err)
 	}
 
-	return server.New(di.PgxConn, recalculator), nil
+	if sounds, err = di.SoundLibrary.Provide(ctx); err != nil {
+		return nil, fmt.Errorf("failed to get the sound library: %w", err)
+	}
+
+	return server.New(di.PgxConn, recalculator, sounds), nil
+}
+
+func (di *DependencyContainer) NewSoundLibrary(ctx context.Context) (_ *sound.Library, err error) {
+	var config server.Config
+
+	if config, err = di.ServerConfig.Provide(ctx); err != nil {
+		return nil, fmt.Errorf("failed to get server config: %w", err)
+	}
+
+	library, err := sound.ReadLibrary(ctx, config.SoundsDirectory)
+	if err != nil {
+		return nil, err
+	}
+	if len(library.List()) == 0 {
+		slogctx.Warn(ctx, "there are no instruments, so scores cannot be played back",
+			slog.String("directory", config.SoundsDirectory))
+	}
+	return library, nil
 }
 
 // NewRecalculator is the one that runs the recalculations of this server.
@@ -275,6 +302,7 @@ func (di *DependencyContainer) NewScope() *DependencyContainer {
 		OidcClient:          ScopeProvider(di.OidcClient),
 		PgxPool:             ScopeProvider(di.PgxPool),
 		Recalculator:        ScopeProvider(di.Recalculator),
+		SoundLibrary:        ScopeProvider(di.SoundLibrary),
 		PgxConn:             ScopeProvider(di.PgxConn),
 		Migrate:             ScopeProvider(di.Migrate),
 

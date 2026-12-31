@@ -1051,6 +1051,96 @@ type GetSetsResponse []ListedSet
 
 func (*GetSetsResponse) listSetsRes() {}
 
+type GetSoundBadRequest ProblemDetails
+
+func (*GetSoundBadRequest) getSoundRes() {}
+
+type GetSoundForbidden ProblemDetails
+
+func (*GetSoundForbidden) getSoundRes() {}
+
+type GetSoundNotFound ProblemDetails
+
+func (*GetSoundNotFound) getSoundRes() {}
+
+// GetSoundNotModified is response for GetSound operation.
+type GetSoundNotModified struct {
+	ETag string
+}
+
+// GetETag returns the value of ETag.
+func (s *GetSoundNotModified) GetETag() string {
+	return s.ETag
+}
+
+// SetETag sets the value of ETag.
+func (s *GetSoundNotModified) SetETag(val string) {
+	s.ETag = val
+}
+
+func (*GetSoundNotModified) getSoundRes() {}
+
+type GetSoundOK struct {
+	Data io.Reader
+}
+
+// Read reads data from the Data reader.
+//
+// Kept to satisfy the io.Reader interface.
+func (s GetSoundOK) Read(p []byte) (n int, err error) {
+	if s.Data == nil {
+		return 0, io.EOF
+	}
+	return s.Data.Read(p)
+}
+
+// GetSoundOKHeaders wraps GetSoundOK with response headers.
+type GetSoundOKHeaders struct {
+	ContentLength OptInt64
+	ETag          string
+	Response      GetSoundOK
+}
+
+// GetContentLength returns the value of ContentLength.
+func (s *GetSoundOKHeaders) GetContentLength() OptInt64 {
+	return s.ContentLength
+}
+
+// GetETag returns the value of ETag.
+func (s *GetSoundOKHeaders) GetETag() string {
+	return s.ETag
+}
+
+// GetResponse returns the value of Response.
+func (s *GetSoundOKHeaders) GetResponse() GetSoundOK {
+	return s.Response
+}
+
+// SetContentLength sets the value of ContentLength.
+func (s *GetSoundOKHeaders) SetContentLength(val OptInt64) {
+	s.ContentLength = val
+}
+
+// SetETag sets the value of ETag.
+func (s *GetSoundOKHeaders) SetETag(val string) {
+	s.ETag = val
+}
+
+// SetResponse sets the value of Response.
+func (s *GetSoundOKHeaders) SetResponse(val GetSoundOK) {
+	s.Response = val
+}
+
+func (*GetSoundOKHeaders) getSoundRes() {}
+
+type GetSoundUnauthorized ProblemDetails
+
+func (*GetSoundUnauthorized) getSoundRes() {}
+
+type GetSoundsResponse []Sound
+
+func (*GetSoundsResponse) listSoundsRes() {}
+
 type HealthzOK struct {
 	Data io.Reader
 }
@@ -1102,6 +1192,18 @@ func (*ListSetsForbidden) listSetsRes() {}
 type ListSetsUnauthorized ProblemDetails
 
 func (*ListSetsUnauthorized) listSetsRes() {}
+
+type ListSoundsBadRequest ProblemDetails
+
+func (*ListSoundsBadRequest) listSoundsRes() {}
+
+type ListSoundsForbidden ProblemDetails
+
+func (*ListSoundsForbidden) listSoundsRes() {}
+
+type ListSoundsUnauthorized ProblemDetails
+
+func (*ListSoundsUnauthorized) listSoundsRes() {}
 
 // A collection as the change window lists it: whole while it exists, and as nothing but its id and
 // when it was deleted once it is gone.
@@ -1606,6 +1708,52 @@ func (o OptInt) Or(d int) int {
 	return d
 }
 
+// NewOptInt64 returns new OptInt64 with value set to v.
+func NewOptInt64(v int64) OptInt64 {
+	return OptInt64{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptInt64 is optional int64.
+type OptInt64 struct {
+	Value int64
+	Set   bool
+}
+
+// IsSet returns true if OptInt64 was set.
+func (o OptInt64) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptInt64) Reset() {
+	var v int64
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptInt64) SetTo(v int64) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptInt64) Get() (v int64, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptInt64) Or(d int64) int64 {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptString returns new OptString with value set to v.
 func NewOptString(v string) OptString {
 	return OptString{
@@ -1962,6 +2110,7 @@ const (
 	ProblemDetailsErrorCodeInternalError               ProblemDetailsErrorCode = "internal_error"
 	ProblemDetailsErrorCodeRecalculationAlreadyPending ProblemDetailsErrorCode = "recalculation_already_pending"
 	ProblemDetailsErrorCodeRecalculationNotFound       ProblemDetailsErrorCode = "recalculation_not_found"
+	ProblemDetailsErrorCodeSoundNotFound               ProblemDetailsErrorCode = "sound_not_found"
 )
 
 // AllValues returns all ProblemDetailsErrorCode values.
@@ -1997,6 +2146,7 @@ func (ProblemDetailsErrorCode) AllValues() []ProblemDetailsErrorCode {
 		ProblemDetailsErrorCodeInternalError,
 		ProblemDetailsErrorCodeRecalculationAlreadyPending,
 		ProblemDetailsErrorCodeRecalculationNotFound,
+		ProblemDetailsErrorCodeSoundNotFound,
 	}
 }
 
@@ -2062,6 +2212,8 @@ func (s ProblemDetailsErrorCode) MarshalText() ([]byte, error) {
 	case ProblemDetailsErrorCodeRecalculationAlreadyPending:
 		return []byte(s), nil
 	case ProblemDetailsErrorCodeRecalculationNotFound:
+		return []byte(s), nil
+	case ProblemDetailsErrorCodeSoundNotFound:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -2160,6 +2312,9 @@ func (s *ProblemDetailsErrorCode) UnmarshalText(data []byte) error {
 		return nil
 	case ProblemDetailsErrorCodeRecalculationNotFound:
 		*s = ProblemDetailsErrorCodeRecalculationNotFound
+		return nil
+	case ProblemDetailsErrorCodeSoundNotFound:
+		*s = ProblemDetailsErrorCodeSoundNotFound
 		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)
@@ -3453,6 +3608,48 @@ func (s *SetEntryAnnotations) SetStrokes(val []Stroke) {
 }
 
 func (*SetEntryAnnotations) putSetEntryAnnotationsRes() {}
+
+// The sounds of one instrument, as they are listed: everything but the recordings.
+// Ref: #
+type Sound struct {
+	// Which instrument it is, and the name it is fetched under.
+	Name string `json:"name"`
+	// How large the file is, in bytes.
+	Size int64 `json:"size"`
+	// The SHA-256 of the file, in lower-case hex. The same digest is the same file; it is the tag the file
+	// is served under as well.
+	Digest string `json:"digest"`
+}
+
+// GetName returns the value of Name.
+func (s *Sound) GetName() string {
+	return s.Name
+}
+
+// GetSize returns the value of Size.
+func (s *Sound) GetSize() int64 {
+	return s.Size
+}
+
+// GetDigest returns the value of Digest.
+func (s *Sound) GetDigest() string {
+	return s.Digest
+}
+
+// SetName sets the value of Name.
+func (s *Sound) SetName(val string) {
+	s.Name = val
+}
+
+// SetSize sets the value of Size.
+func (s *Sound) SetSize(val int64) {
+	s.Size = val
+}
+
+// SetDigest sets the value of Digest.
+func (s *Sound) SetDigest(val string) {
+	s.Digest = val
+}
 
 // One line of the pencil, from where it was put down to where it was lifted.
 //

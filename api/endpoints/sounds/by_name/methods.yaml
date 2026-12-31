@@ -1,0 +1,59 @@
+# /sounds/{soundName}: the sounds of one instrument.
+#
+# This file is not a document of its own. It is what one instrument answers to,
+# and it is read through the reference openapi-spec.yaml makes into it.
+
+parameters:
+  - $ref: '../../../parameters/sound_name.yaml'
+  - $ref: '../../../parameters/correlation_id.yaml'
+
+get:
+  operationId: getSound
+  summary: Fetch the sounds of one instrument.
+  description: |
+    Returns the file, with an `ETag` that is its digest: the same tag is the
+    same file. A caller that sends the tag of the copy it has in
+    `If-None-Match` is answered `304 Not Modified`, with no body, while that is
+    still the one.
+
+    Requires the `score_viewer` role.
+  tags: [sounds]
+  security:
+    - oauth2: [score_viewer]
+  parameters:
+    - $ref: '../../../parameters/if_none_match.yaml'
+  responses:
+    '200':
+      description: The file.
+      headers:
+        Content-Length:
+          description: |
+            The size of the file in bytes, so that a download that was cut off
+            is not taken for a whole one.
+          schema:
+            type: integer
+            format: int64
+        ETag:
+          $ref: 'etag.yaml'
+      content:
+        application/octet-stream:
+          schema:
+            type: string
+            format: binary
+    '304':
+      description: |
+        The file is the one the caller already has: its tag is among those in
+        `If-None-Match`.
+      headers:
+        ETag:
+          $ref: 'etag.yaml'
+    '400':
+      $ref: '../../../responses/400_bad_request.yaml'
+    '401':
+      $ref: '../../../responses/401_unauthorized.yaml'
+    '403':
+      $ref: '../../../responses/403_forbidden.yaml'
+    '404':
+      $ref: '../../../responses/404_not_found.yaml'
+    default:
+      $ref: '../../../responses/xxx_unknown_error.yaml'

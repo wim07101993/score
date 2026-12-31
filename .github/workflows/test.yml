@@ -47,6 +47,11 @@ jobs:
       - name: Unit tests
         run: go test ./...
 
+      # The image is only built after a merge, so this is what tells that the
+      # release it takes the instruments from is there, and is the right one.
+      - name: The instruments can be downloaded
+        run: scripts/sounds/download.sh "$RUNNER_TEMP/instruments"
+
       # The integration tests download postgres from maven central on every run,
       # and maven being briefly unreachable is reported as "no version found".
       # Keyed on what decides which binary is fetched: the library and the
