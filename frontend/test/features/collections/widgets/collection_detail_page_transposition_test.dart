@@ -221,7 +221,7 @@ void main() {
       await _press(tester, 'all', SemitoneUpButton, times: 3);
 
       expect(_shown(tester, 'all'), '+3');
-      expect(find.text('= +3 semitones'), findsOneWidget);
+      expect(find.text('= +3 semitones · capo 3'), findsOneWidget);
       expect(api.entryWrites, isEmpty);
 
       await tester.pump(_writeDelay);
@@ -247,7 +247,7 @@ void main() {
 
       await _press(tester, 'all', SemitoneUpButton, times: 4);
       expect(_shown(tester, 'all'), '+5');
-      expect(find.text('= +5 semitones'), findsOneWidget);
+      expect(find.text('= +5 semitones · capo 5'), findsOneWidget);
 
       await tester.pump(_writeDelay);
       await _settle(tester);
@@ -270,7 +270,7 @@ void main() {
     await _press(tester, 'me', SemitoneDownButton, times: 3);
 
     expect(_shown(tester, 'me'), '-3');
-    expect(find.text('= -1 semitones'), findsOneWidget);
+    expect(find.text('= -1 semitones · capo 11'), findsOneWidget);
     expect(api.viewWrites, isEmpty);
 
     await tester.pump(_writeDelay);
@@ -296,7 +296,7 @@ void main() {
 
     expect(api.entryWrites, [4]);
     expect(_shown(tester, 'all'), '+2');
-    expect(find.text('= +2 semitones'), findsOneWidget);
+    expect(find.text('= +2 semitones · capo 2'), findsOneWidget);
     expect(
       find.textContaining('could not be put into the collection'),
       findsOneWidget,

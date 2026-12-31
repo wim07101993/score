@@ -9,6 +9,7 @@ import 'package:score/behaviours/exception_or.dart';
 import 'package:score/features/auth/notifiers/auth_notifier.dart';
 import 'package:score/features/auth/widgets/sign_in_gate.dart';
 import 'package:score/features/scores/behaviours/sync_scores.dart';
+import 'package:score/features/scores/capo.dart';
 import 'package:score/features/scores/models/score.dart';
 import 'package:score/features/scores/notifiers/scores_notifier.dart';
 import 'package:score/features/scores/widgets/score_list/filter/score_search_field.dart';
@@ -876,6 +877,7 @@ class const _OverviewRow({
     final details = [
       if (entry.description.trim().isNotEmpty) entry.description.trim(),
       if (band != 0) 'band ${band > 0 ? '+' : ''}$band',
+      if (capoFretForTransposition(band) case final fret?) 'capo $fret',
     ].join(' · ');
 
     return Card(
@@ -969,6 +971,7 @@ class const _EntryCard({
     final theme = Theme.of(context);
     final read = entry.combinedTransposition;
     final sum = entry.transposition + entry.view.transposition;
+    final capoFret = capoFretForTransposition(read);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -1071,7 +1074,8 @@ class const _EntryCard({
                     read == 0
                         ? '= as written'
                         : '= ${read > 0 ? '+' : ''}$read semitones'
-                              '${read != sum ? ' (as far as it goes)' : ''}',
+                              '${read != sum ? ' (as far as it goes)' : ''}'
+                              '${capoFret != null ? ' · capo $capoFret' : ''}',
                     style: theme.textTheme.labelMedium,
                   ),
                 ),
