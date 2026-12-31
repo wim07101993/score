@@ -4,4 +4,8 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- A debug build talks to a server on this machine, without https. The
+         downloads of the instruments are made by Android itself, which refuses
+         that unless it is told otherwise. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

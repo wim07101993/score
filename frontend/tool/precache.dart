@@ -85,16 +85,15 @@ Map<String, String> resourcesOf(Directory root) {
 /// Left out are the service workers themselves, what only a debugger reads,
 /// and the renderers only a WebAssembly build or an opt-in loads — the
 /// JavaScript build loads `canvaskit/` or `canvaskit/chromium/`, depending on
-/// the browser, and nothing else in there. So are the licences of the
-/// packages, which nothing in the app shows and which are a megabyte and a
-/// half on their own.
+/// the browser, and nothing else in there. So is flutter_soloud, which plays the
+/// sound on a device: a browser does that itself.
 bool isKept(String path) {
   final name = path.split('/').last;
   if (name.startsWith('.') ||
       name.endsWith('.symbols') ||
       path == 'service-worker.js' ||
       path == 'flutter_service_worker.js' ||
-      path == 'assets/NOTICES') {
+      path.startsWith('assets/packages/flutter_soloud/')) {
     return false;
   }
   if (path.startsWith('canvaskit/')) {

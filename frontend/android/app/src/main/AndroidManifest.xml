@@ -4,6 +4,9 @@
          INTERNET for the sake of the tooling, which is why a debug build could
          sign in and reach the API and an installed release build could not. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- How far the download of the instruments is. Asked for when playback is
+         turned on, not before. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
     <application
         android:label="${appLabel}"

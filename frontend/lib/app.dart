@@ -18,6 +18,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:score/features/app_update/new_version_bar.dart';
 import 'package:score/features/observability/errors.dart';
 import 'package:score/features/observability/get_it.dart';
+import 'package:score/features/playback/sound_fetcher.dart';
+import 'package:score/features/playback/sound_licences.dart';
+import 'package:score/features/playback/sounds_download.dart';
+import 'package:score/features/playback/storage/kept_sounds.dart';
+import 'package:score/features/playback/widgets/sounds_download_bar.dart';
 import 'package:score/features/settings/notifiers/settings_notifier.dart';
 import 'package:score/features/settings/storage/theme_hint.dart';
 import 'package:score/get_it.dart';
@@ -58,6 +63,8 @@ class _ScoreAppState() extends State<ScoreApp> {
   Future<SettingsNotifier> _start() async {
     final getIt = GetIt.I;
     await getIt.resolveDependencies();
+    LicenseRegistry.addLicense(() => licencesOf(getIt<KeptSounds>()));
+    LicenseRegistry.addLicense(xiphLicence);
     return getIt<SettingsNotifier>();
   }
 
@@ -131,7 +138,13 @@ class _ScoreAppState() extends State<ScoreApp> {
               // nothing else.
               child: Theme(
                 data: Theme.of(context),
-                child: NewVersionBar(child: child!),
+                child: NewVersionBar(
+                  child: SoundsDownloadBar(
+                    download: GetIt.I<SoundsDownload>(),
+                    isShownBySystem: GetIt.I<SoundFetcher>().isShownBySystem,
+                    child: child!,
+                  ),
+                ),
               ),
             ),
           ),

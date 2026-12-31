@@ -11,6 +11,9 @@ class const DeviceSettings({
   required final bool hideEmptyParts,
   required final SheetLayout sheetLayout,
   required final PencilColor pencilColor,
+
+  /// Whether scores can be played back on this device.
+  required final bool playback,
 }) {
   PageLook pageLook(Brightness brightness) {
     return looks[brightness] ?? defaultPageLook(brightness);
@@ -34,6 +37,7 @@ class SettingsNotifier({
           hideEmptyParts: false,
           sheetLayout: const SheetLayout(),
           pencilColor: PencilColor.plain,
+          playback: false,
         ),
       ) {
     follow(
@@ -46,6 +50,7 @@ class SettingsNotifier({
               hideEmptyParts: value.hideEmptyParts,
               sheetLayout: value.sheetLayout,
               pencilColor: value.pencilColor,
+              playback: value.playback,
             ),
           ),
     );
@@ -59,6 +64,7 @@ class SettingsNotifier({
               hideEmptyParts: readHideEmptyParts(stored),
               sheetLayout: value.sheetLayout,
               pencilColor: value.pencilColor,
+              playback: value.playback,
             ),
           ),
     );
@@ -72,6 +78,7 @@ class SettingsNotifier({
               hideEmptyParts: value.hideEmptyParts,
               sheetLayout: readSheetLayout(stored),
               pencilColor: value.pencilColor,
+              playback: value.playback,
             ),
           ),
     );
@@ -85,6 +92,21 @@ class SettingsNotifier({
               hideEmptyParts: value.hideEmptyParts,
               sheetLayout: value.sheetLayout,
               pencilColor: readPencilColor(stored),
+              playback: value.playback,
+            ),
+          ),
+    );
+    follow(
+      store
+          .watch(playbackKey)
+          .map(
+            (stored) => DeviceSettings(
+              themeMode: value.themeMode,
+              looks: value.looks,
+              hideEmptyParts: value.hideEmptyParts,
+              sheetLayout: value.sheetLayout,
+              pencilColor: value.pencilColor,
+              playback: readPlayback(stored),
             ),
           ),
     );
@@ -102,6 +124,7 @@ class SettingsNotifier({
                 hideEmptyParts: value.hideEmptyParts,
                 sheetLayout: value.sheetLayout,
                 pencilColor: value.pencilColor,
+                playback: value.playback,
               ),
             ),
       );

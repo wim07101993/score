@@ -380,6 +380,36 @@ A sync fetches the music of all the sets, so that it is on the device before the
 gig. Music that is not, and cannot be fetched, is read from the version of the
 score the device has, if any.
 
+### Playback is asked for, and brings its instruments
+
+Playing a score back takes about 60MB of recordings, and not everybody wants
+that. So it is a switch in the settings, off until it is turned on, and the app
+itself carries none of it: turning it on downloads the
+[instruments](#instruments) from the server, all of them, and turning it off
+takes them off the device. The switch is the device's own, not the player's.
+
+The app stays usable while they come in. On Android the system downloads them,
+which goes on when the app is left and shows one notification with the progress.
+A browser and a desktop have nothing like that, so there the app downloads them
+itself and shows a bar at the bottom, as Android does when it may not show
+notifications. What has arrived is kept: a download that was interrupted fetches
+only the rest the next time the app starts, unless it was cancelled, which is
+remembered.
+
+Recordings that changed on the server are offered in the settings, and not
+fetched unasked. Whose recordings they are is under *Settings, About, Licences*,
+read from the files that are on the device.
+
+With playback on, every page that shows a score has a play button, also in a set
+and in a collection. What is heard is what is on the screen: the key it is shown
+in, without the parts that are hidden, and both follow while the music plays.
+Only the instruments of the parts that are shown are loaded, as they take about
+ten times their size in memory. The app makes the sound itself, from the notes
+and the recordings, with a trimmed copy of a synthesizer in
+[packages/dart_melty_soundfont](frontend/packages/dart_melty_soundfont/README.md).
+Leaving the app pauses the music. The screen stays on while it plays, as it does
+while performing.
+
 ### A favourite is the player's own
 
 A player marks the scores, sets and collections they want to find back quickly
