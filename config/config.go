@@ -9,6 +9,7 @@ import (
 	"score/internal/oidc"
 	"score/internal/server"
 	"score/internal/storage"
+	"score/internal/telemetry"
 
 	"github.com/kelseyhightower/envconfig"
 )
@@ -32,6 +33,11 @@ type Config struct {
 	// When it is not there the server has no sounds, and the apps cannot play a
 	// score. The default is where scripts/sounds/download.sh puts them.
 	SoundsDirectory string `envconfig:"SOUNDS_DIRECTORY" json:"soundsDirectory" default:".sounds/instruments"`
+	// OtlpEndpoint is the base url of the OpenTelemetry collector traces and
+	// metrics are sent to. Without one none are. It has the name OpenTelemetry
+	// gives it, as the other settings of OpenTelemetry do, which are only read
+	// from the environment.
+	OtlpEndpoint string `envconfig:"OTEL_EXPORTER_OTLP_ENDPOINT" json:"otlpEndpoint"`
 }
 
 func FromFile(configPath string) (*Config, error) {
@@ -95,6 +101,9 @@ func (cfg *Config) CopyFrom(other *Config) {
 	if other.SoundsDirectory != "" {
 		cfg.SoundsDirectory = other.SoundsDirectory
 	}
+	if other.OtlpEndpoint != "" {
+		cfg.OtlpEndpoint = other.OtlpEndpoint
+	}
 }
 
 func (cfg *Config) Validate() error {
@@ -140,6 +149,13 @@ func (cfg *Config) Validate() error {
 		errs = append(errs, errors.New("no sounds directory: leave the setting out for the default one"))
 	}
 
+	if cfg.OtlpEndpoint != "" {
+		endpoint, err := url.Parse(cfg.OtlpEndpoint)
+		if err != nil || endpoint.Host == "" || (endpoint.Scheme != "http" && endpoint.Scheme != "https") {
+			errs = append(errs, errors.New("the given OTLP endpoint is not a valid http or https url"))
+		}
+	}
+
 	if len(errs) > 0 {
 		return errors.Join(errs...)
 	}
@@ -158,6 +174,7 @@ func (cfg *Config) Redacted() Config {
 		MaxRequestBodyBytes:            cfg.MaxRequestBodyBytes,
 		SkipInterruptedRecalculation:   cfg.SkipInterruptedRecalculation,
 		SoundsDirectory:                cfg.SoundsDirectory,
+		OtlpEndpoint:                   cfg.OtlpEndpoint,
 	}
 }
 
@@ -166,6 +183,12 @@ func (cfg *Config) ServerConfig() server.Config {
 		Port:                cfg.HttpServerPort,
 		MaxRequestBodyBytes: cfg.MaxRequestBodyBytes,
 		SoundsDirectory:     cfg.SoundsDirectory,
+	}
+}
+
+func (cfg *Config) TelemetryConfig() telemetry.Config {
+	return telemetry.Config{
+		OtlpEndpoint: cfg.OtlpEndpoint,
 	}
 }
 

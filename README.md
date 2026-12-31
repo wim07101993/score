@@ -825,6 +825,35 @@ it, and scores cannot be played back. Every other setting is required and the se
 without it. The server runs the migrations itself on start-up, so
 `db/migrations` has to be reachable from the working directory.
 
+#### Telemetry
+
+The server sends traces and metrics to an [OpenTelemetry](https://opentelemetry.io)
+collector when `OTEL_EXPORTER_OTLP_ENDPOINT` (`otlpEndpoint`) is the base url of
+one that takes OTLP over http, and measures nothing when it is not set. A trace
+is one request, with the queries and the calls to the identity provider it took;
+the metrics are those of the requests, the database connection pool and the go
+runtime. Health checks are left out. The queries are sent as they are written,
+without the values of their parameters.
+
+The rest is set with the
+[environment variables OpenTelemetry has](https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/),
+such as `OTEL_EXPORTER_OTLP_HEADERS` to sign in to the collector,
+`OTEL_TRACES_SAMPLER` to send fewer traces and `OTEL_SERVICE_NAME`, which is
+`score-backend` unless it says otherwise. They cannot be set in the file.
+
+The logs are not sent; they stay on the standard output. Every line of a request
+that is traced has its `trace_id`, to find the one with the other.
+
+To look at them during development, there is a Grafana in the docker-compose
+file, on http://localhost:3001:
+
+```bash
+$ docker compose -f docker-compose-dev.yml --profile telemetry up -d
+$ export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+```
+
+#### The app
+
 The frontend is a Flutter app of its own, and on the web the port is not a
 detail — the provider compares a redirect address exactly, and port 3000 is the
 one [frontend/assets/config.json](frontend/assets/config.json) registers:

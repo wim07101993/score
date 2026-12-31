@@ -8,5 +8,6 @@
   "tokenIntrospectionClientSecret": "<your-client-secret>",
   "maxRequestBodyBytes": 33554432,
   "skipInterruptedRecalculation": false,
-  "soundsDirectory": ".sounds/instruments"
+  "soundsDirectory": ".sounds/instruments",
+  "otlpEndpoint": ""
 }

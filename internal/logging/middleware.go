@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/ogen-go/ogen/middleware"
 	slogctx "github.com/veqryn/slog-context"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // Wrap logs every request that goes in and every response that comes back out,
@@ -37,6 +38,11 @@ func Wrap(handler http.Handler) http.HandlerFunc {
 		logger := slogctx.FromCtx(req.Context()).With(
 			slog.String("request_id", requestId),
 			slog.String("correlation_id", correlationId))
+		if span := trace.SpanContextFromContext(req.Context()); span.IsValid() {
+			logger = logger.With(
+				slog.String("trace_id", span.TraceID().String()),
+				slog.String("span_id", span.SpanID().String()))
+		}
 
 		ctx := CorrelationIdToContext(req.Context(), correlationId)
 		ctx = RequestIdToContext(ctx, requestId)

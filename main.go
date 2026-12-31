@@ -9,11 +9,15 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
 	"score/config"
 	"score/internal/bootstrap"
 	"score/internal/oidc"
 	"score/internal/server"
 	"score/internal/storage"
+	"score/internal/telemetry"
+	"syscall"
+	"time"
 
 	"github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
@@ -23,6 +27,12 @@ import (
 // The API is described in api/openapi-spec.yaml; the server that serves it is
 // generated from that document into internal/api.
 //go:generate go tool ogen --config ogen.yml --target internal/api --package api --clean api/openapi-spec.yaml
+
+// Together these stay under the ten seconds docker gives a container to stop.
+const (
+	httpShutdownTimeout      = 5 * time.Second
+	telemetryShutdownTimeout = 3 * time.Second
+)
 
 var cfg = &config.Config{}
 var dc *bootstrap.DependencyContainer
@@ -77,6 +87,12 @@ func main() {
 	slog.SetDefault(logger)
 	slog.Info("starting application with config", slog.Any("config", cfg.Redacted()))
 
+	shutdownTelemetry, err := telemetry.Start(ctx, cfg.TelemetryConfig())
+	if err != nil {
+		slog.Error("failed to start telemetry", slogctx.Err(err))
+		os.Exit(1)
+	}
+
 	if err := runMigrations(ctx); err != nil {
 		slog.Error("failed to run migrations", slogctx.Err(err))
 		os.Exit(1)
@@ -85,8 +101,16 @@ func main() {
 		slog.Error("failed to start running recalculations", slogctx.Err(err))
 		os.Exit(1)
 	}
-	if err := serveHttp(ctx); err != nil {
-		slog.Error("failed to run http server", slogctx.Err(err))
+	serveErr := serveHttp(ctx)
+
+	shutdownCtx, cancel := context.WithTimeout(ctx, telemetryShutdownTimeout)
+	defer cancel()
+	if err := shutdownTelemetry(shutdownCtx); err != nil {
+		slog.Warn("failed to send the last telemetry", slogctx.Err(err))
+	}
+
+	if serveErr != nil {
+		slog.Error("failed to run http server", slogctx.Err(serveErr))
 		os.Exit(1)
 	}
 }
@@ -127,6 +151,8 @@ func runRecalculations(ctx context.Context) error {
 	return nil
 }
 
+// serveHttp serves requests until the process is told to stop, and then gives
+// the ones being served a moment to be done.
 func serveHttp(ctx context.Context) (err error) {
 	slogctx.Info(ctx, "starting http server")
 
@@ -138,9 +164,25 @@ func serveHttp(ctx context.Context) (err error) {
 
 	slogctx.Info(ctx, "start listening for http requests", slog.String("addr", httpServer.Addr))
 
-	err = httpServer.ListenAndServe()
-	if err != nil {
+	stopping, stopListening := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+	defer stopListening()
+
+	served := make(chan error, 1)
+	go func() { served <- httpServer.ListenAndServe() }()
+
+	select {
+	case err = <-served:
 		return fmt.Errorf("failed to listen for requests: %w", err)
+	case <-stopping.Done():
+	}
+	// A second signal stops the process at once.
+	stopListening()
+
+	slogctx.Info(ctx, "stopping http server")
+	shutdownCtx, cancel := context.WithTimeout(ctx, httpShutdownTimeout)
+	defer cancel()
+	if err = httpServer.Shutdown(shutdownCtx); err != nil {
+		slogctx.Warn(ctx, "stopped while requests were still being served", slogctx.Err(err))
 	}
 	return nil
 }
