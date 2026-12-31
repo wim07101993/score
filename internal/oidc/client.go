@@ -3,6 +3,8 @@ package oidc
 import (
 	"net/http"
 	"time"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 // requestTimeout is how long one call to the provider may take, from dialling
@@ -34,7 +36,10 @@ type Client struct {
 
 func NewClient(config ClientConfig) *Client {
 	return &Client{
-		config:     config,
-		httpClient: &http.Client{Timeout: requestTimeout},
+		config: config,
+		httpClient: &http.Client{
+			Timeout:   requestTimeout,
+			Transport: otelhttp.NewTransport(http.DefaultTransport),
+		},
 	}
 }

@@ -16,7 +16,9 @@ import (
 	"score/internal/server"
 	"score/internal/sound"
 	"score/internal/storage"
+	"score/internal/telemetry"
 
+	"github.com/exaring/otelpgx"
 	"github.com/golang-migrate/migrate/v4"
 	"github.com/golang-migrate/migrate/v4/database/postgres"
 	_ "github.com/golang-migrate/migrate/v4/source/file" // the file:// migrations source
@@ -115,8 +117,8 @@ func (di *DependencyContainer) NewHttpHandler(ctx context.Context) (_ http.Handl
 		return nil, fmt.Errorf("failed to get api server: %w", err)
 	}
 
-	return server.Cors(logging.Wrap(
-		server.LimitRequestBody(config.MaxRequestBodyBytes, server.KeepContentTypeInContext(apiServer)))), nil
+	return server.Cors(server.SetRequestPattern(apiServer, server.TraceRequests(logging.Wrap(
+		server.LimitRequestBody(config.MaxRequestBodyBytes, server.KeepContentTypeInContext(apiServer)))))), nil
 }
 
 func (di *DependencyContainer) NewApiServer(ctx context.Context) (_ *api.Server, err error) {
@@ -191,6 +193,7 @@ func (di *DependencyContainer) NewApiServerOpts(ctx context.Context) (_ []api.Se
 	return []api.ServerOption{
 		api.WithMiddleware(
 			logging.AddOperationIdToContext()),
+		api.WithTracerProvider(telemetry.CurrentSpanTracerProvider{}),
 		api.WithErrorHandler(server.ErrorHandler),
 		api.WithNotFound(server.NotFound),
 		api.WithMethodNotAllowed(server.MethodNotAllowed),
@@ -224,9 +227,19 @@ func (di *DependencyContainer) NewPgPool(ctx context.Context) (_ *pgxpool.Pool, 
 		return nil, fmt.Errorf("failed to get database config: %w", err)
 	}
 
-	pool, err := pgxpool.New(ctx, config.ConnectionString)
+	poolConfig, err := pgxpool.ParseConfig(config.ConnectionString)
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse the database connection string: %w", err)
+	}
+	poolConfig.ConnConfig.Tracer = otelpgx.NewTracer()
+
+	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create database connection pool: %w", err)
+	}
+	if err := otelpgx.RecordStats(pool); err != nil {
+		pool.Close()
+		return nil, fmt.Errorf("failed to start measuring the database connection pool: %w", err)
 	}
 	return pool, nil
 }
