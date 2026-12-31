@@ -42,6 +42,12 @@ func Wrap(handler http.Handler) http.HandlerFunc {
 		ctx = RequestIdToContext(ctx, requestId)
 		ctx = slogctx.NewCtx(ctx, logger)
 
+		// Already set the operation id so that the value exists on the context.
+		// Since the value is wrapped, it can be set by the ogen middleware and
+		// retrieved later in this function. Since ogen middleware always runs
+		// after net/http middleware, this will not overwrite anything.
+		// The request has to carry it, or the ogen middleware cannot find it.
+		ctx = withOperationIDContext(ctx, "")
 		req = req.WithContext(ctx)
 
 		logger.Info("handle http request",
@@ -50,12 +56,6 @@ func Wrap(handler http.Handler) http.HandlerFunc {
 			slog.String("uri", req.RequestURI))
 
 		start := time.Now()
-
-		// Already set the operation id so that the value exists on the context.
-		// Since the value is wrapped, it can be set by the ogen middleware and
-		// retrieved later in this function. Since ogen middleware always runs
-		// after net/http middleware, this will not overwrite anything
-		ctx = withOperationIDContext(ctx, "")
 
 		loggingRes := &loggingResponseWriter{
 			ResponseWriter: res,
