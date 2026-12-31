@@ -136,6 +136,10 @@ func (cfg *Config) Validate() error {
 		errs = append(errs, errors.New("the maximum request body size must be a positive number of bytes"))
 	}
 
+	if cfg.SoundsDirectory == "" {
+		errs = append(errs, errors.New("no sounds directory: leave the setting out for the default one"))
+	}
+
 	if len(errs) > 0 {
 		return errors.Join(errs...)
 	}

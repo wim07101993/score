@@ -53,7 +53,8 @@ func (h *Handler) GetSound(
 		return nil, ErrGetSound.WithParent(err)
 	}
 	return &api.GetSoundOKHeaders{
-		ETag:     etag,
-		Response: api.GetSoundOK{Data: file},
+		ETag:          etag,
+		ContentLength: api.NewOptInt64(found.Size),
+		Response:      api.GetSoundOK{Data: file},
 	}, nil
 }

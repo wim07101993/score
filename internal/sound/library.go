@@ -4,16 +4,20 @@
 package sound
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+
+	slogctx "github.com/veqryn/slog-context"
 )
 
 const fileExtension = ".sf3"
@@ -37,8 +41,9 @@ type Library struct {
 }
 
 // ReadLibrary reads which sounds are in the directory. When it is not there,
-// there are none: playback is something a server can do without.
-func ReadLibrary(directory string) (*Library, error) {
+// there are none, and a file that cannot be read is left out with a warning:
+// playback is something a server can do without.
+func ReadLibrary(ctx context.Context, directory string) (*Library, error) {
 	library := &Library{directory: directory}
 	entries, err := os.ReadDir(directory)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -52,11 +57,18 @@ func ReadLibrary(directory string) (*Library, error) {
 		if !isSound || entry.IsDir() {
 			continue
 		}
-		size, digest, err := measure(filepath.Join(directory, entry.Name()))
+		content, err := os.ReadFile(filepath.Join(directory, entry.Name()))
 		if err != nil {
-			return nil, fmt.Errorf("failed to read the sounds of %q: %w", name, err)
+			slogctx.Warn(ctx, "an instrument is left out, as it cannot be read",
+				slog.String("name", name), slogctx.Err(err))
+			continue
 		}
-		library.sounds = append(library.sounds, Sound{Name: name, Size: size, Digest: digest})
+		digest := sha256.Sum256(content)
+		library.sounds = append(library.sounds, Sound{
+			Name:   name,
+			Size:   int64(len(content)),
+			Digest: hex.EncodeToString(digest[:]),
+		})
 	}
 	return library, nil
 }
@@ -83,18 +95,4 @@ func (l *Library) Open(sound Sound) (io.ReadCloser, error) {
 		return nil, fmt.Errorf("failed to open the sounds of %q: %w", sound.Name, err)
 	}
 	return file, nil
-}
-
-func measure(path string) (size int64, digest string, err error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return 0, "", err
-	}
-	defer func() { err = errors.Join(err, file.Close()) }()
-
-	hash := sha256.New()
-	if size, err = io.Copy(hash, file); err != nil {
-		return 0, "", err
-	}
-	return size, hex.EncodeToString(hash.Sum(nil)), nil
 }

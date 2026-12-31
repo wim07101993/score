@@ -54,6 +54,7 @@ func TestAnInstrumentIsServedAsItIs(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, theViolin(t), content)
 	assert.Equal(t, helpers.ETagOf(content), served.ETag)
+	assert.Equal(t, api.NewOptInt64(int64(len(content))), served.ContentLength)
 }
 
 // A device that has the instrument asks whether it is still the one, and is
@@ -75,7 +76,8 @@ func TestAnInstrumentTheCallerAlreadyHasIsNotSentAgain(t *testing.T) {
 func TestAnInstrumentTheServerDoesNotHaveIsNotFound(t *testing.T) {
 	t.Parallel()
 
-	for _, name := range []string{"kazoo", "../violin", "../../setup_integration_test.go"} {
+	// testdata/secret.sf3 is there, next to the folder with the instruments.
+	for _, name := range []string{"kazoo", "../secret"} {
 		res, err := aPlayer(t).GetSound(t.Context(), api.GetSoundParams{SoundName: name})
 		require.NoError(t, err)
 		notFound, ok := res.(*api.GetSoundNotFound)

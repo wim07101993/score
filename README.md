@@ -4,10 +4,9 @@ Application to manage sheet-music.
 
 ## Installing
 
-Every release on the
-[releases page](https://github.com/wim07101993/score/releases) carries the
-app for each platform it is built for. `VERSION` below stands for the
-release's tag, such as `v1.2.3`.
+The [latest release](https://github.com/wim07101993/score/releases/latest)
+carries the app for each platform it is built for. `VERSION` below stands for
+the release's tag, such as `v1.2.3`.
 
 ### Linux
 
@@ -156,22 +155,29 @@ api/
 │   │               │   └── methods.yaml
 │   │               └── view/
 │   │                   └── methods.yaml
-│   └── collections/             the same shape, less the running order
-│       ├── methods.yaml
-│       ├── collection.yaml
-│       ├── listed_collection.yaml
-│       ├── collection_entry.yaml
-│       └── by_id/
-│           ├── methods.yaml
-│           ├── cover/
-│           │   ├── methods.yaml     the cover art, and all there is about it
-│           │   ├── cover_image.yaml
-│           │   └── etag.yaml
-│           └── entries/
-│               └── by_id/
-│                   ├── methods.yaml
-│                   └── view/
-│                       └── methods.yaml
+│   ├── collections/             the same shape, less the running order
+│   │   ├── methods.yaml
+│   │   ├── collection.yaml
+│   │   ├── listed_collection.yaml
+│   │   ├── collection_entry.yaml
+│   │   └── by_id/
+│   │       ├── methods.yaml
+│   │       ├── cover/
+│   │       │   ├── methods.yaml     the cover art, and all there is about it
+│   │       │   ├── cover_image.yaml
+│   │       │   └── etag.yaml
+│   │       └── entries/
+│   │           └── by_id/
+│   │               ├── methods.yaml
+│   │               └── view/
+│   │                   └── methods.yaml
+│   └── sounds/                  the instruments scores are played back with
+│       ├── methods.yaml         what GET /sounds answers to
+│       ├── get_sounds_response.yaml
+│       ├── sound.yaml
+│       └── by_name/
+│           ├── methods.yaml     what GET /sounds/{soundName} answers to
+│           └── etag.yaml
 ├── parameters/                  what the endpoints read out of a request
 ├── responses/                   what a failure comes back as, a file per status
 ├── schemas/                     what more than one endpoint is written in
@@ -837,11 +843,13 @@ in [frontend/README.md](frontend/README.md).
 A score is played back with recordings of real instruments, which the server
 has one file each of. They are not in this repository: they are a release of
 their own on GitHub, which the server's image has inside. To have them on your
-own machine, where the server finds them by itself:
+own machine, where the server finds them by itself when it starts:
 
 ```bash
 $ scripts/sounds/download.sh
 ```
+
+A server that is already running has to be restarted to see them.
 
 Every instrument is a sound font with compressed recordings (`.sf3`), the kind
 MuseScore uses, so other programs can open it as well. Its banks are how a note

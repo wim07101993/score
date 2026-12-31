@@ -7,7 +7,10 @@ RUN go mod download
 
 # Before the rest, so that a change in the code does not download them again.
 COPY scripts/sounds/download.sh ./scripts/sounds/
-RUN scripts/sounds/download.sh
+# All of the same time, so that the layer they become is the same one in every
+# image, and a server that has it does not download it again.
+RUN scripts/sounds/download.sh /instruments/.sounds/instruments \
+  && find /instruments -exec touch --date=@0 {} +
 
 COPY . ./
 
@@ -20,6 +23,6 @@ FROM scratch
 # image, which Dependabot keeps up to date.
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY db/migrations /db/migrations
-COPY --from=build /.sounds/instruments /.sounds/instruments
+COPY --from=build /instruments/ /
 COPY --from=build /bin/score-backend /bin/score-backend
 ENTRYPOINT ["/bin/score-backend"]

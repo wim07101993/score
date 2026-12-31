@@ -163,7 +163,7 @@ func (di *DependencyContainer) NewSoundLibrary(ctx context.Context) (_ *sound.Li
 		return nil, fmt.Errorf("failed to get server config: %w", err)
 	}
 
-	library, err := sound.ReadLibrary(config.SoundsDirectory)
+	library, err := sound.ReadLibrary(ctx, config.SoundsDirectory)
 	if err != nil {
 		return nil, err
 	}

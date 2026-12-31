@@ -26,6 +26,13 @@ get:
     '200':
       description: The file.
       headers:
+        Content-Length:
+          description: |
+            The size of the file in bytes, so that a download that was cut off
+            is not taken for a whole one.
+          schema:
+            type: integer
+            format: int64
         ETag:
           $ref: 'etag.yaml'
       content:

@@ -14,22 +14,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func directoryOf(t *testing.T, files map[string][]byte) string {
-	t.Helper()
-	directory := t.TempDir()
-	for name, content := range files {
-		require.NoError(t, os.WriteFile(filepath.Join(directory, name), content, 0o600))
-	}
-	return directory
-}
-
 func TestALibraryKnowsTheSoundsInItsDirectory(t *testing.T) {
+	directory := t.TempDir()
 	violin := []byte("a violin")
-	library, err := sound.ReadLibrary(directoryOf(t, map[string][]byte{
-		"violin.sf3": violin,
-		"flute.sf3":  []byte("a flute"),
-		"CREDITS.md": []byte("not a sound"),
-	}))
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "violin.sf3"), violin, 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "flute.sf3"), []byte("a flute"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "CREDITS.md"), []byte("not a sound"), 0o600))
+
+	library, err := sound.ReadLibrary(t.Context(), directory)
 	require.NoError(t, err)
 
 	sounds := library.List()
@@ -50,7 +42,7 @@ func TestALibraryKnowsTheSoundsInItsDirectory(t *testing.T) {
 }
 
 func TestALibraryWhoseDirectoryIsNotThereIsEmpty(t *testing.T) {
-	library, err := sound.ReadLibrary(filepath.Join(t.TempDir(), "nowhere"))
+	library, err := sound.ReadLibrary(t.Context(), filepath.Join(t.TempDir(), "nowhere"))
 	require.NoError(t, err)
 	assert.Empty(t, library.List())
 
@@ -58,10 +50,22 @@ func TestALibraryWhoseDirectoryIsNotThereIsEmpty(t *testing.T) {
 	assert.ErrorIs(t, err, sound.ErrNotFound)
 }
 
+func TestAnInstrumentThatCannotBeReadIsLeftOut(t *testing.T) {
+	directory := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "violin.sf3"), []byte("a violin"), 0o600))
+	require.NoError(t, os.Symlink("nowhere", filepath.Join(directory, "flute.sf3")))
+
+	library, err := sound.ReadLibrary(t.Context(), directory)
+	require.NoError(t, err)
+	require.Len(t, library.List(), 1)
+	assert.Equal(t, "violin", library.List()[0].Name)
+}
+
 func TestAnInstrumentIsNotAPath(t *testing.T) {
-	directory := directoryOf(t, map[string][]byte{"secret.sf3": []byte("a secret")})
+	directory := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "secret.sf3"), []byte("a secret"), 0o600))
 	require.NoError(t, os.Mkdir(filepath.Join(directory, "sounds"), 0o700))
-	library, err := sound.ReadLibrary(filepath.Join(directory, "sounds"))
+	library, err := sound.ReadLibrary(t.Context(), filepath.Join(directory, "sounds"))
 	require.NoError(t, err)
 
 	_, err = library.Get("../secret")
@@ -69,7 +73,8 @@ func TestAnInstrumentIsNotAPath(t *testing.T) {
 }
 
 func TestADirectoryThatCannotBeReadIsTold(t *testing.T) {
-	directory := directoryOf(t, map[string][]byte{"not a directory": {}})
-	_, err := sound.ReadLibrary(filepath.Join(directory, "not a directory"))
+	file := filepath.Join(t.TempDir(), "not a directory")
+	require.NoError(t, os.WriteFile(file, nil, 0o600))
+	_, err := sound.ReadLibrary(t.Context(), file)
 	assert.Error(t, err)
 }
