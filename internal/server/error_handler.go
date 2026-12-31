@@ -12,6 +12,13 @@ import (
 )
 
 func ErrorHandler(ctx context.Context, w http.ResponseWriter, req *http.Request, err error) {
+	// The caller is gone, so this is not a failure of the server, and there is
+	// nobody to answer.
+	if ctx.Err() != nil {
+		slogctx.Info(ctx, "the request was cancelled", slogctx.Err(err))
+		return
+	}
+
 	pderr := withInstance(ctx, errToProblemDetails(err))
 
 	pderr.Log(ctx)
